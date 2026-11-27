@@ -38,7 +38,6 @@ export default function useAppNavigation() {
         goBack,
         navigateTo,
         searchParams,
-        // Current state
         currentRoute: location.pathname as AppRoute,
    }
 }
