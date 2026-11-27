@@ -26,6 +26,8 @@ interface RecipeSelectEditorProps {
   typeId: number;
   /** Ingredientes con los que empieza el editor para esa receta (null = sin receta fija) */
   initialIngredientsFor?: (recipeId: number | null) => DraftMealIngredient[];
+  /** Si al guardar con esa receta la base de datos copia líneas nuevas que el editor no muestra */
+  recipeChangesFor?: (recipeId: number | null) => boolean;
   /** null = sin receta fija. Guarda y cierra el editor */
   onSave: (recipeId: number | null) => void;
   /**
@@ -42,6 +44,7 @@ interface RecipeSelectEditorProps {
 const RecipeSelectEditor = ({
   typeId,
   initialIngredientsFor,
+  recipeChangesFor,
   onSave,
   onSaveWithIngredients,
   onClose,
@@ -55,9 +58,10 @@ const RecipeSelectEditor = ({
   const [showCustom, setShowCustom] = useState(defaultShowCustom);
 
   // Solo se pide la lista visible: catálogo (con las propias que llegan al tipo) o recetas propias.
-  // Las dos listas traen solo recetas que llegan a las macros del tipo: se fijan como cualquier receta
+  // Las propias salen todas: elegida a mano, una receta propia se planifica en cualquier tipo (si no
+  // llega a sus macros, con sus cantidades de partida)
   const topRecipes = useFetchTopRecipesForUser({ typeId, enabled: !showCustom });
-  const customRecipesForType = useFetchCustomRecipesForType({ typeId, enabled: showCustom });
+  const customRecipesForType = useFetchCustomRecipesForType({ typeId: null, enabled: showCustom });
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = showCustom
     ? customRecipesForType
     : topRecipes;
@@ -121,6 +125,7 @@ const RecipeSelectEditor = ({
         initialIngredients={initialIngredientsFor?.(
           ingredientsFor.isClear ? null : ingredientsFor.id,
         )}
+        recipeChanges={recipeChangesFor?.(ingredientsFor.isClear ? null : ingredientsFor.id)}
         isSaving={isSaving}
         onDone={saveAll}
         // Sin guardar: vuelve a la lista de recetas

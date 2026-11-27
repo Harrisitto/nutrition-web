@@ -14,7 +14,13 @@
         "clear": "Limpiar",
         "search": "Buscar",
         "noResults": "Sin resultados",
-        "save": "Guardar"
+        "save": "Guardar",
+        "checkErrors": {
+            "fixed_recipe_wrong_type": "Esa receta no llega a las macros del tipo de comida: elige otra o cambia el tipo.",
+            "recipe_wrong_type": "Esa receta no llega a las macros del tipo de comida: elige otra o cambia el tipo.",
+            "type_retired": "El tipo «receta propia» ya no se puede usar: planifica la receta en un tipo con macros.",
+            "recipe_empty": "Esa receta no tiene alimentos."
+        }
     },
     "dateRange": {
         "start": "Fecha de inicio",

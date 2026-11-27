@@ -51,15 +51,16 @@ const CellMeal = ({
   const unitLabel = useUnitLabel();
   // Misma query semanal para todas las celdas: una sola petición por semana
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
+  // Solo los adicionales (recipe_id NULL): las líneas de la receta se ven en el editor
   const extraIngredients = cellValue
     ? filterMealIngredients(weekIngredients, {
         date: date.save(),
         mealId: rowInfo.mealId,
-      })
+      }).filter((el) => el.recipe_id === null)
     : [];
-  const fixedRecipe = cellValue
-    ? rowInfo.getFixedRecipe(date.save())
-    : undefined;
+  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija
+  const recipe = cellValue ? rowInfo.getRecipe(date.save()) : undefined;
+  const recipeName = recipe?.name;
   const recipeComment = cellValue
     ? rowInfo.getRecipeComment(date.save())
     : undefined;
@@ -68,10 +69,10 @@ const CellMeal = ({
       `${el.ingredient?.name ?? "-"} · ${round(el.amount)} ${unitLabel(el.unit_id)}`,
   );
   // El title muestra lo mismo que el hover cuando el texto no cabe en la celda
-  const tooltip = [fixedRecipe, ...ingredientLines, recipeComment]
+  const tooltip = [recipeName, ...ingredientLines, recipeComment]
     .filter(Boolean)
     .join("\n");
-  const isFixedRecipe = fixedRecipe !== undefined;
+  const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = cellValue
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
@@ -120,11 +121,11 @@ const CellMeal = ({
                     +{extraIngredients.length}
                   </span>
                 )}
-                {!!fixedRecipe && (
+                {!!recipeName && (
                   <span
                     className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
                   >
-                    {fixedRecipe}
+                    {recipeName}
                   </span>
                 )}
                 {ingredientLines.length > 0 && (

@@ -97,3 +97,8 @@ NO se borran: all_recipes.user_id no tiene FK y conserva el uuid del usuario bor
 
 1. Cambia la política de privacidad de la web para decirlo: al cerrar la cuenta, las recetas que
    creó el usuario se conservan (las aprobadas siguen disponibles para el resto).
+
+
+
+
+6. IMPORTANTE! Generar una lista con comprobaciones en la base de datos local antes de subir la migracion para ver que todo funciona, tanto en la web como en la app.

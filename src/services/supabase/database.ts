@@ -201,11 +201,12 @@ type ViewOverrides = {
                     recipe_id: number | null; is_fixed_recipe: boolean; recipe_comment: string | null
                 }
             }
-            // amount in unit_id of that ingredient (catalog_ingredient_units)
+            // amount in unit_id of that ingredient (catalog_ingredient_units). recipe_id (read-only): line of the
+            // meal's recipe, removed with amount 0; NULL = extra. Only extras are inserted or deleted
             user_planning_meal_ingredients: {
                 Row: {
                     client_id: string; date: string; meal_id: number; ingredient_id: number
-                    amount: number; unit_id: number; cooking_method_id: number
+                    amount: number; unit_id: number; cooking_method_id: number; recipe_id: number | null
                 }
                 Insert: {
                     client_id: string; date: string; meal_id: number; ingredient_id: number
@@ -385,6 +386,14 @@ type FunctionOverrides = {
             kcal: number; hc: number; prot: number; fat: number; score: number
         }[]
     }
+    // p_type_id NULL returns every own recipe of the nutritionist and the client (client_meal_recipe_rows D14b)
+    get_custom_recipes_for_type: {
+        Args: {
+            p_user_id: string; p_type_id: number | null; p_public_recipes?: boolean; p_search?: string
+            p_page_size?: number; p_after_id?: number
+        }
+        Returns: GeneratedFunctions['get_custom_recipes_for_type']['Returns']
+    }
     // 20261113121000_scored_search_race_ingredients_nullable_user.sql: p_user_id NULL searches without a
     // client. Every NULL amount neither filters nor scores
     scored_search_race_ingredients_for_user: {
@@ -405,9 +414,30 @@ type FunctionOverrides = {
 
 type FunctionsWithOverrides = Omit<GeneratedFunctions, keyof FunctionOverrides> & FunctionOverrides
 
+// Row/Insert/Update intersect with the generated ones. Relationships written by hand replace the generated
+// ones: the generator now also emits the appointments views (pointing at all_users), and intersecting two
+// tuples breaks the embeds of nutri_clients
+type GeneratedViews = GeneratedDatabase['public']['Views']
+type OverrideViews = ViewOverrides['public']['Views']
+type ViewsWithOverrides = {
+    [K in keyof GeneratedViews | keyof OverrideViews]: K extends keyof OverrideViews
+        ? (K extends keyof GeneratedViews
+              ? OverrideViews[K] extends { Relationships: unknown }
+                  ? Omit<GeneratedViews[K], 'Relationships'>
+                  : GeneratedViews[K]
+              : unknown) &
+              OverrideViews[K]
+        : K extends keyof GeneratedViews
+          ? GeneratedViews[K]
+          : never
+}
+
 export type Database = Omit<GeneratedDatabase, 'public'> & {
-    public: Omit<GeneratedDatabase['public'], 'Functions'> & { Functions: FunctionsWithOverrides }
-} & ViewOverrides
+    public: Omit<GeneratedDatabase['public'], 'Functions' | 'Views'> & {
+        Functions: FunctionsWithOverrides
+        Views: ViewsWithOverrides
+    }
+}
 
 export type ViewRow<T extends keyof Database['public']['Views']> = Database['public']['Views'][T]['Row']
 export type ViewInsert<T extends keyof Database['public']['Views']> =

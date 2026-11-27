@@ -11,13 +11,11 @@ import { useAppSelector } from "@src/store/store";
 import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
-  useReplaceMealIngredients,
+  useSaveMealIngredients,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import { useSelectCustomRecipeId } from "@src/services/tanstack/user/customRecipes";
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor from "./recipeSelectInput";
-import CustomRecipeSelectEditor from "./customRecipeSelectInput";
 import { optionActionButtonStyle } from "../../styles";
 
 const CLEAR_MEAL_ID = -1;
@@ -69,7 +67,7 @@ const MealTypeEditor = ({
     forDate: date
   });
 
-  const replaceIngredients = useReplaceMealIngredients();
+  const saveIngredients = useSaveMealIngredients();
   const saveKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.saveData,
   );
@@ -86,18 +84,18 @@ const MealTypeEditor = ({
     () => currentMeal?.recipe_comment ?? "",
   );
 
-  // Ingredientes ya guardados: el editor parte de ellos si se vuelve a la misma receta
+  // Filas ya guardadas (líneas de la receta y adicionales): el editor parte de ellas
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   const savedIngredients = useMemo<DraftMealIngredient[]>(
     () =>
-      filterMealIngredients(weekIngredients, { date: date.save(), mealId }).map(
-        (el) => ({ ingredientId: el.ingredient_id, amount: el.amount, unitId: el.unit_id }),
-      ),
+      filterMealIngredients(weekIngredients, { date: date.save(), mealId }).map((el) => ({
+        recipeId: el.recipe_id,
+        ingredientId: el.ingredient_id,
+        amount: el.amount,
+        unitId: el.unit_id,
+      })),
     [weekIngredients, date, mealId],
   );
-  // Tipo "receta propia": su selector ofrece las recetas propias en vez del catálogo
-  const { data: customRecipeTypeId } = useSelectCustomRecipeId();
-
 
   const rawOptions = useMemo<MealTypeOption[]>(
     () =>
@@ -140,8 +138,9 @@ const MealTypeEditor = ({
 
   /**
    * "Hecho" en los ingredientes. Orden obligado: la comida primero (los ingredientes
-   * cuelgan de ella por FK; si cambia la receta, el upsert borra los antiguos) y
-   * después se reemplazan sus ingredientes por los del borrador.
+   * cuelgan de ella por FK; si cambia la receta, la base de datos copia sus líneas nuevas
+   * y deja los adicionales) y después se guarda el borrador: los adicionales se
+   * reemplazan y las líneas de la receta que siguen se actualizan.
    */
   const saveMealWithIngredients = async (
     typeId: number,
@@ -159,7 +158,7 @@ const MealTypeEditor = ({
       return;
     }
     try {
-      await replaceIngredients.mutateAsync({ date, mealId, ingredients });
+      await saveIngredients.mutateAsync({ date, mealId, ingredients, saved: savedIngredients });
     } catch {
       // Ya lo notifica el onError de la mutación
       return;
@@ -177,36 +176,27 @@ const MealTypeEditor = ({
   };
 
   if (recipeTypeId !== null) {
-    // Misma elección que la guardada (receta fija o, sin ella, mismo tipo): sus
-    // ingredientes siguen valiendo. Con otra, el guardado los borra y se empieza vacío
-    const ingredientsFor = (recipeId: number | null) => {
-      if (!currentMeal) return [];
-      const sameChoice =
-        recipeId === null
-          ? !currentMeal.is_fixed_recipe && currentMeal.type_id === recipeTypeId
-          : currentMeal.is_fixed_recipe && currentMeal.recipe_id === recipeId;
-      return sameChoice ? savedIngredients : [];
-    };
-
-    if (recipeTypeId === customRecipeTypeId) {
-      return (
-        <CustomRecipeSelectEditor
-          savedIngredients={ingredientsFor(null)}
-          onSave={() => saveMeal(recipeTypeId, null).finally(onClose)}
-          // Con receta propia la comida queda fija con ella y sus alimentos (los de la receta o
-          // los ajustados en el editor)
-          onSaveWithIngredients={(ingredients, recipe) =>
-            saveMealWithIngredients(recipeTypeId, recipe?.id ?? null, ingredients)
-          }
-          onClose={onClose}
-        />
-      );
-    }
+    // Las líneas de la receta solo siguen si el guardado no la cambia: mismo tipo y misma
+    // elección (sin receta fija, o la misma receta). Si cambia, la base de datos copia la
+    // nueva con las cantidades del tipo. Los adicionales se quedan siempre
+    const keepsRecipe = (recipeId: number | null) =>
+      !!currentMeal &&
+      currentMeal.type_id === recipeTypeId &&
+      (recipeId === null
+        ? !currentMeal.is_fixed_recipe
+        : currentMeal.recipe_id === recipeId);
+    const ingredientsFor = (recipeId: number | null) =>
+      keepsRecipe(recipeId)
+        ? savedIngredients
+        : savedIngredients.filter((el) => el.recipeId === null);
+    // Avisa de que la receta (elegida o la que elija la base de datos) se copia al guardar
+    const recipeChangesFor = (recipeId: number | null) => !keepsRecipe(recipeId);
 
     return (
       <RecipeSelectEditor
         typeId={recipeTypeId}
         initialIngredientsFor={ingredientsFor}
+        recipeChangesFor={recipeChangesFor}
         onSave={(recipeId) => saveMeal(recipeTypeId, recipeId).finally(onClose)}
         onSaveWithIngredients={(recipeId, ingredients) =>
           saveMealWithIngredients(recipeTypeId, recipeId, ingredients)

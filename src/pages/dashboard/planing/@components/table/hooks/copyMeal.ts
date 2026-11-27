@@ -28,7 +28,8 @@ export const useCopyMeal = () => {
         await copyPlaningMeal(targets.map((slot) => ({ from, to: slot })));
       } catch (error) {
         console.error("Error copying meal:", error);
-        addMutationError();
+        // El primero de las copias que fallaron: p. ej. 23514 type_retired (comida del tipo 23)
+        addMutationError(error instanceof AggregateError ? error.errors[0] : error);
         return;
       }
       addNotification({

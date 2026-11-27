@@ -55,6 +55,15 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Macros de cada comida (RPC user_planning_meals_macros), bajo macrosBase para invalidarse con ellos
+    mealMacros: (start: string, end: string) => [
+      "user",
+      "macros",
+      userId,
+      "meals",
+      start,
+      end,
+    ],
     racesBase: ["user", "races", userId],
     racePlan: (raceId: number) => ["user", "races", userId, "plan", raceId],
     races: (start: string, end: string) => [
@@ -114,7 +123,7 @@ export const queryKeys = ({
     customRecipes: ["user", "customRecipes", userId, language],
     // Bajo customRecipesAll (se invalida al guardar), pero fuera de customRecipesBase: su cache es InfiniteData
     customRecipesForTypeBase: ["user", "customRecipes", "forType"],
-    customRecipesForType: (typeId?: number) => ["user", "customRecipes", "forType", userId, typeId ?? null, searchStr],
+    customRecipesForType: (typeId?: number | null) => ["user", "customRecipes", "forType", userId, typeId ?? null, searchStr],
     notes: {
       // Fechas "YYYY-MM-DD", ambas incluidas
       range: (start: string, end: string) => ["user", "notes", userId, "range", start, end],
@@ -160,8 +169,6 @@ export const queryKeys = ({
     scoredRaceIngredients: ["data", "scoredRaceIngredients", userId, searchStr],
     customIngredients: ["data", "customIngredients", language],
     units: ["data", "units", language],
-    // Id del recipe_type "receta propia" (RPC custom_recipe_type_id): no cambia
-    customRecipeTypeId: ["data", "customRecipeTypeId"],
     raceLandmarks: ["data", "raceLandmarks", language],
     appointmentThemes: ["data", "appointmentThemes"],
     appointmentPoints: (themeId: number) => ["data", "appointmentThemes", themeId, "points"],

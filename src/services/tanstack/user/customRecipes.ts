@@ -36,25 +36,6 @@ export type CustomRecipe = NonNullable<
   ReturnType<typeof useFetchMyCustomRecipes>["data"]
 >[number];
 
-/**
- * Id del recipe_type de "receta propia" (RPC custom_recipe_type_id). Al elegir ese tipo en el
- * planing se ofrecen las recetas propias del nutricionista y del cliente en vez de las del catálogo
- */
-export const useSelectCustomRecipeId = () => {
-  return useQuery({
-    queryKey: queryKeys().data.customRecipeTypeId,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("custom_recipe_type_id");
-
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    staleTime: Infinity,
-  });
-};
-
 /** Recetas propias de `ownerId`, ordenadas por nombre */
 const useFetchCustomRecipesOf = (ownerId: string | null | undefined) => {
   const language = useLanguageCode();
@@ -121,16 +102,16 @@ export const useFetchClientAndMyCustomRecipes = (): CustomRecipesQuery => {
 
 /**
  * Recetas propias (RPC get_custom_recipes_for_type con p_public_recipes): las del nutricionista y las
- * del cliente seleccionado que se pueden fijar en una comida de `typeId` (sus macros llegan a las del
- * tipo; en el tipo receta propia, todas), paginadas por cursor (id de la última). Solo traen los datos
- * de la receta, sin alimentos
+ * del cliente seleccionado. Con `typeId`, las que llegan a las macros de ese tipo; con null, todas (una
+ * receta propia elegida a mano se planifica en cualquier tipo: si no encaja, con sus cantidades de
+ * partida). Paginadas por cursor (id de la última). Solo traen los datos de la receta, sin alimentos
  */
 export const useFetchCustomRecipesForType = ({
   typeId,
   search = "",
   enabled = true,
 }: {
-  typeId?: number;
+  typeId?: number | null;
   search?: string;
   enabled?: boolean;
 }) => {
@@ -141,7 +122,7 @@ export const useFetchCustomRecipesForType = ({
     queryFn: async ({ pageParam }) => {
       const { data, error } = await supabase.rpc("get_custom_recipes_for_type", {
         p_user_id: userId!,
-        p_type_id: typeId!,
+        p_type_id: typeId ?? null,
         p_public_recipes: true,
         p_search: search || undefined,
         p_page_size: RECIPES_FOR_TYPE_PAGE_SIZE,

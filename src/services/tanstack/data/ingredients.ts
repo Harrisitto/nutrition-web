@@ -16,12 +16,16 @@ export const GRAMS_UNIT_ID = 1;
 const MILLILITRES_UNIT_ID = 2;
 
 /*
- * Ingredientes sueltos que el nutricionista añade a una comida planificada, encima
- * de su receta o de su tipo de comida. Cada fila apunta a la comida por
- * (client_id, date, meal_id) y guarda la cantidad en una unidad del ingrediente
- * (`amount` + `unit_id`). El catálogo (catalog_ingredients) da los macros por 100 g y
- * catalog_ingredient_units los gramos de cada unidad, así que los de la fila se
- * calculan con `mealIngredientMacros`.
+ * Filas de una comida planificada (user_planning_meal_ingredients). Cada fila apunta a la
+ * comida por (client_id, date, meal_id) y guarda la cantidad en una unidad del ingrediente
+ * (`amount` + `unit_id`):
+ * - `recipe_id` con valor: línea de la receta de la comida, copiada por la base de datos con
+ *   las cantidades del tipo. Solo se cambia su cantidad, unidad o cocción; se quita poniéndola
+ *   a 0 (no se borra ni se inserta).
+ * - `recipe_id` NULL: alimento adicional que añade el nutricionista (cantidad > 0).
+ * Un adicional y una línea pueden tener el mismo ingrediente: se distinguen por recipe_id.
+ * El catálogo (catalog_ingredients) da los macros por 100 g y catalog_ingredient_units los
+ * gramos de cada unidad, así que los de la fila se calculan con `mealIngredientMacros`.
  */
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
@@ -148,7 +152,7 @@ const weekRange = (date: FromDate) => ({
   end: date.thisSunday().save(),
 });
 
-/** Ingredientes añadidos a las comidas del cliente seleccionado, en la semana de `date` */
+/** Filas (receta y adicionales) de las comidas del cliente seleccionado, en la semana de `date` */
 export const useFetchMealIngredientsForDate = ({ date }: { date?: FromDate } = {}) => {
   const selectedDay = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -167,6 +171,7 @@ export const useFetchMealIngredientsForDate = ({ date }: { date?: FromDate } = {
         .lte("date", end)
         .order("date")
         .order("meal_id")
+        .order("recipe_id", { nullsFirst: false })
         .order("ingredient_id");
 
       if (error) {
@@ -184,29 +189,6 @@ export const filterMealIngredients = (
   { date, mealId }: { date: string; mealId: number },
 ) => ingredients?.filter((el) => el.date === date && el.meal_id === mealId) ?? [];
 
-type MealSlot = { date: string; mealId: number };
-
-/**
- * Borra los ingredientes adicionales de esas comidas (fecha "YYYY-MM-DD" + meal_id).
- * Se usa cuando la comida pierde o cambia su receta fija, o se borra: los ingredientes
- * se añadieron para esa receta y no tienen sentido con otra.
- */
-export const deleteMealIngredientsForSlots = async (userId: string, slots: MealSlot[]) => {
-  if (!slots.length) return;
-  const filter = slots
-    .map(({ date, mealId }) => `and(date.eq.${date},meal_id.eq.${mealId})`)
-    .join(",");
-  const { error } = await supabase
-    .from(MEAL_INGREDIENTS_TABLE)
-    .delete()
-    .eq("client_id", userId)
-    .or(filter);
-
-  if (error) {
-    throw error;
-  }
-};
-
 const useInvalidateMealIngredients = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
@@ -220,14 +202,28 @@ const useInvalidateMealIngredients = () => {
   };
 };
 
-/** Ingrediente del borrador del editor, antes de guardarse */
-export type DraftMealIngredient = { ingredientId: number; amount: number; unitId: number };
+/**
+ * Fila del borrador del editor, antes de guardarse. recipeId: la línea de la receta que edita
+ * (amount 0 = quitada); null: un adicional
+ */
+export type DraftMealIngredient = {
+  recipeId: number | null;
+  ingredientId: number;
+  amount: number;
+  unitId: number;
+};
+
+const sameRow = (a: DraftMealIngredient, b: DraftMealIngredient) =>
+  a.recipeId === b.recipeId && a.ingredientId === b.ingredientId;
 
 /**
- * Deja la comida exactamente con esos ingredientes: borra los que tenía e inserta los
- * nuevos. La comida tiene que estar ya guardada en user_planning_meals (la FK es compuesta).
+ * Guarda el borrador de una comida. La comida tiene que estar ya guardada en
+ * user_planning_meals (la FK es compuesta).
+ * - Adicionales: la comida queda exactamente con los del borrador (borra los suyos e
+ *   inserta los nuevos). Las líneas de la receta no se tocan al borrar.
+ * - Líneas de la receta: se actualizan las que cambian respecto a `saved`.
  */
-export const useReplaceMealIngredients = () => {
+export const useSaveMealIngredients = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const invalidate = useInvalidateMealIngredients();
   const { addMutationError } = useNotification();
@@ -237,24 +233,60 @@ export const useReplaceMealIngredients = () => {
       date,
       mealId,
       ingredients,
+      saved,
     }: {
       date: FromDate;
       mealId: number;
       ingredients: DraftMealIngredient[];
+      /** Filas guardadas de la comida con las que empezó el borrador */
+      saved: DraftMealIngredient[];
     }) => {
       if (!userId) {
         throw new Error("User ID is required to save the ingredients of a meal");
       }
+      const day = date.save();
 
-      await deleteMealIngredientsForSlots(userId, [{ date: date.save(), mealId }]);
-      if (!ingredients.length) return [];
+      // Solo las líneas que siguen en el borrador y han cambiado (si la receta ha cambiado al
+      // guardar la comida, las viejas ya no existen y el update no encuentra filas)
+      const changedLines = ingredients.filter((row) => {
+        if (row.recipeId === null) return false;
+        const before = saved.find((s) => sameRow(s, row));
+        return !before || before.amount !== row.amount || before.unitId !== row.unitId;
+      });
+      const updates = await Promise.all(
+        changedLines.map((row) =>
+          supabase
+            .from(MEAL_INGREDIENTS_TABLE)
+            .update({ amount: row.amount, unit_id: row.unitId })
+            .eq("client_id", userId)
+            .eq("date", day)
+            .eq("meal_id", mealId)
+            .eq("recipe_id", row.recipeId!)
+            .eq("ingredient_id", row.ingredientId),
+        ),
+      );
+      const updateError = updates.find((r) => r.error)?.error;
+      if (updateError) throw updateError;
+
+      // Adicionales: solo recipe_id NULL (una línea de la receta no se puede borrar: 42501)
+      const { error: deleteError } = await supabase
+        .from(MEAL_INGREDIENTS_TABLE)
+        .delete()
+        .eq("client_id", userId)
+        .eq("date", day)
+        .eq("meal_id", mealId)
+        .is("recipe_id", null);
+      if (deleteError) throw deleteError;
+
+      const extras = ingredients.filter((row) => row.recipeId === null);
+      if (!extras.length) return [];
 
       const { data, error } = await supabase
         .from(MEAL_INGREDIENTS_TABLE)
         .insert(
-          ingredients.map(({ ingredientId, amount, unitId }) => ({
+          extras.map(({ ingredientId, amount, unitId }) => ({
             client_id: userId,
-            date: date.save(),
+            date: day,
             meal_id: mealId,
             ingredient_id: ingredientId,
             amount,
@@ -268,7 +300,8 @@ export const useReplaceMealIngredients = () => {
       }
       return data;
     },
-    onSuccess: invalidate,
+    // Tras un fallo a medias (líneas guardadas y adicionales no) se refresca igual
+    onSettled: invalidate,
     onError: addMutationError,
   });
 };

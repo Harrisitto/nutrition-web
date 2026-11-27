@@ -14,7 +14,13 @@
         "clear": "Clear",
         "search": "Search",
         "noResults": "No results",
-        "save": "Save"
+        "save": "Save",
+        "checkErrors": {
+            "fixed_recipe_wrong_type": "That recipe doesn't reach the macros of the meal type: pick another one or change the type.",
+            "recipe_wrong_type": "That recipe doesn't reach the macros of the meal type: pick another one or change the type.",
+            "type_retired": "The \"own recipe\" type can no longer be used: plan the recipe in a type with macros.",
+            "recipe_empty": "That recipe has no ingredients."
+        }
     },
     "dateRange": {
         "start": "Start date",
