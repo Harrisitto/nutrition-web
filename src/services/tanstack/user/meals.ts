@@ -2,36 +2,43 @@ import FromDate from "@src/helpers/dates";
 import { kcalByDate } from "@src/helpers/nutrition";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useAppSelector } from "@src/store/store";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
 import type { ViewRow } from "@src/services/supabase/database";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
-import { invalidateMacros } from "./macros";
+import { invalidateMacros, mealMacrosOptions } from "./macros";
 import { useNotification } from "@src/store/slices/notification/hook";
-import { deleteMealIngredientsForSlots } from "../data/ingredients";
 
 const TABLE_NAME = "user_planning_meals" as const;
 
 /*
- * La receta de una comida es de public_recipes: del catálogo (catalog_recipes) o propia del
- * cliente o de su nutricionista (user_recipes). Se embeben las dos y `withRecipe` deja una sola,
- * `fixed_recipe`, con el nombre ya traducido.
+ * La receta de una comida está en sus filas de user_planning_meal_ingredients (recipe_id no NULL:
+ * líneas de la receta; NULL: adicionales). user_planning_meals.recipe_id se calcula de esas filas,
+ * así que PostgREST no puede embeber la receta desde la comida: se embebe desde las filas (del
+ * catálogo, catalog_recipes, o propia del cliente o de su nutricionista, user_recipes) y
+ * `withRecipe` deja una sola, `recipe`, con el nombre ya traducido (null: comida libre).
  */
 const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
-  return `*, recipe_type(*, name: name->>${languageCode}), catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode})` as const;
+  return `*, recipe_type(*, name: name->>${languageCode}), recipe_rows: user_planning_meal_ingredients(recipe_id, catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode}))` as const;
 };
 
-const withRecipe = <
-  T extends {
-    catalog_recipe: { name: string | null } | null;
-    own_recipe: { name: string | null } | null;
-  },
->({ catalog_recipe, own_recipe, ...meal }: T) => ({
-  ...meal,
-  fixed_recipe: catalog_recipe ?? own_recipe,
-});
+type RecipeRow = {
+  recipe_id: number | null;
+  catalog_recipe: { name: string | null } | null;
+  own_recipe: { name: string | null } | null;
+};
+
+const withRecipe = <T extends { recipe_rows: RecipeRow[] }>({ recipe_rows, ...meal }: T) => {
+  const row = recipe_rows.find((r) => r.recipe_id !== null);
+  const recipe = row?.catalog_recipe ?? row?.own_recipe;
+  return {
+    ...meal,
+    // name null: receta que no se puede ver (p. ej. privada de un nutricionista anterior)
+    recipe: row?.recipe_id ? { id: row.recipe_id, name: recipe?.name || null } : null,
+  };
+};
 
 type MealType = NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>[number];
 
@@ -83,6 +90,9 @@ export const useFetchPlaningMealsForDate = ({
       const { data, error } = await supabase
         .from(TABLE_NAME)
         .select(selectFromMeal(language))
+        // Solo una línea de la receta por comida: basta para su nombre
+        .not("recipe_rows.recipe_id", "is", null)
+        .limit(1, { referencedTable: "recipe_rows" })
         .eq("client_id", userId!)
         .gte("date", monday.save())
         .lte("date", sunday.save());
@@ -114,55 +124,8 @@ export const useFetchPlaningMealsForDate = ({
   };
 };
 
-// Comidas entre dos fechas (ambas incluidas). La lista y sus kcal por día comparten caché
-const mealsForDateRangeOptions = ({
-  userId,
-  language,
-  start,
-  end,
-}: {
-  userId: string | null;
-  language: ReturnType<typeof useLanguageCode>;
-  start: string;
-  end: string;
-}) =>
-  queryOptions({
-    queryKey: queryKeys({
-      userId,
-      language,
-    }).user.meals(start, end),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLE_NAME)
-        .select(selectFromMeal(language))
-        .eq("client_id", userId!)
-        .gte("date", start)
-        .lte("date", end);
-
-      if (error) throw new Error(error.message);
-
-      return data.map(withRecipe);
-    },
-    enabled: !!userId,
-  });
-
-// Comidas planificadas entre dos fechas cualesquiera (ambas incluidas)
-export const useFetchPlaningMealsForDateRange = ({
-  startDate,
-  endDate,
-}: {
-  startDate: FromDate;
-  endDate: FromDate;
-}) => {
-  const language = useLanguageCode();
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-
-  return useQuery(
-    mealsForDateRangeOptions({ userId, language, start: startDate.save(), end: endDate.save() }),
-  );
-};
-
-// Kcal ingeridas en las comidas planificadas, por fecha ("YYYY-MM-DD")
+// Kcal ingeridas en las comidas planificadas, por fecha ("YYYY-MM-DD"): las de la base de datos
+// (user_planning_meals_macros), que cuentan la receta y los adicionales de cada comida
 export const useFetchMealsKcalForDateRange = ({
   startDate,
   endDate,
@@ -170,12 +133,11 @@ export const useFetchMealsKcalForDateRange = ({
   startDate: FromDate;
   endDate: FromDate;
 }) => {
-  const language = useLanguageCode();
   const userId = useAppSelector((state) => state.config.selectedUserId);
 
   return useQuery({
-    ...mealsForDateRangeOptions({ userId, language, start: startDate.save(), end: endDate.save() }),
-    select: (meals) => kcalByDate(meals, (meal) => Number(meal.recipe_type?.kcal ?? 0)),
+    ...mealMacrosOptions({ userId, start: startDate.save(), end: endDate.save() }),
+    select: (meals) => kcalByDate(meals, (meal) => Number(meal.kcal ?? 0)),
   });
 };
 
@@ -213,10 +175,10 @@ export const useMutatePlaningMeals = ({
         recipe_comment: m.recipe_comment,
       }));
 
-      // Receta guardada antes de guardar: si cambia, sus ingredientes adicionales sobran
+      // Comida guardada antes de guardar: si tenía receta fija y deja de tenerla, se suelta
       const { data: previous, error: previousError } = await supabase
         .from(TABLE_NAME)
-        .select("date, meal_id, recipe_id, type_id, is_fixed_recipe")
+        .select("date, meal_id, is_fixed_recipe")
         .eq("client_id", userId)
         .in("date", [...new Set(safeMeals.map((m) => m.date))])
         .in("meal_id", [...new Set(safeMeals.map((m) => m.meal_id))]);
@@ -224,17 +186,6 @@ export const useMutatePlaningMeals = ({
 
       const findPrevious = (m: { date: string; meal_id: number }) =>
         previous.find((p) => p.date === m.date && p.meal_id === m.meal_id);
-
-      // Sin receta fija, la receta la elige la base de datos: lo que identifica la elección
-      // es el tipo, no la receta guardada
-      const recipeChoice = (m: Pick<ViewRow<"user_planning_meals">, "is_fixed_recipe" | "recipe_id" | "type_id">) =>
-        m.is_fixed_recipe ? `recipe:${m.recipe_id}` : `type:${m.type_id}`;
-      const recipeChanged = safeMeals
-        .filter((m) => {
-          const old = findPrevious(m);
-          return !!old && recipeChoice(old) !== recipeChoice(m);
-        })
-        .map((m) => ({ date: m.date, mealId: m.meal_id }));
 
       // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si la receta
       // es fija, o null al soltarla (la base de datos elige otra); si no, la elegida se queda y
@@ -252,12 +203,16 @@ export const useMutatePlaningMeals = ({
         p_client_id: userId,
         p_meals: payload,
       });
-      if (upsertError) throw new Error(upsertError.message);
+      // El error tal cual: addMutationError lee su code y details (23514 con reason)
+      if (upsertError) throw upsertError;
 
       // La RPC devuelve las filas sin los recursos embebidos: se leen de la vista
       const { data: saved, error } = await supabase
         .from(TABLE_NAME)
         .select(selectFromMeal(language))
+        // Solo una línea de la receta por comida: basta para su nombre
+        .not("recipe_rows.recipe_id", "is", null)
+        .limit(1, { referencedTable: "recipe_rows" })
         .eq("client_id", userId)
         .in("date", [...new Set(safeMeals.map((m) => m.date))])
         .in("meal_id", [...new Set(safeMeals.map((m) => m.meal_id))]);
@@ -266,15 +221,6 @@ export const useMutatePlaningMeals = ({
         .filter((m) => safeMeals.some((s) => s.date === m.date && s.meal_id === m.meal_id))
         .map(withRecipe);
 
-      // Después del upsert: si este falla, los ingredientes no se pierden. Si falla el
-      // borrado la comida ya está guardada: se avisa pero no se rechaza la mutación,
-      // para que onSuccess actualice la caché con lo que hay en la base de datos
-      try {
-        await deleteMealIngredientsForSlots(userId, recipeChanged);
-      } catch (e) {
-        console.error(e);
-        addMutationError();
-      }
       return data;
     },
     // 23514: receta fijada que no llega a las macros del tipo; 42501/55000: sin permiso o sin suscripción
@@ -330,7 +276,7 @@ export const useDeletePlaningMeal = ({
         throw new Error("User ID is required to delete a meal.");
       }
 
-      // Borrar la comida borra sus ingredientes adicionales (ON DELETE CASCADE)
+      // Borrar la comida borra sus filas, de la receta y adicionales (ON DELETE CASCADE)
       let query = supabase
         .from(TABLE_NAME)
         .delete()

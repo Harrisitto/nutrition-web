@@ -108,22 +108,25 @@ export class RowInfo {
   }
 }
 
+/** Receta de una comida para la celda: su nombre y si la fijó el nutricionista */
+export type MealRecipeInfo = { name: string; isFixed: boolean };
+
 /**
  * CLASS USED WHEN PROGRAMMATIC ROW CREATION FOR MEALS IS NEEDED
  */
 export class MealRowInfo extends RowInfo {
   mealId: number;
-  // Fecha ("YYYY-MM-DD") -> kcal del tipo de comida de ese dia
+  // Fecha ("YYYY-MM-DD") -> kcal de la comida de ese dia (receta y adicionales)
   private kcalByDate: Map<string, number>;
-  // Fecha ("YYYY-MM-DD") -> nombre de la receta fija de ese dia
-  private fixedRecipes: Map<string, string>;
+  // Fecha ("YYYY-MM-DD") -> receta de la comida de ese dia ("Comida libre" si no tiene)
+  private recipes: Map<string, MealRecipeInfo>;
   // Fecha ("YYYY-MM-DD") -> comentario del nutricionista sobre la receta
   private recipeComments: Map<string, string>;
 
   constructor(
     mealId: number,
     kcalByDate: Map<string, number>,
-    fixedRecipes = new Map<string, string>(),
+    recipes = new Map<string, MealRecipeInfo>(),
     recipeComments = new Map<string, string>(),
   ) {
     super({
@@ -133,7 +136,7 @@ export class MealRowInfo extends RowInfo {
     });
     this.mealId = mealId;
     this.kcalByDate = kcalByDate;
-    this.fixedRecipes = fixedRecipes;
+    this.recipes = recipes;
     this.recipeComments = recipeComments;
   }
 
@@ -141,9 +144,9 @@ export class MealRowInfo extends RowInfo {
     return this.kcalByDate.get(date) ?? 0;
   }
 
-  /** Nombre de la receta fija, o undefined si ese dia no hay */
-  getFixedRecipe(date: string) {
-    return this.fixedRecipes.get(date);
+  /** Receta de la comida, o undefined si ese dia no hay comida */
+  getRecipe(date: string) {
+    return this.recipes.get(date);
   }
 
   /** Comentario sobre la receta, o undefined si ese dia no hay */

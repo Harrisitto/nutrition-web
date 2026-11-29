@@ -65,11 +65,13 @@ const SignUpPage = () => {
     verification.mutate({ token: tokenDigits.join("") }, {
       onSuccess: async () => {
         setIsSubmitting(false);
-        const { data, error } = await infoQuery.refetch();
-        if (error || !data?.name) {
+        const { error } = await infoQuery.refetch();
+        if (error) {
           notify.addFormSubmitError();
           return;
         }
+        // A brand-new nutritionist has no nutri_profile row (so no name) yet: the
+        // dashboard shows the name prompt that creates it, so go there regardless.
         navigateTo(APP_ROUTES.DASHBOARD, { replace: true });
       }
     })

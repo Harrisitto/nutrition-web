@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useAppSelector } from "@src/store/store";
 import {
   defaultIngredientUnit,
+  ingredientUnit,
   mealIngredientMacros,
   referenceAmount,
   useFetchCustomIngredients,
@@ -27,9 +28,16 @@ const normalize = (str: string) =>
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-// La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear)
-type DraftRow = { ingredientId: number; amount: string; unitId: number };
+// La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear).
+// recipeId: línea de la receta de la comida; null: adicional
+type DraftRow = { recipeId: number | null; ingredientId: number; amount: string; unitId: number };
 
+const rowKey = (row: Pick<DraftRow, "recipeId" | "ingredientId">) =>
+  `${row.recipeId ?? "extra"}-${row.ingredientId}`;
+
+/** Cantidad válida de la fila: un adicional > 0; una línea de la receta >= 0 (0 = quitada) */
+const rowAmount = (row: DraftRow) =>
+  row.recipeId !== null && row.amount !== "" && Number(row.amount) === 0 ? 0 : parseAmount(row.amount);
 
 
 const MacrosLine = ({ macros }: { macros: Macros }) => {
@@ -50,24 +58,39 @@ const DraftIngredientRow = ({
   onChangeAmount,
   onChangeUnit,
   onRemove,
+  onRestore,
 }: {
   row: DraftRow;
   ingredient?: CustomIngredient;
   onChangeAmount: (amount: string) => void;
   onChangeUnit: (unitId: number) => void;
   onRemove: () => void;
+  onRestore: () => void;
 }) => {
   const { t } = useTranslation();
-  const amount = parseAmount(row.amount);
+  const amount = rowAmount(row);
+  // Línea de la receta a 0: quitada, se puede volver a poner
+  const isRemovedLine = row.recipeId !== null && amount === 0;
 
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-nutrition-green/20 bg-white-green/40 px-3 py-2">
+    <li
+      className={`flex items-center gap-3 rounded-lg border border-nutrition-green/20 bg-white-green/40 px-3 py-2 ${
+        isRemovedLine ? "opacity-60" : ""
+      }`}
+    >
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold text-dark-green">
           {ingredient?.name ?? "-"}
         </span>
-        {ingredient && amount !== null && (
-          <MacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} />
+        {isRemovedLine ? (
+          <span className="text-[11px] italic text-text-muted">
+            {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+          </span>
+        ) : (
+          ingredient &&
+          amount !== null && (
+            <MacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} />
+          )
         )}
       </div>
       <label className="flex shrink-0 items-center gap-1">
@@ -85,14 +108,25 @@ const DraftIngredientRow = ({
         />
         <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
       </label>
-      <button
-        type="button"
-        onClick={onRemove}
-        title={t("data:dashboardTable.ingredients.remove")}
-        className="shrink-0 rounded-md p-1 text-nutrition-red transition-colors hover:bg-nutrition-red/10"
-      >
-        <Trash2 className="size-4" aria-hidden />
-      </button>
+      {isRemovedLine ? (
+        <button
+          type="button"
+          onClick={onRestore}
+          title={t("data:dashboardTable.ingredients.restore")}
+          className="shrink-0 rounded-md p-1 text-dark-green transition-colors hover:bg-nutrition-green/10"
+        >
+          <RotateCcw className="size-4" aria-hidden />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onRemove}
+          title={t("data:dashboardTable.ingredients.remove")}
+          className="shrink-0 rounded-md p-1 text-nutrition-red transition-colors hover:bg-nutrition-red/10"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
+      )}
     </li>
   );
 };
@@ -100,8 +134,13 @@ const DraftIngredientRow = ({
 interface IngredientsEditorProps {
   /** Nombre de la receta, para el título */
   mealLabel?: string;
-  /** Ingredientes ya guardados para esta receta: "Hecho" reemplaza la lista entera */
+  /**
+   * Filas ya guardadas con las que empieza: los adicionales ("Hecho" los reemplaza por los del
+   * borrador) y, si la receta no cambia al guardar, sus líneas (solo se editan sus cantidades)
+   */
   initialIngredients?: DraftMealIngredient[];
+  /** La receta cambia al guardar: sus líneas nuevas aún no existen y no se pueden editar aquí */
+  recipeChanges?: boolean;
   isSaving?: boolean;
   /** "Hecho": el padre guarda tipo, receta y estos ingredientes */
   onDone: (ingredients: DraftMealIngredient[]) => void;
@@ -110,12 +149,14 @@ interface IngredientsEditorProps {
 }
 
 /**
- * Borrador de los ingredientes extra de una comida (user_planning_meal_ingredients).
+ * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
+ * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
  * No guarda nada por sí mismo: al pulsar "Hecho" entrega la lista al padre.
  */
 const IngredientsEditor = ({
   mealLabel,
   initialIngredients = [],
+  recipeChanges = false,
   isSaving = false,
   onDone,
   onClose,
@@ -129,6 +170,7 @@ const IngredientsEditor = ({
   // así que empezar vacío los borraría sin avisar
   const [draft, setDraft] = useState<DraftRow[]>(() =>
     initialIngredients.map((el) => ({
+      recipeId: el.recipeId,
       ingredientId: el.ingredientId,
       amount: String(el.amount),
       unitId: el.unitId,
@@ -143,7 +185,13 @@ const IngredientsEditor = ({
     [catalog.data],
   );
 
-  const addedIds = useMemo(() => new Set(draft.map((row) => row.ingredientId)), [draft]);
+  const recipeLines = draft.filter((row) => row.recipeId !== null);
+  const extras = draft.filter((row) => row.recipeId === null);
+  // Un adicional puede repetir un ingrediente de la receta, pero no otro adicional
+  const addedIds = useMemo(
+    () => new Set(draft.filter((row) => row.recipeId === null).map((row) => row.ingredientId)),
+    [draft],
+  );
 
   const results = useMemo(() => {
     const query = normalize(search.trim());
@@ -154,9 +202,10 @@ const IngredientsEditor = ({
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
+  // Las líneas a 0 no suman (draftMacros solo cuenta cantidades > 0)
   const totals = useMemo(() => draftMacros(draft, catalogById), [draft, catalogById]);
 
-  const hasInvalidAmount = draft.some((row) => parseAmount(row.amount) === null);
+  const hasInvalidAmount = draft.some((row) => rowAmount(row) === null);
 
   // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
@@ -164,29 +213,58 @@ const IngredientsEditor = ({
     if (addedIds.has(ingredient.id) || !unit) return;
     setDraft((prev) => [
       ...prev,
-      { ingredientId: ingredient.id, amount: String(referenceAmount(unit)), unitId: unit.unit_id },
+      {
+        recipeId: null,
+        ingredientId: ingredient.id,
+        amount: String(referenceAmount(unit)),
+        unitId: unit.unit_id,
+      },
     ]);
   };
 
-  const changeUnit = (ingredientId: number, unitId: number) =>
-    setDraft((prev) =>
-      prev.map((row) => (row.ingredientId === ingredientId ? { ...row, unitId } : row)),
-    );
+  const changeRow = (key: string, change: Partial<DraftRow>) =>
+    setDraft((prev) => prev.map((row) => (rowKey(row) === key ? { ...row, ...change } : row)));
 
-  const changeAmount = (ingredientId: number, amount: string) =>
-    setDraft((prev) =>
-      prev.map((row) => (row.ingredientId === ingredientId ? { ...row, amount } : row)),
-    );
+  // Un adicional sale del borrador; una línea de la receta se queda a 0 (quitada)
+  const removeRow = (row: DraftRow) =>
+    row.recipeId === null
+      ? setDraft((prev) => prev.filter((el) => rowKey(el) !== rowKey(row)))
+      : changeRow(rowKey(row), { amount: "0" });
 
-  const removeIngredient = (ingredientId: number) =>
-    setDraft((prev) => prev.filter((row) => row.ingredientId !== ingredientId));
+  // Al volver a poner una línea quitada, su cantidad guardada (con su unidad); si ya estaba a 0,
+  // una ración de referencia en la unidad actual
+  const restoreRow = (row: DraftRow) => {
+    const saved = initialIngredients.find(
+      (el) => el.recipeId === row.recipeId && el.ingredientId === row.ingredientId,
+    );
+    const units = catalogById.get(row.ingredientId)?.units ?? [];
+    changeRow(
+      rowKey(row),
+      saved && saved.amount > 0
+        ? { amount: String(saved.amount), unitId: saved.unitId }
+        : { amount: String(referenceAmount(ingredientUnit({ units }, row.unitId))) },
+    );
+  };
+
+  const renderRow = (row: DraftRow) => (
+    <DraftIngredientRow
+      key={rowKey(row)}
+      row={row}
+      ingredient={catalogById.get(row.ingredientId)}
+      onChangeAmount={(amount) => changeRow(rowKey(row), { amount })}
+      onChangeUnit={(unitId) => changeRow(rowKey(row), { unitId })}
+      onRemove={() => removeRow(row)}
+      onRestore={() => restoreRow(row)}
+    />
+  );
 
   const handleDone = () => {
     if (hasInvalidAmount || isSaving) return;
     onDone(
       draft.map((row) => ({
+        recipeId: row.recipeId,
         ingredientId: row.ingredientId,
-        amount: parseAmount(row.amount)!,
+        amount: rowAmount(row)!,
         unitId: row.unitId,
       })),
     );
@@ -208,32 +286,39 @@ const IngredientsEditor = ({
           }
         }}
       >
+        {recipeLines.length > 0 && (
+          <section className="space-y-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              {t("data:dashboardTable.ingredients.recipeLines")}
+            </h4>
+            <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              {recipeLines.map(renderRow)}
+            </ul>
+          </section>
+        )}
+        {recipeChanges && (
+          <p className="rounded-lg bg-fade-green/10 p-3 text-xs text-text-muted">
+            {t("data:dashboardTable.ingredients.recipeChangeHint")}
+          </p>
+        )}
+
         <section className="space-y-2">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             {t("data:dashboardTable.ingredients.added")}
           </h4>
-          {draft.length === 0 ? (
+          {extras.length === 0 ? (
             <p className="rounded-lg bg-fade-green/10 p-3 text-center text-xs text-text-muted">
               {t("data:dashboardTable.ingredients.empty")}
             </p>
           ) : (
-            <>
-              <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
-                {draft.map((row) => (
-                  <DraftIngredientRow
-                    key={row.ingredientId}
-                    row={row}
-                    ingredient={catalogById.get(row.ingredientId)}
-                    onChangeAmount={(amount) => changeAmount(row.ingredientId, amount)}
-                    onChangeUnit={(unitId) => changeUnit(row.ingredientId, unitId)}
-                    onRemove={() => removeIngredient(row.ingredientId)}
-                  />
-                ))}
-              </ul>
-              <div className="flex justify-end">
-                <MacrosLine macros={totals} />
-              </div>
-            </>
+            <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              {extras.map(renderRow)}
+            </ul>
+          )}
+          {draft.length > 0 && (
+            <div className="flex justify-end">
+              <MacrosLine macros={totals} />
+            </div>
           )}
         </section>
 

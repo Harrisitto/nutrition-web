@@ -2,7 +2,6 @@ import { Macros } from "@src/helpers/macros";
 import {
   mealIngredientMacros,
   type CustomIngredient,
-  type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import type { CustomRecipe } from "@src/services/tanstack/user/customRecipes";
 
@@ -47,12 +46,4 @@ export const draftMacros = (
         ? [mealIngredientMacros(ingredient, amount, row.unitId)]
         : [];
     }),
-  );
-
-/** Los alimentos de una receta propia como ingredientes de una comida del planing */
-export const customRecipeIngredients = (recipe: CustomRecipe): DraftMealIngredient[] =>
-  recipe.ingredients.flatMap((row) =>
-    row.ingredient
-      ? [{ ingredientId: row.ingredient.id, amount: row.amount, unitId: row.unit_id }]
-      : [],
   );

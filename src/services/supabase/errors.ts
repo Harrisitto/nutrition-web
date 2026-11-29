@@ -1,3 +1,19 @@
 // 55000: escritura de un nutricionista sin suscripcion activa (shared_check_subscription del API nuevo)
 export const isNoSubscriptionError = (error: unknown) =>
     typeof error === "object" && error !== null && "code" in error && error.code === "55000";
+
+// Motivos de 23514 (check_violation) del API nuevo que tienen mensaje propio (system:messages.checkErrors)
+const CHECK_REASONS = ["fixed_recipe_wrong_type", "recipe_wrong_type", "type_retired", "recipe_empty"] as const;
+
+/** `reason` del DETAIL (JSON) de un 23514 con mensaje propio, o null */
+export const checkViolationReason = (error: unknown) => {
+    if (typeof error !== "object" || error === null) return null;
+    const { code, details } = error as { code?: string; details?: string };
+    if (code !== "23514" || !details) return null;
+    try {
+        const reason = (JSON.parse(details) as { reason?: string }).reason;
+        return CHECK_REASONS.find((r) => r === reason) ?? null;
+    } catch {
+        return null;
+    }
+};

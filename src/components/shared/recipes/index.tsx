@@ -5,7 +5,6 @@ import InputSelectRecipeType from "@src/components/shared/recipeTypes/input";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
-  useSelectCustomRecipeId,
   useUpsertCustomRecipe,
   type CustomRecipe,
 } from "@src/services/tanstack/user/customRecipes";
@@ -80,8 +79,6 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
   const { t } = useTranslation();
   const { addFormSubmitSucess, addInvalidForm, addMutationError } = useNotification();
   const { form, Fields } = useCustomRecipeForm(recipe);
-  // Id del tipo "receta propia" en la base de datos: no tiene macros a las que ajustar
-  const { data: customRecipeTypeId } = useSelectCustomRecipeId();
   const [ingredients, setIngredients] = useState<DraftRecipeIngredient[]>(() => toDraft(recipe));
   const [selectedRecipeTypeId, setSelectedRecipeTypeId] = useState<number | null>(null);
   const [adjustFailed, setAdjustFailed] = useState(false);
@@ -102,11 +99,8 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
     [ingredients, catalogById],
   );
 
-  // Solo los tipos del catálogo se comprueban: sin tipo o "receta propia" no tienen macros que cumplir
-  const needsCheck =
-    selectedRecipeTypeId !== null &&
-    customRecipeTypeId !== undefined &&
-    selectedRecipeTypeId !== customRecipeTypeId;
+  // Sin tipo no hay macros que cumplir (el selector ya no ofrece el tipo "receta propia")
+  const needsCheck = selectedRecipeTypeId !== null;
   const typeTarget = needsCheck && selectedType ? Macros.from(selectedType) : null;
 
   const typeStatus: TypeStatus = !needsCheck

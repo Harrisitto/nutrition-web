@@ -130,8 +130,8 @@
             "other": "Documento"
         },
         "ingredients": {
-            "title": "Ingredientes adicionales",
-            "titleFor": "Ingredientes adicionales: {{meal}}",
+            "title": "Ingredientes",
+            "titleFor": "Ingredientes: {{meal}}",
             "added": "Añadidos",
             "empty": "Esta comida aún no tiene ingredientes adicionales",
             "add": "Añadir ingrediente",
@@ -141,20 +141,24 @@
             "done": "Hecho",
             "addToMeal": "+ Ingredientes",
             "cellBadge": "{{count}} ingredientes adicionales",
-            "back": "Volver"
+            "back": "Volver",
+            "recipeLines": "Receta",
+            "recipeLineRemoved": "Quitada",
+            "restore": "Volver a poner",
+            "recipeChangeHint": "La receta nueva se copia al guardar: para ajustar sus cantidades, vuelve a abrir la comida."
         },
         "recipeComment": {
             "label": "Comentario sobre la receta",
             "placeholder": "Ej.: sin lactosa, ración pequeña..."
         },
-        "selectCustomRecipe": "Elegir receta propia",
         "recipeSource": {
             "nutritionistRecipes": "Recetas del nutricionista y del cliente"
         },
         "customRecipeOwner": {
             "mine": "Tuya",
             "client": "Cliente"
-        }
+        },
+        "freeMeal": "Comida libre"
     },
     "references": {
         "title": "Referencias",

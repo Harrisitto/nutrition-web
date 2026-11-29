@@ -5,6 +5,7 @@ import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
+import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
 import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 
 interface AutoGenerateEditorProps {
@@ -17,6 +18,8 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
   const mealsQuery = useFetchMeals();
   const planingQuery = useFetchPlanning();
   const userMeals = useFetchPlaningMealsForDate();
+  // Misma semana que userMeals y que la tabla: comparten caché
+  const mealMacros = useFetchMealMacrosForDateRange();
   const generate = useGeneratePlaningDay();
   const [message, setMessage] = useState<string | null>(null);
   // `null` hasta que el usuario toque algo: por defecto todas las comidas
@@ -39,10 +42,10 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
     [userMeals.data, date],
   );
 
-  const currentKcal = dayMeals.reduce(
-    (acc, meal) => acc + (meal.recipe_type?.kcal ?? 0),
-    0,
-  );
+  // Kcal de la base de datos (receta y adicionales), como la celda y el total del día
+  const currentKcal = (mealMacros.data ?? [])
+    .filter((meal) => meal.date === date.save())
+    .reduce((acc, meal) => acc + Number(meal.kcal ?? 0), 0);
 
 
   const isReady = !!mealsQuery.data;

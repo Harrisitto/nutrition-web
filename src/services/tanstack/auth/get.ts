@@ -34,8 +34,16 @@ const startAuthListener = () => {
     queryClient.setQueryData(queryKeys().auth.session, toAuthSession(session))
 
     // TOKEN_REFRESHED / INITIAL_SESSION keep the same user, so only the events
-    // that can change *who* is signed in invalidate the per-user caches.
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+    // that can change *who* is signed in touch the per-user caches.
+    if (event === "SIGNED_OUT") {
+      // Remove instead of invalidate: this fires inside signOut(), before React
+      // re-renders, so the observers still hold the old userId and `enabled`.
+      // Invalidating would refetch them with the anon key and get a 401
+      // (has_active_subscription and recipe_editors are not granted to anon).
+      queryClient.removeQueries({ queryKey: queryKeys().auth.profileBase })
+      queryClient.removeQueries({ queryKey: queryKeys().auth.subscriptionBase })
+      queryClient.removeQueries({ queryKey: queryKeys().auth.databaseEditorBase })
+    } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
       queryClient.invalidateQueries({ queryKey: queryKeys().auth.profileBase })
       queryClient.invalidateQueries({ queryKey: queryKeys().auth.subscriptionBase })
       queryClient.invalidateQueries({ queryKey: queryKeys().auth.databaseEditorBase })

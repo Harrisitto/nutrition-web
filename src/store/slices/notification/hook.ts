@@ -1,7 +1,7 @@
 import { useAppDispatch, useAppSelector } from "@src/store/store"
 import { add, remove, type Notification } from "./store";
 import { useCallback } from "react";
-import { isNoSubscriptionError } from "@src/services/supabase/errors";
+import { checkViolationReason, isNoSubscriptionError } from "@src/services/supabase/errors";
 
 const useAddNotification = () => {
     const dispatch = useAppDispatch();
@@ -74,11 +74,18 @@ export const useNotification = () => {
         });
     }, [addNotification]);
 
-    // Con el error de la mutacion, el de sin suscripcion (55000) tiene su propio mensaje
+    // Con el error de la mutacion, el de sin suscripcion (55000) y los 23514 con `reason` conocido
+    // (receta que no llega al tipo, tipo retirado...) tienen su propio mensaje
     const addMutationError = useCallback((error?: unknown) => {
+        const reason = checkViolationReason(error);
         addNotification({
             type: "error",
-            message: isNoSubscriptionError(error) ? "system:messages.noSubscription" : "system:messages.mutationError",
+            duration: reason ? 6000 : undefined,
+            message: isNoSubscriptionError(error)
+                ? "system:messages.noSubscription"
+                : reason
+                  ? `system:messages.checkErrors.${reason}`
+                  : "system:messages.mutationError",
         });
     }, [addNotification]);
 

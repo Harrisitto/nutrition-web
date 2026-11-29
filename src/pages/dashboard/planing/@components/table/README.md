@@ -174,15 +174,26 @@ upsert de `document_id` con `useMutatePlaning`. La base de datos
 (`tr_protect_user_planing_document`) solo deja adjuntar documentos propios a
 clientes propios con suscripción activa.
 
-## Ingredientes adicionales de una comida
+## Receta e ingredientes adicionales de una comida
 
-Además del tipo de comida y su receta fija, a cada comida planificada se le
-pueden añadir ingredientes sueltos con su cantidad
-(`user_planing_meal_ingredients`, queries en `services/tanstack/data/ingredients.ts`).
-La fila apunta a la comida por `(meal_id, user_id, date)`, así que la comida tiene
-que estar guardada antes de añadirle ingredientes.
+La receta de una comida está en sus filas de `user_planning_meal_ingredients` (queries en
+`services/tanstack/data/ingredients.ts`), que apuntan a la comida por `(client_id, date, meal_id)`:
 
-Los ingredientes se añaden después de elegir receta (o "Sin receta fija"):
+- `recipe_id` con valor: línea de la receta, copiada por la base de datos con las cantidades del
+  tipo (congeladas). Solo se cambia su cantidad o unidad; se quita poniéndola a 0 (se queda y no
+  suma). No se insertan ni se borran (42501).
+- `recipe_id` NULL: ingrediente adicional (cantidad > 0). Un adicional puede repetir un ingrediente
+  de la receta, así que los filtros de update/delete llevan siempre `recipe_id`.
+
+`user_planning_meals.recipe_id` se calcula de esas filas (NULL = "Comida libre": macros del tipo
+más los adicionales). PostgREST no embebe la receta desde la comida: `useFetchPlaningMealsForDate`
+la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_recipes`) y la deja en
+`recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
+(`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
+
+Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
+de sus líneas) y deja los adicionales. El tipo "receta propia" (23) ya no se usa: la base de datos
+lo rechaza (23514 `type_retired`) y los selectores de tipo no lo ofrecen.
 
 - En [inputs/mealSelectInput.tsx](@components/inputs/mealSelectInput.tsx) se elige
   el tipo y "Elegir receta" abre el selector de recetas de ese tipo. Los tipos salen de la RPC
@@ -195,46 +206,32 @@ Los ingredientes se añaden después de elegir receta (o "Sin receta fija"):
   dentro del comentario guarda el tipo actual, nunca la opción enfocada de la lista.
 - En [inputs/recipeSelectInput.tsx](@components/inputs/recipeSelectInput.tsx) cada
   receta, y también "Sin receta fija", tiene "+ Ingredientes", que abre el editor de ingredientes **sin guardar
-  nada**. Si es la misma elección que la guardada (la misma receta fija, o "Sin receta
-  fija" con el mismo tipo), el borrador empieza con los ingredientes guardados; si no,
-  vacío (el guardado borrará los antiguos).
-  Un toggle encima de la lista cambia entre las recetas de la base de datos (`all_recipes`, RPC
-  `get_top_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score) y las propias del
-  nutricionista y del cliente de ese tipo (`custom_recipes`, RPC `get_custom_recipes_for_type`,
-  `useFetchCustomRecipesForType`, paginadas por id). Solo se pide la lista visible. Se abre
+  nada**. El borrador empieza siempre con los adicionales guardados y, si la receta no cambia al
+  guardar (mismo tipo y la misma receta fija, o "Sin receta fija" sin receta fija), con sus líneas.
+  Si cambia, avisa de que la receta nueva se copia al guardar (sus líneas se ajustan reabriendo la comida).
+  Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
+  `get_top_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
+  que llegan al tipo) y todas las propias del nutricionista y del cliente (RPC
+  `get_custom_recipes_for_type` con `p_type_id` NULL, `useFetchCustomRecipesForType`, paginadas
+  por id). Una receta propia elegida a mano se fija en cualquier tipo: si no llega a sus macros,
+  va con sus cantidades de partida. Esa lista también puede traer recetas del catálogo que no
+  llegan al tipo: fijarlas da 23514 `fixed_recipe_wrong_type`, y `addMutationError` muestra el
+  mensaje de ese `reason` (`system:messages.checkErrors`). Solo se pide la lista visible. Se abre
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
-  Una receta propia se guarda igual que en el tipo "receta propia" (ver más abajo): fija, sin
-  `recipe_id`, con su comentario y sus alimentos como ingredientes. La RPC da la receta y su dueño,
-  pero no los alimentos: salen de `useFetchClientAndMyCustomRecipes`.
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
-  es un borrador local: añadir del catálogo `recipe_type_custom_ingredients` (con su
-  cantidad de referencia), cambiar cantidades y quitar. "Volver" descarta el borrador
-  y vuelve a las recetas. "Hecho" guarda, en este orden: la comida con su tipo y
-  receta (`useMutatePlaningMeals`; con "Sin receta fija" va `recipe_id: null` y
-  `is_fixed_recipe: false`, para que el cliente elija la receta) y después sus ingredientes
-  (`useReplaceMealIngredients`, que borra los que había e inserta los del borrador).
+  es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
+  papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
+  cantidad de referencia, cambiar y quitar). "Volver" descarta el borrador y vuelve a las recetas.
+  "Hecho" guarda, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`; con
+  "Sin receta fija" no va `recipe_id`, o va `null` si estaba fija, y la base de datos elige la
+  receta) y después el borrador (`useSaveMealIngredients`: actualiza las líneas de la receta que
+  han cambiado, borra los adicionales con `recipe_id` NULL e inserta los del borrador).
   Después cierra el modal. Si algo falla, el editor sigue abierto. Los macros se escalan con `mealIngredientMacros`.
-- Tipo "receta propia" (su id sale de la RPC `custom_recipe_type_id`, hook
-  `useSelectCustomRecipeId`): "Elegir receta" abre
-  [inputs/customRecipeSelectInput.tsx](@components/inputs/customRecipeSelectInput.tsx) en vez del
-  selector del catálogo. Lista las recetas propias del cliente y del nutricionista
-  (`custom_recipes`). Elegir una guarda la comida con ese tipo como receta fija
-  (`is_fixed_recipe: true`) pero sin `recipe_id` (no están en `all_recipes`), con
-  `recipe_comment` = "Nombre: descripción" (`customRecipeComment`; solo el nombre si no tiene
-  descripción, y sustituye lo escrito en el campo de comentario), y copia los
-  alimentos de la receta a sus ingredientes adicionales. "+ Ingredientes" abre el editor con esos
-  alimentos para ajustarlos antes de guardar; en "Sin receta fija" empieza con los guardados.
-- Si la comida cambia de receta, se queda sin receta fija o se borra, sus
-  ingredientes adicionales se borran (`useMutatePlaningMeals` compara la elección
-  guardada antes del upsert: la receta si es fija, el tipo si no, porque sin receta
-  fija el `recipe_id` lo pone el trigger `recommend_recipe`; `useDeletePlaningMeal`
-  los borra antes que la comida). Si ese borrado falla tras guardar la comida, se
-  avisa con `addMutationError` pero la mutación no falla.
 - [cells/mealCell.tsx](@components/cells/mealCell.tsx) muestra `+N` cuando la
   comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
-  muestra la receta fija, cada ingrediente con su cantidad y el comentario sobre la
-  receta (`MealRowInfo.getRecipeComment`); lo mismo va en el `title` de la celda. Aún no se suman a las kcal de la celda
-  ni a los totales del día.
+  muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
+  cantidad y el comentario sobre la receta (`MealRowInfo.getRecipeComment`); lo mismo va en el
+  `title` de la celda. El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día
   ([cells/presetDay.tsx](@components/cells/presetDay.tsx)) van dentro de
   [cells/draggableCell.tsx](@components/cells/draggableCell.tsx) (dnd-kit, `kind: "meal" | "day"`).

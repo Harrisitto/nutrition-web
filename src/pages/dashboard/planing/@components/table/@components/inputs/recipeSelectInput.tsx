@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useState } from "react";
-import { useFetchTopRecipesForUser } from "@src/services/tanstack/data/recipes";
-import type { DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
+import {
+  useFetchRecipesIngredientsForType,
+  useFetchTopRecipesForUser,
+  type RecipeIngredientLine,
+} from "@src/services/tanstack/data/recipes";
+import { useUnitLabel, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import { useFetchCustomRecipesForType } from "@src/services/tanstack/user/customRecipes";
 import InputComponent from "@src/components/input";
 import { useAppSelector } from "@src/store/store";
@@ -10,6 +14,24 @@ import IngredientsEditor from "./ingredientsSelectInput";
 import { addIngredientsButtonStyle } from "../../styles";
 
 const NO_RECIPE_ID = -1;
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+/** Alimentos de la receta con sus cantidades, debajo del nombre */
+const RecipeIngredientsList = ({ lines }: { lines: RecipeIngredientLine[] | undefined }) => {
+  const unitLabel = useUnitLabel();
+  // Mientras carga no se pinta nada: la lista no salta con un "Cargando..." por receta
+  if (!lines?.length) return null;
+  return (
+    <ul className="mt-0.5 space-y-px text-[11px] leading-snug text-text-muted">
+      {lines.map((line) => (
+        <li key={line.ingredientId} className="truncate">
+          {line.name} · {round(line.amount)} {unitLabel(line.unitId)}
+        </li>
+      ))}
+    </ul>
+  );
+};
 
 interface RecipeOption {
   id: number;
@@ -26,6 +48,8 @@ interface RecipeSelectEditorProps {
   typeId: number;
   /** Ingredientes con los que empieza el editor para esa receta (null = sin receta fija) */
   initialIngredientsFor?: (recipeId: number | null) => DraftMealIngredient[];
+  /** Si al guardar con esa receta la base de datos copia líneas nuevas que el editor no muestra */
+  recipeChangesFor?: (recipeId: number | null) => boolean;
   /** null = sin receta fija. Guarda y cierra el editor */
   onSave: (recipeId: number | null) => void;
   /**
@@ -42,6 +66,7 @@ interface RecipeSelectEditorProps {
 const RecipeSelectEditor = ({
   typeId,
   initialIngredientsFor,
+  recipeChangesFor,
   onSave,
   onSaveWithIngredients,
   onClose,
@@ -55,9 +80,10 @@ const RecipeSelectEditor = ({
   const [showCustom, setShowCustom] = useState(defaultShowCustom);
 
   // Solo se pide la lista visible: catálogo (con las propias que llegan al tipo) o recetas propias.
-  // Las dos listas traen solo recetas que llegan a las macros del tipo: se fijan como cualquier receta
+  // Las propias salen todas: elegida a mano, una receta propia se planifica en cualquier tipo (si no
+  // llega a sus macros, con sus cantidades de partida)
   const topRecipes = useFetchTopRecipesForUser({ typeId, enabled: !showCustom });
-  const customRecipesForType = useFetchCustomRecipesForType({ typeId, enabled: showCustom });
+  const customRecipesForType = useFetchCustomRecipesForType({ typeId: null, enabled: showCustom });
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = showCustom
     ? customRecipesForType
     : topRecipes;
@@ -65,6 +91,21 @@ const RecipeSelectEditor = ({
   // Opción (receta o "Sin receta fija") cuyos ingredientes se están editando
   const [ingredientsFor, setIngredientsFor] = useState<RecipeOption | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Ids de cada página cargada: una query de alimentos por página
+  const recipeIdPages = useMemo(
+    () =>
+      (showCustom ? customRecipesForType.data?.pages : topRecipes.data?.pages)?.map((page) =>
+        page.map((recipe) => recipe.id),
+      ) ?? [],
+    [showCustom, customRecipesForType.data, topRecipes.data],
+  );
+  // Cantidades del tipo de la comida, las que se copian al elegir la receta
+  const ingredientsByRecipe = useFetchRecipesIngredientsForType({
+    typeId,
+    recipeIdPages,
+    source: showCustom ? "custom" : "catalog",
+  });
 
   const options = useMemo<RecipeOption[]>(() => {
     const noRecipe: RecipeOption = {
@@ -121,6 +162,7 @@ const RecipeSelectEditor = ({
         initialIngredients={initialIngredientsFor?.(
           ingredientsFor.isClear ? null : ingredientsFor.id,
         )}
+        recipeChanges={recipeChangesFor?.(ingredientsFor.isClear ? null : ingredientsFor.id)}
         isSaving={isSaving}
         onDone={saveAll}
         // Sin guardar: vuelve a la lista de recetas
@@ -186,10 +228,13 @@ const RecipeSelectEditor = ({
           const isClient = opt.ownerId === userId;
           return (
             <div className="flex items-center gap-3 py-1">
-              <span className="flex-1 truncate text-sm text-dark-green">{opt.name}</span>
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-dark-green">{opt.name}</span>
+                <RecipeIngredientsList lines={ingredientsByRecipe.get(opt.id)} />
+              </div>
               {opt.ownerId && (
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     isClient
                       ? "bg-nutrition-green/15 text-nutrition-green"
                       : "bg-dark-green/10 text-dark-green"
@@ -212,12 +257,15 @@ const RecipeSelectEditor = ({
                 src={opt.url}
                 alt={opt.name}
                 loading="lazy"
-                className="size-10 shrink-0 rounded-md object-cover"
+                className="size-10 shrink-0 self-start rounded-md object-cover"
               />
             ) : (
-              <div className="size-10 shrink-0 rounded-md bg-nutrition-green/10" />
+              <div className="size-10 shrink-0 self-start rounded-md bg-nutrition-green/10" />
             )}
-            <span className="flex-1 text-sm text-dark-green">{opt.name}</span>
+            <div className="min-w-0 flex-1">
+              <span className="block text-sm text-dark-green">{opt.name}</span>
+              <RecipeIngredientsList lines={ingredientsByRecipe.get(opt.id)} />
+            </div>
             {addIngredientsButton(opt)}
           </div>
         );
