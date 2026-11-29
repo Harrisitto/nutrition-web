@@ -211,12 +211,10 @@ lo rechaza (23514 `type_retired`) y los selectores de tipo no lo ofrecen.
   Si cambia, avisa de que la receta nueva se copia al guardar (sus líneas se ajustan reabriendo la comida).
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `get_top_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
-  que llegan al tipo) y todas las propias del nutricionista y del cliente (RPC
-  `get_custom_recipes_for_type` con `p_type_id` NULL, `useFetchCustomRecipesForType`, paginadas
-  por id). Una receta propia elegida a mano se fija en cualquier tipo: si no llega a sus macros,
-  va con sus cantidades de partida. Esa lista también puede traer recetas del catálogo que no
-  llegan al tipo: fijarlas da 23514 `fixed_recipe_wrong_type`, y `addMutationError` muestra el
-  mensaje de ese `reason` (`system:messages.checkErrors`). Solo se pide la lista visible. Se abre
+  que llegan al tipo) y las propias del nutricionista y del cliente que se pueden escalar al tipo
+  (RPC `get_custom_recipes_for_type` con `p_type_id` = el de la comida,
+  `useFetchCustomRecipesForType`, paginadas por id): las dos listas ofrecen solo recetas que llegan a las macros del tipo,
+  y sus cantidades salen de `user_recipe_type_ingredients`. Solo se pide la lista visible. Se abre
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la

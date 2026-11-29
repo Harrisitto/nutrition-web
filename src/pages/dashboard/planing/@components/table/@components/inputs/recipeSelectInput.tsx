@@ -79,11 +79,11 @@ const RecipeSelectEditor = ({
   );
   const [showCustom, setShowCustom] = useState(defaultShowCustom);
 
-  // Solo se pide la lista visible: catálogo (con las propias que llegan al tipo) o recetas propias.
-  // Las propias salen todas: elegida a mano, una receta propia se planifica en cualquier tipo (si no
-  // llega a sus macros, con sus cantidades de partida)
+  // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
+  // pueden escalar al tipo de la comida (llegan a sus macros): las cantidades que se ven y se copian
+  // son las del tipo, nunca las de partida de la receta
   const topRecipes = useFetchTopRecipesForUser({ typeId, enabled: !showCustom });
-  const customRecipesForType = useFetchCustomRecipesForType({ typeId: null, enabled: showCustom });
+  const customRecipesForType = useFetchCustomRecipesForType({ typeId, enabled: showCustom });
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = showCustom
     ? customRecipesForType
     : topRecipes;

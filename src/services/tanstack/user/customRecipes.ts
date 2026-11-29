@@ -102,9 +102,9 @@ export const useFetchClientAndMyCustomRecipes = (): CustomRecipesQuery => {
 
 /**
  * Recetas propias (RPC get_custom_recipes_for_type con p_public_recipes): las del nutricionista y las
- * del cliente seleccionado. Con `typeId`, las que llegan a las macros de ese tipo; con null, todas (una
- * receta propia elegida a mano se planifica en cualquier tipo: si no encaja, con sus cantidades de
- * partida). Paginadas por cursor (id de la última). Solo traen los datos de la receta, sin alimentos
+ * del cliente seleccionado. Con `typeId`, solo las que se pueden escalar a ese tipo (llegan a sus macros,
+ * con las cantidades de public.user_recipe_type_ingredients); con null, todas, con sus cantidades de
+ * partida. Paginadas por cursor (id de la última). Solo traen los datos de la receta, sin alimentos
  */
 export const useFetchCustomRecipesForType = ({
   typeId,
