@@ -1,5 +1,5 @@
 import { useLanguageCode } from "@src/hooks/helpers/language"
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { useEffect, useState } from "react";
 import { supabase } from "@src/services/supabase/client";
@@ -178,6 +178,109 @@ export const useFetchTopRecipesForUser = ({
             return { score: last.score, id: last.id };
         },
         enabled: enabled && !!userId && typeId !== undefined,
+    });
+};
+
+/** Alimento de una receta con la cantidad que llevaría en un tipo (amount en unit_id) */
+export type RecipeIngredientLine = {
+    ingredientId: number;
+    name: string;
+    amount: number;
+    unitId: number;
+};
+
+type RecipeIngredientsPage = [recipeId: number, lines: RecipeIngredientLine[]][];
+
+const selectRecipeLine = (lang: SupportedLanguage) =>
+    `recipe_id, ingredient_id, amount, unit_id, ingredient: catalog_ingredients(name: name->>${lang})` as const;
+
+const toLine = (row: {
+    ingredient_id: number;
+    amount: number | null;
+    unit_id: number;
+    ingredient: { name: string | null } | null;
+}): RecipeIngredientLine => ({
+    ingredientId: row.ingredient_id,
+    name: row.ingredient?.name ?? "",
+    amount: row.amount ?? 0,
+    unitId: row.unit_id,
+});
+
+// Fuera del hook para que useQueries no recalcule el Map en cada render
+const combineRecipeIngredients = (results: UseQueryResult<RecipeIngredientsPage>[]) =>
+    new Map(results.flatMap((result) => result.data ?? []));
+
+/**
+ * Alimentos de varias recetas con las cantidades que se copiarían al planificarlas en `typeId`
+ * (selector de recetas de la tabla). Si la receta encaja en el tipo, las de la vista
+ * user_recipe_type_ingredients; si no (o si el tipo no se escala, p.ej. Receta propia), sus cantidades
+ * de partida: catalog_recipe_ingredients (`source` "catalog") o user_recipe_ingredients ("custom").
+ * Una query por página de recetas, para no repetir las ya cargadas al paginar. Devuelve un Map por id
+ */
+export const useFetchRecipesIngredientsForType = ({
+    typeId,
+    recipeIdPages,
+    source,
+    enabled = true,
+}: {
+    typeId: number;
+    recipeIdPages: number[][];
+    source: "catalog" | "custom";
+    enabled?: boolean;
+}) => {
+    const lang = useLanguageCode();
+
+    return useQueries({
+        queries: recipeIdPages.map((recipeIds) => ({
+            queryKey: source === "catalog"
+                ? queryKeys({ language: lang }).data.recipeIngredientsForType(typeId, recipeIds)
+                : queryKeys({ language: lang }).user.customRecipeIngredientsForType(typeId, recipeIds),
+            queryFn: async (): Promise<RecipeIngredientsPage> => {
+                const { data: scaled, error } = await supabase
+                    .from("user_recipe_type_ingredients")
+                    .select(selectRecipeLine(lang))
+                    .eq("type_id", typeId)
+                    .in("recipe_id", recipeIds)
+                    .order("ingredient_id");
+
+                if (error) {
+                    throw error;
+                }
+
+                const byRecipe = new Map<number, RecipeIngredientLine[]>();
+                scaled.forEach((row) => {
+                    byRecipe.set(row.recipe_id, [...(byRecipe.get(row.recipe_id) ?? []), toLine(row)]);
+                });
+
+                // Las que no encajan en el tipo no tienen filas: se planifican con sus cantidades de partida
+                const missing = recipeIds.filter((id) => !byRecipe.has(id));
+                if (missing.length) {
+                    const { data: base, error: baseError } = source === "catalog"
+                        ? await supabase
+                            .from("catalog_recipe_ingredients")
+                            .select(selectRecipeLine(lang))
+                            .in("recipe_id", missing)
+                            .order("ingredient_id")
+                        : await supabase
+                            .from("user_recipe_ingredients")
+                            .select(selectRecipeLine(lang))
+                            .in("recipe_id", missing)
+                            .order("ingredient_id");
+
+                    if (baseError) {
+                        throw baseError;
+                    }
+                    base.forEach((row) => {
+                        byRecipe.set(row.recipe_id, [...(byRecipe.get(row.recipe_id) ?? []), toLine(row)]);
+                    });
+                }
+
+                return recipeIds.map((id) => [id, byRecipe.get(id) ?? []]);
+            },
+            enabled: enabled && recipeIds.length > 0,
+            staleTime: 5 * 60 * 1000,
+        })),
+        combine: combineRecipeIngredients,
     });
 };
 

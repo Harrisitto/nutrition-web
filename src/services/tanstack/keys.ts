@@ -124,6 +124,8 @@ export const queryKeys = ({
     // Bajo customRecipesAll (se invalida al guardar), pero fuera de customRecipesBase: su cache es InfiniteData
     customRecipesForTypeBase: ["user", "customRecipes", "forType"],
     customRecipesForType: (typeId?: number | null) => ["user", "customRecipes", "forType", userId, typeId ?? null, searchStr],
+    // Alimentos de recetas propias en un tipo (selector de recetas). Bajo customRecipesAll: se refresca al guardar
+    customRecipeIngredientsForType: (typeId: number, recipeIds: number[]) => ["user", "customRecipes", "ingredientsForType", language, typeId, recipeIds],
     notes: {
       // Fechas "YYYY-MM-DD", ambas incluidas
       range: (start: string, end: string) => ["user", "notes", userId, "range", start, end],
@@ -163,6 +165,8 @@ export const queryKeys = ({
     // Fuera de recipesBase: su cache es InfiniteData, no un array
     topRecipesBase: ["data", "topRecipes"],
     topRecipesForUser: (typeId?: number) => ["data", "topRecipes", language, userId, typeId ?? null, searchStr],
+    // Alimentos de recetas del catálogo en un tipo (selector de recetas)
+    recipeIngredientsForType: (typeId: number, recipeIds: number[]) => ["data", "recipeIngredientsForType", language, typeId, recipeIds],
     raceIngredients: ["data", "raceIngredients", userId],
     // RPC scored_search_race_ingredients_for_user. userId: cliente de la carrera ("" sin cliente)
     scoredRaceIngredientsBase: ["data", "scoredRaceIngredients"],
