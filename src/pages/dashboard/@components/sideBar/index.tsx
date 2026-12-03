@@ -6,6 +6,7 @@ import {
   NavigateCalendar,
   NavigateConfiguration,
   NavigateDashboard,
+  NavigateDiets,
   NavigateHomePage,
 } from "./navigation";
 
@@ -31,6 +32,7 @@ const AppDashboard = ({ children }: { children?: React.ReactNode }) => {
       >
         <NavigateDashboard />
         <NavigateCalendar />
+        <NavigateDiets />
         <NavigateHomePage />
         <NavigateConfiguration />
         <SidebarUserList />

@@ -1,0 +1,175 @@
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { SectionLoading } from "@src/components/global/Animations";
+import {
+  cardStyle,
+  deleteButtonStyle,
+  iconButtonStyle,
+  primaryIconButtonStyle,
+} from "@src/components/styles";
+import {
+  type Diet,
+  useDeleteDiet,
+  useFetchDiets,
+  useInsertDiet,
+  useMutateDiet,
+} from "@src/services/tanstack/data/diets";
+import { inputStyle, sectionTitleStyle } from "./styles";
+
+type Props = {
+  selectedId: number | null;
+  onSelect: (dietId: number | null) => void;
+};
+
+// Columna izquierda: crear, elegir, renombrar y borrar dietas (plantillas)
+export const DietList = ({ selectedId, onSelect }: Props) => {
+  const { t } = useTranslation();
+  const { data: diets, isLoading } = useFetchDiets();
+  const insertDiet = useInsertDiet();
+  const [newName, setNewName] = useState("");
+
+  const onCreate = (event: FormEvent) => {
+    event.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    insertDiet.mutate(name, {
+      onSuccess: (diet) => {
+        setNewName("");
+        onSelect(diet.id);
+      },
+    });
+  };
+
+  return (
+    <aside className={`${cardStyle} flex flex-col gap-3 p-3`}>
+      <h2 className={sectionTitleStyle}>{t("data:diets.list.title")}</h2>
+
+      <form onSubmit={onCreate} className="flex gap-2">
+        <input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder={t("data:diets.list.newPlaceholder")}
+          className={inputStyle}
+        />
+        <button
+          type="submit"
+          disabled={!newName.trim() || insertDiet.isPending}
+          title={t("data:diets.list.create")}
+          className={primaryIconButtonStyle}
+        >
+          <Plus size={16} />
+        </button>
+      </form>
+
+      {isLoading ? (
+        <SectionLoading />
+      ) : !diets?.length ? (
+        <p className="text-sm text-text-muted">{t("data:diets.list.empty")}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {diets.map((diet) => (
+            <DietItem
+              key={diet.id}
+              diet={diet}
+              selected={diet.id === selectedId}
+              onSelect={() => onSelect(diet.id)}
+            />
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+};
+
+const DietItem = ({
+  diet,
+  selected,
+  onSelect,
+}: {
+  diet: Diet;
+  selected: boolean;
+  onSelect: () => void;
+}) => {
+  const { t } = useTranslation();
+  const renameDiet = useMutateDiet();
+  const deleteDiet = useDeleteDiet();
+  const [editing, setEditing] = useState(false);
+  // Se rellena al empezar a editar
+  const [name, setName] = useState("");
+
+  const onRename = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === diet.name) {
+      setEditing(false);
+      return;
+    }
+    renameDiet.mutate({ dietId: diet.id, name: trimmed }, { onSuccess: () => setEditing(false) });
+  };
+
+  const onDelete = () => {
+    if (!window.confirm(t("data:diets.list.confirmDelete", { name: diet.name }))) return;
+    deleteDiet.mutate(diet.id);
+  };
+
+  if (editing) {
+    return (
+      <li>
+        <form onSubmit={onRename} className="flex items-center gap-1">
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+            className={inputStyle}
+          />
+          <button type="submit" disabled={renameDiet.isPending} className={iconButtonStyle} title={t("data:diets.list.save")}>
+            <Check size={16} />
+          </button>
+          <button type="button" onClick={() => setEditing(false)} className={iconButtonStyle} title={t("data:diets.list.cancel")}>
+            <X size={16} />
+          </button>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li
+      className={`group flex items-center gap-1 rounded-lg transition ${
+        selected ? "bg-nutrition-green/15 ring-1 ring-nutrition-green/40" : "hover:bg-white-green/60"
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        className={`min-w-0 flex-1 truncate px-3 py-2 text-left text-sm ${
+          selected ? "font-semibold text-dark-green" : "text-text-body"
+        }`}
+      >
+        {diet.name || t("data:diets.list.untitled")}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setName(diet.name);
+          setEditing(true);
+        }}
+        title={t("data:diets.list.rename")}
+        className={`${iconButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
+      >
+        <Pencil size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={deleteDiet.isPending}
+        title={t("data:diets.list.delete")}
+        className={`${deleteButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
+      >
+        <Trash2 size={14} />
+      </button>
+    </li>
+  );
+};

@@ -101,6 +101,13 @@ export const useFetchClientAndMyCustomRecipes = (): CustomRecipesQuery => {
 };
 
 /**
+ * Id del tipo «Receta propia» (public.custom_recipe_type_id()): un tipo con las macros a cero. La comida lleva
+ * las macros de su receta y la receta se copia con sus cantidades de partida (no se escala). La base de datos
+ * acepta en él las recetas propias (privadas) del cliente o del nutricionista; el selector las pide con `typeId` null
+ */
+export const CUSTOM_RECIPE_TYPE_ID = 23;
+
+/**
  * Recetas propias (RPC get_custom_recipes_for_type con p_public_recipes): las del nutricionista y las
  * del cliente seleccionado. Con `typeId`, solo las que se pueden escalar a ese tipo (llegan a sus macros,
  * con las cantidades de public.user_recipe_type_ingredients); con null, todas, con sus cantidades de

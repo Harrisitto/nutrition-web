@@ -96,7 +96,9 @@
             "info": "See app info",
             "dashboard": "Dashboard",
             "calendar": "Appointments calendar",
-            "recipes": "Recipes"
+            "recipes": "Recipes",
+            "diets": "Diets",
+            "diet": "Diet"
         },
         "actions": {
             "cloneWeek": "Clone last week",
@@ -154,11 +156,19 @@
         "recipeSource": {
             "nutritionistRecipes": "Nutritionist and client recipes"
         },
+        "inDiet": "Diet",
         "customRecipeOwner": {
             "mine": "Yours",
             "client": "Client"
         },
-        "freeMeal": "Free meal"
+        "freeMeal": "Free meal",
+        "dietFit": {
+            "yes": "Diet",
+            "yesHint": "Some recipe of the client's diet for this meal fits this type: the recommender will pick among them",
+            "no": "No diet recipes",
+            "noHint": "No recipe of the client's diet for this meal fits this type: recommendations ignore the diet"
+        },
+        "inDietHint": "In the client's diet for this meal: the recommender picks among the diet recipes"
     },
     "references": {
         "title": "References",
@@ -249,6 +259,10 @@
                 "removeClient": "Remove Client",
                 "message": "Message: {{message}}",
                 "sendInvitation": "Send Invitation",
+                "freePlan": "Free plan: {{clients}} of {{free}} clients.",
+                "freePlanFull": "You have reached the free plan limit. Your next client will not be able to accept your invitation until you activate the subscription: from 6 clients on, every client is paid, at €1 a month each.",
+                "activateSubscription": "Activate subscription",
+                "loadingCheckout": "Loading checkout...",
                 "codePlaceholder": "Code given to you by the client",
                 "messageLength": "The message must be between {{min}} and {{max}} characters long.",
                 "sentAt": "Sent on {{date}}",
@@ -805,6 +819,56 @@
             "hc": "Carbs",
             "fat": "Fat",
             "ingredients": "Ingredients"
+        }
+    },
+    "diets": {
+        "title": "Diets",
+        "description": "Templates of allowed recipes per meal. Assigning a diet to a client copies its recipes to them; then you can adjust them for that client only. Changing the template does not change clients who already have it.",
+        "noSelection": "Create or pick a diet to edit its recipes.",
+        "list": {
+            "title": "My diets",
+            "newPlaceholder": "New diet (e.g. High carb)",
+            "create": "Create diet",
+            "empty": "You have no diets yet.",
+            "untitled": "Untitled",
+            "rename": "Rename",
+            "delete": "Delete",
+            "save": "Save",
+            "cancel": "Cancel",
+            "confirmDelete": "Delete the diet “{{name}}”? Clients who have it will be left without a diet."
+        },
+        "editor": {
+            "searchTitle": "Recipes",
+            "searchPlaceholder": "Search recipe...",
+            "dragHint": "Drag a recipe onto a meal to add it. Drag a recipe from a meal back here to remove it.",
+            "dropToRemove": "Drop to remove it from the meal",
+            "dropHere": "Drag recipes here for this meal. With none, recommendations work as usual.",
+            "recipeCount_one": "{{count}} recipe",
+            "recipeCount_other": "{{count}} recipes",
+            "remove": "Remove",
+            "noResults": "No results",
+            "noClient": "You need at least one client to search recipes.",
+            "loadMore": "Load more",
+            "noMeals": "There are no meals (catalog_meals is empty).",
+            "mealsError": "Meals could not be loaded."
+        },
+        "pending": {
+            "title_one": "{{count}} recipe requested by the client",
+            "title_other": "{{count}} recipes requested by the client",
+            "approve": "Approve",
+            "reject": "Reject"
+        },
+        "client": {
+            "title": "{{name}}'s diet",
+            "description": "The recommender only uses the approved recipes of their diet for each meal; if a meal has none, it recommends as usual. Changes here only affect this client.",
+            "select": "Assigned diet",
+            "none": "No diet",
+            "confirmRemove": "Remove this client's diet?",
+            "manageTemplates": "Manage diets",
+            "noDiet": "This client has no diet. Pick one to copy its recipes to them."
+        },
+        "errors": {
+            "duplicate": "That recipe is already in that meal"
         }
     }
 }

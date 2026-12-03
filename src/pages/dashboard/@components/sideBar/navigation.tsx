@@ -8,6 +8,7 @@ import {
   InfoIcon,
   HouseIcon,
   CalendarDaysIcon,
+  SaladIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -80,6 +81,14 @@ export const NavigateCalendar = () => (
     to={APP_ROUTES.APPOINTMENTS_CALENDAR}
     labelKey="data:dashboardTable.navigation.calendar"
     icon={CalendarDaysIcon}
+  />
+);
+
+export const NavigateDiets = () => (
+  <SidebarNavItem
+    to={APP_ROUTES.DIETS}
+    labelKey="data:dashboardTable.navigation.diets"
+    icon={SaladIcon}
   />
 );
 

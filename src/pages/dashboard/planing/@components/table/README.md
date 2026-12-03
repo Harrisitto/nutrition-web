@@ -192,13 +192,19 @@ la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_r
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
-de sus líneas) y deja los adicionales. El tipo "receta propia" (23) ya no se usa: la base de datos
-lo rechaza (23514 `type_retired`) y los selectores de tipo no lo ofrecen.
+de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo
+acepta (reactivado el 2026-11-30), `scored_search_recipe_types_for_client` lo ofrece y su selector de recetas
+(`CUSTOM_RECIPE_TYPE_ID` en `customRecipes.ts`) muestra solo las recetas propias, todas, sin el interruptor del
+catálogo (las recetas del catálogo no valen en ese tipo). La receta se copia con sus cantidades de partida (no se
+escala); las macros de la comida son las de la receta. Las 54 comidas viejas del tipo 23 conservan sus adicionales:
+si se les pone una receta hay que quitarlos a mano.
 
 - En [inputs/mealSelectInput.tsx](@components/inputs/mealSelectInput.tsx) se elige
   el tipo y "Elegir receta" abre el selector de recetas de ese tipo. Los tipos salen de la RPC
   `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId })`), ordenados por las veces
   que se han puesto al cliente en esa comida (`p_meal_id`) en el último mes y paginados al hacer scroll.
+  Si el cliente tiene recetas de su dieta en esa comida, van primero los tipos a los que llega alguna
+  (`diet_fit`, marca "Dieta"); los demás llevan "Sin recetas de la dieta" (ver `pages/dashboard/diet/README.md`).
   Debajo de la lista hay un campo para comentar la receta (`recipe_comment`,
   máx. 200 caracteres). Empieza con el comentario guardado y se envía con cualquier
   guardado del editor (tipo, receta o "Hecho"); vacío lo borra. `useMutatePlaningMeals`
@@ -210,8 +216,10 @@ lo rechaza (23514 `type_retired`) y los selectores de tipo no lo ofrecen.
   guardar (mismo tipo y la misma receta fija, o "Sin receta fija" sin receta fija), con sus líneas.
   Si cambia, avisa de que la receta nueva se copia al guardar (sus líneas se ajustan reabriendo la comida).
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
-  `get_top_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
-  que llegan al tipo) y las propias del nutricionista y del cliente que se pueden escalar al tipo
+  `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
+  que llegan al tipo; con `p_meal_id` = la comida que se edita, primero las de la dieta del cliente para
+  esa comida, marcadas "Dieta" (`in_diet`); cursor (in_diet, score, id); en las propias la marca sale de
+  las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente que se pueden escalar al tipo
   (RPC `get_custom_recipes_for_type` con `p_type_id` = el de la comida,
   `useFetchCustomRecipesForType`, paginadas por id): las dos listas ofrecen solo recetas que llegan a las macros del tipo,
   y sus cantidades salen de `user_recipe_type_ingredients`. Solo se pide la lista visible. Se abre

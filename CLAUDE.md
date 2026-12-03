@@ -64,14 +64,13 @@ supabase/              SQL de migraciones y funciones (no se ejecuta desde la we
 - El id del nutricionista sale de `useGetAuthSession().data?.userId`. `nutri_id` lo pone la base de datos (`default auth.uid()`), no se envía al insertar.
 - Los nombres de tablas, vistas y columnas se escriben como literales (`.from("nutri_videos")`): el cliente tipado de Supabase los comprueba. Las vistas ya filtran por `auth.uid()`, así que no hace falta `.eq("nutri_id", ...)`.
 
-## Supabase / seguridad
+## Supabase
 
-- Sin triggers. Se usan RLS, GRANTs por columna y RPC `security definer`.
-- Las tablas de usuarios están en el esquema `public_users` y se usan por vistas (ver `../nutrition-proton/MIGRATION.md`). Los clientes del nutricionista salen de la vista `nutri_clients` (no de `all_users`, que es una vista de compatibilidad que se borrará). El nutricionista puede editar el perfil de sus clientes por esa vista, solo con suscripción activa (error 55000 si no).
+- La base de datos y sus reglas viven en `../nutrition-proton` (ver su CLAUDE.md). El SQL nuevo va allí, no aquí; `supabase/` de este repo solo tiene funciones.
+- Los clientes del nutricionista salen de la vista `nutri_clients` (no de `all_users`, vista de compatibilidad que se borrará). El nutricionista edita el perfil de sus clientes por esa vista, solo con suscripción activa (error 55000 si no).
 - Las vistas generan tipos con columnas nullable y sin `Update` cuando se escriben con INSTEAD OF: `src/services/supabase/database.ts` los corrige. Usa `ViewRow` / `ViewInsert` de ahí, y el cliente se tipa con ese `Database`.
-- Tipos desde la base local: `npx supabase gen types typescript --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres --schema public > src/services/supabase/types.ts`.
+- Tipos desde la base local, mientras haya migraciones sin desplegar: `npx supabase gen types typescript --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres --schema public > src/services/supabase/types.ts`.
 - Los cambios de `nutri_id` (invitar, quitar o abandonar cliente) van por RPC (`invite_client`, `accept_invitation`, `remove_client`, `leave_nutritionist`), nunca por update directo.
-- El SQL nuevo va en `supabase/migrations/` con prefijo de timestamp `YYYYMMDDHHMMSS_nombre.sql`.
 
 ## UI y estilos
 
@@ -97,8 +96,4 @@ supabase/              SQL de migraciones y funciones (no se ejecuta desde la we
 - Imports con el alias `@src/...` en vez de rutas relativas largas (`../../../../`).
 - TS estricto con `noUnusedLocals` y `noUnusedParameters`: no dejes imports ni variables sin usar.
 - Los comentarios explican el porqué, en español o inglés.
-- Commits: `feature: ...`, `fix: ...`, `chore: ...`, en minúscula y en inglés.
 
-## graphify
-
-`graphify-out/` es local (no se commitea). Antes de explorar el código usa `graphify query "<pregunta>"`. Después de modificar código, ejecuta `graphify update .`.

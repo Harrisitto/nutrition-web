@@ -1,6 +1,7 @@
 import { SelectDateCalendar } from "./@components/calendar";
 import {
   NavigateAppointments,
+  NavigateClientDiet,
   NavigateClientRecipes,
   NavigateMeasures,
   NavigateUserPreset,
@@ -12,6 +13,7 @@ import {
   Phone,
   Weight,
   Goal,
+  Diet,
 } from "./@components/header/fields";
 import { WeeklyMeals } from "./@components/table";
 import ChartsAppointmentProgress from "./@components/appointmentProgress";
@@ -30,6 +32,7 @@ const PagePlaningForm = () => {
             <NavigateUserPreset />
             <NavigateMeasures />
             <NavigateClientRecipes />
+            <NavigateClientDiet />
             <NavigateAppointments />
           </div>
           <div className="flex flex-row flex-wrap justify-between gap-2">
@@ -38,6 +41,7 @@ const PagePlaningForm = () => {
             <Phone />
             <Weight />
             <Goal />
+            <Diet />
           </div>
           <div className="flex flex-row flex-wrap gap-2">
             <ChartsAppointmentProgress />

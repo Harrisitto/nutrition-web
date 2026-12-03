@@ -35,6 +35,8 @@ export const APP_ROUTES = {
   APPOINTMENTS: "/dashboard/appointments",
   APPOINTMENTS_CALENDAR: "/dashboard/calendar",
   RACES: "/dashboard/races",
+  DIETS: "/dashboard/diets",
+  FORM_CLIENT_DIET: "/dashboard/form-client-diet",
 
 
   // Error routes

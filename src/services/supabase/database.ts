@@ -36,11 +36,13 @@ type NutriClientsRow = {
     accepted_at: string
     created_at: string
     updated_at: string
+    // 20261203150000_client_diets.sql: one diet at a time; null = none
+    diet_id: number | null
 }
 
 // Columns the nutritionist can change (GRANT UPDATE ... ON public.nutri_clients)
 type NutriClientsUpdate = Partial<Pick<Views['nutri_clients']['Row'],
-    'name' | 'goal' | 'birth_date' | 'gender' | 'email' | 'phone' | 'prefered_language'>>
+    'name' | 'goal' | 'birth_date' | 'gender' | 'email' | 'phone' | 'prefered_language' | 'diet_id'>>
 
 type ViewOverrides = {
     public: {
@@ -189,6 +191,10 @@ type ViewOverrides = {
                     comment: LocalizedText | null
                 }
             }
+            // Lines of a recipe scaled to a type (all_recipe_type_scaling): the keys and amounts are never null
+            user_recipe_type_ingredients: {
+                Row: { recipe_id: number; type_id: number; ingredient_id: number; amount: number; unit_id: number }
+            }
             user_planning_days: {
                 Row: {
                     client_id: string; date: string; training_hc: number[]; training_kcal: number
@@ -233,6 +239,24 @@ type ViewOverrides = {
                 Row: { nutri_id: string; recipe_id: number; rating: number }
                 Insert: { recipe_id: number; rating: number; nutri_id?: string }
                 Update: { rating?: number }
+            }
+            // Views of nutrition-proton/supabase/migrations/20261203150000_client_diets.sql. Written through INSTEAD OF triggers
+            // (nutritionist writes without subscription give 55000). nutri_id defaults to auth.uid()
+            nutri_diets: {
+                Row: { id: number; nutri_id: string; name: string | null; created_at: string }
+                Insert: { name: string }
+                Update: { name?: string }
+            }
+            // client_id null = template row; revised_at null = request of the client, pending. Only revised_at
+            // changes. Duplicates (diet, client, meal, recipe) give 23505
+            nutri_diet_recipes: {
+                Row: { diet_id: number; client_id: string | null; meal_id: number; recipe_id: number; revised_at: string | null }
+                Insert: { diet_id: number; client_id?: string | null; meal_id: number; recipe_id: number; revised_at?: string | null }
+                Update: { revised_at?: string | null }
+            }
+            // Rows of the client's current diet (clients.diet_id), approved and pending
+            user_diet_recipes: {
+                Row: { client_id: string; diet_id: number; meal_id: number; recipe_id: number; revised_at: string | null }
             }
             // Views of nutrition-proton/supabase/migrations/20261119200000_schema_appointments.sql, added by hand
             // (not generated yet: regenerate with the pinned CLI when the migration is in remote). Written
@@ -379,11 +403,14 @@ type FunctionOverrides = {
     // nutrition-proton 20261113120000_scored_search_recipe_types_nullable_client.sql: p_client_id NULL
     // returns every type with score 0. The name is in the nutritionist's language_code (nutri_profile).
     // 20261113130000_scored_search_recipe_types_meal.sql: with p_meal_id the score only counts that meal
+    // 20261203150300_recipe_types_diet_fit.sql: diet_fit (with client and meal) null = the diet doesn't limit the
+    // meal; true = some diet recipe of that meal reaches the type (those come first); false = none does
     scored_search_recipe_types_for_client: {
         Args: { p_client_id: string | null; p_search_text: string | null; p_meal_id?: number | null }
         Returns: {
             id: number; name: string; comment: string | null
             kcal: number; hc: number; prot: number; fat: number; score: number
+            diet_fit: boolean | null
         }[]
     }
     // p_type_id NULL returns every own recipe of the nutritionist and the client (client_meal_recipe_rows D14b)

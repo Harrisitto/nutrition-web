@@ -19,6 +19,8 @@ const PageAppointments = lazy(() => import("./appointments/view/index"));
 const PageAppointmentForm = lazy(() => import("./appointments/form/index"));
 const PageAppointmentsCalendar = lazy(() => import("./appointments/calendar/index"));
 const PageClientRecipes = lazy(() => import("./recipes/index"));
+const PageDiets = lazy(() => import("./diet/index"));
+const PageClientDiet = lazy(() => import("./diet/client/index"));
 
 const ScreenNoClients = lazy(
   () => import("./@components/noClientsScreen/index"),
@@ -112,6 +114,14 @@ export default function PageDashboard() {
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_RECIPES)}
             element={<PageClientRecipes />}
+          />
+          <Route
+            path={getTrailingRoute(APP_ROUTES.DIETS)}
+            element={<PageDiets />}
+          />
+          <Route
+            path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_DIET)}
+            element={<PageClientDiet />}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.RACES)}

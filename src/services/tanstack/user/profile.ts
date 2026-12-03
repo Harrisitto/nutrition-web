@@ -173,6 +173,9 @@ export const useRemoveClient = () => {
             }).user.single,
         })
 
+        // Un cliente menos puede devolverle al plan gratis (has_active_subscription y nutri_subscription_status)
+        queryClient.invalidateQueries({ queryKey: queryKeys().auth.subscriptionBase })
+
         if (!nutritionistId) return
 
         queryClient.setQueryData<UserWithInfo[]>(

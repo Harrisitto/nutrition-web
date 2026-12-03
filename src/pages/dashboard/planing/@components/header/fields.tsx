@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { ClientDietSelect } from "@src/components/shared/diet/clientDietSelect";
 
 const InfoRow = ({
   label,
@@ -188,6 +189,27 @@ export const Goal = () => {
           updateGoal(goalText);
         }}
         placeholder={". . ."}
+      />
+    </div>
+  );
+};
+
+// Dieta del cliente: se cambia sin salir del planing (la rejilla de recetas esta en el boton «Dieta»)
+export const Diet = () => {
+  const client = useFetchSingleUser().data;
+  const { t } = useTranslation();
+
+  if (!client) return null;
+  return (
+    <div className={`${metricStyles.card} max-w-[240px]`}>
+      <label htmlFor="planing-client-diet" className={metricStyles.cardTitle}>
+        {t("data:diets.client.select")}
+      </label>
+      <ClientDietSelect
+        id="planing-client-diet"
+        clientId={client.id}
+        dietId={client.diet_id}
+        className={`${metricStyles.input} cursor-pointer`}
       />
     </div>
   );

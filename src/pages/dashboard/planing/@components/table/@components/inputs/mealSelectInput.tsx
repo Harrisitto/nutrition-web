@@ -17,6 +17,7 @@ import {
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor from "./recipeSelectInput";
 import { optionActionButtonStyle } from "../../styles";
+import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 
 const CLEAR_MEAL_ID = -1;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
@@ -30,6 +31,8 @@ interface MealTypeOption {
   fat?: number;
   comment?: string | number;
   isClear?: boolean;
+  /** diet_fit de la RPC: si la dieta del cliente llega a este tipo en esta comida (null = no la limita) */
+  diet_fit?: boolean | null;
 }
 
 interface MealTypeEditorProps {
@@ -195,6 +198,7 @@ const MealTypeEditor = ({
     return (
       <RecipeSelectEditor
         typeId={recipeTypeId}
+        mealId={mealId}
         initialIngredientsFor={ingredientsFor}
         recipeChangesFor={recipeChangesFor}
         onSave={(recipeId) => saveMeal(recipeTypeId, recipeId).finally(onClose)}
@@ -263,8 +267,11 @@ const MealTypeEditor = ({
           <div className="flex w-full flex-col gap-1 py-1 text-left">
             {/* Fila superior: Nombre de la receta y Kcal */}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-dark-green">
-                {opt.name}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="text-sm font-semibold text-dark-green">
+                  {opt.name}
+                </span>
+                <DietFitBadge fit={opt.diet_fit} />
               </span>
               {opt.kcal !== undefined && (
                 <span className="shrink-0 rounded-full bg-dark-green/10 px-2 py-0.5 text-[11px] font-bold text-dark-green">

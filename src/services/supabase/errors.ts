@@ -17,3 +17,7 @@ export const checkViolationReason = (error: unknown) => {
         return null;
     }
 };
+
+// 23505: fila duplicada (p.ej. la misma receta dos veces en la misma comida de una dieta)
+export const isUniqueViolation = (error: unknown) =>
+    typeof error === "object" && error !== null && "code" in error && error.code === "23505";

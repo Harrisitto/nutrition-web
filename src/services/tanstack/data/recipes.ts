@@ -116,19 +116,31 @@ export const useFetchRecipes = ({
     });
 }
 
-type TopRecipesCursor = { score: number; id: number } | null;
+/** URL firmada (1 h) de la foto de cada receta (receta_<id>.jpg), en el mismo orden; null si no tiene */
+export const signRecipeImages = async (recipeIds: number[]): Promise<(string | null)[]> => {
+    if (!recipeIds.length) return [];
+    const { data } = await supabase.storage
+        .from('recipe_images')
+        .createSignedUrls(recipeIds.map((id) => `receta_${id}.jpg`), 60 * 60);
+    return recipeIds.map((_, index) => data?.[index]?.signedUrl ?? null);
+};
+
+type TopRecipesCursor = { inDiet: boolean; score: number; id: number } | null;
 
 /**
  * Recetas que el cliente puede planificar en un tipo, ordenadas por score (RPC
  * scored_search_recipes_for_type) y paginadas por cursor: del catálogo, del cliente y de su
- * nutricionista que llegan a las macros del tipo. En el tipo de receta propia, cualquiera de ellas
+ * nutricionista que llegan a las macros del tipo. En el tipo de receta propia, cualquiera de ellas.
+ * Con `mealId`, primero las de la dieta del cliente para esa comida (in_diet)
  */
 export const useFetchTopRecipesForUser = ({
     typeId,
+    mealId,
     search = '',
     enabled = true,
 }: {
     typeId?: number;
+    mealId?: number;
     search?: string;
     enabled?: boolean;
 }) => {
@@ -140,7 +152,7 @@ export const useFetchTopRecipesForUser = ({
             language: langCode,
             userId,
             searchStr: search,
-        }).data.topRecipesForUser(typeId),
+        }).data.topRecipesForUser(typeId, mealId),
         queryFn: async ({ pageParam }) => {
             const { data, error } = await supabase.rpc("scored_search_recipes_for_type", {
                 p_client_id: userId!,
@@ -150,32 +162,23 @@ export const useFetchTopRecipesForUser = ({
                 p_page_size: TOP_RECIPES_PAGE_SIZE,
                 p_after_score: pageParam?.score,
                 p_after_id: pageParam?.id,
+                p_meal_id: mealId,
+                p_after_in_diet: pageParam?.inDiet,
             });
 
             if (error) {
                 throw error;
             }
 
-            if (!data.length) {
-                return data.map(recipe => ({ ...recipe, url: null as string | null }));
-            }
-
-            const signedUrls = await supabase.storage.from('recipe_images').createSignedUrls(
-                data.map(recipe => `receta_${recipe.id}.jpg`),
-                60 * 60 // 1 hour
-            );
-
-            return data.map((recipe, index) => ({
-                ...recipe,
-                url: signedUrls.data?.[index]?.signedUrl ?? null,
-            }));
+            const urls = await signRecipeImages(data.map((recipe) => recipe.id));
+            return data.map((recipe, index) => ({ ...recipe, url: urls[index] }));
         },
         initialPageParam: null as TopRecipesCursor,
-        // Cursor = (score, id) de la ultima receta. Pagina incompleta = no hay mas
+        // Cursor = (in_diet, score, id) de la ultima receta. Pagina incompleta = no hay mas
         getNextPageParam: (lastPage): TopRecipesCursor | undefined => {
             const last = lastPage.at(-1);
             if (!last || lastPage.length < TOP_RECIPES_PAGE_SIZE) return undefined;
-            return { score: last.score, id: last.id };
+            return { inDiet: last.in_diet, score: last.score, id: last.id };
         },
         enabled: enabled && !!userId && typeId !== undefined,
     });

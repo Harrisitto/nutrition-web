@@ -1,8 +1,10 @@
 import { useRedirectToCheckout } from "./@queries/redirectCheckout";
 import { SignOut } from "@src/pages/configuration/authManagement/components/buttons";
+import { useFetchSubscriptionStatus } from "@src/pages/dashboard/@queries/subscriptionStatus";
 
 const PaymentRequiredPage = () => {
   const { loading, handleCheckout } = useRedirectToCheckout();
+  const { data: status } = useFetchSubscriptionStatus();
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
@@ -10,10 +12,20 @@ const PaymentRequiredPage = () => {
         <h2 className="text-2xl font-bold text-gray-800 mb-2">
           Suscripción requerida
         </h2>
-        <p className="text-gray-600 mb-6">
-          Necesitas una suscripción activa para acceder al panel de control y
-          gestionar a tus clientes.
-        </p>
+        {/* blocked: mas clientes de los del plan gratis y sin Stripe (p. ej. cancelo) */}
+        {status?.plan === "blocked" ? (
+          <p className="text-gray-600 mb-6">
+            Tienes {status.clients} clientes y el plan gratis llega hasta{" "}
+            {status.freeClients}. Activa la suscripción para seguir
+            gestionándolos: a partir de 6 clientes se pagan todos, a 1€ al mes
+            cada uno.
+          </p>
+        ) : (
+          <p className="text-gray-600 mb-6">
+            Necesitas una suscripción activa para acceder al panel de control y
+            gestionar a tus clientes.
+          </p>
+        )}
         <button
           onClick={handleCheckout}
           disabled={loading}

@@ -97,7 +97,9 @@
             "info": "Ver informacion de la app",
             "dashboard": "Tablero",
             "calendar": "Calendario de consultas",
-            "recipes": "Recetas"
+            "recipes": "Recetas",
+            "diets": "Dietas",
+            "diet": "Dieta"
         },
         "actions": {
             "cloneWeek": "Clonar semana anterior",
@@ -154,11 +156,19 @@
         "recipeSource": {
             "nutritionistRecipes": "Recetas del nutricionista y del cliente"
         },
+        "inDiet": "Dieta",
         "customRecipeOwner": {
             "mine": "Tuya",
             "client": "Cliente"
         },
-        "freeMeal": "Comida libre"
+        "freeMeal": "Comida libre",
+        "dietFit": {
+            "yes": "Dieta",
+            "yesHint": "Alguna receta de la dieta del cliente para esta comida encaja en este tipo: el recomendador elegirá entre ellas",
+            "no": "Sin recetas de la dieta",
+            "noHint": "Ninguna receta de la dieta del cliente para esta comida encaja en este tipo: se recomendará como sin dieta"
+        },
+        "inDietHint": "Está en la dieta del cliente para esta comida: el recomendador elige entre las recetas de la dieta"
     },
     "references": {
         "title": "Referencias",
@@ -249,6 +259,10 @@
                 "removeClient": "Eliminar cliente",
                 "message": "Mensaje: {{message}}",
                 "sendInvitation": "Enviar invitacion",
+                "freePlan": "Plan gratis: {{clients}} de {{free}} clientes.",
+                "freePlanFull": "Has llegado al limite del plan gratis. El proximo cliente no podra aceptar tu invitacion hasta que actives la suscripcion: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno.",
+                "activateSubscription": "Activar suscripcion",
+                "loadingCheckout": "Cargando pasarela...",
                 "codePlaceholder": "Codigo que te ha dado el cliente",
                 "messageLength": "El mensaje debe tener entre {{min}} y {{max}} caracteres.",
                 "sentAt": "Enviada el {{date}}",
@@ -805,6 +819,56 @@
             "hc": "Hidratos",
             "fat": "Grasa",
             "ingredients": "Alimentos"
+        }
+    },
+    "diets": {
+        "title": "Dietas",
+        "description": "Plantillas de recetas permitidas por comida. Al asignar una dieta a un cliente se le copian sus recetas; después puedes ajustarlas solo para ese cliente. Cambiar la plantilla no cambia a los clientes que ya la tienen.",
+        "noSelection": "Crea o elige una dieta para editar sus recetas.",
+        "list": {
+            "title": "Mis dietas",
+            "newPlaceholder": "Nueva dieta (p. ej. Alta en hidratos)",
+            "create": "Crear dieta",
+            "empty": "Aún no tienes dietas.",
+            "untitled": "Sin nombre",
+            "rename": "Renombrar",
+            "delete": "Borrar",
+            "save": "Guardar",
+            "cancel": "Cancelar",
+            "confirmDelete": "¿Borrar la dieta «{{name}}»? Los clientes que la tienen se quedarán sin dieta."
+        },
+        "editor": {
+            "searchTitle": "Recetas",
+            "searchPlaceholder": "Buscar receta...",
+            "dragHint": "Arrastra una receta a una comida para añadirla. Arrastra una receta de una comida aquí para quitarla.",
+            "dropToRemove": "Suelta para quitarla de la comida",
+            "dropHere": "Arrastra aquí recetas para esta comida. Sin recetas, se recomienda como siempre.",
+            "recipeCount_one": "{{count}} receta",
+            "recipeCount_other": "{{count}} recetas",
+            "remove": "Quitar",
+            "noResults": "Sin resultados",
+            "noClient": "Necesitas al menos un cliente para buscar recetas.",
+            "loadMore": "Cargar más",
+            "noMeals": "No hay comidas (catalog_meals está vacío).",
+            "mealsError": "No se han podido cargar las comidas."
+        },
+        "pending": {
+            "title_one": "{{count}} receta pedida por el cliente",
+            "title_other": "{{count}} recetas pedidas por el cliente",
+            "approve": "Aprobar",
+            "reject": "Rechazar"
+        },
+        "client": {
+            "title": "Dieta de {{name}}",
+            "description": "El recomendador solo usa las recetas aprobadas de su dieta para cada comida; si una comida no tiene ninguna, recomienda como siempre. Los cambios aquí solo afectan a este cliente.",
+            "select": "Dieta asignada",
+            "none": "Sin dieta",
+            "confirmRemove": "¿Quitar la dieta a este cliente?",
+            "manageTemplates": "Gestionar dietas",
+            "noDiet": "Este cliente no tiene dieta. Elige una para copiarle sus recetas."
+        },
+        "errors": {
+            "duplicate": "Esa receta ya está en esa comida"
         }
     }
 }

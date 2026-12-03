@@ -6,12 +6,18 @@ import {
   type RecipeIngredientLine,
 } from "@src/services/tanstack/data/recipes";
 import { useUnitLabel, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
-import { useFetchCustomRecipesForType } from "@src/services/tanstack/user/customRecipes";
+import {
+  CUSTOM_RECIPE_TYPE_ID,
+  useFetchCustomRecipesForType,
+} from "@src/services/tanstack/user/customRecipes";
 import InputComponent from "@src/components/input";
 import { useAppSelector } from "@src/store/store";
 import SelectEditor from "./default/selectInput";
 import IngredientsEditor from "./ingredientsSelectInput";
 import { addIngredientsButtonStyle } from "../../styles";
+import { InDietBadge } from "@src/components/shared/diet/dietBadges";
+import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
+import { isPendingRequest } from "@src/services/tanstack/data/diets";
 
 const NO_RECIPE_ID = -1;
 
@@ -42,10 +48,14 @@ interface RecipeOption {
   isCustom?: boolean;
   /** Dueño de la receta propia (cliente o nutricionista) */
   ownerId?: string;
+  /** En la dieta del cliente para esta comida: sale primero y marcada */
+  inDiet?: boolean;
 }
 
 interface RecipeSelectEditorProps {
   typeId: number;
+  /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
+  mealId: number;
   /** Ingredientes con los que empieza el editor para esa receta (null = sin receta fija) */
   initialIngredientsFor?: (recipeId: number | null) => DraftMealIngredient[];
   /** Si al guardar con esa receta la base de datos copia líneas nuevas que el editor no muestra */
@@ -65,6 +75,7 @@ interface RecipeSelectEditorProps {
 
 const RecipeSelectEditor = ({
   typeId,
+  mealId,
   initialIngredientsFor,
   recipeChangesFor,
   onSave,
@@ -77,13 +88,20 @@ const RecipeSelectEditor = ({
   const defaultShowCustom = useAppSelector(
     (state) => state.config.defaults.displayDefaultNutritionistRecipes,
   );
-  const [showCustom, setShowCustom] = useState(defaultShowCustom);
+  const [showCustomSetting, setShowCustom] = useState(defaultShowCustom);
+  // «Receta propia» (macros a cero) no tiene recetas del catálogo que escalen: solo se ofrecen las propias,
+  // todas, con sus cantidades de partida
+  const isCustomRecipeType = typeId === CUSTOM_RECIPE_TYPE_ID;
+  const showCustom = isCustomRecipeType || showCustomSetting;
 
   // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
   // pueden escalar al tipo de la comida (llegan a sus macros): las cantidades que se ven y se copian
-  // son las del tipo, nunca las de partida de la receta
-  const topRecipes = useFetchTopRecipesForUser({ typeId, enabled: !showCustom });
-  const customRecipesForType = useFetchCustomRecipesForType({ typeId, enabled: showCustom });
+  // son las del tipo, nunca las de partida de la receta. Salvo en «Receta propia»: todas las propias (typeId null)
+  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, enabled: !showCustom });
+  const customRecipesForType = useFetchCustomRecipesForType({
+    typeId: isCustomRecipeType ? null : typeId,
+    enabled: showCustom,
+  });
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = showCustom
     ? customRecipesForType
     : topRecipes;
@@ -107,6 +125,19 @@ const RecipeSelectEditor = ({
     source: showCustom ? "custom" : "catalog",
   });
 
+  // Recetas propias de la dieta del cliente en esta comida: su RPC no dice in_diet, sale de las filas de la dieta
+  // (las mismas que ve la ficha de dieta, ya en cache). Solo marca, no reordena
+  const dietRows = useFetchClientDietRows();
+  const customInDiet = useMemo(
+    () =>
+      new Set(
+        (dietRows.data ?? [])
+          .filter((row) => row.mealId === mealId && !isPendingRequest(row))
+          .map((row) => row.recipeId),
+      ),
+    [dietRows.data, mealId],
+  );
+
   const options = useMemo<RecipeOption[]>(() => {
     const noRecipe: RecipeOption = {
       id: NO_RECIPE_ID,
@@ -121,10 +152,16 @@ const RecipeSelectEditor = ({
           url: null,
           isCustom: true,
           ownerId: recipe.owner_id,
+          inDiet: customInDiet.has(recipe.id),
         }))
-      : (topRecipes.data?.pages.flat() ?? []);
+      : (topRecipes.data?.pages.flat() ?? []).map((recipe) => ({
+          id: recipe.id,
+          name: recipe.name,
+          url: recipe.url,
+          inDiet: recipe.in_diet,
+        }));
     return [noRecipe, ...recipes];
-  }, [showCustom, customRecipesForType.data, topRecipes.data, t]);
+  }, [showCustom, customRecipesForType.data, topRecipes.data, customInDiet, t]);
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -196,16 +233,18 @@ const RecipeSelectEditor = ({
       onScrollEnd={loadMore}
       searchable
       topContent={
-        <label
-          className="flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-white-green px-3 py-2"
-          // Mantiene el foco en el buscador para seguir usando el teclado en la lista
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          <span className="text-xs font-semibold text-dark-green">
-            {t("data:dashboardTable.recipeSource.nutritionistRecipes")}
-          </span>
-          <InputComponent.Toggle checked={showCustom} onChange={setShowCustom} />
-        </label>
+        isCustomRecipeType ? undefined : (
+          <label
+            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg bg-white-green px-3 py-2"
+            // Mantiene el foco en el buscador para seguir usando el teclado en la lista
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <span className="text-xs font-semibold text-dark-green">
+              {t("data:dashboardTable.recipeSource.nutritionistRecipes")}
+            </span>
+            <InputComponent.Toggle checked={showCustom} onChange={setShowCustom} />
+          </label>
+        )
       }
       listFooter={
         isFetching && (
@@ -232,6 +271,7 @@ const RecipeSelectEditor = ({
                 <span className="block truncate text-sm text-dark-green">{opt.name}</span>
                 <RecipeIngredientsList lines={ingredientsByRecipe.get(opt.id)} />
               </div>
+              {opt.inDiet && <InDietBadge />}
               {opt.ownerId && (
                 <span
                   className={`shrink-0 self-start rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -266,6 +306,7 @@ const RecipeSelectEditor = ({
               <span className="block text-sm text-dark-green">{opt.name}</span>
               <RecipeIngredientsList lines={ingredientsByRecipe.get(opt.id)} />
             </div>
+            {opt.inDiet && <InDietBadge />}
             {addIngredientsButton(opt)}
           </div>
         );

@@ -12,6 +12,8 @@ import {
   useRemoveClient,
 } from "@src/services/tanstack/user/profile";
 import { useNotification } from "@src/store/slices/notification/hook";
+import { useFetchSubscriptionStatus } from "@src/pages/dashboard/@queries/subscriptionStatus";
+import { useRedirectToCheckout } from "@src/pages/dashboard/@components/paymentScreen/@queries/redirectCheckout";
 
 const InviteClient = () => {
   const [code, setCode] = useState("");
@@ -217,9 +219,54 @@ const ManageClients = () => {
   );
 };
 
+// Plan gratis: cuantos clientes lleva y, al llegar al limite, el aviso y el boton de suscribirse
+const FreePlanBanner = () => {
+  const { t } = useTranslation();
+  const { data: status } = useFetchSubscriptionStatus();
+  const { loading, handleCheckout } = useRedirectToCheckout();
+
+  if (status?.plan !== "free") return null;
+  const full = status.clients >= status.freeClients;
+
+  return (
+    <div
+      className={`md:col-span-2 rounded-2xl border p-4 text-sm ${
+        full
+          ? "border-amber-300 bg-amber-50 text-amber-900"
+          : "border-nutrition-green/20 bg-white-green/60 text-dark-green"
+      }`}
+    >
+      <p className="font-semibold">
+        {t("data:configuration.sections.invitations.freePlan", {
+          clients: status.clients,
+          free: status.freeClients,
+        })}
+      </p>
+      {full && (
+        <>
+          <p className="mt-1">
+            {t("data:configuration.sections.invitations.freePlanFull")}
+          </p>
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={loading}
+            className="mt-3 inline-flex items-center justify-center rounded-lg bg-nutrition-green px-4 py-2 text-sm font-semibold text-white-green transition-colors hover:bg-dark-green disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading
+              ? t("data:configuration.sections.invitations.loadingCheckout")
+              : t("data:configuration.sections.invitations.activateSubscription")}
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
 const PageInviteClient = () => {
   return (
     <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+      <FreePlanBanner />
       <InviteClient />
       <InvitedClients />
       <ManageClients />

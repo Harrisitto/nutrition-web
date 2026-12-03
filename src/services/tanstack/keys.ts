@@ -12,6 +12,8 @@ export const queryKeys = ({
   user: {
     invitationsBase: ["user", "invitations", userId],
     invitations: (code: string) => ["user", "invitations", userId, code],
+    // Prefijo de la ficha de todos los clientes (p.ej. al borrar una dieta que tenian asignada)
+    singleBase: ["user", "single"],
     single: ["user", "single", userId],
     fromNutritionist: ["user", "myUsers", userId],
     formBrand: ["user", "brandUsers"],
@@ -153,6 +155,8 @@ export const queryKeys = ({
     recipeTypesBase: ["data", "recipeTypes"],
     // userId: cliente cuya planificacion da el score ("" sin cliente); mealId: comida que cuenta (null = todas)
     recipeTypes: (mealId: number | null) => ["data", "recipeTypes", userId, language, searchStr, mealId],
+    // Prefijo de los tipos de un cliente (diet_fit depende de su dieta)
+    recipeTypesForClient: ["data", "recipeTypes", userId],
     recipeType: (id: number | null) => ["data", "recipeType", language, id],
     measures: ["data", "measures"],
     receipts: ["data", "receipts"],
@@ -164,9 +168,23 @@ export const queryKeys = ({
     recipes: (typeIds: number[]) => ["data", "recipes", language, searchStr, [...typeIds].sort((a, b) => a - b)],
     // Fuera de recipesBase: su cache es InfiniteData, no un array
     topRecipesBase: ["data", "topRecipes"],
-    topRecipesForUser: (typeId?: number) => ["data", "topRecipes", language, userId, typeId ?? null, searchStr],
+    // mealId: las recetas de la dieta de esa comida van primero, cada comida su lista
+    topRecipesForUser: (typeId?: number, mealId?: number) => ["data", "topRecipes", userId, language, typeId ?? null, mealId ?? null, searchStr],
+    // Prefijo de las recetas de un cliente (in_diet depende de su dieta)
+    topRecipesForClient: ["data", "topRecipes", userId],
     // Alimentos de recetas del catálogo en un tipo (selector de recetas)
     recipeIngredientsForType: (typeId: number, recipeIds: number[]) => ["data", "recipeIngredientsForType", language, typeId, recipeIds],
+    // Dietas (plantillas) del nutricionista `userId` (nutri_diets)
+    diets: ["data", "diets", userId],
+    // Recetas por comida de una dieta (nutri_diet_recipes): clientId null = plantilla
+    dietRecipesBase: ["data", "dietRecipes"],
+    // Prefijo de las filas de una dieta (plantilla o un cliente): las dos queries de abajo
+    dietRecipesFor: (dietId: number, clientId: string | null) => ["data", "dietRecipes", dietId, clientId],
+    dietRecipes: (dietId: number, clientId: string | null) => ["data", "dietRecipes", dietId, clientId, language],
+    // Solo (comida, receta, revisada), sin nombres ni fotos: contador de pendientes y marca de las recetas propias
+    dietRecipeIds: (dietId: number, clientId: string) => ["data", "dietRecipes", dietId, clientId, "ids"],
+    // Busqueda de recetas para añadir a una dieta (InfiniteData). userId: cliente que da el score
+    dietRecipeSearch: (showOwn: boolean) => ["data", "dietRecipeSearch", userId, language, searchStr, showOwn],
     raceIngredients: ["data", "raceIngredients", userId],
     // RPC scored_search_race_ingredients_for_user. userId: cliente de la carrera ("" sin cliente)
     scoredRaceIngredientsBase: ["data", "scoredRaceIngredients"],
@@ -183,6 +201,8 @@ export const queryKeys = ({
     session: ["auth", "session"],
     subscriptionBase: ["auth", "subscription"],
     subscription: ["auth", "subscription", userId],
+    // Plan del nutricionista (free / paid / blocked) y sus clientes: bajo subscriptionBase para invalidarse juntos
+    subscriptionStatus: ["auth", "subscription", userId, "status"],
     // Si el usuario `userId` es editor de la base de datos (public_users.database_editors)
     databaseEditorBase: ["auth", "databaseEditor"],
     databaseEditor: ["auth", "databaseEditor", userId],
