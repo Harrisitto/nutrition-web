@@ -181,14 +181,20 @@ type ViewOverrides = {
             catalog_meals: {
                 Row: { id: number; name: LocalizedText; position: number; hour_start: number | null; hour_end: number | null }
             }
+            // revised_at, min_grams, max_grams and Update: 20261203160000_rls_recipes_editors.sql (editors write the
+            // catalog; revised_at null unpublishes). By hand until types.ts is regenerated after the db push
             catalog_recipes: {
-                Row: { id: number; name: LocalizedText; description: LocalizedText | null; url: string | null }
+                Row: {
+                    id: number; name: LocalizedText; description: LocalizedText | null; url: string | null
+                    revised_at: string | null
+                }
+                Update: { name?: Json; description?: Json | null; revised_at?: string | null }
             }
             catalog_recipe_ingredients: {
                 Row: {
                     recipe_id: number; ingredient_id: number; amount: number; unit_id: number
                     scale_factor: number | null; weight_factor: number | null; cooking_method_id: number
-                    comment: LocalizedText | null
+                    comment: LocalizedText | null; min_grams: number | null; max_grams: number | null
                 }
             }
             // Lines of a recipe scaled to a type (all_recipe_type_scaling): the keys and amounts are never null
@@ -385,6 +391,49 @@ type ViewOverrides = {
                       referencedRelation: "nutri_documents"; referencedColumns: ["id"] },
                 ]
             }
+            // nutrition-proton 20261203160000_rls_recipes_editors.sql (by hand until types.ts is regenerated after
+            // the db push): drafts and requests of the catalog, only for editors. Lines, groups and tags are
+            // written by save_catalog_recipe
+            catalog_recipe_drafts: {
+                Row: {
+                    id: number; name: Json; description: Json | null; url: string | null
+                    // null = editors' draft; otherwise the nutritionist who asked to publish it
+                    user_id: string | null
+                    revised_at: string | null
+                }
+                Insert: never
+                // revised_at with a date publishes it (23514 lists what is missing: a type, the photo, a group)
+                Update: { name?: Json; description?: Json | null; revised_at?: string | null }
+                Relationships: []
+            }
+            catalog_recipe_draft_ingredients: {
+                Row: {
+                    recipe_id: number; ingredient_id: number; amount: number; unit_id: number
+                    scale_factor: number | null; weight_factor: number | null; cooking_method_id: number
+                    comment: Json | null; min_grams: number | null; max_grams: number | null
+                }
+                Insert: never
+                Update: never
+                Relationships: []
+            }
+            catalog_recipe_groups: {
+                Row: { id: number; name: Json; default_meal: string | null }
+                Insert: never
+                Update: never
+                Relationships: []
+            }
+            catalog_recipe_group_members: {
+                Row: { recipe_id: number; group_id: number }
+                Insert: never
+                Update: never
+                Relationships: []
+            }
+            catalog_recipe_tag_assignments: {
+                Row: { recipe_id: number; tag_id: number }
+                Insert: never
+                Update: never
+                Relationships: []
+            }
         }
     }
 }
@@ -394,6 +443,16 @@ type ViewOverrides = {
 type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 
 type FunctionOverrides = {
+    // nutrition-proton 20261204120000_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
+    // recipe in one transaction. p_id null creates a draft; p_ingredients is the full list of lines
+    // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }]. Returns the recipe id
+    save_catalog_recipe: {
+        Args: {
+            p_id: number | null; p_name: string; p_description: string | null; p_ingredients: Json
+            p_group_ids: number[]; p_tag_ids: number[]
+        }
+        Returns: number
+    }
     // 20261119200000_schema_appointments.sql (by hand, not generated yet): assigns a theme from p_start_date,
     // creates the missing appointments and copies its points. Returns the nutri_client_themes id
     nutri_client_themes_assign: {

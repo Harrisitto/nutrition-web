@@ -192,6 +192,18 @@ export const queryKeys = ({
     customIngredients: ["data", "customIngredients", language],
     units: ["data", "units", language],
     raceLandmarks: ["data", "raceLandmarks", language],
+    // Editor de recetas del catálogo (database editors): prefijo de la lista, cada receta y sus tipos
+    editorRecipesBase: ["data", "editorRecipes"],
+    editorRecipes: ["data", "editorRecipes", "list"],
+    editorRecipe: (id: number) => ["data", "editorRecipes", "recipe", id],
+    editorRecipeIdsOfType: (typeId: number) => ["data", "editorRecipes", "type", typeId],
+    editorSavedFits: (id: number) => ["data", "editorRecipes", "fits", id],
+    editorRecipePhoto: (id: number) => ["data", "editorRecipes", "photo", id],
+    // Tabla por tipos de una receta sin guardar: la clave es la lista de líneas
+    editorScaleDraft: (lines: string) => ["data", "editorScaleDraft", lines],
+    editorRecipeGroups: ["data", "editorRecipeGroups", language],
+    editorRecipeTags: ["data", "editorRecipeTags", language],
+    editorRecipeTypes: ["data", "editorRecipeTypes", language],
     appointmentThemes: ["data", "appointmentThemes"],
     appointmentPoints: (themeId: number) => ["data", "appointmentThemes", themeId, "points"],
   },
