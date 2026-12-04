@@ -288,18 +288,21 @@ export const useScaleDraftByType = (lines: RpcLine[] | null) => {
   return { ...query, pending: key !== current || query.isFetching };
 };
 
-/** Tipos de ingesta con su nombre y sus macros objetivo */
+/** Tipos de ingesta con su nombre y sus macros objetivo. Se leen de la tabla y no de
+ * scored_search_recipe_types_for_client, que solo responde a nutricionistas: un editor no tiene por qué serlo */
 export const useEditorRecipeTypes = () => {
   const language = useLanguageCode();
   return useQuery({
     queryKey: queryKeys({ language }).data.editorRecipeTypes,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("scored_search_recipe_types_for_client", {
-        p_client_id: null,
-        p_search_text: null,
-      });
+      const { data, error } = await supabase
+        .from("recipe_type")
+        .select(`id, name: name->>${language}, kcal, hc, prot, fat`)
+        .order("id");
       if (error) throw error;
-      return data;
+      return data
+        .map((type) => ({ ...type, name: type.name ?? String(type.id) }))
+        .sort((a, b) => a.name.localeCompare(b.name));
     },
     staleTime: 30 * 60 * 1000,
   });
