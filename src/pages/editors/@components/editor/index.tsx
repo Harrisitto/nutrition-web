@@ -89,6 +89,9 @@ const EditorForm = ({
     ...(photoUrl ? [] : ["photo"]),
     ...(form.groupIds.length ? [] : ["group"]),
   ];
+  // Una publicada sigue publicada al guardarla: tiene que seguir encajando en algún tipo y tener grupo (la base da
+  // 23514 si no). Perder solo algunos tipos se avisa al guardar
+  const missingToSave = status === "published" ? missing.filter((key) => key === "type" || key === "group") : [];
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -224,6 +227,12 @@ const EditorForm = ({
             {missing.map((key) => t(`data:databaseEditors.editor.missing.${key}`)).join(", ")}
           </p>
         )}
+        {missingToSave.length > 0 && (
+          <p className="text-sm text-amber-800">
+            {t("data:databaseEditors.editor.missing.titleSave")}{" "}
+            {missingToSave.map((key) => t(`data:databaseEditors.editor.missing.${key}`)).join(", ")}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           {status === "published" ? (
             <button type="button" onClick={onUnpublish} disabled={busy || dirty} className={secondaryButtonStyle}>
@@ -239,7 +248,7 @@ const EditorForm = ({
           <button
             type="button"
             onClick={onSave}
-            disabled={busy || !dirty || !rpcLines || !form.name.trim()}
+            disabled={busy || !dirty || !rpcLines || !form.name.trim() || missingToSave.length > 0}
             className={primaryButtonStyle}
           >
             {save.isPending ? t("data:databaseEditors.editor.saving") : t("data:databaseEditors.editor.save")}

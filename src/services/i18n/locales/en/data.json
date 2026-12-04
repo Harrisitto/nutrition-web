@@ -816,7 +816,8 @@
             "id": "Id",
             "name": "Name",
             "newRecipe": "New recipe",
-            "count": "{{count}} recipes",
+            "count_one": "{{count}} recipe",
+            "count_other": "{{count}} recipes",
             "allStatuses": "All statuses",
             "allTypes": "All types",
             "statusFilter": {
@@ -887,6 +888,7 @@
             "unpublishConfirm": "Nutritionists and athletes will no longer see the recipe in the catalog. Unpublish it?",
             "missing": {
                 "title": "To publish it needs:",
+                "titleSave": "To save the published recipe it needs:",
                 "type": "to fit some type",
                 "photo": "the photo",
                 "group": "a group",

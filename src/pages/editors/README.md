@@ -37,7 +37,8 @@ Reglas:
   y algún grupo (23514 con lo que falta); la pantalla lo muestra antes y solo deja publicar sin cambios
   pendientes. Despublicar pone `revised_at` a null en `catalog_recipes`.
 - Una publicada sigue publicada al editarla. Si con los cambios deja de encajar en algún tipo, se pide
-  confirmación con los tipos que pierde.
+  confirmación con los tipos que pierde. Si no encajaría en ninguno o se queda sin grupo, no se puede guardar
+  hasta corregirlo (la RPC da 23514).
 - Si el nombre ya existe en el catálogo se avisa, sin bloquear.
 
 Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas,

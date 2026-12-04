@@ -816,7 +816,8 @@
             "id": "Id",
             "name": "Nombre",
             "newRecipe": "Nueva receta",
-            "count": "{{count}} recetas",
+            "count_one": "{{count}} receta",
+            "count_other": "{{count}} recetas",
             "allStatuses": "Todos los estados",
             "allTypes": "Todos los tipos",
             "statusFilter": {
@@ -887,6 +888,7 @@
             "unpublishConfirm": "La receta dejará de verse en el catálogo para nutricionistas y deportistas. ¿Despublicarla?",
             "missing": {
                 "title": "Para publicar falta:",
+                "titleSave": "Para guardar la publicada falta:",
                 "type": "encajar en algún tipo",
                 "photo": "la foto",
                 "group": "un grupo",
