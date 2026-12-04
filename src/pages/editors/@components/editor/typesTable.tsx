@@ -8,15 +8,22 @@ type RecipeTypeInfo = { id: number; name: string; hc: number; prot: number; fat:
 
 const round = (value: number) => Math.round(value);
 
-const MacroCell = ({ value, target, fits }: { value: number; target: number; fits: boolean }) => (
-  <td className={`px-2 py-1.5 text-right tabular-nums ${fits ? "text-dark-green" : "text-red-600"}`}>
-    <span className="inline-flex items-center gap-1">
-      {fits ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />}
-      {round(value)}
-      <span className="text-[11px] text-text-muted">/ {target}</span>
-    </span>
-  </td>
-);
+// Macros con un decimal: redondeados a entero, 12,1 g de grasa se leía «12» y parecía caber en un margen que acaba en 12
+const oneDecimal = (value: number, language: string) =>
+  value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const MacroCell = ({ value, target, fits }: { value: number; target: number; fits: boolean }) => {
+  const { i18n } = useTranslation();
+  return (
+    <td className={`whitespace-nowrap px-2 py-1.5 text-right tabular-nums ${fits ? "text-dark-green" : "text-red-600"}`}>
+      <span className="inline-flex items-center gap-1">
+        {fits ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />}
+        {oneDecimal(value, i18n.language)}
+        <span className="text-[11px] text-text-muted">/ {target}</span>
+      </span>
+    </td>
+  );
+};
 
 // Tabla por tipos (scale_draft_recipe_by_type): en cada tipo, lo que da la receta escalada frente al objetivo, macro
 // a macro, y los gramos de cada alimento. Lo calcula la base con la misma regla que la planificación
@@ -80,7 +87,7 @@ export const TypesTable = ({
                     <MacroCell value={row.carbs} target={type.hc} fits={row.fits_carbs} />
                     <MacroCell value={row.protein} target={type.prot} fits={row.fits_protein} />
                     <MacroCell value={row.fat} target={type.fat} fits={row.fits_fat} />
-                    <td className="px-2 py-1.5 text-right tabular-nums text-text-muted">
+                    <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-text-muted">
                       {round(row.kcal)} <span className="text-[11px]">/ {type.kcal}</span>
                     </td>
                     <td className="px-2 py-1.5 text-xs text-text-body">
