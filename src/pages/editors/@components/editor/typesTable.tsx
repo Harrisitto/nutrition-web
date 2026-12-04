@@ -1,0 +1,100 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Loader, X } from "lucide-react";
+import type { TypeFit } from "@src/services/tanstack/data/editorRecipes";
+import { sectionTitleStyle } from "../styles";
+
+type RecipeTypeInfo = { id: number; name: string; hc: number; prot: number; fat: number; kcal: number };
+
+const round = (value: number) => Math.round(value);
+
+const MacroCell = ({ value, target, fits }: { value: number; target: number; fits: boolean }) => (
+  <td className={`px-2 py-1.5 text-right tabular-nums ${fits ? "text-dark-green" : "text-red-600"}`}>
+    <span className="inline-flex items-center gap-1">
+      {fits ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />}
+      {round(value)}
+      <span className="text-[11px] text-text-muted">/ {target}</span>
+    </span>
+  </td>
+);
+
+// Tabla por tipos (scale_draft_recipe_by_type): en cada tipo, lo que da la receta escalada frente al objetivo, macro
+// a macro, y los gramos de cada alimento. Lo calcula la base con la misma regla que la planificación
+export const TypesTable = ({
+  fits,
+  loading,
+  types,
+  ingredientName,
+}: {
+  fits: TypeFit[] | undefined;
+  loading: boolean;
+  types: RecipeTypeInfo[];
+  ingredientName: (id: number) => string;
+}) => {
+  const { t } = useTranslation();
+  const [onlyFits, setOnlyFits] = useState(true);
+  const typeById = new Map(types.map((type) => [type.id, type]));
+  const rows = (fits ?? [])
+    .filter((row) => typeById.has(row.type_id) && (!onlyFits || row.fits))
+    .sort((a, b) => (typeById.get(a.type_id)?.name ?? "").localeCompare(typeById.get(b.type_id)?.name ?? ""));
+  const fitCount = (fits ?? []).filter((row) => row.fits).length;
+
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className={`${sectionTitleStyle} mb-0`}>{t("data:databaseEditors.editor.types.title")}</h3>
+        <div className="flex items-center gap-3 text-sm text-text-muted">
+          {loading && <Loader size={16} className="animate-spin text-nutrition-green" />}
+          {fits && (
+            <span className={fitCount ? "text-dark-green" : "text-red-600"}>
+              {t("data:databaseEditors.editor.types.fitsCount", { count: fitCount, total: fits.length })}
+            </span>
+          )}
+          <label className="inline-flex items-center gap-1">
+            <input type="checkbox" checked={onlyFits} onChange={(e) => setOnlyFits(e.target.checked)} />
+            {t("data:databaseEditors.editor.types.onlyFits")}
+          </label>
+        </div>
+      </div>
+      {!fits ? (
+        <p className="text-sm text-text-muted">{t("data:databaseEditors.editor.types.empty")}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs font-semibold uppercase text-text-muted">
+              <tr>
+                <th className="px-2 py-1.5">{t("data:databaseEditors.editor.types.type")}</th>
+                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.carbs")}</th>
+                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.protein")}</th>
+                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.fat")}</th>
+                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.kcal")}</th>
+                <th className="px-2 py-1.5">{t("data:databaseEditors.editor.types.grams")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const type = typeById.get(row.type_id)!;
+                return (
+                  <tr key={row.type_id} className={`border-t border-nutrition-green/10 ${row.fits ? "" : "bg-red-50/40"}`}>
+                    <td className="px-2 py-1.5 font-medium text-text-title">{type.name}</td>
+                    <MacroCell value={row.carbs} target={type.hc} fits={row.fits_carbs} />
+                    <MacroCell value={row.protein} target={type.prot} fits={row.fits_protein} />
+                    <MacroCell value={row.fat} target={type.fat} fits={row.fits_fat} />
+                    <td className="px-2 py-1.5 text-right tabular-nums text-text-muted">
+                      {round(row.kcal)} <span className="text-[11px]">/ {type.kcal}</span>
+                    </td>
+                    <td className="px-2 py-1.5 text-xs text-text-body">
+                      {row.ingredients
+                        .map((line) => `${ingredientName(line.ingredient_id)} ${round(line.grams)} g`)
+                        .join(" · ")}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+};
