@@ -99,7 +99,7 @@ const EditorForm = ({
     setError(null);
     if (!rpcLines) return;
     // Una publicada que con los cambios deja de encajar en algún tipo: se avisa antes de guardar
-    if (status === "published" && savedFits && liveFits) {
+    if (status === "published" && savedFits) {
       const lost = savedFits.filter((id) => !fitTypeIds.includes(id));
       if (lost.length && !window.confirm(t("data:databaseEditors.editor.losesTypes", { types: lost.map(typeName).join(", ") }))) {
         return;
@@ -148,6 +148,8 @@ const EditorForm = ({
   };
 
   const busy = save.isPending || publish.isPending || unpublish.isPending;
+  // Lo que falta y el aviso de tipos perdidos salen de la tabla por tipos: no se guarda hasta que refleje las líneas
+  const scalePending = (!!rpcLines?.length && scale.pending) || (status === "published" && !savedFits);
 
   return (
     <div className="w-full space-y-4 animate-fade-in">
@@ -199,7 +201,7 @@ const EditorForm = ({
       <div className={`${cardStyle} p-5`}>
         <TypesTable
           fits={liveFits}
-          loading={scale.isFetching}
+          loading={scale.pending}
           types={types}
           ingredientName={(id) => ingredientNames.get(id) ?? `#${id}`}
         />
@@ -248,7 +250,7 @@ const EditorForm = ({
           <button
             type="button"
             onClick={onSave}
-            disabled={busy || !dirty || !rpcLines || !form.name.trim() || missingToSave.length > 0}
+            disabled={busy || scalePending || !dirty || !rpcLines || !form.name.trim() || missingToSave.length > 0}
             className={primaryButtonStyle}
           >
             {save.isPending ? t("data:databaseEditors.editor.saving") : t("data:databaseEditors.editor.save")}

@@ -266,10 +266,15 @@ const useDebounced = <T,>(value: T, delay: number) => {
   return debounced;
 };
 
-/** Tabla por tipos de las líneas sin guardar. Sin líneas válidas no se pide (la RPC daría 22023) */
+/**
+ * Tabla por tipos de las líneas sin guardar. Sin líneas válidas no se pide (la RPC daría 22023).
+ * pending: las líneas han cambiado y la tabla aún no las refleja (espera o petición en curso); mientras, data es la
+ * anterior
+ */
 export const useScaleDraftByType = (lines: RpcLine[] | null) => {
-  const key = useDebounced(lines && lines.length ? JSON.stringify(lines) : "", 400);
-  return useQuery({
+  const current = lines && lines.length ? JSON.stringify(lines) : "";
+  const key = useDebounced(current, 400);
+  const query = useQuery({
     queryKey: queryKeys().data.editorScaleDraft(key),
     queryFn: async (): Promise<TypeFit[]> => {
       const { data, error } = await supabase.rpc("scale_draft_recipe_by_type", { p_ingredients: JSON.parse(key) });
@@ -280,6 +285,7 @@ export const useScaleDraftByType = (lines: RpcLine[] | null) => {
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
   });
+  return { ...query, pending: key !== current || query.isFetching };
 };
 
 /** Tipos de ingesta con su nombre y sus macros objetivo */
