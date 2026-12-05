@@ -181,7 +181,7 @@ type ViewOverrides = {
             catalog_meals: {
                 Row: { id: number; name: LocalizedText; position: number; hour_start: number | null; hour_end: number | null }
             }
-            // revised_at, min_grams, max_grams and Update: 20261203160000_rls_recipes_editors.sql (editors write the
+            // revised_at, min_grams, max_grams and Update: 20261205120000_rls_recipes_editors.sql (editors write the
             // catalog; revised_at null unpublishes). By hand until types.ts is regenerated after the db push
             catalog_recipes: {
                 Row: {
@@ -391,7 +391,7 @@ type ViewOverrides = {
                       referencedRelation: "nutri_documents"; referencedColumns: ["id"] },
                 ]
             }
-            // nutrition-proton 20261203160000_rls_recipes_editors.sql (by hand until types.ts is regenerated after
+            // nutrition-proton 20261205120000_rls_recipes_editors.sql (by hand until types.ts is regenerated after
             // the db push): drafts and requests of the catalog, only for editors. Lines, groups and tags are
             // written by save_catalog_recipe
             catalog_recipe_drafts: {
@@ -443,7 +443,7 @@ type ViewOverrides = {
 type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 
 type FunctionOverrides = {
-    // nutrition-proton 20261204120000_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
+    // nutrition-proton 20261205120100_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
     // recipe in one transaction. p_id null creates a draft; p_ingredients is the full list of lines
     // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }]. Returns the recipe id
     save_catalog_recipe: {
