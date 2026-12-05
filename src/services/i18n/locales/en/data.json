@@ -807,7 +807,7 @@
     },
     "databaseEditors": {
         "title": "Database editors",
-        "description": "Catalog recipes. For now they are read-only: creating, editing and reviewing recipes will come later.",
+        "description": "Catalog recipes: editor drafts, publication requests from nutritionists and published recipes.",
         "back": "Back to dashboard",
         "recipes": {
             "search": "Search recipe by name...",
@@ -815,10 +815,88 @@
             "backToList": "Back to the list",
             "id": "Id",
             "name": "Name",
-            "prot": "Protein",
-            "hc": "Carbs",
-            "fat": "Fat",
-            "ingredients": "Ingredients"
+            "newRecipe": "New recipe",
+            "count_one": "{{count}} recipe",
+            "count_other": "{{count}} recipes",
+            "allStatuses": "All statuses",
+            "allTypes": "All types",
+            "statusFilter": {
+                "published": "Published",
+                "draft": "Drafts",
+                "request": "Requests"
+            },
+            "status": {
+                "published": "Published",
+                "draft": "Draft",
+                "request": "Request"
+            },
+            "statusColumn": "Status"
+        },
+        "editor": {
+            "newTitle": "New recipe",
+            "name": "Name",
+            "duplicateName": "There is already another recipe with this name in the catalog.",
+            "description": "Preparation",
+            "request": "Publication request from a nutritionist: you can correct it and publish it.",
+            "lines": {
+                "title": "Ingredients",
+                "search": "Search ingredient...",
+                "noResults": "No results",
+                "amount": "Amount",
+                "unit": "Unit",
+                "mode": "Scaling",
+                "modes": {
+                    "scale": "Scales",
+                    "fixed": "Fixed",
+                    "toTaste": "To taste"
+                },
+                "min": "Min g",
+                "max": "Max g",
+                "remove": "Remove",
+                "empty": "Add ingredients from the search box.",
+                "invalid": "Check the amounts: every ingredient needs an amount greater than 0, and the limits must be numbers."
+            },
+            "types": {
+                "title": "Fit by type",
+                "empty": "Add ingredients with their amount to see which types the recipe fits.",
+                "type": "Type",
+                "carbs": "Carbs",
+                "protein": "Protein",
+                "fat": "Fat",
+                "kcal": "kcal",
+                "grams": "Grams per ingredient",
+                "fitsCount": "Fits {{count}} of {{total}} types",
+                "onlyFits": "Only the ones it fits"
+            },
+            "groups": "Groups",
+            "tags": "Tags",
+            "photo": {
+                "title": "Photo",
+                "upload": "Upload photo (JPG)",
+                "replace": "Change photo",
+                "saveFirst": "Save the recipe to upload its photo.",
+                "onlyJpg": "The photo must be a JPG.",
+                "none": "No photo"
+            },
+            "save": "Save",
+            "saving": "Saving...",
+            "saved": "Recipe saved",
+            "publish": "Publish",
+            "unpublish": "Unpublish",
+            "publishedOk": "Recipe published",
+            "unpublishedOk": "Recipe unpublished",
+            "unpublishConfirm": "Nutritionists and athletes will no longer see the recipe in the catalog. Unpublish it?",
+            "missing": {
+                "title": "To publish it needs:",
+                "titleSave": "To save the published recipe it needs:",
+                "type": "to fit some type",
+                "photo": "the photo",
+                "group": "a group",
+                "unsaved": "saving the changes"
+            },
+            "losesTypes": "With these changes the published recipe no longer fits: {{types}}. It will not be offered in those types. Save anyway?",
+            "unsavedChanges": "There are unsaved changes. Leave without saving?",
+            "error": "It could not be completed: {{message}}"
         }
     },
     "diets": {

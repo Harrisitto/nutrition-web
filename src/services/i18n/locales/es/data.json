@@ -807,7 +807,7 @@
     },
     "databaseEditors": {
         "title": "Editores de la base de datos",
-        "description": "Recetas del catálogo. Por ahora solo se pueden consultar: crear, editar y revisar recetas llegará más adelante.",
+        "description": "Recetas del catálogo: borradores de los editores, peticiones de publicación de los nutricionistas y recetas publicadas.",
         "back": "Volver al dashboard",
         "recipes": {
             "search": "Buscar receta por nombre...",
@@ -815,10 +815,88 @@
             "backToList": "Volver a la lista",
             "id": "Id",
             "name": "Nombre",
-            "prot": "Proteína",
-            "hc": "Hidratos",
-            "fat": "Grasa",
-            "ingredients": "Alimentos"
+            "newRecipe": "Nueva receta",
+            "count_one": "{{count}} receta",
+            "count_other": "{{count}} recetas",
+            "allStatuses": "Todos los estados",
+            "allTypes": "Todos los tipos",
+            "statusFilter": {
+                "published": "Publicadas",
+                "draft": "Borradores",
+                "request": "Peticiones"
+            },
+            "status": {
+                "published": "Publicada",
+                "draft": "Borrador",
+                "request": "Petición"
+            },
+            "statusColumn": "Estado"
+        },
+        "editor": {
+            "newTitle": "Nueva receta",
+            "name": "Nombre",
+            "duplicateName": "Ya hay otra receta con este nombre en el catálogo.",
+            "description": "Preparación",
+            "request": "Petición de publicación de un nutricionista: se puede corregir y publicar.",
+            "lines": {
+                "title": "Alimentos",
+                "search": "Buscar alimento...",
+                "noResults": "Sin resultados",
+                "amount": "Cantidad",
+                "unit": "Unidad",
+                "mode": "Cálculo",
+                "modes": {
+                    "scale": "Escala",
+                    "fixed": "Fija",
+                    "toTaste": "Al gusto"
+                },
+                "min": "Mín. g",
+                "max": "Máx. g",
+                "remove": "Quitar",
+                "empty": "Añade alimentos desde el buscador.",
+                "invalid": "Revisa las cantidades: cada alimento necesita una cantidad mayor que 0, y los límites tienen que ser números."
+            },
+            "types": {
+                "title": "Encaje por tipo",
+                "empty": "Añade alimentos con su cantidad para ver en qué tipos encaja.",
+                "type": "Tipo",
+                "carbs": "Hidratos",
+                "protein": "Proteína",
+                "fat": "Grasa",
+                "kcal": "kcal",
+                "grams": "Gramos por alimento",
+                "fitsCount": "Encaja en {{count}} de {{total}} tipos",
+                "onlyFits": "Solo los que encajan"
+            },
+            "groups": "Grupos",
+            "tags": "Etiquetas",
+            "photo": {
+                "title": "Foto",
+                "upload": "Subir foto (JPG)",
+                "replace": "Cambiar foto",
+                "saveFirst": "Guarda la receta para poder subir la foto.",
+                "onlyJpg": "La foto tiene que ser un JPG.",
+                "none": "Sin foto"
+            },
+            "save": "Guardar",
+            "saving": "Guardando...",
+            "saved": "Receta guardada",
+            "publish": "Publicar",
+            "unpublish": "Despublicar",
+            "publishedOk": "Receta publicada",
+            "unpublishedOk": "Receta despublicada",
+            "unpublishConfirm": "La receta dejará de verse en el catálogo para nutricionistas y deportistas. ¿Despublicarla?",
+            "missing": {
+                "title": "Para publicar falta:",
+                "titleSave": "Para guardar la publicada falta:",
+                "type": "encajar en algún tipo",
+                "photo": "la foto",
+                "group": "un grupo",
+                "unsaved": "guardar los cambios"
+            },
+            "losesTypes": "Con estos cambios la receta publicada deja de encajar en: {{types}}. Ya no se ofrecerá en esos tipos. ¿Guardar igualmente?",
+            "unsavedChanges": "Hay cambios sin guardar. ¿Salir sin guardar?",
+            "error": "No se ha podido completar: {{message}}"
         }
     },
     "diets": {

@@ -1,0 +1,416 @@
+import { useEffect, useState } from "react";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { supabase } from "@src/services/supabase/client";
+import { useLanguageCode } from "@src/hooks/helpers/language";
+import { queryClient } from "../queryClient";
+import { queryKeys } from "../keys";
+import { signRecipeImages } from "./recipes";
+
+/*
+ * Editor de recetas del catálogo, solo para los editores de la base de datos (public_users.database_editors).
+ * - Publicadas en catalog_recipes; borradores de los editores (sin autor) y peticiones de publicación de los
+ *   nutricionistas (con autor) en catalog_recipe_drafts. Las privadas de un nutricionista no se ven.
+ * - Se guarda todo de una vez con la RPC save_catalog_recipe (nombre y preparación en es, líneas, grupos y
+ *   etiquetas). Publicar es escribir revised_at en catalog_recipe_drafts (la base comprueba tipo, foto y grupo,
+ *   23514 si falta algo) y despublicar, ponerlo a null en catalog_recipes.
+ * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
+ *   scale_recipe_by_type con las guardadas.
+ * Los permisos los comprueba la base de datos; estos hooks solo sirven a la página de editores.
+ */
+
+export type EditorRecipeStatus = "published" | "draft" | "request";
+
+export type EditorRecipeListItem = {
+  id: number;
+  name: string;
+  status: EditorRecipeStatus;
+  // null en las recetas de los editores; el nutricionista que pidió publicarla en las peticiones
+  userId: string | null;
+};
+
+/** Escala: se mueve dentro de sus límites. Fija: no se mueve. Al gusto: no cuenta en el encaje */
+export type EditorLineMode = "scale" | "fixed" | "toTaste";
+
+/** Línea de la receta en el formulario: cantidades como texto, tal cual se escriben */
+export type EditorLine = {
+  ingredientId: number;
+  amount: string;
+  unitId: number;
+  mode: EditorLineMode;
+  // scale_factor guardado (> 0) de una línea que escala, para no cambiarlo al guardar. Nueva: 1
+  scaleFactor: number;
+  minGrams: string;
+  maxGrams: string;
+};
+
+export type EditorRecipe = {
+  id: number;
+  name: string;
+  description: string;
+  status: EditorRecipeStatus;
+  userId: string | null;
+  lines: EditorLine[];
+  groupIds: number[];
+  tagIds: number[];
+};
+
+/** Línea con el formato de save_catalog_recipe y scale_draft_recipe_by_type */
+export type RpcLine = {
+  ingredient_id: number;
+  amount: number;
+  unit_id: number;
+  scale_factor: number | null;
+  min_grams: number | null;
+  max_grams: number | null;
+};
+
+export type TypeFit = {
+  type_id: number;
+  fits: boolean;
+  fits_carbs: boolean;
+  fits_protein: boolean;
+  fits_fat: boolean;
+  carbs: number;
+  protein: number;
+  fat: number;
+  kcal: number;
+  // Gramos de cada línea en ese tipo, en el orden de las líneas. scaled = false en fijas y «al gusto»
+  ingredients: { ingredient_id: number; grams: number; scaled: boolean }[];
+};
+
+/** Número de un campo de texto (admite coma decimal); null si está vacío o no es un número */
+export const parseNumber = (value: string): number | null => {
+  const text = value.trim().replace(",", ".");
+  if (text === "") return null;
+  const number = Number(text);
+  return Number.isFinite(number) ? number : null;
+};
+
+/** Líneas para la base; null si alguna cantidad falta o no es mayor que 0, o si un límite no es un número */
+export const toRpcLines = (lines: EditorLine[]): RpcLine[] | null => {
+  const result: RpcLine[] = [];
+  for (const line of lines) {
+    const amount = parseNumber(line.amount);
+    if (amount === null || amount <= 0) return null;
+    const scales = line.mode === "scale";
+    const minGrams = scales ? parseNumber(line.minGrams) : null;
+    const maxGrams = scales ? parseNumber(line.maxGrams) : null;
+    if (scales && ((line.minGrams.trim() !== "" && minGrams === null) || (line.maxGrams.trim() !== "" && maxGrams === null))) {
+      return null;
+    }
+    result.push({
+      ingredient_id: line.ingredientId,
+      amount,
+      unit_id: line.unitId,
+      scale_factor: line.mode === "fixed" ? 0 : line.mode === "toTaste" ? null : line.scaleFactor,
+      min_grams: minGrams,
+      max_grams: maxGrams,
+    });
+  }
+  return result;
+};
+
+const lineFromRow = (row: {
+  ingredient_id: number | null;
+  amount: number | null;
+  unit_id: number | null;
+  scale_factor: number | null;
+  min_grams: number | null;
+  max_grams: number | null;
+}): EditorLine => ({
+  ingredientId: row.ingredient_id ?? 0,
+  amount: String(row.amount ?? ""),
+  unitId: row.unit_id ?? 1,
+  mode: row.scale_factor === null ? "toTaste" : row.scale_factor === 0 ? "fixed" : "scale",
+  scaleFactor: row.scale_factor && row.scale_factor > 0 ? row.scale_factor : 1,
+  minGrams: row.min_grams === null ? "" : String(row.min_grams),
+  maxGrams: row.max_grams === null ? "" : String(row.max_grams),
+});
+
+/** Publicadas, borradores y peticiones, por nombre */
+export const useEditorRecipes = () =>
+  useQuery({
+    queryKey: queryKeys().data.editorRecipes,
+    queryFn: async (): Promise<EditorRecipeListItem[]> => {
+      const [published, drafts] = await Promise.all([
+        supabase.from("catalog_recipes").select("id, name: name->>es"),
+        supabase.from("catalog_recipe_drafts").select("id, user_id, name: name->>es"),
+      ]);
+      if (published.error) throw published.error;
+      if (drafts.error) throw drafts.error;
+      return [
+        ...published.data.map((recipe) => ({
+          id: recipe.id ?? 0,
+          name: recipe.name ?? "",
+          status: "published" as const,
+          userId: null,
+        })),
+        ...drafts.data.map((recipe) => ({
+          id: recipe.id,
+          name: recipe.name ?? "",
+          status: recipe.user_id ? ("request" as const) : ("draft" as const),
+          userId: recipe.user_id,
+        })),
+      ].sort((a, b) => a.name.localeCompare(b.name));
+    },
+  });
+
+// PostgREST devuelve como mucho 1000 filas por petición
+const PAGE_SIZE = 1000;
+
+/** Ids de las recetas que encajan en el tipo (una fila por línea que escala en user_recipe_type_ingredients) */
+export const useRecipeIdsOfType = (typeId: number | null) =>
+  useQuery({
+    queryKey: queryKeys().data.editorRecipeIdsOfType(typeId ?? 0),
+    queryFn: async () => {
+      const ids = new Set<number>();
+      for (let from = 0; ; from += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("user_recipe_type_ingredients")
+          .select("recipe_id, ingredient_id")
+          .eq("type_id", typeId!)
+          .order("recipe_id")
+          .order("ingredient_id")
+          .range(from, from + PAGE_SIZE - 1);
+        if (error) throw error;
+        data.forEach((row) => row.recipe_id !== null && ids.add(row.recipe_id));
+        if (data.length < PAGE_SIZE) return ids;
+      }
+    },
+    enabled: typeId !== null,
+  });
+
+/** Una receta con sus líneas, grupos y etiquetas */
+export const useEditorRecipe = (id: number | null) =>
+  useQuery({
+    queryKey: queryKeys().data.editorRecipe(id ?? 0),
+    queryFn: async (): Promise<EditorRecipe> => {
+      const published = await supabase
+        .from("catalog_recipes")
+        .select("id, name: name->>es, description: description->>es")
+        .eq("id", id!)
+        .maybeSingle();
+      if (published.error) throw published.error;
+
+      let header: { name: string | null; description: string | null; status: EditorRecipeStatus; userId: string | null };
+      let lines: EditorLine[];
+      if (published.data) {
+        header = { name: published.data.name, description: published.data.description, status: "published", userId: null };
+        const { data, error } = await supabase
+          .from("catalog_recipe_ingredients")
+          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams")
+          .eq("recipe_id", id!);
+        if (error) throw error;
+        lines = data.map(lineFromRow);
+      } else {
+        const draft = await supabase
+          .from("catalog_recipe_drafts")
+          .select("id, user_id, name: name->>es, description: description->>es")
+          .eq("id", id!)
+          .single();
+        if (draft.error) throw draft.error;
+        header = {
+          name: draft.data.name,
+          description: draft.data.description,
+          status: draft.data.user_id ? "request" : "draft",
+          userId: draft.data.user_id,
+        };
+        const { data, error } = await supabase
+          .from("catalog_recipe_draft_ingredients")
+          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams")
+          .eq("recipe_id", id!);
+        if (error) throw error;
+        lines = data.map(lineFromRow);
+      }
+
+      const [groups, tags] = await Promise.all([
+        supabase.from("catalog_recipe_group_members").select("group_id").eq("recipe_id", id!),
+        supabase.from("catalog_recipe_tag_assignments").select("tag_id").eq("recipe_id", id!),
+      ]);
+      if (groups.error) throw groups.error;
+      if (tags.error) throw tags.error;
+
+      return {
+        id: id!,
+        name: header.name ?? "",
+        description: header.description ?? "",
+        status: header.status,
+        userId: header.userId,
+        lines: lines.sort((a, b) => a.ingredientId - b.ingredientId),
+        groupIds: groups.data.map((row) => row.group_id),
+        tagIds: tags.data.map((row) => row.tag_id),
+      };
+    },
+    enabled: id !== null,
+  });
+
+/** Tipos en los que encaja la receta guardada (para avisar si una publicada pierde alguno) */
+export const useSavedRecipeFits = (id: number | null) =>
+  useQuery({
+    queryKey: queryKeys().data.editorSavedFits(id ?? 0),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("scale_recipe_by_type", { p_recipe_id: id! });
+      if (error) throw error;
+      return data.filter((row) => row.fits).map((row) => row.type_id);
+    },
+    enabled: id !== null,
+  });
+
+/** Valor que solo cambia cuando lleva `delay` ms quieto (no lanzar una RPC por tecla) */
+const useDebounced = <T,>(value: T, delay: number) => {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timeout);
+  }, [value, delay]);
+  return debounced;
+};
+
+/**
+ * Tabla por tipos de las líneas sin guardar. Sin líneas válidas no se pide (la RPC daría 22023).
+ * pending: las líneas han cambiado y la tabla aún no las refleja (espera o petición en curso); mientras, data es la
+ * anterior
+ */
+export const useScaleDraftByType = (lines: RpcLine[] | null) => {
+  const current = lines && lines.length ? JSON.stringify(lines) : "";
+  const key = useDebounced(current, 400);
+  const query = useQuery({
+    queryKey: queryKeys().data.editorScaleDraft(key),
+    queryFn: async (): Promise<TypeFit[]> => {
+      const { data, error } = await supabase.rpc("scale_draft_recipe_by_type", { p_ingredients: JSON.parse(key) });
+      if (error) throw error;
+      return data.map((row) => ({ ...row, ingredients: row.ingredients as TypeFit["ingredients"] }));
+    },
+    enabled: key !== "",
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
+  });
+  return { ...query, pending: key !== current || query.isFetching };
+};
+
+/** Tipos de ingesta con su nombre y sus macros objetivo. Se leen de la tabla y no de
+ * scored_search_recipe_types_for_client, que solo responde a nutricionistas: un editor no tiene por qué serlo */
+export const useEditorRecipeTypes = () => {
+  const language = useLanguageCode();
+  return useQuery({
+    queryKey: queryKeys({ language }).data.editorRecipeTypes,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("recipe_type")
+        .select(`id, name: name->>${language}, kcal, hc, prot, fat`)
+        .order("id");
+      if (error) throw error;
+      return data
+        .map((type) => ({ ...type, name: type.name ?? String(type.id) }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+};
+
+export const useEditorRecipeGroups = () => {
+  const language = useLanguageCode();
+  return useQuery({
+    queryKey: queryKeys({ language }).data.editorRecipeGroups,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("catalog_recipe_groups").select(`id, name: name->>${language}`);
+      if (error) throw error;
+      return data.map((group) => ({ id: group.id, name: group.name ?? "" })).sort((a, b) => a.name.localeCompare(b.name));
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+};
+
+export const useEditorRecipeTags = () => {
+  const language = useLanguageCode();
+  return useQuery({
+    queryKey: queryKeys({ language }).data.editorRecipeTags,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("catalog_recipe_tags").select(`id, name: recipe_name->>${language}`);
+      if (error) throw error;
+      return data
+        .flatMap((tag) => (tag.id === null ? [] : [{ id: tag.id, name: tag.name ?? "" }]))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+};
+
+/** URL firmada de la foto (receta_<id>.jpg); null si no tiene */
+export const useEditorRecipePhoto = (id: number | null) =>
+  useQuery({
+    queryKey: queryKeys().data.editorRecipePhoto(id ?? 0),
+    queryFn: async () => (await signRecipeImages([id!]))[0],
+    enabled: id !== null,
+    staleTime: 50 * 60 * 1000,
+  });
+
+const invalidateRecipe = (id: number) => {
+  queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipesBase });
+  queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipe(id) });
+};
+
+export type SaveCatalogRecipe = {
+  id: number | null;
+  name: string;
+  description: string;
+  lines: RpcLine[];
+  groupIds: number[];
+  tagIds: number[];
+};
+
+/** Guarda la receta entera en una transacción. Devuelve su id (el nuevo si era una receta nueva) */
+export const useSaveCatalogRecipe = () =>
+  useMutation({
+    mutationFn: async (recipe: SaveCatalogRecipe) => {
+      const { data, error } = await supabase.rpc("save_catalog_recipe", {
+        p_id: recipe.id,
+        p_name: recipe.name,
+        p_description: recipe.description || null,
+        p_ingredients: recipe.lines,
+        p_group_ids: recipe.groupIds,
+        p_tag_ids: recipe.tagIds,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (id) => invalidateRecipe(id),
+  });
+
+/** Publica un borrador o una petición; la fecha la pone la base */
+export const usePublishRecipe = () =>
+  useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase
+        .from("catalog_recipe_drafts")
+        .update({ revised_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: (id) => invalidateRecipe(id),
+  });
+
+/** Despublica: la de los editores vuelve a borrador; la de un nutricionista, a petición */
+export const useUnpublishRecipe = () =>
+  useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase.from("catalog_recipes").update({ revised_at: null }).eq("id", id);
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: (id) => invalidateRecipe(id),
+  });
+
+/** Sube (o sustituye) la foto: recipe_images/receta_<id>.jpg, solo JPG */
+export const useUploadRecipePhoto = () =>
+  useMutation({
+    mutationFn: async ({ id, file }: { id: number; file: File }) => {
+      const { error } = await supabase.storage
+        .from("recipe_images")
+        .upload(`receta_${id}.jpg`, file, { upsert: true, contentType: "image/jpeg" });
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: (id) => queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipePhoto(id) }),
+  });
