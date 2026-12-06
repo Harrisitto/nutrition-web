@@ -867,7 +867,8 @@
                 "kcal": "kcal",
                 "grams": "Grams per ingredient",
                 "fitsCount": "Fits {{count}} of {{total}} types",
-                "onlyFits": "Only the ones it fits"
+                "onlyFits": "Only the ones it fits",
+                "notScaled": "Fixed or to taste: the calculation doesn't change it"
             },
             "groups": "Groups",
             "tags": "Tags",

@@ -867,7 +867,8 @@
                 "kcal": "kcal",
                 "grams": "Gramos por alimento",
                 "fitsCount": "Encaja en {{count}} de {{total}} tipos",
-                "onlyFits": "Solo los que encajan"
+                "onlyFits": "Solo los que encajan",
+                "notScaled": "Fija o al gusto: el cálculo no la mueve"
             },
             "groups": "Grupos",
             "tags": "Etiquetas",

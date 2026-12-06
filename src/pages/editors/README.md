@@ -19,15 +19,20 @@ Datos en `services/tanstack/data/editorRecipes.ts`. `index.tsx` alterna la lista
 
 - `@components/list.tsx`: publicadas (`catalog_recipes`), borradores de los editores y peticiones de
   publicación de los nutricionistas (`catalog_recipe_drafts`, con autor). Buscador por nombre y filtros por
-  estado y por tipo en que encaja (`user_recipe_type_ingredients`). Botón de receta nueva.
+  estado y por tipo en que encaja (`user_recipe_type_ingredients`). Botón de receta nueva. Se vuelve a pedir
+  al abrirla y al volver a la pestaña, para ver lo que han cambiado otros editores.
 - `@components/editor/`: una receta.
   - `index.tsx`: formulario, guardar, publicar y despublicar.
   - `lines.tsx`: alimentos con cantidad, unidad del alimento, cálculo (escala, fija o al gusto) y mínimo y
-    máximo en gramos (solo en las que escalan), y buscador del catálogo.
+    máximo en gramos (solo en las que escalan), y buscador del catálogo. Un mínimo mayor que el máximo se
+    avisa en la línea y no deja guardar.
   - `typesTable.tsx`: encaje por tipo con las líneas sin guardar (`scale_draft_recipe_by_type`): macros
-    frente al objetivo y gramos de cada alimento.
+    frente al objetivo y una columna por alimento, en el orden de las líneas, con sus gramos en cada tipo (en
+    gris las fijas y «al gusto», que el cálculo no mueve).
   - `groupsTags.tsx`: grupos y etiquetas que ya existen.
-  - `photo.tsx`: foto `recipe_images/receta_<id>.jpg`. Solo JPG y solo con la receta ya guardada.
+  - `photo.tsx`: foto `recipe_images/receta_<id>.jpg`. Solo JPG y solo con la receta ya guardada. Después
+    de subirla se anota con la RPC `save_catalog_recipe_image` en `all_recipe_images`, para que el generador
+    de imágenes no la sobrescriba y `catalog_recipes.image_path` la muestre.
 
 Reglas:
 
@@ -40,6 +45,8 @@ Reglas:
   confirmación con los tipos que pierde. Si no encajaría en ninguno o se queda sin grupo, no se puede guardar
   hasta corregirlo (la RPC da 23514).
 - Si el nombre ya existe en el catálogo se avisa, sin bloquear.
+- El editor espera al catálogo de alimentos antes de mostrarse, para que las líneas y la tabla tengan los
+  nombres.
 
 Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas,
 tipos, alimentos y traducciones.

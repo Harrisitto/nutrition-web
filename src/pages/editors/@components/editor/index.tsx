@@ -75,6 +75,10 @@ const EditorForm = ({
   const dirty = formKey(form) !== formKey(initial);
 
   const ingredientNames = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient.name ?? ""])), [catalog]);
+  const typeColumns = form.lines.map((line) => ({
+    id: line.ingredientId,
+    name: ingredientNames.get(line.ingredientId) ?? `#${line.ingredientId}`,
+  }));
   const typeName = (id: number) => types.find((type) => type.id === id)?.name ?? String(id);
 
   const duplicateName = useMemo(() => {
@@ -204,7 +208,7 @@ const EditorForm = ({
           fits={liveFits}
           loading={scale.pending}
           types={types}
-          ingredientName={(id) => ingredientNames.get(id) ?? `#${id}`}
+          columns={typeColumns}
         />
       </div>
 

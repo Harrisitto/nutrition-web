@@ -26,17 +26,19 @@ const MacroCell = ({ value, target, fits }: { value: number; target: number; fit
 };
 
 // Tabla por tipos (scale_draft_recipe_by_type): en cada tipo, lo que da la receta escalada frente al objetivo, macro
-// a macro, y los gramos de cada alimento. Lo calcula la base con la misma regla que la planificación
+// a macro, y los gramos de cada alimento, con una columna por alimento en el orden de las líneas para comparar un
+// alimento entre tipos. Lo calcula la base con la misma regla que la planificación
 export const TypesTable = ({
   fits,
   loading,
   types,
-  ingredientName,
+  columns,
 }: {
   fits: TypeFit[] | undefined;
   loading: boolean;
   types: RecipeTypeInfo[];
-  ingredientName: (id: number) => string;
+  // Alimentos de la receta en el orden de las líneas
+  columns: { id: number; name: string }[];
 }) => {
   const { t } = useTranslation();
   const [onlyFits, setOnlyFits] = useState(true);
@@ -68,33 +70,63 @@ export const TypesTable = ({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs font-semibold uppercase text-text-muted">
+            <thead className="bg-white text-left align-bottom text-xs font-semibold uppercase text-text-muted">
               <tr>
-                <th className="px-2 py-1.5">{t("data:databaseEditors.editor.types.type")}</th>
-                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.carbs")}</th>
-                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.protein")}</th>
-                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.fat")}</th>
-                <th className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.kcal")}</th>
-                <th className="px-2 py-1.5">{t("data:databaseEditors.editor.types.grams")}</th>
+                <th rowSpan={2} className="sticky left-0 bg-white px-2 py-1.5">
+                  {t("data:databaseEditors.editor.types.type")}
+                </th>
+                <th rowSpan={2} className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.carbs")}</th>
+                <th rowSpan={2} className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.protein")}</th>
+                <th rowSpan={2} className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.fat")}</th>
+                <th rowSpan={2} className="px-2 py-1.5 text-right">{t("data:databaseEditors.editor.types.kcal")}</th>
+                {columns.length > 0 && (
+                  <th colSpan={columns.length} className="border-l border-nutrition-green/10 px-2 pb-0.5 pt-1.5 text-center">
+                    {t("data:databaseEditors.editor.types.grams")}
+                  </th>
+                )}
+              </tr>
+              <tr>
+                {columns.map((column, index) => (
+                  <th
+                    key={column.id}
+                    title={column.name}
+                    className={`min-w-14 max-w-24 px-2 pb-1.5 text-right text-[11px] font-medium normal-case leading-tight text-text-body ${index === 0 ? "border-l border-nutrition-green/10" : ""}`}
+                  >
+                    <span className="line-clamp-2 break-words">{column.name}</span>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => {
                 const type = typeById.get(row.type_id)!;
+                const gramsById = new Map(row.ingredients.map((line) => [line.ingredient_id, line]));
+                // Fondo opaco en la columna fija del tipo, para que no se vea lo que pasa por debajo al desplazar
+                const rowBackground = row.fits ? "bg-white" : "bg-red-50";
                 return (
-                  <tr key={row.type_id} className={`border-t border-nutrition-green/10 ${row.fits ? "" : "bg-red-50/40"}`}>
-                    <td className="px-2 py-1.5 font-medium text-text-title">{type.name}</td>
+                  <tr key={row.type_id} className={`border-t border-nutrition-green/10 ${rowBackground}`}>
+                    <td className={`sticky left-0 whitespace-nowrap px-2 py-1.5 font-medium text-text-title ${rowBackground}`}>
+                      {type.name}
+                    </td>
                     <MacroCell value={row.carbs} target={type.hc} fits={row.fits_carbs} />
                     <MacroCell value={row.protein} target={type.prot} fits={row.fits_protein} />
                     <MacroCell value={row.fat} target={type.fat} fits={row.fits_fat} />
                     <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-text-muted">
                       {round(row.kcal)} <span className="text-[11px]">/ {type.kcal}</span>
                     </td>
-                    <td className="px-2 py-1.5 text-xs text-text-body">
-                      {row.ingredients
-                        .map((line) => `${ingredientName(line.ingredient_id)} ${round(line.grams)} g`)
-                        .join(" · ")}
-                    </td>
+                    {columns.map((column, index) => {
+                      const line = gramsById.get(column.id);
+                      // Fija o «al gusto»: no la mueve el cálculo
+                      return (
+                        <td
+                          key={column.id}
+                          title={line && !line.scaled ? t("data:databaseEditors.editor.types.notScaled") : undefined}
+                          className={`whitespace-nowrap px-2 py-1.5 text-right text-xs tabular-nums ${line?.scaled ? "text-text-body" : "text-text-muted"} ${index === 0 ? "border-l border-nutrition-green/10" : ""}`}
+                        >
+                          {line ? `${round(line.grams)} g` : "–"}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })}
