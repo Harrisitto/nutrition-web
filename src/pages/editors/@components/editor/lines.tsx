@@ -8,7 +8,7 @@ import {
   GRAMS_UNIT_ID,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import type { EditorLine, EditorLineMode } from "@src/services/tanstack/data/editorRecipes";
+import { minAboveMax, type EditorLine, type EditorLineMode } from "@src/services/tanstack/data/editorRecipes";
 import { fieldStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
 
 // Sin límite el buscador renderizaría cientos de filas a cada tecla
@@ -28,8 +28,12 @@ const LineRow = ({
 }) => {
   const { t } = useTranslation();
   const scales = line.mode === "scale";
+  // Se avisa en la línea antes de guardar; la base lo rechazaría
+  const badLimits = minAboveMax(line);
+  const limitStyle = `${smallFieldStyle} w-20 text-right tabular-nums${badLimits ? " border-red-500 text-red-700" : ""}`;
   return (
-    <li className="flex flex-wrap items-center gap-2 py-2">
+    // scroll-mb: al pasar de campo con el teclado, la línea queda por encima de la barra fija de guardar
+    <li className="flex scroll-mb-32 flex-wrap items-center gap-2 py-2">
       <span className="min-w-40 flex-1 truncate text-sm font-medium text-text-title">
         {ingredient?.name ?? `#${line.ingredientId}`}
       </span>
@@ -66,7 +70,8 @@ const LineRow = ({
         onChange={(e) => onChange({ ...line, minGrams: e.target.value })}
         placeholder={t("data:databaseEditors.editor.lines.min")}
         aria-label={t("data:databaseEditors.editor.lines.min")}
-        className={`${smallFieldStyle} w-20 text-right tabular-nums`}
+        aria-invalid={badLimits}
+        className={limitStyle}
       />
       <input
         type="text"
@@ -76,7 +81,8 @@ const LineRow = ({
         onChange={(e) => onChange({ ...line, maxGrams: e.target.value })}
         placeholder={t("data:databaseEditors.editor.lines.max")}
         aria-label={t("data:databaseEditors.editor.lines.max")}
-        className={`${smallFieldStyle} w-20 text-right tabular-nums`}
+        aria-invalid={badLimits}
+        className={limitStyle}
       />
       <button
         type="button"
@@ -86,6 +92,7 @@ const LineRow = ({
       >
         <Trash2 size={16} />
       </button>
+      {badLimits && <p className="w-full text-right text-xs text-red-600">{t("data:databaseEditors.editor.lines.minAboveMax")}</p>}
     </li>
   );
 };

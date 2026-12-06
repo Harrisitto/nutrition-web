@@ -854,7 +854,8 @@
                 "max": "Máx. g",
                 "remove": "Quitar",
                 "empty": "Añade alimentos desde el buscador.",
-                "invalid": "Revisa las cantidades: cada alimento necesita una cantidad mayor que 0, y los límites tienen que ser números."
+                "invalid": "Revisa las cantidades: cada alimento necesita una cantidad mayor que 0, y los límites tienen que ser números, con el mínimo no mayor que el máximo.",
+                "minAboveMax": "El mínimo no puede ser mayor que el máximo."
             },
             "types": {
                 "title": "Encaje por tipo",
@@ -866,7 +867,8 @@
                 "kcal": "kcal",
                 "grams": "Gramos por alimento",
                 "fitsCount": "Encaja en {{count}} de {{total}} tipos",
-                "onlyFits": "Solo los que encajan"
+                "onlyFits": "Solo los que encajan",
+                "notScaled": "Fija o al gusto: el cálculo no la mueve"
             },
             "groups": "Grupos",
             "tags": "Etiquetas",

@@ -16,6 +16,10 @@ export const statusBadgeStyle: Record<EditorRecipeStatus, string> = {
   request: `${badge} bg-amber-100 text-amber-800`,
 };
 
+// Barra fija de guardar y publicar: opaca, para que no se vea el formulario que pasa por debajo
+export const actionBarStyle =
+  "sticky bottom-2 z-20 rounded-2xl border border-nutrition-green/20 bg-white shadow-lg";
+
 export const sectionTitleStyle = "mb-3 text-lg font-semibold text-text-title";
 
 // Botón secundario (despublicar, volver)

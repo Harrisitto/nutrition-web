@@ -15,6 +15,7 @@ import { signRecipeImages } from "./recipes";
  *   23514 si falta algo) y despublicar, ponerlo a null en catalog_recipes.
  * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
  *   scale_recipe_by_type con las guardadas.
+ * - La foto subida a mano se anota con save_catalog_recipe_image, para que el generador de imágenes no la pise.
  * Los permisos los comprueba la base de datos; estos hooks solo sirven a la página de editores.
  */
 
@@ -86,7 +87,18 @@ export const parseNumber = (value: string): number | null => {
   return Number.isFinite(number) ? number : null;
 };
 
-/** Líneas para la base; null si alguna cantidad falta o no es mayor que 0, o si un límite no es un número */
+/** Mínimo mayor que el máximo en una línea que escala (la base lo rechaza al guardar) */
+export const minAboveMax = (line: EditorLine) => {
+  if (line.mode !== "scale") return false;
+  const minGrams = parseNumber(line.minGrams);
+  const maxGrams = parseNumber(line.maxGrams);
+  return minGrams !== null && maxGrams !== null && minGrams > maxGrams;
+};
+
+/**
+ * Líneas para la base; null si alguna cantidad falta o no es mayor que 0, si un límite no es un número o si el
+ * mínimo pasa del máximo
+ */
 export const toRpcLines = (lines: EditorLine[]): RpcLine[] | null => {
   const result: RpcLine[] = [];
   for (const line of lines) {
@@ -98,6 +110,7 @@ export const toRpcLines = (lines: EditorLine[]): RpcLine[] | null => {
     if (scales && ((line.minGrams.trim() !== "" && minGrams === null) || (line.maxGrams.trim() !== "" && maxGrams === null))) {
       return null;
     }
+    if (minAboveMax(line)) return null;
     result.push({
       ingredient_id: line.ingredientId,
       amount,
@@ -153,6 +166,9 @@ export const useEditorRecipes = () =>
         })),
       ].sort((a, b) => a.name.localeCompare(b.name));
     },
+    // Los borradores son compartidos: al volver a la lista o a la pestaña se ve lo que han cambiado otros editores
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
 // PostgREST devuelve como mucho 1000 filas por petición
@@ -402,7 +418,10 @@ export const useUnpublishRecipe = () =>
     onSuccess: (id) => invalidateRecipe(id),
   });
 
-/** Sube (o sustituye) la foto: recipe_images/receta_<id>.jpg, solo JPG */
+/**
+ * Sube (o sustituye) la foto, recipe_images/receta_<id>.jpg, solo JPG, y la anota en all_recipe_images
+ * (save_catalog_recipe_image): sin esa fila, el generador de imágenes la sobrescribiría
+ */
 export const useUploadRecipePhoto = () =>
   useMutation({
     mutationFn: async ({ id, file }: { id: number; file: File }) => {
@@ -410,7 +429,10 @@ export const useUploadRecipePhoto = () =>
         .from("recipe_images")
         .upload(`receta_${id}.jpg`, file, { upsert: true, contentType: "image/jpeg" });
       if (error) throw error;
+      const saved = await supabase.rpc("save_catalog_recipe_image", { p_recipe_id: id });
+      if (saved.error) throw saved.error;
       return id;
     },
-    onSuccess: (id) => queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipePhoto(id) }),
+    // También si falla al anotarla: la foto ya está subida
+    onSettled: (_id, _error, { id }) => queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipePhoto(id) }),
   });

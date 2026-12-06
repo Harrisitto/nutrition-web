@@ -20,7 +20,7 @@ import {
   type EditorRecipe,
   type EditorRecipeStatus,
 } from "@src/services/tanstack/data/editorRecipes";
-import { fieldStyle, secondaryButtonStyle, statusBadgeStyle } from "../styles";
+import { actionBarStyle, fieldStyle, secondaryButtonStyle, statusBadgeStyle } from "../styles";
 import { EditorLines } from "./lines";
 import { TypesTable } from "./typesTable";
 import { RecipePhoto } from "./photo";
@@ -75,6 +75,10 @@ const EditorForm = ({
   const dirty = formKey(form) !== formKey(initial);
 
   const ingredientNames = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient.name ?? ""])), [catalog]);
+  const typeColumns = form.lines.map((line) => ({
+    id: line.ingredientId,
+    name: ingredientNames.get(line.ingredientId) ?? `#${line.ingredientId}`,
+  }));
   const typeName = (id: number) => types.find((type) => type.id === id)?.name ?? String(id);
 
   const duplicateName = useMemo(() => {
@@ -85,7 +89,8 @@ const EditorForm = ({
   // Lo que falta para publicar; la base lo vuelve a comprobar (23514)
   const missing = [
     ...(dirty || recipeId === null ? ["unsaved"] : []),
-    ...(fitTypeIds.length ? [] : ["type"]),
+    // Con líneas no válidas no se sabe si encaja: lo que falta lo dice el aviso de las líneas
+    ...(!rpcLines || fitTypeIds.length ? [] : ["type"]),
     ...(photoUrl ? [] : ["photo"]),
     ...(form.groupIds.length ? [] : ["group"]),
   ];
@@ -203,7 +208,7 @@ const EditorForm = ({
           fits={liveFits}
           loading={scale.pending}
           types={types}
-          ingredientName={(id) => ingredientNames.get(id) ?? `#${id}`}
+          columns={typeColumns}
         />
       </div>
 
@@ -217,7 +222,7 @@ const EditorForm = ({
         <RecipePhoto recipeId={recipeId} onError={setError} />
       </div>
 
-      <div className={`${cardStyle} sticky bottom-2 space-y-3 p-4`}>
+      <div className={`${actionBarStyle} space-y-3 p-4`}>
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
             {t("data:databaseEditors.editor.error", { message: error })}
@@ -272,8 +277,10 @@ export const RecipeEditor = ({
   goBack: () => void;
 }) => {
   const { data: recipe, isLoading } = useEditorRecipe(recipeId);
+  // Sin el catálogo, las líneas y la tabla por tipos no tienen el nombre de los alimentos
+  const { isLoading: catalogLoading } = useFetchCustomIngredients();
 
-  if (recipeId !== null && (isLoading || !recipe)) {
+  if (catalogLoading || (recipeId !== null && (isLoading || !recipe))) {
     return (
       <div className="flex items-center justify-center p-8 text-nutrition-green">
         <Loader className="animate-spin" />
