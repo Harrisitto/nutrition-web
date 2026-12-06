@@ -15,6 +15,7 @@ import { signRecipeImages } from "./recipes";
  *   23514 si falta algo) y despublicar, ponerlo a null en catalog_recipes.
  * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
  *   scale_recipe_by_type con las guardadas.
+ * - La foto subida a mano se anota con save_catalog_recipe_image, para que el generador de imágenes no la pise.
  * Los permisos los comprueba la base de datos; estos hooks solo sirven a la página de editores.
  */
 
@@ -402,7 +403,10 @@ export const useUnpublishRecipe = () =>
     onSuccess: (id) => invalidateRecipe(id),
   });
 
-/** Sube (o sustituye) la foto: recipe_images/receta_<id>.jpg, solo JPG */
+/**
+ * Sube (o sustituye) la foto, recipe_images/receta_<id>.jpg, solo JPG, y la anota en all_recipe_images
+ * (save_catalog_recipe_image): sin esa fila, el generador de imágenes la sobrescribiría
+ */
 export const useUploadRecipePhoto = () =>
   useMutation({
     mutationFn: async ({ id, file }: { id: number; file: File }) => {
@@ -410,7 +414,10 @@ export const useUploadRecipePhoto = () =>
         .from("recipe_images")
         .upload(`receta_${id}.jpg`, file, { upsert: true, contentType: "image/jpeg" });
       if (error) throw error;
+      const saved = await supabase.rpc("save_catalog_recipe_image", { p_recipe_id: id });
+      if (saved.error) throw saved.error;
       return id;
     },
-    onSuccess: (id) => queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipePhoto(id) }),
+    // También si falla al anotarla: la foto ya está subida
+    onSettled: (_id, _error, { id }) => queryClient.invalidateQueries({ queryKey: queryKeys().data.editorRecipePhoto(id) }),
   });
