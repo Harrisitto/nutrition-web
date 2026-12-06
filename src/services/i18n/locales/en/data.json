@@ -854,7 +854,8 @@
                 "max": "Max g",
                 "remove": "Remove",
                 "empty": "Add ingredients from the search box.",
-                "invalid": "Check the amounts: every ingredient needs an amount greater than 0, and the limits must be numbers."
+                "invalid": "Check the amounts: every ingredient needs an amount greater than 0, and the limits must be numbers, with the minimum not above the maximum.",
+                "minAboveMax": "The minimum can't be greater than the maximum."
             },
             "types": {
                 "title": "Fit by type",
