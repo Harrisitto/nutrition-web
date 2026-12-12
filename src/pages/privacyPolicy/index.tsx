@@ -1,4 +1,5 @@
 import { LangDefault } from "./@components/documentation";
+import { OpenFoodFactsAttribution } from "./@components/openFoodFacts";
 import { Description, Title } from "./@components/text";
 
 const PagePrivacyPolicy = () => {
@@ -9,6 +10,7 @@ const PagePrivacyPolicy = () => {
       <div className="p-10">
         <LangDefault />
       </div>
+      <OpenFoodFactsAttribution />
     </div>
   );
 };

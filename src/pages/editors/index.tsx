@@ -5,12 +5,16 @@ import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
 import { RecipesList } from "./@components/list";
 import { RecipeEditor } from "./@components/editor";
+import { Updates } from "./@components/updates";
+
+const SECTIONS = ["recipes", "updates"] as const;
 
 // Página de los editores de la base de datos. ProtectedRoute (databaseEditorRequired) ya deja fuera al resto.
-// Alterna la lista de recetas y el editor de una receta (su id) o de una nueva ("new")
+// Dos secciones (recetas y novedades de la app). Alterna la lista de recetas y el editor de una receta (su id) o de una nueva ("new")
 const PageDatabaseEditors = () => {
   const { t } = useTranslation();
   const { navigateTo } = useAppNavigation();
+  const [section, setSection] = useState<(typeof SECTIONS)[number]>("recipes");
   const [selected, setSelected] = useState<number | "new" | null>(null);
 
   return (
@@ -29,7 +33,26 @@ const PageDatabaseEditors = () => {
         <p className="mt-1 text-sm leading-relaxed text-text-muted">{t("data:databaseEditors.description")}</p>
       </header>
 
-      {selected === null ? (
+      <div role="tablist" className="flex gap-1 rounded-xl bg-white-green/60 p-1">
+        {SECTIONS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={section === value}
+            onClick={() => setSection(value)}
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
+              section === value ? "bg-white text-dark-green shadow-sm" : "text-text-muted hover:text-dark-green"
+            }`}
+          >
+            {t(`data:databaseEditors.sections.${value}`)}
+          </button>
+        ))}
+      </div>
+
+      {section === "updates" ? (
+        <Updates />
+      ) : selected === null ? (
         <RecipesList onSelectRecipe={setSelected} onNewRecipe={() => setSelected("new")} />
       ) : (
         <RecipeEditor

@@ -2,16 +2,18 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useLanguageCode } from "@src/hooks/helpers/language";
+import type { Json } from "@src/services/supabase/types";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
 import { signRecipeImages } from "./recipes";
+import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLanguage, type PartialTranslatedText, type TranslatedText } from "@src/helpers/translatedText";
 
 /*
  * Editor de recetas del catálogo, solo para los editores de la base de datos (public_users.database_editors).
  * - Publicadas en catalog_recipes; borradores de los editores (sin autor) y peticiones de publicación de los
  *   nutricionistas (con autor) en catalog_recipe_drafts. Las privadas de un nutricionista no se ven.
- * - Se guarda todo de una vez con la RPC save_catalog_recipe (nombre y preparación en es, líneas, grupos y
- *   etiquetas). Publicar es escribir revised_at en catalog_recipe_drafts (la base comprueba tipo, foto y grupo,
+ * - Se guarda todo de una vez con la RPC save_catalog_recipe (nombre y preparación en los cinco idiomas
+ *   es, en, pt, fr y de, líneas, grupos y etiquetas; la base da 23514 si falta alguno). Publicar es escribir revised_at en catalog_recipe_drafts (la base comprueba tipo, foto y grupo,
  *   23514 si falta algo) y despublicar, ponerlo a null en catalog_recipes.
  * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
  *   scale_recipe_by_type con las guardadas.
@@ -42,12 +44,22 @@ export type EditorLine = {
   scaleFactor: number;
   minGrams: string;
   maxGrams: string;
+  // Método de cocinado (all_cooking_methods). Nueva: 2, «Sin cocinar»
+  cookingMethodId: number;
+  // Guardado en la línea; no se edita ni se reenvía: si no se envía, la base lo conserva o lo recalcula al cambiar el método
+  weightFactor: number | null;
+  // Comentario en los cinco idiomas; {} si no tiene
+  comment: PartialTranslatedText;
 };
+
+/** Método de cocinado sin cocinar: el de las líneas nuevas */
+export const DEFAULT_COOKING_METHOD_ID = 2;
 
 export type EditorRecipe = {
   id: number;
-  name: string;
-  description: string;
+  // Los cinco idiomas del jsonb; en datos antiguos puede faltar alguno
+  name: PartialTranslatedText;
+  description: PartialTranslatedText;
   status: EditorRecipeStatus;
   userId: string | null;
   lines: EditorLine[];
@@ -63,6 +75,13 @@ export type RpcLine = {
   scale_factor: number | null;
   min_grams: number | null;
   max_grams: number | null;
+};
+
+/** Línea de save_catalog_recipe: las claves nuevas son opcionales (ver la migración 20261211120000) */
+export type SaveRpcLine = RpcLine & {
+  cooking_method_id: number;
+  // Ausente: la línea conserva el suyo. null: lo quita
+  comment?: TranslatedText | null;
 };
 
 export type TypeFit = {
@@ -123,6 +142,52 @@ export const toRpcLines = (lines: EditorLine[]): RpcLine[] | null => {
   return result;
 };
 
+/** jsonb de idiomas a texto parcial; null o algo que no sea un objeto, sin idiomas */
+const toPartial = (value: Json | null | undefined): PartialTranslatedText => {
+  const result: PartialTranslatedText = {};
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    for (const lng of CONTENT_LANGUAGES) {
+      const text = value[lng];
+      if (typeof text === "string") result[lng] = text;
+    }
+  }
+  return result;
+};
+
+const trimmedComment = (comment: PartialTranslatedText) =>
+  CONTENT_LANGUAGES.map((lng) => comment[lng]?.trim() ?? "");
+
+/**
+ * Líneas para guardar. `original` son las líneas tal como se cargaron: el comentario solo se envía si se ha tocado
+ * (ausente = la base conserva el suyo); vaciado del todo, null; escrito, los cinco idiomas. weight_factor no se envía
+ * nunca: lo conserva la base o lo recalcula si cambia el método.
+ * `incomplete` lista las líneas con el comentario a medias y los idiomas que les faltan; en ese caso no se debe guardar
+ */
+export const toSaveLines = (
+  lines: EditorLine[],
+  original: EditorLine[],
+): { lines: SaveRpcLine[]; incomplete: { ingredientId: number; languages: ContentLanguage[] }[] } | null => {
+  const base = toRpcLines(lines);
+  if (!base) return null;
+  const before = new Map(original.map((line) => [line.ingredientId, line]));
+  const incomplete: { ingredientId: number; languages: ContentLanguage[] }[] = [];
+  const result = base.map((rpc, index): SaveRpcLine => {
+    const line = lines[index];
+    const saved = { ...rpc, cooking_method_id: line.cookingMethodId };
+    const was = trimmedComment(before.get(line.ingredientId)?.comment ?? {});
+    const now = trimmedComment(line.comment);
+    if (now.every((text, i) => text === was[i])) return saved;
+    const missing = missingLanguages(line.comment);
+    if (missing.length === CONTENT_LANGUAGES.length) return { ...saved, comment: null };
+    if (missing.length) {
+      incomplete.push({ ingredientId: line.ingredientId, languages: missing });
+      return saved;
+    }
+    return { ...saved, comment: Object.fromEntries(CONTENT_LANGUAGES.map((lng, i) => [lng, now[i]])) as TranslatedText };
+  });
+  return { lines: result, incomplete };
+};
+
 const lineFromRow = (row: {
   ingredient_id: number | null;
   amount: number | null;
@@ -130,6 +195,9 @@ const lineFromRow = (row: {
   scale_factor: number | null;
   min_grams: number | null;
   max_grams: number | null;
+  cooking_method_id: number | null;
+  weight_factor: number | null;
+  comment: Json | null;
 }): EditorLine => ({
   ingredientId: row.ingredient_id ?? 0,
   amount: String(row.amount ?? ""),
@@ -138,6 +206,9 @@ const lineFromRow = (row: {
   scaleFactor: row.scale_factor && row.scale_factor > 0 ? row.scale_factor : 1,
   minGrams: row.min_grams === null ? "" : String(row.min_grams),
   maxGrams: row.max_grams === null ? "" : String(row.max_grams),
+  cookingMethodId: row.cooking_method_id ?? DEFAULT_COOKING_METHOD_ID,
+  weightFactor: row.weight_factor,
+  comment: toPartial(row.comment),
 });
 
 /** Publicadas, borradores y peticiones, por nombre */
@@ -203,25 +274,25 @@ export const useEditorRecipe = (id: number | null) =>
     queryFn: async (): Promise<EditorRecipe> => {
       const published = await supabase
         .from("catalog_recipes")
-        .select("id, name: name->>es, description: description->>es")
+        .select("id, name, description")
         .eq("id", id!)
         .maybeSingle();
       if (published.error) throw published.error;
 
-      let header: { name: string | null; description: string | null; status: EditorRecipeStatus; userId: string | null };
+      let header: { name: Json; description: Json | null; status: EditorRecipeStatus; userId: string | null };
       let lines: EditorLine[];
       if (published.data) {
         header = { name: published.data.name, description: published.data.description, status: "published", userId: null };
         const { data, error } = await supabase
           .from("catalog_recipe_ingredients")
-          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams")
+          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams, cooking_method_id, weight_factor, comment")
           .eq("recipe_id", id!);
         if (error) throw error;
         lines = data.map(lineFromRow);
       } else {
         const draft = await supabase
           .from("catalog_recipe_drafts")
-          .select("id, user_id, name: name->>es, description: description->>es")
+          .select("id, user_id, name, description")
           .eq("id", id!)
           .single();
         if (draft.error) throw draft.error;
@@ -233,7 +304,7 @@ export const useEditorRecipe = (id: number | null) =>
         };
         const { data, error } = await supabase
           .from("catalog_recipe_draft_ingredients")
-          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams")
+          .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams, cooking_method_id, weight_factor, comment")
           .eq("recipe_id", id!);
         if (error) throw error;
         lines = data.map(lineFromRow);
@@ -248,8 +319,8 @@ export const useEditorRecipe = (id: number | null) =>
 
       return {
         id: id!,
-        name: header.name ?? "",
-        description: header.description ?? "",
+        name: toPartial(header.name),
+        description: toPartial(header.description),
         status: header.status,
         userId: header.userId,
         lines: lines.sort((a, b) => a.ingredientId - b.ingredientId),
@@ -337,6 +408,20 @@ export const useEditorRecipeGroups = () => {
   });
 };
 
+/** Métodos de cocinado (catalog_cooking_methods) con el nombre en el idioma de la interfaz, o en español si falta */
+export const useEditorCookingMethods = () => {
+  const language = useLanguageCode();
+  return useQuery({
+    queryKey: queryKeys({ language }).data.editorCookingMethods,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("catalog_cooking_methods").select(`id, name: name->>${language}, es: name->>es`).order("id");
+      if (error) throw error;
+      return data.map((method) => ({ id: method.id, name: method.name ?? method.es ?? String(method.id) }));
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+};
+
 export const useEditorRecipeTags = () => {
   const language = useLanguageCode();
   return useQuery({
@@ -368,9 +453,10 @@ const invalidateRecipe = (id: number) => {
 
 export type SaveCatalogRecipe = {
   id: number | null;
-  name: string;
-  description: string;
-  lines: RpcLine[];
+  name: TranslatedText;
+  // null quita la descripción
+  description: TranslatedText | null;
+  lines: SaveRpcLine[];
   groupIds: number[];
   tagIds: number[];
 };
@@ -379,10 +465,16 @@ export type SaveCatalogRecipe = {
 export const useSaveCatalogRecipe = () =>
   useMutation({
     mutationFn: async (recipe: SaveCatalogRecipe) => {
+      if (!isFullyTranslated(recipe.name)) {
+        throw new Error(`Falta el nombre en: ${missingLanguages(recipe.name).join(", ")}`);
+      }
+      if (recipe.description !== null && !isFullyTranslated(recipe.description)) {
+        throw new Error(`Falta la descripción en: ${missingLanguages(recipe.description).join(", ")}`);
+      }
       const { data, error } = await supabase.rpc("save_catalog_recipe", {
         p_id: recipe.id,
         p_name: recipe.name,
-        p_description: recipe.description || null,
+        p_description: recipe.description,
         p_ingredients: recipe.lines,
         p_group_ids: recipe.groupIds,
         p_tag_ids: recipe.tagIds,

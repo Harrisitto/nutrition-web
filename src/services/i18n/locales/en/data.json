@@ -409,6 +409,9 @@
             },
             "databaseEditors": {
                 "title": "Editors"
+            },
+            "updates": {
+                "title": "What's new"
             }
         }
     },
@@ -833,6 +836,16 @@
             "statusColumn": "Status"
         },
         "editor": {
+            "languages": {
+                "label": "Content language",
+                "complete": "Complete",
+                "incomplete": "Missing text",
+                "cannotSave": "It cannot be saved: every language must be filled in.",
+                "missing": {
+                    "name": "The name is missing in: {{languages}}.",
+                    "description": "The preparation is optional, but if it is written it must be completed in every language. It is missing in: {{languages}}."
+                }
+            },
             "newTitle": "New recipe",
             "name": "Name",
             "duplicateName": "There is already another recipe with this name in the catalog.",
@@ -855,7 +868,14 @@
                 "remove": "Remove",
                 "empty": "Add ingredients from the search box.",
                 "invalid": "Check the amounts: every ingredient needs an amount greater than 0, and the limits must be numbers, with the minimum not above the maximum.",
-                "minAboveMax": "The minimum can't be greater than the maximum."
+                "minAboveMax": "The minimum can't be greater than the maximum.",
+                "advanced": "Advanced",
+                "cookingMethod": "Cooking method",
+                "cookingMethodLoading": "Loading methods...",
+                "comment": "Comment",
+                "commentHint": "Written in the active language; the rest are filled with “Generate translations”.",
+                "removeComment": "Remove the comment",
+                "hasComment": "Has a comment"
             },
             "types": {
                 "title": "Fit by type",
@@ -872,6 +892,17 @@
             },
             "groups": "Groups",
             "tags": "Tags",
+            "suggest": "Suggest groups and tags",
+            "suggesting": "Suggesting...",
+            "suggestNoName": "Write the recipe name in any language to suggest groups and tags.",
+            "suggestAdded": "Suggestions added to the selection (not saved): {{groups}} groups and {{tags}} tags.",
+            "suggestNone": "No new suggestions with enough confidence.",
+            "suggestNew": "New suggestion",
+            "suggestThreshold": "Minimum confidence",
+            "suggestThresholdHelp": "A lower threshold gives more suggestions, but with more risk of mistakes. If untouched, the function decides (90%).",
+            "suggestNoneThreshold": "No new suggestions with confidence above {{threshold}}.",
+            "suggestInvalidThreshold": "The confidence threshold is not valid: it must be between 0 and 1 (1 excluded).",
+            "suggestBadRequest": "The suggestion request is not valid: check the name, preparation and ingredients (max. 50, up to 200 characters each).",
             "photo": {
                 "title": "Photo",
                 "upload": "Upload photo (JPG)",
@@ -894,11 +925,65 @@
                 "type": "to fit some type",
                 "photo": "the photo",
                 "group": "a group",
+                "translations": "translations in all five languages",
                 "unsaved": "saving the changes"
             },
             "losesTypes": "With these changes the published recipe no longer fits: {{types}}. It will not be offered in those types. Save anyway?",
             "unsavedChanges": "There are unsaved changes. Leave without saving?",
-            "error": "It could not be completed: {{message}}"
+            "error": "It could not be completed: {{message}}",
+            "commentsIncomplete": "It can't be saved: some line comments are incomplete. {{lines}}",
+            "commentIncompleteLine": "{{name}}: missing in {{languages}}.",
+            "errors": {
+                "invalidInput": "The database rejected the data (a line has a field of the wrong type or a comment without all five languages): {{message}}",
+                "unknownCookingMethod": "A cooking method no longer exists. Pick another one in the line's advanced view."
+            },
+            "translate": {
+                "button": "Generate translations",
+                "translating": "Translating...",
+                "help": "Some languages are missing. \"Generate translations\" fills only the empty ones; review, save, then publish.",
+                "noSource": "Write the name in some language to be able to generate translations.",
+                "done": "{{count}} translations filled in (not saved).",
+                "none": "No translation was filled in."
+            }
+        },
+        "sections": {
+            "recipes": "Recipes",
+            "updates": "Updates"
+        },
+        "updates": {
+            "new": "New update",
+            "empty": "There are no updates",
+            "loadError": "Updates could not be loaded.",
+            "date": "Date",
+            "firstChange": "First change",
+            "changes": "Changes",
+            "averageRating": "Average rating",
+            "ratingSummary": "{{average}}/100 ({{count}})",
+            "backToList": "Back to the list",
+            "publishedAt": "Publication date",
+            "change": "Change {{n}}",
+            "removeChange": "Remove change",
+            "changeTitle": "Title",
+            "changeBody": "Text",
+            "addChange": "Add change",
+            "needChange": "The update needs at least one change.",
+            "missing": "Title or text missing in: {{languages}}.",
+            "save": "Save",
+            "saved": "Update saved",
+            "delete": "Delete update",
+            "deleteConfirm": "Delete the update with its changes and the nutritionists' ratings?",
+            "translate": {
+                "button": "Generate translations",
+                "translating": "Translating...",
+                "noSource": "Write a title or text in any language to generate translations.",
+                "done": "{{count}} translations filled in (not saved).",
+                "none": "No translation was filled in."
+            },
+            "feedback": {
+                "title": "Nutritionists' feedback",
+                "noRatings": "No ratings",
+                "seen": "{{count}} have seen it"
+            }
         }
     },
     "diets": {
@@ -950,5 +1035,24 @@
         "errors": {
             "duplicate": "That recipe is already in that meal"
         }
+    },
+    "updates": {
+        "title": "What's new",
+        "description": "The changes and improvements we have published in the app.",
+        "empty": "No updates in these dates.",
+        "new": "New",
+        "errors": {
+            "load": "Could not load the updates."
+        },
+        "feedback": {
+            "title": "What's new in the app",
+            "rating": "What do you think?",
+            "stars_one": "{{count}} star",
+            "stars_other": "{{count}} stars",
+            "comment": "Comment (optional)",
+            "submit": "Continue",
+            "save": "Save"
+        },
+        "markSeen": "Mark as seen"
     }
 }

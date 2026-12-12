@@ -409,6 +409,9 @@
             },
             "databaseEditors": {
                 "title": "Editores"
+            },
+            "updates": {
+                "title": "Novedades"
             }
         }
     },
@@ -833,6 +836,16 @@
             "statusColumn": "Estado"
         },
         "editor": {
+            "languages": {
+                "label": "Idioma del contenido",
+                "complete": "Completo",
+                "incomplete": "Falta texto",
+                "cannotSave": "No se puede guardar: hay que rellenar todos los idiomas.",
+                "missing": {
+                    "name": "Falta el nombre en: {{languages}}.",
+                    "description": "La preparación es opcional, pero si se escribe hay que completarla en todos los idiomas. Falta en: {{languages}}."
+                }
+            },
             "newTitle": "Nueva receta",
             "name": "Nombre",
             "duplicateName": "Ya hay otra receta con este nombre en el catálogo.",
@@ -855,7 +868,14 @@
                 "remove": "Quitar",
                 "empty": "Añade alimentos desde el buscador.",
                 "invalid": "Revisa las cantidades: cada alimento necesita una cantidad mayor que 0, y los límites tienen que ser números, con el mínimo no mayor que el máximo.",
-                "minAboveMax": "El mínimo no puede ser mayor que el máximo."
+                "minAboveMax": "El mínimo no puede ser mayor que el máximo.",
+                "advanced": "Avanzado",
+                "cookingMethod": "Método de cocinado",
+                "cookingMethodLoading": "Cargando métodos...",
+                "comment": "Comentario",
+                "commentHint": "Se escribe en el idioma activo; el resto se rellenan con «Generar traducciones».",
+                "removeComment": "Quitar el comentario",
+                "hasComment": "Tiene comentario"
             },
             "types": {
                 "title": "Encaje por tipo",
@@ -872,6 +892,17 @@
             },
             "groups": "Grupos",
             "tags": "Etiquetas",
+            "suggest": "Sugerir grupos y etiquetas",
+            "suggesting": "Sugiriendo...",
+            "suggestNoName": "Escribe el nombre de la receta en algún idioma para poder sugerir grupos y etiquetas.",
+            "suggestAdded": "Sugerencias añadidas a la selección (sin guardar): {{groups}} grupos y {{tags}} etiquetas.",
+            "suggestNone": "No hay sugerencias nuevas con suficiente confianza.",
+            "suggestNew": "Nueva sugerencia",
+            "suggestThreshold": "Confianza mínima",
+            "suggestThresholdHelp": "Un umbral más bajo da más sugerencias, pero con más riesgo de errores. Sin tocarlo, decide la función (90 %).",
+            "suggestNoneThreshold": "No hay sugerencias nuevas con una confianza superior al {{threshold}}.",
+            "suggestInvalidThreshold": "El umbral de confianza no es válido: debe estar entre 0 y 1 (sin incluir el 1).",
+            "suggestBadRequest": "La petición de sugerencias no es válida: revisa el nombre, la preparación y los ingredientes (máx. 50, de hasta 200 caracteres).",
             "photo": {
                 "title": "Foto",
                 "upload": "Subir foto (JPG)",
@@ -894,11 +925,65 @@
                 "type": "encajar en algún tipo",
                 "photo": "la foto",
                 "group": "un grupo",
+                "translations": "traducciones en los cinco idiomas",
                 "unsaved": "guardar los cambios"
             },
             "losesTypes": "Con estos cambios la receta publicada deja de encajar en: {{types}}. Ya no se ofrecerá en esos tipos. ¿Guardar igualmente?",
             "unsavedChanges": "Hay cambios sin guardar. ¿Salir sin guardar?",
-            "error": "No se ha podido completar: {{message}}"
+            "error": "No se ha podido completar: {{message}}",
+            "commentsIncomplete": "No se puede guardar: faltan comentarios de línea. {{lines}}",
+            "commentIncompleteLine": "{{name}}: falta en {{languages}}.",
+            "errors": {
+                "invalidInput": "La base de datos ha rechazado los datos (alguna línea tiene un campo con tipo incorrecto o un comentario sin los cinco idiomas): {{message}}",
+                "unknownCookingMethod": "Algún método de cocinado ya no existe. Elige otro en la vista avanzada de la línea."
+            },
+            "translate": {
+                "button": "Generar traducciones",
+                "translating": "Traduciendo...",
+                "help": "Faltan idiomas. «Generar traducciones» rellena solo los vacíos; revísalo, guarda y luego publica.",
+                "noSource": "Escribe el nombre en algún idioma para poder generar traducciones.",
+                "done": "Se han rellenado {{count}} traducciones (sin guardar).",
+                "none": "No se ha rellenado ninguna traducción."
+            }
+        },
+        "sections": {
+            "recipes": "Recetas",
+            "updates": "Novedades"
+        },
+        "updates": {
+            "new": "Nueva novedad",
+            "empty": "No hay novedades",
+            "loadError": "No se han podido cargar las novedades.",
+            "date": "Fecha",
+            "firstChange": "Primer cambio",
+            "changes": "Cambios",
+            "averageRating": "Valoración media",
+            "ratingSummary": "{{average}}/100 ({{count}})",
+            "backToList": "Volver a la lista",
+            "publishedAt": "Fecha de publicación",
+            "change": "Cambio {{n}}",
+            "removeChange": "Quitar cambio",
+            "changeTitle": "Título",
+            "changeBody": "Texto",
+            "addChange": "Añadir cambio",
+            "needChange": "La novedad necesita al menos un cambio.",
+            "missing": "Falta título o texto en: {{languages}}.",
+            "save": "Guardar",
+            "saved": "Novedad guardada",
+            "delete": "Borrar novedad",
+            "deleteConfirm": "¿Borrar la novedad con sus cambios y las valoraciones de los nutricionistas?",
+            "translate": {
+                "button": "Generar traducciones",
+                "translating": "Traduciendo...",
+                "noSource": "Escribe algún título o texto en algún idioma para poder generar traducciones.",
+                "done": "Se han rellenado {{count}} traducciones (sin guardar).",
+                "none": "No se ha rellenado ninguna traducción."
+            },
+            "feedback": {
+                "title": "Opiniones de los nutricionistas",
+                "noRatings": "Sin valoraciones",
+                "seen": "{{count}} la han visto"
+            }
         }
     },
     "diets": {
@@ -950,5 +1035,24 @@
         "errors": {
             "duplicate": "Esa receta ya está en esa comida"
         }
+    },
+    "updates": {
+        "title": "Novedades",
+        "description": "Los cambios y mejoras que hemos publicado en la app.",
+        "empty": "No hay novedades en estas fechas.",
+        "new": "Nueva",
+        "errors": {
+            "load": "No se han podido cargar las novedades."
+        },
+        "feedback": {
+            "title": "Novedades de la app",
+            "rating": "¿Qué te parece?",
+            "stars_one": "{{count}} estrella",
+            "stars_other": "{{count}} estrellas",
+            "comment": "Comentario (opcional)",
+            "submit": "Continuar",
+            "save": "Guardar"
+        },
+        "markSeen": "Marcar como vista"
     }
 }

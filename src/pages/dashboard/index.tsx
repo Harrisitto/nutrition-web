@@ -9,6 +9,7 @@ import PageInviteClient from "../configuration/inviteClient";
 import { Route, Routes } from "react-router-dom";
 import { APP_ROUTES, getTrailingRoute } from "@src/hooks/navigation/routes";
 import { lazy, useMemo } from "react";
+import { useFetchUnseenUpdates } from "@src/services/tanstack/data/updates";
 
 const PageFormPreset = lazy(() => import("./preset/index"));
 const PageFormMeasure = lazy(() => import("./measures/index"));
@@ -32,15 +33,20 @@ const ScreenPaymentRequired = lazy(
 
 const ScreenCancelPayment = lazy(() => import("./@components/cancelPayment/index"));
 
+const ScreenUpdatesForm = lazy(() => import("./@components/updates/index"))
+
 export default function PageDashboard() {
+
+  useSyncProfileLanguage();
+
   const allClients = useFetchNutritionistUsers();
   const nutriInfoQuery = useGetAuthInfo();
-  // La base busca los nombres en el idioma del nutricionista: se guarda el de la web
-  useSyncProfileLanguage();
   const hasSuscriptionQuery = useFetchHasSuscription();
+  const unseenUpdatesQ = useFetchUnseenUpdates();
 
   const isLoading = useMemo(
     () =>
+      unseenUpdatesQ.isPending ||
       nutriInfoQuery.isPending ||
       // `useFetchNutritionistUsers` declares `placeholderData: []`, which makes
       // the query report success with an empty list while the first fetch is
@@ -53,6 +59,7 @@ export default function PageDashboard() {
       // resolved.
       hasSuscriptionQuery.isPending,
     [
+      unseenUpdatesQ.isPending,
       nutriInfoQuery.isPending,
       allClients.isPending,
       allClients.isPlaceholderData,
@@ -87,6 +94,11 @@ export default function PageDashboard() {
         <Route path="*" element={<ScreenPaymentRequired />} />
       </Routes>
     );
+  }
+
+  // Hasta que no valore (o salte) cada novedad nueva no entra al dashboard
+  if (unseenUpdatesQ.data?.length) {
+    return <ScreenUpdatesForm />;
   }
 
   if (allClients.data?.length === 0) {
@@ -143,10 +155,6 @@ export default function PageDashboard() {
             path={getTrailingRoute(APP_ROUTES.APPOINTMENTS_CALENDAR)}
             element={<PageAppointmentsCalendar />}
           />
-          {/*
-          Falta por hacer la pagina que vera el nutricionista cuando este en una consulta, ( con busqueda de comentarios, eventos, los puntos de la consulta, para poner el enlace a la videollamada...)
-          Tambien podemos hacer una tabla que ponga nutritionist availability y client availability? Preguntar a martin cual es la mejor forma de agendar consultas.
-          */}
         </Routes>
       </div>
     </AppDashboard>

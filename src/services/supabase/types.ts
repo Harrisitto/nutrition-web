@@ -1127,41 +1127,149 @@ export type Database = {
         Row: {
           id: number | null
           name: Json | null
+          name_text: string | null
           weight_factor: number | null
         }
         Insert: {
           id?: number | null
           name?: Json | null
+          name_text?: never
           weight_factor?: number | null
         }
         Update: {
           id?: number | null
           name?: Json | null
+          name_text?: never
           weight_factor?: number | null
         }
         Relationships: []
+      }
+      catalog_ingredient_cooking_factors: {
+        Row: {
+          cooking_method_id: number | null
+          ingredient_id: number | null
+          weight_factor: number | null
+        }
+        Insert: {
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          weight_factor?: number | null
+        }
+        Update: {
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          weight_factor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_cooking_factors_cooking_method_id_fkey"
+            columns: ["cooking_method_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_cooking_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_cooking_factors_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_ingredient_markets: {
+        Row: {
+          ingredient_id: number | null
+          market_id: number | null
+        }
+        Insert: {
+          ingredient_id?: number | null
+          market_id?: number | null
+        }
+        Update: {
+          ingredient_id?: number | null
+          market_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_markets_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_markets_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_markets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_ingredient_tag_assignments: {
+        Row: {
+          ingredient_id: number | null
+          tag_id: number | null
+        }
+        Insert: {
+          ingredient_id?: number | null
+          tag_id?: number | null
+        }
+        Update: {
+          ingredient_id?: number | null
+          tag_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_tag_assignments_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_tag_assignments_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredient_tags"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       catalog_ingredient_tags: {
         Row: {
           id: number | null
           ingredient_description: Json | null
+          ingredient_description_text: string | null
           ingredient_name: Json | null
+          ingredient_name_text: string | null
           user_description: Json | null
+          user_description_text: string | null
           user_name: Json | null
+          user_name_text: string | null
         }
         Insert: {
           id?: number | null
           ingredient_description?: Json | null
+          ingredient_description_text?: never
           ingredient_name?: Json | null
+          ingredient_name_text?: never
           user_description?: Json | null
+          user_description_text?: never
           user_name?: Json | null
+          user_name_text?: never
         }
         Update: {
           id?: number | null
           ingredient_description?: Json | null
+          ingredient_description_text?: never
           ingredient_name?: Json | null
+          ingredient_name_text?: never
           user_description?: Json | null
+          user_description_text?: never
           user_name?: Json | null
+          user_name_text?: never
         }
         Relationships: []
       }
@@ -1220,8 +1328,10 @@ export type Database = {
           id: number | null
           kcal: number | null
           name: Json | null
+          name_text: string | null
           protein: number | null
           salt: number | null
+          source_id: number | null
           sugars: number | null
         }
         Insert: {
@@ -1232,8 +1342,10 @@ export type Database = {
           id?: number | null
           kcal?: number | null
           name?: Json | null
+          name_text?: never
           protein?: number | null
           salt?: number | null
+          source_id?: number | null
           sugars?: number | null
         }
         Update: {
@@ -1244,9 +1356,67 @@ export type Database = {
           id?: number | null
           kcal?: number | null
           name?: Json | null
+          name_text?: never
           protein?: number | null
           salt?: number | null
+          source_id?: number | null
           sugars?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredients_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_market_regions: {
+        Row: {
+          market_id: number | null
+          region_id: number | null
+        }
+        Insert: {
+          market_id?: number | null
+          region_id?: number | null
+        }
+        Update: {
+          market_id?: number | null
+          region_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_market_regions_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_market_regions_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_markets: {
+        Row: {
+          id: number | null
+          name: string | null
+          url: string | null
+        }
+        Insert: {
+          id?: number | null
+          name?: string | null
+          url?: string | null
+        }
+        Update: {
+          id?: number | null
+          name?: string | null
+          url?: string | null
         }
         Relationships: []
       }
@@ -1256,6 +1426,7 @@ export type Database = {
           hour_start: number | null
           id: number | null
           name: Json | null
+          name_text: string | null
           position: number | null
         }
         Insert: {
@@ -1263,6 +1434,7 @@ export type Database = {
           hour_start?: number | null
           id?: number | null
           name?: Json | null
+          name_text?: never
           position?: number | null
         }
         Update: {
@@ -1270,6 +1442,7 @@ export type Database = {
           hour_start?: number | null
           id?: number | null
           name?: Json | null
+          name_text?: never
           position?: number | null
         }
         Relationships: []
@@ -1278,26 +1451,35 @@ export type Database = {
         Row: {
           allow_client: boolean | null
           description: Json | null
+          description_text: string | null
           id: number | null
           imageUrl: string | null
           name: Json | null
+          name_text: string | null
           units: Json | null
+          units_text: string | null
         }
         Insert: {
           allow_client?: boolean | null
           description?: Json | null
+          description_text?: never
           id?: number | null
           imageUrl?: string | null
           name?: Json | null
+          name_text?: never
           units?: Json | null
+          units_text?: never
         }
         Update: {
           allow_client?: boolean | null
           description?: Json | null
+          description_text?: never
           id?: number | null
           imageUrl?: string | null
           name?: Json | null
+          name_text?: never
           units?: Json | null
+          units_text?: never
         }
         Relationships: []
       }
@@ -1305,26 +1487,32 @@ export type Database = {
         Row: {
           id: number | null
           name: Json | null
+          name_text: string | null
           url: string | null
         }
         Insert: {
           id?: number | null
           name?: Json | null
+          name_text?: never
           url?: string | null
         }
         Update: {
           id?: number | null
           name?: Json | null
+          name_text?: never
           url?: string | null
         }
         Relationships: []
       }
-      catalog_recipe_ingredients: {
+      catalog_recipe_draft_ingredients: {
         Row: {
           amount: number | null
           comment: Json | null
+          comment_text: string | null
           cooking_method_id: number | null
           ingredient_id: number | null
+          max_grams: number | null
+          min_grams: number | null
           recipe_id: number | null
           scale_factor: number | null
           unit_id: number | null
@@ -1356,6 +1544,13 @@ export type Database = {
             foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
             columns: ["recipe_id"]
             isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
             referencedRelation: "catalog_recipes"
             referencedColumns: ["id"]
           },
@@ -1368,47 +1563,301 @@ export type Database = {
           },
         ]
       }
+      catalog_recipe_drafts: {
+        Row: {
+          description: Json | null
+          description_text: string | null
+          id: number | null
+          name: Json | null
+          name_text: string | null
+          revised_at: string | null
+          url: string | null
+          user_id: string | null
+        }
+        Insert: {
+          description?: Json | null
+          description_text?: never
+          id?: number | null
+          name?: Json | null
+          name_text?: never
+          revised_at?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          description?: Json | null
+          description_text?: never
+          id?: number | null
+          name?: Json | null
+          name_text?: never
+          revised_at?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      catalog_recipe_group_members: {
+        Row: {
+          group_id: number | null
+          recipe_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_group_members_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_group_members_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_group_members_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "user_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_recipe_groups: {
+        Row: {
+          default_meal: string | null
+          id: number | null
+          name: Json | null
+          name_text: string | null
+        }
+        Insert: {
+          default_meal?: string | null
+          id?: number | null
+          name?: Json | null
+          name_text?: never
+        }
+        Update: {
+          default_meal?: string | null
+          id?: number | null
+          name?: Json | null
+          name_text?: never
+        }
+        Relationships: []
+      }
+      catalog_recipe_ingredients: {
+        Row: {
+          amount: number | null
+          comment: Json | null
+          comment_text: string | null
+          cooking_method_id: number | null
+          ingredient_id: number | null
+          max_grams: number | null
+          min_grams: number | null
+          recipe_id: number | null
+          scale_factor: number | null
+          unit_id: number | null
+          weight_factor: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_ingredients_cooking_method_id_fkey"
+            columns: ["cooking_method_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_cooking_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_ingredient_id_unit_id_fkey"
+            columns: ["ingredient_id", "unit_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredient_units"
+            referencedColumns: ["ingredient_id", "unit_id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "user_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catalog_recipe_tag_assignments: {
+        Row: {
+          recipe_id: number | null
+          tag_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_tag_assignments_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_tag_assignments_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_tag_assignments_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "user_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_tag_assignments_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       catalog_recipe_tags: {
         Row: {
           id: number | null
           recipe_description: Json | null
+          recipe_description_text: string | null
           recipe_name: Json | null
+          recipe_name_text: string | null
           user_description: Json | null
+          user_description_text: string | null
           user_name: Json | null
+          user_name_text: string | null
         }
         Insert: {
           id?: number | null
           recipe_description?: Json | null
+          recipe_description_text?: never
           recipe_name?: Json | null
+          recipe_name_text?: never
           user_description?: Json | null
+          user_description_text?: never
           user_name?: Json | null
+          user_name_text?: never
         }
         Update: {
           id?: number | null
           recipe_description?: Json | null
+          recipe_description_text?: never
           recipe_name?: Json | null
+          recipe_name_text?: never
           user_description?: Json | null
+          user_description_text?: never
           user_name?: Json | null
+          user_name_text?: never
         }
         Relationships: []
       }
       catalog_recipes: {
         Row: {
           description: Json | null
+          description_text: string | null
           id: number | null
+          image_path: string | null
           name: Json | null
+          name_text: string | null
+          revised_at: string | null
           url: string | null
         }
         Insert: {
           description?: Json | null
+          description_text?: never
           id?: number | null
+          image_path?: never
           name?: Json | null
+          name_text?: never
+          revised_at?: string | null
           url?: string | null
         }
         Update: {
           description?: Json | null
+          description_text?: never
           id?: number | null
+          image_path?: never
           name?: Json | null
+          name_text?: never
+          revised_at?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
+      catalog_regions: {
+        Row: {
+          id: number | null
+          latitude: number | null
+          longitude: number | null
+          name: Json | null
+          name_text: string | null
+          span: number | null
+        }
+        Insert: {
+          id?: number | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: Json | null
+          name_text?: never
+          span?: number | null
+        }
+        Update: {
+          id?: number | null
+          latitude?: number | null
+          longitude?: number | null
+          name?: Json | null
+          name_text?: never
+          span?: number | null
+        }
+        Relationships: []
+      }
+      catalog_sources: {
+        Row: {
+          id: number | null
+          name: string | null
+          url: string | null
+        }
+        Insert: {
+          id?: number | null
+          name?: string | null
+          url?: string | null
+        }
+        Update: {
+          id?: number | null
+          name?: string | null
           url?: string | null
         }
         Relationships: []
@@ -1417,14 +1866,121 @@ export type Database = {
         Row: {
           id: number | null
           name: Json | null
+          name_text: string | null
         }
         Insert: {
           id?: number | null
           name?: Json | null
+          name_text?: never
         }
         Update: {
           id?: number | null
           name?: Json | null
+          name_text?: never
+        }
+        Relationships: []
+      }
+      catalog_update_changes: {
+        Row: {
+          change: Json | null
+          id: number | null
+          update_id: number | null
+        }
+        Insert: {
+          change?: Json | null
+          id?: number | null
+          update_id?: number | null
+        }
+        Update: {
+          change?: Json | null
+          id?: number | null
+          update_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "update_changes_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "update_changes_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_updates"
+            referencedColumns: ["update_id"]
+          },
+        ]
+      }
+      catalog_update_feedback: {
+        Row: {
+          comment: string | null
+          nutri_id: string | null
+          rating: number | null
+          seen: boolean | null
+          update_id: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          comment?: string | null
+          nutri_id?: string | null
+          rating?: number | null
+          seen?: boolean | null
+          update_id?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          comment?: string | null
+          nutri_id?: string | null
+          rating?: number | null
+          seen?: boolean | null
+          update_id?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_updates_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "all_nutritionist"
+            referencedColumns: ["nutri_id"]
+          },
+          {
+            foreignKeyName: "nutri_updates_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_updates_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_updates_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_updates"
+            referencedColumns: ["update_id"]
+          },
+        ]
+      }
+      catalog_updates: {
+        Row: {
+          id: number | null
+          published_at: string | null
+        }
+        Insert: {
+          id?: number | null
+          published_at?: string | null
+        }
+        Update: {
+          id?: number | null
+          published_at?: string | null
         }
         Relationships: []
       }
@@ -2340,6 +2896,13 @@ export type Database = {
             foreignKeyName: "diet_recipes_recipe_id_fkey"
             columns: ["recipe_id"]
             isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diet_recipes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
             referencedRelation: "catalog_recipes"
             referencedColumns: ["id"]
           },
@@ -2606,14 +3169,14 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string | null
-          language_code?: string | null
+          language_code?: never
           name?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
           id?: string | null
-          language_code?: string | null
+          language_code?: never
           name?: string | null
           updated_at?: string | null
         }
@@ -2879,6 +3442,13 @@ export type Database = {
             foreignKeyName: "nutri_recipe_ratings_recipe_id_fkey"
             columns: ["recipe_id"]
             isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_recipe_ratings_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
             referencedRelation: "catalog_recipes"
             referencedColumns: ["id"]
           },
@@ -2976,6 +3546,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nutri_update_changes: {
+        Row: {
+          body: string | null
+          id: number | null
+          title: string | null
+          update_id: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "update_changes_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_updates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "update_changes_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_updates"
+            referencedColumns: ["update_id"]
+          },
+        ]
+      }
+      nutri_updates: {
+        Row: {
+          comment: string | null
+          published_at: string | null
+          rating: number | null
+          seen: boolean | null
+          update_id: number | null
+        }
+        Relationships: []
       }
       nutri_videos: {
         Row: {
@@ -3699,6 +4303,13 @@ export type Database = {
             foreignKeyName: "client_recipes_recipe_id_fkey"
             columns: ["recipe_id"]
             isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_recipes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
             referencedRelation: "catalog_recipes"
             referencedColumns: ["id"]
           },
@@ -3710,6 +4321,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_database_editor: {
+        Row: {
+          id: string | null
+        }
+        Insert: {
+          id?: string | null
+        }
+        Update: {
+          id?: string | null
+        }
+        Relationships: []
       }
       user_diet_recipes: {
         Row: {
@@ -3753,6 +4376,13 @@ export type Database = {
             columns: ["meal_id"]
             isOneToOne: false
             referencedRelation: "catalog_meals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diet_recipes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
             referencedColumns: ["id"]
           },
           {
@@ -3881,10 +4511,13 @@ export type Database = {
           client_id: string | null
           date: string | null
           description: Json | null
+          description_text: string | null
           imageUrl: string | null
           measure_id: number | null
           name: Json | null
+          name_text: string | null
           units: Json | null
+          units_text: string | null
           value: number | null
         }
         Relationships: [
@@ -4066,6 +4699,7 @@ export type Database = {
           date: string | null
           ingredient_id: number | null
           meal_id: number | null
+          original_ingredient_id: number | null
           recipe_id: number | null
           unit_id: number | null
         }
@@ -4076,6 +4710,7 @@ export type Database = {
           date?: string | null
           ingredient_id?: number | null
           meal_id?: number | null
+          original_ingredient_id?: number | null
           recipe_id?: number | null
           unit_id?: number | null
         }
@@ -4086,6 +4721,7 @@ export type Database = {
           date?: string | null
           ingredient_id?: number | null
           meal_id?: number | null
+          original_ingredient_id?: number | null
           recipe_id?: number | null
           unit_id?: number | null
         }
@@ -4117,6 +4753,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "catalog_ingredient_units"
             referencedColumns: ["ingredient_id", "unit_id"]
+          },
+          {
+            foreignKeyName: "client_meal_ingredients_original_ingredient_id_fkey"
+            columns: ["original_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_meal_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "client_meal_ingredients_recipe_id_fkey"
@@ -4190,6 +4840,7 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
+          comment_text: string | null
           cooking_method_id: number | null
           ingredient_id: number | null
           recipe_id: number | null
@@ -4218,6 +4869,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "catalog_ingredient_units"
             referencedColumns: ["ingredient_id", "unit_id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_recipe_drafts"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
@@ -4283,6 +4941,7 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
+          comment_text: string | null
           cooking_method_id: number | null
           grams: number | null
           ingredient_id: number | null
@@ -4328,9 +4987,11 @@ export type Database = {
         Row: {
           approved_at: string | null
           description: Json | null
+          description_text: string | null
           id: number | null
           is_global: boolean | null
           name: Json | null
+          name_text: string | null
           revised_at: string | null
           url: string | null
           user_id: string | null
@@ -4338,9 +4999,11 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           description?: Json | null
+          description_text?: never
           id?: number | null
           is_global?: boolean | null
           name?: Json | null
+          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
@@ -4348,9 +5011,11 @@ export type Database = {
         Update: {
           approved_at?: string | null
           description?: Json | null
+          description_text?: never
           id?: number | null
           is_global?: boolean | null
           name?: Json | null
+          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
@@ -4441,8 +5106,10 @@ export type Database = {
           id: number | null
           kcal: number | null
           name: Json | null
+          name_text: string | null
           protein: number | null
           salt: number | null
+          source_id: number | null
           sugars: number | null
         }[]
         SetofOptions: {
@@ -4662,6 +5329,10 @@ export type Database = {
         Args: { p_nutri_id: string }
         Returns: boolean
       }
+      nutri_stripe_customer_id: {
+        Args: { p_nutri_id: string }
+        Returns: string
+      }
       nutri_subscription_status: {
         Args: never
         Returns: {
@@ -4669,10 +5340,6 @@ export type Database = {
           free_clients: number
           plan: string
         }[]
-      }
-      nutri_stripe_customer_id: {
-        Args: { p_nutri_id: string }
-        Returns: string
       }
       nutri_unused_gpx: { Args: { p_paths: string[] }; Returns: string[] }
       nutritionist_document_path: {
@@ -4740,6 +5407,21 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_catalog_recipe: {
+        Args: {
+          p_description: Json
+          p_group_ids: number[]
+          p_id: number
+          p_ingredients: Json
+          p_name: Json
+          p_tag_ids: number[]
+        }
+        Returns: number
+      }
+      save_catalog_recipe_image: {
+        Args: { p_recipe_id: number }
+        Returns: undefined
       }
       save_race_plan: {
         Args: {
@@ -4852,6 +5534,7 @@ export type Database = {
         }
         Returns: {
           comment: string
+          diet_fit: boolean
           fat: number
           hc: number
           id: number
@@ -4871,6 +5554,7 @@ export type Database = {
           p_meal_id?: number
           p_page_size?: number
           p_search?: string
+          p_show_diet?: boolean
           p_show_ezfood?: boolean
           p_show_nutritionist?: boolean
           p_show_own?: boolean
@@ -4951,10 +5635,13 @@ export type Database = {
           client_id: string | null
           date: string | null
           description: Json | null
+          description_text: string | null
           imageUrl: string | null
           measure_id: number | null
           name: Json | null
+          name_text: string | null
           units: Json | null
+          units_text: string | null
           value: number | null
         }
         SetofOptions: {
@@ -5033,6 +5720,7 @@ export type Database = {
           date: string | null
           ingredient_id: number | null
           meal_id: number | null
+          original_ingredient_id: number | null
           recipe_id: number | null
           unit_id: number | null
         }[]
@@ -5059,6 +5747,7 @@ export type Database = {
           date: string | null
           ingredient_id: number | null
           meal_id: number | null
+          original_ingredient_id: number | null
           recipe_id: number | null
           unit_id: number | null
         }

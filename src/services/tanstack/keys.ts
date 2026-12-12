@@ -161,6 +161,11 @@ export const queryKeys = ({
     measures: ["data", "measures"],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],
+    // Novedades de la app publicadas entre dos fechas "YYYY-MM-DD" (nutri_updates)
+    updatesBase: ["data", "updates", userId],
+    updates: (start: string, end: string) => ["data", "updates", userId, start, end],
+    // Bajo updatesBase: marcar una novedad como vista la refresca junto al resto
+    unseenUpdates: ["data", "updates", userId, "unseen"],
     documents: ["data", "documents", userId],
     singleRecipe: (id: number) => ["data", "recipe", id, language],
     // Prefijo de todas las busquedas de recetas del idioma
@@ -204,6 +209,10 @@ export const queryKeys = ({
     editorRecipeGroups: ["data", "editorRecipeGroups", language],
     editorRecipeTags: ["data", "editorRecipeTags", language],
     editorRecipeTypes: ["data", "editorRecipeTypes", language],
+    editorCookingMethods: ["data", "editorCookingMethods", language],
+    // Novedades de la app para los editores: novedades con sus cambios y el feedback
+    editorUpdatesBase: ["data", "editorUpdates"],
+    editorUpdates: ["data", "editorUpdates", "list"],
     appointmentThemes: ["data", "appointmentThemes"],
     appointmentPoints: (themeId: number) => ["data", "appointmentThemes", themeId, "points"],
   },

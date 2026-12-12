@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
@@ -8,7 +8,14 @@ import {
   GRAMS_UNIT_ID,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import { minAboveMax, type EditorLine, type EditorLineMode } from "@src/services/tanstack/data/editorRecipes";
+import {
+  DEFAULT_COOKING_METHOD_ID,
+  minAboveMax,
+  useEditorCookingMethods,
+  type EditorLine,
+  type EditorLineMode,
+} from "@src/services/tanstack/data/editorRecipes";
+import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
 import { fieldStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
 
 // Sin límite el buscador renderizaría cientos de filas a cada tecla
@@ -18,16 +25,25 @@ const MODES: EditorLineMode[] = ["scale", "fixed", "toTaste"];
 const LineRow = ({
   line,
   ingredient,
+  methods,
+  lng,
+  languageName,
   onChange,
   onRemove,
 }: {
   line: EditorLine;
+  lng: ContentLanguage;
+  languageName: (code: ContentLanguage) => string;
   ingredient?: CustomIngredient;
+  methods: { id: number; name: string }[];
   onChange: (line: EditorLine) => void;
   onRemove: () => void;
 }) => {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const scales = line.mode === "scale";
+  const commentMissing = missingLanguages(line.comment);
+  const hasComment = commentMissing.length < CONTENT_LANGUAGES.length;
   // Se avisa en la línea antes de guardar; la base lo rechazaría
   const badLimits = minAboveMax(line);
   const limitStyle = `${smallFieldStyle} w-20 text-right tabular-nums${badLimits ? " border-red-500 text-red-700" : ""}`;
@@ -86,12 +102,75 @@ const LineRow = ({
       />
       <button
         type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-xs text-text-muted hover:text-dark-green"
+      >
+        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+        {t("data:databaseEditors.editor.lines.advanced")}
+        {hasComment && (
+          <span
+            className="ml-0.5 size-1.5 rounded-full bg-nutrition-green"
+            role="img"
+            aria-label={t("data:databaseEditors.editor.lines.hasComment")}
+          />
+        )}
+      </button>
+      <button
+        type="button"
         onClick={onRemove}
         aria-label={t("data:databaseEditors.editor.lines.remove")}
         className={deleteButtonStyle}
       >
         <Trash2 size={16} />
       </button>
+      {open && (
+        <div className="w-full space-y-3 rounded-lg bg-white-green/40 p-3">
+          <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+            {t("data:databaseEditors.editor.lines.cookingMethod")}
+            <select
+              value={line.cookingMethodId}
+              onChange={(e) => onChange({ ...line, cookingMethodId: Number(e.target.value) })}
+              className={`${smallFieldStyle} w-48`}
+            >
+              {/* Mientras carga, o si el método ya no está en la lista, el valor actual sigue seleccionable */}
+              {!methods.some((method) => method.id === line.cookingMethodId) && (
+                <option value={line.cookingMethodId}>
+                  {methods.length ? `#${line.cookingMethodId}` : t("data:databaseEditors.editor.lines.cookingMethodLoading")}
+                </option>
+              )}
+              {methods.map((method) => (
+                <option key={method.id} value={method.id}>
+                  {method.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="space-y-1">
+            <legend className="text-xs text-text-muted">
+              {t("data:databaseEditors.editor.lines.comment")} · {t("data:databaseEditors.editor.lines.commentHint")}
+            </legend>
+            <input
+              type="text"
+              lang={lng}
+              value={line.comment[lng] ?? ""}
+              onChange={(e) => onChange({ ...line, comment: { ...line.comment, [lng]: e.target.value } })}
+              placeholder={languageName(lng)}
+              aria-label={`${t("data:databaseEditors.editor.lines.comment")} (${languageName(lng)})`}
+              className={`${smallFieldStyle} w-full`}
+            />
+            {hasComment && (
+              <button
+                type="button"
+                onClick={() => onChange({ ...line, comment: {} })}
+                className="text-xs text-red-600 hover:underline"
+              >
+                {t("data:databaseEditors.editor.lines.removeComment")}
+              </button>
+            )}
+          </fieldset>
+        </div>
+      )}
       {badLimits && <p className="w-full text-right text-xs text-red-600">{t("data:databaseEditors.editor.lines.minAboveMax")}</p>}
     </li>
   );
@@ -104,13 +183,20 @@ export const EditorLines = ({
   onChange,
   catalog,
   invalid,
+  lng,
 }: {
   lines: EditorLine[];
   onChange: (lines: EditorLine[]) => void;
   catalog: CustomIngredient[];
   invalid: boolean;
+  lng: ContentLanguage;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const languageName = useMemo(() => {
+    const names = new Intl.DisplayNames([i18n.language], { type: "language" });
+    return (code: ContentLanguage) => names.of(code) ?? code;
+  }, [i18n.language]);
+  const { data: methods = [] } = useEditorCookingMethods();
   const [searchStr, setSearchStr] = useState("");
   const byId = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient])), [catalog]);
   const addedIds = useMemo(() => new Set(lines.map((line) => line.ingredientId)), [lines]);
@@ -138,6 +224,9 @@ export const EditorLines = ({
         scaleFactor: 1,
         minGrams: "",
         maxGrams: "",
+        cookingMethodId: DEFAULT_COOKING_METHOD_ID,
+        weightFactor: null,
+        comment: {},
       },
     ]);
     setSearchStr("");
@@ -153,6 +242,9 @@ export const EditorLines = ({
               key={line.ingredientId}
               line={line}
               ingredient={byId.get(line.ingredientId)}
+              methods={methods}
+              lng={lng}
+              languageName={languageName}
               onChange={(changed) => onChange(lines.map((other, i) => (i === index ? changed : other)))}
               onRemove={() => onChange(lines.filter((_, i) => i !== index))}
             />

@@ -11,6 +11,7 @@ const PageAppointmentThemes = lazy(() => import("./appointmentThemes/index"));
 const PageUserPreset = lazy(() => import("../dashboard/preset/index"));
 const PageMyVideos = lazy(() => import("./myVideos/index"));
 const PageRaceIngredients = lazy(() => import("./raceIngredients/index"));
+const PageAppUpdates = lazy(() => import("./updates/index"));
 const PageDocuments = lazy(() => import("./documents/index"));
 const PageRecipes = lazy(() =>
   import("./recipes/index").then((m) => ({ default: m.Recipes })),
@@ -86,6 +87,11 @@ const PageNutritionistConfiguration = () => {
             label: t("data:configuration.sections.myRecipes.title"),
             onClick: () => navigateTo(APP_ROUTES.MY_RECIPES),
           },
+          {
+            route: APP_ROUTES.APP_UPDATES,
+            label: t("data:configuration.sections.updates.title"),
+            onClick: () => navigateTo(APP_ROUTES.APP_UPDATES),
+          },
           // Fuera del dashboard: solo para los editores de la base de datos
           ...(isDatabaseEditor
             ? [
@@ -142,6 +148,10 @@ const PageNutritionistConfiguration = () => {
         <Route
           path={getTrailingRoute(APP_ROUTES.MY_RECIPES)}
           element={<PageNutritionistRecipes />}
+        />
+        <Route
+          path={getTrailingRoute(APP_ROUTES.APP_UPDATES)}
+          element={<PageAppUpdates />}
         />
       </Routes>
     </div>

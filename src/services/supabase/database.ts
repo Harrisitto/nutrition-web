@@ -65,6 +65,28 @@ type ViewOverrides = {
                 Insert: { nutri_id?: string; url: string; name: string; description?: string }
                 Update: { url?: string; name?: string; description?: string }
             }
+            // 20261209120100_updates.sql: UPDATE crea o actualiza la fila de feedback (INSTEAD OF)
+            nutri_updates: {
+                Row: { update_id: number; published_at: string; rating: number | null; comment: string | null; seen: boolean }
+                Insert: never
+                Update: { rating?: number | null; comment?: string | null; seen?: boolean }
+            }
+            // Same migration, only for database editors. `change` is { es, en, pt, fr, de: { title, body } }
+            catalog_updates: {
+                Row: { id: number; published_at: string }
+                Insert: { published_at?: string }
+                Update: { published_at?: string }
+            }
+            catalog_update_changes: {
+                Row: { id: number; update_id: number; change: Json }
+                Insert: { update_id: number; change: Json }
+                Update: { change: Json }
+            }
+            catalog_update_feedback: {
+                Row: { update_id: number; nutri_id: string; rating: number | null; comment: string | null; seen: boolean; updated_at: string }
+                Insert: never
+                Update: never
+            }
             nutri_invitations: {
                 Row: { nutri_id: string; client_id: string; message: string; created_at: string; expires_at: string }
                 Insert: never
@@ -445,10 +467,15 @@ type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 type FunctionOverrides = {
     // nutrition-proton 20261205130100_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
     // recipe in one transaction. p_id null creates a draft; p_ingredients is the full list of lines
-    // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }]. Returns the recipe id
+    // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }] plus three optional keys per line
+    // (20261211120000_save_catalog_recipe_line_fields.sql): cooking_method_id (new line without it: 2; existing:
+    // keeps its own; 23503 if it doesn't exist), weight_factor (omitted: the database computes it from the
+    // ingredient and method, only for new lines or when the method changes) and comment ({es,en,pt,fr,de} or null;
+    // key absent keeps the existing one, null removes it; an object without the five languages is 22023).
+    // Returns the recipe id
     save_catalog_recipe: {
         Args: {
-            p_id: number | null; p_name: string; p_description: string | null; p_ingredients: Json
+            p_id: number | null; p_name: Json; p_description: Json | null; p_ingredients: Json
             p_group_ids: number[]; p_tag_ids: number[]
         }
         Returns: number

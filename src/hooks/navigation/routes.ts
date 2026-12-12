@@ -5,7 +5,7 @@ export const APP_ROUTES = {
   SIGN_UP: "/sign-up",
   PRIVACY_POLICY: "/privacy-policy",
   REFERENCES: "/references",
-  
+
   //Database editor routes
   DATABASE_EDITORS_WILD: "/database-editors/*",
   DATABASE_EDITORS: "/database-editors",
@@ -27,6 +27,7 @@ export const APP_ROUTES = {
   MY_VIDEOS: "/dashboard/config/my-videos",
   DOCUMENTS: "/dashboard/config/documents",
   MY_RECIPES: "/dashboard/config/my-recipes",
+  APP_UPDATES: "/dashboard/config/updates",
 
   FORM_PRESET: "/dashboard/form-preset",
   FORM_MEASURE: "/dashboard/form-measure",

@@ -40,6 +40,17 @@
     },
     "privacyPolicy": {
         "title": "Privacy Policy",
-        "description": "This Privacy Policy describes how we collect, use, and protect your personal information when you use our website."
+        "description": "This Privacy Policy describes how we collect, use, and protect your personal information when you use our website.",
+        "offTitle": "Open Food Facts attribution",
+        "offData": "Food product data comes from <offLink/>, a collaborative database made available under the <odblLink/>. Individual contents are available under the <dbclLink/>.",
+        "offImages": "Product images come from Open Food Facts and are licensed under <ccLink/>. They are shown with an \"Open Food Facts · CC BY-SA\" mark and are not modified.",
+        "offSource": "The derived database can be regenerated with the scripts published at <sourceLink/>.",
+        "offLinks": {
+            "source": "ezfood-open-food-facts on GitHub",
+            "off": "Open Food Facts",
+            "odbl": "Open Database License (ODbL) 1.0",
+            "dbcl": "Database Contents License (DbCL) 1.0",
+            "cc": "CC BY-SA 4.0"
+        }
     }
 }
