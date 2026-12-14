@@ -15,7 +15,7 @@ const selectRecipeTypes = (lang: SupportedLanguage) =>
  * Tipos de receta paginados (RPC scored_search_recipe_types_for_client), ordenados por score: cuantas veces
  * se ha puesto cada tipo en la planificacion de `clientId` en el ultimo mes. Sin cliente (`null`) todos
  * tienen score 0 y salen por nombre.
- * El nombre sale en el `language_code` del nutricionista (nutri_profile), que useSyncProfileLanguage
+ * El nombre sale en el `language_code` del nutricionista (nutri_profile), que useSaveProfileLanguage
  * mantiene igual al idioma de la web. La key usa ese idioma, asi se vuelve a pedir cuando cambia en la base.
  * `searchStr` se aplica con debounce para no lanzar una query por tecla.
  * Con `mealId` el score solo cuenta los usos en esa comida (p.ej. la cena); sin cliente no cambia nada.

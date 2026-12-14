@@ -1,11 +1,14 @@
 import { supportedLngs } from "@src/services/i18n/config";
 import { useTranslation } from "react-i18next";
+import { useSaveProfileLanguage } from "@src/services/tanstack/auth/mutate";
 
 export const Select = () => {
   const { i18n, t} = useTranslation();
+  const saveLanguage = useSaveProfileLanguage();
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     i18n.changeLanguage(e.target.value);
+    saveLanguage(e.target.value);
   };
 
   return (

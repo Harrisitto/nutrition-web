@@ -1,7 +1,7 @@
 import AppDashboard from "./@components/sideBar";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
-import { useSyncProfileLanguage } from "@src/services/tanstack/auth/mutate";
+import { useAdoptProfileLanguage } from "@src/services/tanstack/auth/mutate";
 import { useFetchNutritionistUsers } from "@src/services/tanstack/user/profile";
 import { useFetchHasSuscription } from "./@queries/hasSuscription";
 import { ManageAuthState } from "../configuration/authManagement";
@@ -37,7 +37,7 @@ const ScreenUpdatesForm = lazy(() => import("./@components/updates/index"))
 
 export default function PageDashboard() {
 
-  useSyncProfileLanguage();
+  useAdoptProfileLanguage();
 
   const allClients = useFetchNutritionistUsers();
   const nutriInfoQuery = useGetAuthInfo();
