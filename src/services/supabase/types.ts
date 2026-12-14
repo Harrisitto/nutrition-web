@@ -7,33 +7,39 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "13.0.5"
+  }
   public: {
     Tables: {
       all_ingredients: {
         Row: {
-          amount: Json
-          comment: Json
+          amount: NonNullable<Json>
+          comment: NonNullable<Json>
           cooked_amount: Json | null
           id: number
-          name: Json
+          name: NonNullable<Json>
           recipe_id: number
           url: string
         }
+        ComputedFields: never
         Insert: {
-          amount: Json
-          comment: Json
+          amount: NonNullable<Json>
+          comment: NonNullable<Json>
           cooked_amount?: Json | null
           id?: number
-          name: Json
+          name: NonNullable<Json>
           recipe_id: number
           url?: string
         }
         Update: {
-          amount?: Json
-          comment?: Json
+          amount?: NonNullable<Json>
+          comment?: NonNullable<Json>
           cooked_amount?: Json | null
           id?: number
-          name?: Json
+          name?: NonNullable<Json>
           recipe_id?: number
           url?: string
         }
@@ -52,36 +58,38 @@ export type Database = {
           hour_end: number | null
           hour_start: number | null
           id: number
-          name: Json
+          name: NonNullable<Json>
           order: number
         }
+        ComputedFields: never
         Insert: {
           hour_end?: number | null
           hour_start?: number | null
           id?: number
-          name: Json
+          name: NonNullable<Json>
           order?: number
         }
         Update: {
           hour_end?: number | null
           hour_start?: number | null
           id?: number
-          name?: Json
+          name?: NonNullable<Json>
           order?: number
         }
         Relationships: []
       }
       all_recipe_groups: {
         Row: {
-          comment: Json
+          comment: NonNullable<Json>
           id: number
         }
+        ComputedFields: never
         Insert: {
-          comment?: Json
+          comment?: NonNullable<Json>
           id?: number
         }
         Update: {
-          comment?: Json
+          comment?: NonNullable<Json>
           id?: number
         }
         Relationships: []
@@ -89,24 +97,25 @@ export type Database = {
       all_recipe_tags: {
         Row: {
           id: number
-          recipe_description: Json
-          recipe_name: Json
-          user_description: Json
-          user_name: Json
+          recipe_description: NonNullable<Json>
+          recipe_name: NonNullable<Json>
+          user_description: NonNullable<Json>
+          user_name: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: number
-          recipe_description: Json
-          recipe_name: Json
-          user_description: Json
-          user_name: Json
+          recipe_description: NonNullable<Json>
+          recipe_name: NonNullable<Json>
+          user_description: NonNullable<Json>
+          user_name: NonNullable<Json>
         }
         Update: {
           id?: number
-          recipe_description?: Json
-          recipe_name?: Json
-          user_description?: Json
-          user_name?: Json
+          recipe_description?: NonNullable<Json>
+          recipe_name?: NonNullable<Json>
+          user_description?: NonNullable<Json>
+          user_name?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -118,6 +127,7 @@ export type Database = {
           type_id: number
           url: string
         }
+        ComputedFields: never
         Insert: {
           description?: Json | null
           id?: number
@@ -148,6 +158,7 @@ export type Database = {
           custom_recipe_id: number
           ingredient_id: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           custom_recipe_id: number
@@ -183,6 +194,7 @@ export type Database = {
           owner_id: string
           type_id: number
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: number
@@ -213,6 +225,7 @@ export type Database = {
           rating: number
           recipe_id: number
         }
+        ComputedFields: never
         Insert: {
           nutri_id?: string
           rating?: number
@@ -252,6 +265,7 @@ export type Database = {
           group_id: number
           recipe_id: number
         }
+        ComputedFields: never
         Insert: {
           group_id: number
           recipe_id: number
@@ -282,6 +296,7 @@ export type Database = {
           recipe_id: number
           tag_id: number
         }
+        ComputedFields: never
         Insert: {
           recipe_id: number
           tag_id: number
@@ -317,6 +332,7 @@ export type Database = {
           name: Json | null
           prot: number
         }
+        ComputedFields: never
         Insert: {
           comment?: Json | null
           fat?: number
@@ -343,6 +359,7 @@ export type Database = {
           relation: number
           type_id: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           relation: number
@@ -384,8 +401,9 @@ export type Database = {
           prot: number
           relation: number | null
           to_grams: number
-          units: Json
+          units: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           cooked_amount?: number | null
@@ -399,7 +417,7 @@ export type Database = {
           prot?: number
           relation?: number | null
           to_grams?: number
-          units?: Json
+          units?: NonNullable<Json>
         }
         Update: {
           amount?: number
@@ -414,7 +432,7 @@ export type Database = {
           prot?: number
           relation?: number | null
           to_grams?: number
-          units?: Json
+          units?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -433,16 +451,17 @@ export type Database = {
           id: number
           macro_type: string | null
           meal_type: string | null
-          name: Json
+          name: NonNullable<Json>
           prot: number
         }
+        ComputedFields: never
         Insert: {
           fat?: number
           hc?: number
           id?: number
           macro_type?: string | null
           meal_type?: string | null
-          name?: Json
+          name?: NonNullable<Json>
           prot?: number
         }
         Update: {
@@ -451,7 +470,7 @@ export type Database = {
           id?: number
           macro_type?: string | null
           meal_type?: string | null
-          name?: Json
+          name?: NonNullable<Json>
           prot?: number
         }
         Relationships: []
@@ -461,6 +480,7 @@ export type Database = {
           tag_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           tag_id: number
           user_id: string
@@ -511,6 +531,7 @@ export type Database = {
           training_kcal: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           custom_url?: string | null
@@ -586,6 +607,7 @@ export type Database = {
           type_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           date: string
           is_fixed_recipe?: boolean
@@ -658,6 +680,7 @@ export type Database = {
           meal_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           date: string
@@ -700,6 +723,7 @@ export type Database = {
           training_hc: number[]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           id?: number
@@ -760,6 +784,7 @@ export type Database = {
           preset_id: number
           type_id: number
         }
+        ComputedFields: never
         Insert: {
           meal_id: number
           preset_id: number
@@ -802,6 +827,7 @@ export type Database = {
           times_used: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           rating?: number
           recipe_id: number
@@ -858,6 +884,7 @@ export type Database = {
           name: Json | null
           units: Json | null
         }
+        ComputedFields: never
         Insert: {
           allow_client?: boolean | null
           description?: Json | null
@@ -882,6 +909,7 @@ export type Database = {
           name: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           name?: string | null
@@ -900,6 +928,7 @@ export type Database = {
           name: Json | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: Json | null
@@ -928,6 +957,37 @@ export type Database = {
           prefered_language: string | null
           user_id: string | null
         }
+        ComputedFields: never
+        Insert: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          gender?: string | null
+          goal?: string | null
+          health_consent_at?: string | null
+          invitation_code?: string | null
+          last_seen?: string | null
+          name?: string | null
+          nutri_id?: string | null
+          phone?: string | null
+          prefered_language?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string | null
+          email?: string | null
+          gender?: string | null
+          goal?: string | null
+          health_consent_at?: string | null
+          invitation_code?: string | null
+          last_seen?: string | null
+          name?: string | null
+          nutri_id?: string | null
+          phone?: string | null
+          prefered_language?: string | null
+          user_id?: string | null
+        }
         Relationships: [
           {
             foreignKeyName: "client_nutritionist_nutri_id_fkey"
@@ -954,6 +1014,7 @@ export type Database = {
           updated: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: number | null
@@ -997,6 +1058,7 @@ export type Database = {
           theme_point_id: number | null
           treated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           client_theme_id?: number | null
@@ -1015,50 +1077,7 @@ export type Database = {
           theme_point_id?: number | null
           treated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_client_theme_id_fkey"
-            columns: ["client_theme_id"]
-            isOneToOne: false
-            referencedRelation: "client_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_client_theme_id_fkey"
-            columns: ["client_theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_client_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_theme_point_id_fkey"
-            columns: ["theme_point_id"]
-            isOneToOne: false
-            referencedRelation: "appointment_theme_points"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_theme_point_id_fkey"
-            columns: ["theme_point_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_theme_points"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       appointment_theme_points: {
         Row: {
@@ -1069,6 +1088,7 @@ export type Database = {
           point: string | null
           theme_id: number | null
         }
+        ComputedFields: never
         Insert: {
           document_id?: string | null
           group_name?: string | null
@@ -1085,62 +1105,148 @@ export type Database = {
           point?: string | null
           theme_id?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "client_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutritionist_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointment_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      catalog_brands: {
+        Row: {
+          id: number | null
+          name: string | null
+          origin: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number | null
+          name?: string | null
+          origin?: string | null
+        }
+        Update: {
+          id?: number | null
+          name?: string | null
+          origin?: string | null
+        }
+        Relationships: []
       }
       catalog_cooking_methods: {
         Row: {
           id: number | null
           name: Json | null
-          name_text: string | null
           weight_factor: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: Json | null
-          name_text?: never
           weight_factor?: number | null
         }
         Update: {
           id?: number | null
           name?: Json | null
-          name_text?: never
           weight_factor?: number | null
+        }
+        Relationships: []
+      }
+      catalog_food_product_markets: {
+        Row: {
+          barcode: string | null
+          market_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          market_id?: number | null
+        }
+        Update: {
+          barcode?: string | null
+          market_id?: number | null
+        }
+        Relationships: []
+      }
+      catalog_food_product_regions: {
+        Row: {
+          barcode: string | null
+          region_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          region_id?: number | null
+        }
+        Update: {
+          barcode?: string | null
+          region_id?: number | null
+        }
+        Relationships: []
+      }
+      catalog_food_products: {
+        Row: {
+          barcode: string | null
+          brand: string | null
+          brand_id: number | null
+          carbs: number | null
+          created_at: string | null
+          fat: number | null
+          fat_saturated: number | null
+          fiber: number | null
+          image_front_url: string | null
+          kcal: number | null
+          language: string | null
+          name: string | null
+          nova: number | null
+          nutriscore: string | null
+          popularity: number | null
+          protein: number | null
+          quantity: string | null
+          salt: number | null
+          serving_size: string | null
+          sugars: number | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          brand?: string | null
+          brand_id?: number | null
+          carbs?: number | null
+          created_at?: string | null
+          fat?: number | null
+          fat_saturated?: number | null
+          fiber?: number | null
+          image_front_url?: string | null
+          kcal?: number | null
+          language?: string | null
+          name?: string | null
+          nova?: number | null
+          nutriscore?: string | null
+          popularity?: number | null
+          protein?: number | null
+          quantity?: string | null
+          salt?: number | null
+          serving_size?: string | null
+          sugars?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          barcode?: string | null
+          brand?: string | null
+          brand_id?: number | null
+          carbs?: number | null
+          created_at?: string | null
+          fat?: number | null
+          fat_saturated?: number | null
+          fiber?: number | null
+          image_front_url?: string | null
+          kcal?: number | null
+          language?: string | null
+          name?: string | null
+          nova?: number | null
+          nutriscore?: string | null
+          popularity?: number | null
+          protein?: number | null
+          quantity?: string | null
+          salt?: number | null
+          serving_size?: string | null
+          sugars?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1150,6 +1256,7 @@ export type Database = {
           ingredient_id: number | null
           weight_factor: number | null
         }
+        ComputedFields: never
         Insert: {
           cooking_method_id?: number | null
           ingredient_id?: number | null
@@ -1182,6 +1289,7 @@ export type Database = {
           ingredient_id: number | null
           market_id: number | null
         }
+        ComputedFields: never
         Insert: {
           ingredient_id?: number | null
           market_id?: number | null
@@ -1207,11 +1315,28 @@ export type Database = {
           },
         ]
       }
+      catalog_ingredient_options: {
+        Row: {
+          barcode: string | null
+          ingredient_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          ingredient_id?: number | null
+        }
+        Update: {
+          barcode?: string | null
+          ingredient_id?: number | null
+        }
+        Relationships: []
+      }
       catalog_ingredient_tag_assignments: {
         Row: {
           ingredient_id: number | null
           tag_id: number | null
         }
+        ComputedFields: never
         Insert: {
           ingredient_id?: number | null
           tag_id?: number | null
@@ -1241,35 +1366,24 @@ export type Database = {
         Row: {
           id: number | null
           ingredient_description: Json | null
-          ingredient_description_text: string | null
           ingredient_name: Json | null
-          ingredient_name_text: string | null
           user_description: Json | null
-          user_description_text: string | null
           user_name: Json | null
-          user_name_text: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           ingredient_description?: Json | null
-          ingredient_description_text?: never
           ingredient_name?: Json | null
-          ingredient_name_text?: never
           user_description?: Json | null
-          user_description_text?: never
           user_name?: Json | null
-          user_name_text?: never
         }
         Update: {
           id?: number | null
           ingredient_description?: Json | null
-          ingredient_description_text?: never
           ingredient_name?: Json | null
-          ingredient_name_text?: never
           user_description?: Json | null
-          user_description_text?: never
           user_name?: Json | null
-          user_name_text?: never
         }
         Relationships: []
       }
@@ -1281,6 +1395,7 @@ export type Database = {
           ingredients: number | null
           protein: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       catalog_ingredient_units: {
@@ -1290,6 +1405,7 @@ export type Database = {
           min_scale: number | null
           unit_id: number | null
         }
+        ComputedFields: never
         Insert: {
           grams?: number | null
           ingredient_id?: number | null
@@ -1326,27 +1442,30 @@ export type Database = {
           fat_saturated: number | null
           fiber: number | null
           id: number | null
+          image_path: string | null
           kcal: number | null
           name: Json | null
-          name_text: string | null
           protein: number | null
           salt: number | null
           source_id: number | null
           sugars: number | null
+          weighing_state_id: number | null
         }
+        ComputedFields: never
         Insert: {
           carbs?: number | null
           fat?: number | null
           fat_saturated?: number | null
           fiber?: number | null
           id?: number | null
+          image_path?: string | null
           kcal?: number | null
           name?: Json | null
-          name_text?: never
           protein?: number | null
           salt?: number | null
           source_id?: number | null
           sugars?: number | null
+          weighing_state_id?: number | null
         }
         Update: {
           carbs?: number | null
@@ -1354,13 +1473,14 @@ export type Database = {
           fat_saturated?: number | null
           fiber?: number | null
           id?: number | null
+          image_path?: string | null
           kcal?: number | null
           name?: Json | null
-          name_text?: never
           protein?: number | null
           salt?: number | null
           source_id?: number | null
           sugars?: number | null
+          weighing_state_id?: number | null
         }
         Relationships: [
           {
@@ -1370,6 +1490,13 @@ export type Database = {
             referencedRelation: "catalog_sources"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "all_ingredients_weighing_state_id_fkey"
+            columns: ["weighing_state_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_weighing_states"
+            referencedColumns: ["id"]
+          },
         ]
       }
       catalog_market_regions: {
@@ -1377,6 +1504,7 @@ export type Database = {
           market_id: number | null
           region_id: number | null
         }
+        ComputedFields: never
         Insert: {
           market_id?: number | null
           region_id?: number | null
@@ -1408,6 +1536,7 @@ export type Database = {
           name: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: string | null
@@ -1426,15 +1555,14 @@ export type Database = {
           hour_start: number | null
           id: number | null
           name: Json | null
-          name_text: string | null
           position: number | null
         }
+        ComputedFields: never
         Insert: {
           hour_end?: number | null
           hour_start?: number | null
           id?: number | null
           name?: Json | null
-          name_text?: never
           position?: number | null
         }
         Update: {
@@ -1442,7 +1570,6 @@ export type Database = {
           hour_start?: number | null
           id?: number | null
           name?: Json | null
-          name_text?: never
           position?: number | null
         }
         Relationships: []
@@ -1451,35 +1578,27 @@ export type Database = {
         Row: {
           allow_client: boolean | null
           description: Json | null
-          description_text: string | null
           id: number | null
           imageUrl: string | null
           name: Json | null
-          name_text: string | null
           units: Json | null
-          units_text: string | null
         }
+        ComputedFields: never
         Insert: {
           allow_client?: boolean | null
           description?: Json | null
-          description_text?: never
           id?: number | null
           imageUrl?: string | null
           name?: Json | null
-          name_text?: never
           units?: Json | null
-          units_text?: never
         }
         Update: {
           allow_client?: boolean | null
           description?: Json | null
-          description_text?: never
           id?: number | null
           imageUrl?: string | null
           name?: Json | null
-          name_text?: never
           units?: Json | null
-          units_text?: never
         }
         Relationships: []
       }
@@ -1487,19 +1606,17 @@ export type Database = {
         Row: {
           id: number | null
           name: Json | null
-          name_text: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: Json | null
-          name_text?: never
           url?: string | null
         }
         Update: {
           id?: number | null
           name?: Json | null
-          name_text?: never
           url?: string | null
         }
         Relationships: []
@@ -1508,7 +1625,6 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
-          comment_text: string | null
           cooking_method_id: number | null
           ingredient_id: number | null
           max_grams: number | null
@@ -1517,6 +1633,31 @@ export type Database = {
           scale_factor: number | null
           unit_id: number | null
           weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
+        }
+        Update: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
         }
         Relationships: [
           {
@@ -1566,30 +1707,25 @@ export type Database = {
       catalog_recipe_drafts: {
         Row: {
           description: Json | null
-          description_text: string | null
           id: number | null
           name: Json | null
-          name_text: string | null
           revised_at: string | null
           url: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: Json | null
-          description_text?: never
           id?: number | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
         }
         Update: {
           description?: Json | null
-          description_text?: never
           id?: number | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
@@ -1600,6 +1736,11 @@ export type Database = {
         Row: {
           group_id: number | null
           recipe_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          group_id?: number | null
+          recipe_id?: number | null
         }
         Relationships: [
           {
@@ -1637,19 +1778,17 @@ export type Database = {
           default_meal: string | null
           id: number | null
           name: Json | null
-          name_text: string | null
         }
+        ComputedFields: never
         Insert: {
           default_meal?: string | null
           id?: number | null
           name?: Json | null
-          name_text?: never
         }
         Update: {
           default_meal?: string | null
           id?: number | null
           name?: Json | null
-          name_text?: never
         }
         Relationships: []
       }
@@ -1657,7 +1796,6 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
-          comment_text: string | null
           cooking_method_id: number | null
           ingredient_id: number | null
           max_grams: number | null
@@ -1666,6 +1804,31 @@ export type Database = {
           scale_factor: number | null
           unit_id: number | null
           weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
+        }
+        Update: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
         }
         Relationships: [
           {
@@ -1717,6 +1880,11 @@ export type Database = {
           recipe_id: number | null
           tag_id: number | null
         }
+        ComputedFields: never
+        Insert: {
+          recipe_id?: number | null
+          tag_id?: number | null
+        }
         Relationships: [
           {
             foreignKeyName: "all_recipe_tag_assignments_recipe_id_fkey"
@@ -1752,66 +1920,50 @@ export type Database = {
         Row: {
           id: number | null
           recipe_description: Json | null
-          recipe_description_text: string | null
           recipe_name: Json | null
-          recipe_name_text: string | null
           user_description: Json | null
-          user_description_text: string | null
           user_name: Json | null
-          user_name_text: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           recipe_description?: Json | null
-          recipe_description_text?: never
           recipe_name?: Json | null
-          recipe_name_text?: never
           user_description?: Json | null
-          user_description_text?: never
           user_name?: Json | null
-          user_name_text?: never
         }
         Update: {
           id?: number | null
           recipe_description?: Json | null
-          recipe_description_text?: never
           recipe_name?: Json | null
-          recipe_name_text?: never
           user_description?: Json | null
-          user_description_text?: never
           user_name?: Json | null
-          user_name_text?: never
         }
         Relationships: []
       }
       catalog_recipes: {
         Row: {
           description: Json | null
-          description_text: string | null
           id: number | null
           image_path: string | null
           name: Json | null
-          name_text: string | null
           revised_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: Json | null
-          description_text?: never
           id?: number | null
-          image_path?: never
+          image_path?: string | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
         }
         Update: {
           description?: Json | null
-          description_text?: never
           id?: number | null
-          image_path?: never
+          image_path?: string | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
         }
@@ -1823,15 +1975,14 @@ export type Database = {
           latitude: number | null
           longitude: number | null
           name: Json | null
-          name_text: string | null
           span: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           latitude?: number | null
           longitude?: number | null
           name?: Json | null
-          name_text?: never
           span?: number | null
         }
         Update: {
@@ -1839,7 +1990,6 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           name?: Json | null
-          name_text?: never
           span?: number | null
         }
         Relationships: []
@@ -1850,6 +2000,7 @@ export type Database = {
           name: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: string | null
@@ -1866,17 +2017,15 @@ export type Database = {
         Row: {
           id: number | null
           name: Json | null
-          name_text: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           name?: Json | null
-          name_text?: never
         }
         Update: {
           id?: number | null
           name?: Json | null
-          name_text?: never
         }
         Relationships: []
       }
@@ -1886,6 +2035,7 @@ export type Database = {
           id: number | null
           update_id: number | null
         }
+        ComputedFields: never
         Insert: {
           change?: Json | null
           id?: number | null
@@ -1922,6 +2072,7 @@ export type Database = {
           update_id: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           nutri_id?: string | null
@@ -1974,6 +2125,7 @@ export type Database = {
           id: number | null
           published_at: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           published_at?: string | null
@@ -1981,6 +2133,22 @@ export type Database = {
         Update: {
           id?: number | null
           published_at?: string | null
+        }
+        Relationships: []
+      }
+      catalog_weighing_states: {
+        Row: {
+          id: number | null
+          name: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number | null
+          name?: Json | null
+        }
+        Update: {
+          id?: number | null
+          name?: Json | null
         }
         Relationships: []
       }
@@ -1998,22 +2166,8 @@ export type Database = {
           size_bytes: number | null
           updated_at: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Relationships: []
       }
       client_invitations: {
         Row: {
@@ -2024,6 +2178,7 @@ export type Database = {
           nutri_id: string | null
           nutri_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "client_invitation_client_id_fkey"
@@ -2074,6 +2229,7 @@ export type Database = {
           status: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           created_at?: string | null
@@ -2096,57 +2252,7 @@ export type Database = {
           status?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "notes_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "notes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       client_profile: {
         Row: {
@@ -2166,6 +2272,43 @@ export type Database = {
           phone: string | null
           prefered_language: string | null
           updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          birth_date?: string | null
+          created_at?: string | null
+          diet_id?: number | null
+          email?: string | null
+          gender?: string | null
+          goal?: string | null
+          health_consent_at?: string | null
+          id?: string | null
+          invitation_code?: string | null
+          last_seen?: string | null
+          name?: string | null
+          nutri_id?: string | null
+          nutri_name?: string | null
+          phone?: string | null
+          prefered_language?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string | null
+          diet_id?: number | null
+          email?: string | null
+          gender?: string | null
+          goal?: string | null
+          health_consent_at?: string | null
+          id?: string | null
+          invitation_code?: string | null
+          last_seen?: string | null
+          name?: string | null
+          nutri_id?: string | null
+          nutri_name?: string | null
+          phone?: string | null
+          prefered_language?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -2203,6 +2346,7 @@ export type Database = {
           race_date: string | null
           steps: Json | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           distance_km?: number | null
@@ -2225,43 +2369,7 @@ export type Database = {
           race_date?: string | null
           steps?: never
         }
-        Relationships: [
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       client_races: {
         Row: {
@@ -2277,43 +2385,8 @@ export type Database = {
           total_hc: number | null
           total_kcal: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Relationships: []
       }
       client_themes: {
         Row: {
@@ -2325,6 +2398,7 @@ export type Database = {
           theme_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number | null
@@ -2343,57 +2417,7 @@ export type Database = {
           theme_name?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "client_themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointment_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       client_videos: {
         Row: {
@@ -2405,6 +2429,7 @@ export type Database = {
           updated_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "nutri_videos_nutri_id_fkey"
@@ -2428,6 +2453,7 @@ export type Database = {
           created_at: string | null
           document_id: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           created_at?: string | null
@@ -2438,43 +2464,7 @@ export type Database = {
           created_at?: string | null
           document_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "documents_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "client_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutritionist_documents"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_appointment_themes: {
         Row: {
@@ -2484,6 +2474,7 @@ export type Database = {
           name: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number | null
@@ -2498,22 +2489,7 @@ export type Database = {
           name?: string | null
           nutri_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_appointments: {
         Row: {
@@ -2527,6 +2503,7 @@ export type Database = {
           user_id: string | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -2549,43 +2526,7 @@ export type Database = {
           user_id?: string | null
           video_url?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "appointments_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_client_notes: {
         Row: {
@@ -2599,6 +2540,7 @@ export type Database = {
           scheduled_date: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           client_id?: string | null
@@ -2621,57 +2563,7 @@ export type Database = {
           scheduled_date?: string | null
           status?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "notes_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "notes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "notes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_client_races: {
         Row: {
@@ -2689,43 +2581,8 @@ export type Database = {
           total_hc: number | null
           total_kcal: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Relationships: []
       }
       nutri_client_themes: {
         Row: {
@@ -2737,6 +2594,7 @@ export type Database = {
           theme_id: number | null
           theme_name: string | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string | null
@@ -2755,57 +2613,7 @@ export type Database = {
           theme_id?: number | null
           theme_name?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "client_themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointment_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_themes_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_clients: {
         Row: {
@@ -2823,6 +2631,23 @@ export type Database = {
           phone: string | null
           prefered_language: string | null
           updated_at: string | null
+        }
+        ComputedFields: never
+        Update: {
+          accepted_at?: string | null
+          birth_date?: string | null
+          created_at?: string | null
+          diet_id?: number | null
+          email?: string | null
+          gender?: string | null
+          goal?: string | null
+          id?: string | null
+          last_seen?: string | null
+          name?: string | null
+          nutri_id?: string | null
+          phone?: string | null
+          prefered_language?: string | null
+          updated_at?: string | null
         }
         Relationships: [
           {
@@ -2855,6 +2680,21 @@ export type Database = {
           meal_id: number | null
           recipe_id: number | null
           revised_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          diet_id?: number | null
+          meal_id?: number | null
+          recipe_id?: number | null
+          revised_at?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          diet_id?: number | null
+          meal_id?: number | null
+          recipe_id?: number | null
+          revised_at?: string | null
         }
         Relationships: [
           {
@@ -2922,6 +2762,7 @@ export type Database = {
           name: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number | null
@@ -2964,6 +2805,7 @@ export type Database = {
           size_bytes: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           document_type?: string | null
@@ -2972,7 +2814,7 @@ export type Database = {
           mime_type?: string | null
           name?: string | null
           nutri_id?: string | null
-          path?: never
+          path?: string | null
           size_bytes?: number | null
           updated_at?: string | null
         }
@@ -2984,26 +2826,11 @@ export type Database = {
           mime_type?: string | null
           name?: string | null
           nutri_id?: string | null
-          path?: never
+          path?: string | null
           size_bytes?: number | null
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_invitations: {
         Row: {
@@ -3013,6 +2840,7 @@ export type Database = {
           message: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string | null
@@ -3074,6 +2902,7 @@ export type Database = {
           nutri_id: string | null
           training_hc: number[] | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           comment?: string | null
@@ -3134,6 +2963,17 @@ export type Database = {
           meal_id: number | null
           type_id: number | null
         }
+        ComputedFields: never
+        Insert: {
+          day_id?: number | null
+          meal_id?: number | null
+          type_id?: number | null
+        }
+        Update: {
+          day_id?: number | null
+          meal_id?: number | null
+          type_id?: number | null
+        }
         Relationships: [
           {
             foreignKeyName: "nutri_predefined_meal_day_id_fkey"
@@ -3166,17 +3006,18 @@ export type Database = {
           name: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string | null
-          language_code?: never
+          language_code?: string | null
           name?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
           id?: string | null
-          language_code?: never
+          language_code?: string | null
           name?: string | null
           updated_at?: string | null
         }
@@ -3195,12 +3036,13 @@ export type Database = {
           nutri_id: string | null
           sodium_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           caffeine_amount?: number | null
           created_at?: string | null
           hc_amount?: number | null
           id?: number | null
-          image_path?: never
+          image_path?: string | null
           is_deleted?: boolean | null
           liquid_amount?: number | null
           name?: string | null
@@ -3212,29 +3054,14 @@ export type Database = {
           created_at?: string | null
           hc_amount?: number | null
           id?: number | null
-          image_path?: never
+          image_path?: string | null
           is_deleted?: boolean | null
           liquid_amount?: number | null
           name?: string | null
           nutri_id?: string | null
           sodium_amount?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_ingredients_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "nutri_ingredients_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_race_ingredients: {
         Row: {
@@ -3248,6 +3075,7 @@ export type Database = {
           nutri_id: string | null
           sodium_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           caffeine_amount?: number | null
           created_at?: string | null
@@ -3270,22 +3098,7 @@ export type Database = {
           nutri_id?: string | null
           sodium_amount?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_ingredients_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "nutri_ingredients_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_race_plans: {
         Row: {
@@ -3300,43 +3113,8 @@ export type Database = {
           race_date: string | null
           steps: Json | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Relationships: []
       }
       nutri_races: {
         Row: {
@@ -3349,6 +3127,7 @@ export type Database = {
           race_date: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           distance_km?: number | null
@@ -3369,43 +3148,7 @@ export type Database = {
           race_date?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "races_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_recipe_ratings: {
         Row: {
@@ -3413,6 +3156,7 @@ export type Database = {
           rating: number | null
           recipe_id: number | null
         }
+        ComputedFields: never
         Insert: {
           nutri_id?: string | null
           rating?: number | null
@@ -3470,43 +3214,24 @@ export type Database = {
           point: string | null
           theme_id: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "client_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutritionist_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointment_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_theme_id_fkey"
-            columns: ["theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_themes"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Insert: {
+          document_id?: string | null
+          group_name?: string | null
+          id?: number | null
+          in_days?: number | null
+          point?: string | null
+          theme_id?: number | null
+        }
+        Update: {
+          document_id?: string | null
+          group_name?: string | null
+          id?: number | null
+          in_days?: number | null
+          point?: string | null
+          theme_id?: number | null
+        }
+        Relationships: []
       }
       nutri_themes: {
         Row: {
@@ -3516,6 +3241,7 @@ export type Database = {
           name: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number | null
@@ -3530,22 +3256,7 @@ export type Database = {
           name?: string | null
           nutri_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "themes_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       nutri_update_changes: {
         Row: {
@@ -3554,6 +3265,7 @@ export type Database = {
           title: string | null
           update_id: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "update_changes_update_id_fkey"
@@ -3579,6 +3291,14 @@ export type Database = {
           seen: boolean | null
           update_id: number | null
         }
+        ComputedFields: never
+        Update: {
+          comment?: string | null
+          published_at?: string | null
+          rating?: number | null
+          seen?: boolean | null
+          update_id?: number | null
+        }
         Relationships: []
       }
       nutri_videos: {
@@ -3590,6 +3310,7 @@ export type Database = {
           updated_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id?: number | null
@@ -3634,7 +3355,9 @@ export type Database = {
           nutri_id: string | null
           size_bytes: number | null
           updated_at: string | null
+          nutritionist_document_path: string | null
         }
+        ComputedFields: "nutritionist_document_path"
         Insert: {
           created_at?: string | null
           document_type?: string | null
@@ -3657,22 +3380,7 @@ export type Database = {
           size_bytes?: number | null
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "nutri_documents_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       race_ingredients: {
         Row: {
@@ -3683,6 +3391,7 @@ export type Database = {
           km_span: number | null
           race_id: number | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           id?: number | null
@@ -3699,57 +3408,7 @@ export type Database = {
           km_span?: number | null
           race_id?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "intakes_ingredient_id_fkey"
-            columns: ["ingredient_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_race_foods"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_ingredient_id_fkey"
-            columns: ["ingredient_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_race_ingredients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "intakes_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_races"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       race_landmarks: {
         Row: {
@@ -3759,6 +3418,7 @@ export type Database = {
           name: string | null
           race_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number | null
           km?: number | null
@@ -3773,57 +3433,7 @@ export type Database = {
           name?: string | null
           race_id?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "landmarks_landmark_id_fkey"
-            columns: ["landmark_id"]
-            isOneToOne: false
-            referencedRelation: "all_race_landmarks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_landmark_id_fkey"
-            columns: ["landmark_id"]
-            isOneToOne: false
-            referencedRelation: "catalog_race_landmarks"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "landmarks_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_races"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       race_steps: {
         Row: {
@@ -3837,6 +3447,7 @@ export type Database = {
           min_altitude_at: number | null
           race_id: number | null
         }
+        ComputedFields: never
         Insert: {
           aprox_time_start?: string | null
           elevation_gain?: number | null
@@ -3859,43 +3470,7 @@ export type Database = {
           min_altitude_at?: number | null
           race_id?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "steps_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "steps_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "steps_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_client_races"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "steps_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_race_plans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "steps_race_id_fkey"
-            columns: ["race_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_races"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       recipe_editors: {
         Row: {
@@ -3903,6 +3478,7 @@ export type Database = {
           created_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string | null
@@ -3926,6 +3502,7 @@ export type Database = {
           position: number | null
           treated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           client_id?: string | null
@@ -3946,57 +3523,7 @@ export type Database = {
           position?: number | null
           treated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "client_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "client_points_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       user_appointment_documents: {
         Row: {
@@ -4004,43 +3531,13 @@ export type Database = {
           created_at: string | null
           document_id: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "documents_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "client_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutritionist_documents"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Insert: {
+          appointment_id?: number | null
+          created_at?: string | null
+          document_id?: string | null
+        }
+        Relationships: []
       }
       user_appointment_nutri_points: {
         Row: {
@@ -4055,71 +3552,32 @@ export type Database = {
           theme_point_id: number | null
           treated_at: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "nutri_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_client_theme_id_fkey"
-            columns: ["client_theme_id"]
-            isOneToOne: false
-            referencedRelation: "client_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_client_theme_id_fkey"
-            columns: ["client_theme_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_client_themes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_theme_point_id_fkey"
-            columns: ["theme_point_id"]
-            isOneToOne: false
-            referencedRelation: "appointment_theme_points"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "nutri_points_theme_point_id_fkey"
-            columns: ["theme_point_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_theme_points"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "client_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "theme_points_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "nutritionist_documents"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Insert: {
+          appointment_id?: number | null
+          client_theme_id?: number | null
+          document_id?: string | null
+          group_name?: string | null
+          id?: number | null
+          point?: string | null
+          position?: number | null
+          theme_name?: string | null
+          theme_point_id?: number | null
+          treated_at?: string | null
+        }
+        Update: {
+          appointment_id?: number | null
+          client_theme_id?: number | null
+          document_id?: string | null
+          group_name?: string | null
+          id?: number | null
+          point?: string | null
+          position?: number | null
+          theme_name?: string | null
+          theme_point_id?: number | null
+          treated_at?: string | null
+        }
+        Relationships: []
       }
       user_appointment_points: {
         Row: {
@@ -4132,6 +3590,7 @@ export type Database = {
           treated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: number | null
           created_at?: string | null
@@ -4152,57 +3611,7 @@ export type Database = {
           treated_at?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "client_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_appointment_id_fkey"
-            columns: ["appointment_id"]
-            isOneToOne: false
-            referencedRelation: "user_appointments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_client_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_points_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "client_points_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       user_appointments: {
         Row: {
@@ -4217,43 +3626,32 @@ export type Database = {
           status: string | null
           video_url: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "all_users"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "client_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "appointments_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "all_nutritionist"
-            referencedColumns: ["nutri_id"]
-          },
-          {
-            foreignKeyName: "appointments_nutri_id_fkey"
-            columns: ["nutri_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-        ]
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: number | null
+          nutri_id?: string | null
+          nutri_name?: string | null
+          scheduled_on?: string | null
+          start_time?: string | null
+          status?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: number | null
+          nutri_id?: string | null
+          nutri_name?: string | null
+          scheduled_on?: string | null
+          start_time?: string | null
+          status?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
       }
       user_client_recipes: {
         Row: {
@@ -4263,6 +3661,7 @@ export type Database = {
           score: number | null
           times_used: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           rating?: number | null
@@ -4326,6 +3725,7 @@ export type Database = {
         Row: {
           id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
         }
@@ -4341,6 +3741,14 @@ export type Database = {
           meal_id: number | null
           recipe_id: number | null
           revised_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          diet_id?: number | null
+          meal_id?: number | null
+          recipe_id?: number | null
+          revised_at?: string | null
         }
         Relationships: [
           {
@@ -4406,6 +3814,7 @@ export type Database = {
           client_id: string | null
           tag_id: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           tag_id?: number | null
@@ -4453,6 +3862,7 @@ export type Database = {
           message: string | null
           nutri_id: string | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string | null
@@ -4505,20 +3915,87 @@ export type Database = {
           },
         ]
       }
+      user_markets: {
+        Row: {
+          client_id: string | null
+          created_at: string | null
+          market_id: number | null
+          name: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          created_at?: string | null
+          market_id?: number | null
+          name?: string | null
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_markets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "all_users"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "client_markets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "client_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_markets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_markets_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_markets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_measurements: {
         Row: {
           allow_client: boolean | null
           client_id: string | null
           date: string | null
           description: Json | null
-          description_text: string | null
           imageUrl: string | null
           measure_id: number | null
           name: Json | null
-          name_text: string | null
           units: Json | null
-          units_text: string | null
           value: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          allow_client?: boolean | null
+          client_id?: string | null
+          date?: string | null
+          description?: Json | null
+          imageUrl?: string | null
+          measure_id?: number | null
+          name?: Json | null
+          units?: Json | null
+          value?: number | null
+        }
+        Update: {
+          allow_client?: boolean | null
+          client_id?: string | null
+          date?: string | null
+          description?: Json | null
+          imageUrl?: string | null
+          measure_id?: number | null
+          name?: Json | null
+          units?: Json | null
+          value?: number | null
         }
         Relationships: [
           {
@@ -4565,6 +4042,7 @@ export type Database = {
           user_id: string | null
           value: number | null
         }
+        ComputedFields: never
         Insert: {
           date?: string | null
           measure_id?: number | null
@@ -4626,6 +4104,7 @@ export type Database = {
           training_hc: number[] | null
           training_kcal: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           comment?: string | null
@@ -4703,6 +4182,7 @@ export type Database = {
           recipe_id: number | null
           unit_id: number | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           client_id?: string | null
@@ -4794,13 +4274,14 @@ export type Database = {
           recipe_id: number | null
           type_id: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           date?: string | null
           is_fixed_recipe?: boolean | null
           meal_id?: number | null
           recipe_comment?: string | null
-          recipe_id?: never
+          recipe_id?: number | null
           type_id?: number | null
         }
         Update: {
@@ -4809,7 +4290,7 @@ export type Database = {
           is_fixed_recipe?: boolean | null
           meal_id?: number | null
           recipe_comment?: string | null
-          recipe_id?: never
+          recipe_id?: number | null
           type_id?: number | null
         }
         Relationships: [
@@ -4840,13 +4321,33 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
-          comment_text: string | null
           cooking_method_id: number | null
           ingredient_id: number | null
           recipe_id: number | null
           scale_factor: number | null
           unit_id: number | null
           weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
+        }
+        Update: {
+          amount?: number | null
+          comment?: Json | null
+          cooking_method_id?: number | null
+          ingredient_id?: number | null
+          recipe_id?: number | null
+          scale_factor?: number | null
+          unit_id?: number | null
+          weight_factor?: number | null
         }
         Relationships: [
           {
@@ -4898,6 +4399,7 @@ export type Database = {
           client_id: string | null
           tag_id: number | null
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           tag_id?: number | null
@@ -4941,7 +4443,6 @@ export type Database = {
         Row: {
           amount: number | null
           comment: Json | null
-          comment_text: string | null
           cooking_method_id: number | null
           grams: number | null
           ingredient_id: number | null
@@ -4952,6 +4453,7 @@ export type Database = {
           unit_id: number | null
           weight_factor: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "all_recipe_ingredients_cooking_method_id_fkey"
@@ -4987,23 +4489,20 @@ export type Database = {
         Row: {
           approved_at: string | null
           description: Json | null
-          description_text: string | null
           id: number | null
           is_global: boolean | null
           name: Json | null
-          name_text: string | null
           revised_at: string | null
           url: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           description?: Json | null
-          description_text?: never
           id?: number | null
           is_global?: boolean | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
@@ -5011,11 +4510,9 @@ export type Database = {
         Update: {
           approved_at?: string | null
           description?: Json | null
-          description_text?: never
           id?: number | null
           is_global?: boolean | null
           name?: Json | null
-          name_text?: never
           revised_at?: string | null
           url?: string | null
           user_id?: string | null
@@ -5095,7 +4592,10 @@ export type Database = {
         Args: { p_owner_id: string }
         Returns: boolean
       }
-      can_write_own_custom_recipes: { Args: never; Returns: boolean }
+      can_write_own_custom_recipes: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       catalog_ingredients_of_same_type: {
         Args: { p_ingredient_id: number; p_with?: number[] }
         Returns: {
@@ -5104,13 +4604,14 @@ export type Database = {
           fat_saturated: number | null
           fiber: number | null
           id: number | null
+          image_path: string | null
           kcal: number | null
           name: Json | null
-          name_text: string | null
           protein: number | null
           salt: number | null
           source_id: number | null
           sugars: number | null
+          weighing_state_id: number | null
         }[]
         SetofOptions: {
           from: "*"
@@ -5149,8 +4650,14 @@ export type Database = {
         }
         Returns: boolean
       }
-      custom_recipe_type_id: { Args: never; Returns: number }
-      delete_expired_invitations: { Args: never; Returns: number }
+      custom_recipe_type_id: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      delete_expired_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       detach_client: {
         Args: { p_nutri_id: string; p_user_id: string }
         Returns: {
@@ -5262,7 +4769,10 @@ export type Database = {
         Args: { end_date: string; start_date: string; user_uuid: string }
         Returns: number
       }
-      has_active_subscription: { Args: never; Returns: boolean }
+      has_active_subscription: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_appointment_access: {
         Args: { p_appointment_id: number }
         Returns: boolean
@@ -5290,7 +4800,7 @@ export type Database = {
         Returns: boolean
       }
       leave_nutritionist: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           birth_date: string | null
           created_at: string | null
@@ -5334,7 +4844,7 @@ export type Database = {
         Returns: string
       }
       nutri_subscription_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           clients: number
           free_clients: number
@@ -5344,7 +4854,10 @@ export type Database = {
       nutri_unused_gpx: { Args: { p_paths: string[] }; Returns: string[] }
       nutritionist_document_path: {
         Args: {
-          p_doc: Database["public"]["Views"]["nutritionist_documents"]["Row"]
+          p_doc: Omit<
+            Database["public"]["Views"]["nutritionist_documents"]["Row"],
+            Database["public"]["Views"]["nutritionist_documents"]["ComputedFields"]
+          >
         }
         Returns: string
       }
@@ -5608,7 +5121,7 @@ export type Database = {
         Args: { p_client_id: string; p_date: string; p_training_kcal: number }
         Returns: undefined
       }
-      stripe_livemode: { Args: never; Returns: boolean }
+      stripe_livemode: { Args: Record<PropertyKey, never>; Returns: boolean }
       stripe_seat_count: { Args: { p_nutri_id: string }; Returns: number }
       unaccent: { Args: { "": string }; Returns: string }
       upsert_custom_recipe: {
@@ -5635,13 +5148,10 @@ export type Database = {
           client_id: string | null
           date: string | null
           description: Json | null
-          description_text: string | null
           imageUrl: string | null
           measure_id: number | null
           name: Json | null
-          name_text: string | null
           units: Json | null
-          units_text: string | null
           value: number | null
         }
         SetofOptions: {
@@ -5900,6 +5410,2069 @@ export type Database = {
       }
     }
   }
+  public_planning: {
+    Tables: {
+      all_meals: {
+        Row: {
+          hour_end: number | null
+          hour_start: number | null
+          id: number
+          name: NonNullable<Json>
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          hour_end?: number | null
+          hour_start?: number | null
+          id?: number
+          name: NonNullable<Json>
+          position?: number
+        }
+        Update: {
+          hour_end?: number | null
+          hour_start?: number | null
+          id?: number
+          name?: NonNullable<Json>
+          position?: number
+        }
+        Relationships: []
+      }
+      client_day: {
+        Row: {
+          client_id: string
+          comment: string
+          custom_url: string | null
+          date: string
+          document_id: string | null
+          event: string
+          training_hc: number[]
+          training_kcal: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          comment?: string
+          custom_url?: string | null
+          date: string
+          document_id?: string | null
+          event?: string
+          training_hc?: number[]
+          training_kcal?: number
+        }
+        Update: {
+          client_id?: string
+          comment?: string
+          custom_url?: string | null
+          date?: string
+          document_id?: string | null
+          event?: string
+          training_hc?: number[]
+          training_kcal?: number
+        }
+        Relationships: []
+      }
+      client_meal: {
+        Row: {
+          client_id: string
+          date: string
+          is_fixed_recipe: boolean
+          meal_id: number
+          recipe_comment: string | null
+          type_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          date: string
+          is_fixed_recipe?: boolean
+          meal_id: number
+          recipe_comment?: string | null
+          type_id: number
+        }
+        Update: {
+          client_id?: string
+          date?: string
+          is_fixed_recipe?: boolean
+          meal_id?: number
+          recipe_comment?: string | null
+          type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_meal_client_id_date_fkey"
+            columns: ["client_id", "date"]
+            isOneToOne: false
+            referencedRelation: "client_day"
+            referencedColumns: ["client_id", "date"]
+          },
+          {
+            foreignKeyName: "client_meal_meal_id_fkey"
+            columns: ["meal_id"]
+            isOneToOne: false
+            referencedRelation: "all_meals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_meal_ingredients: {
+        Row: {
+          amount: number
+          client_id: string
+          cooking_method_id: number
+          date: string
+          ingredient_id: number
+          meal_id: number
+          original_ingredient_id: number
+          recipe_id: number | null
+          swapped_at: string | null
+          unit_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          client_id: string
+          cooking_method_id?: number
+          date: string
+          ingredient_id: number
+          meal_id: number
+          original_ingredient_id: number
+          recipe_id?: number | null
+          swapped_at?: string | null
+          unit_id?: number
+        }
+        Update: {
+          amount?: number
+          client_id?: string
+          cooking_method_id?: number
+          date?: string
+          ingredient_id?: number
+          meal_id?: number
+          original_ingredient_id?: number
+          recipe_id?: number | null
+          swapped_at?: string | null
+          unit_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_meal_ingredients_client_id_date_meal_id_fkey"
+            columns: ["client_id", "date", "meal_id"]
+            isOneToOne: false
+            referencedRelation: "client_meal"
+            referencedColumns: ["client_id", "date", "meal_id"]
+          },
+        ]
+      }
+      diet_recipes: {
+        Row: {
+          client_id: string | null
+          diet_id: number
+          meal_id: number
+          recipe_id: number
+          revised_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          diet_id: number
+          meal_id: number
+          recipe_id: number
+          revised_at?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          diet_id?: number
+          meal_id?: number
+          recipe_id?: number
+          revised_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diet_recipes_diet_id_fkey"
+            columns: ["diet_id"]
+            isOneToOne: false
+            referencedRelation: "diets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diet_recipes_meal_id_fkey"
+            columns: ["meal_id"]
+            isOneToOne: false
+            referencedRelation: "all_meals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diets: {
+        Row: {
+          created_at: string
+          id: number
+          name: string | null
+          nutri_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          name?: string | null
+          nutri_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          name?: string | null
+          nutri_id?: string
+        }
+        Relationships: []
+      }
+      legacy_catalog_recipes: {
+        Row: {
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          recipe_id: number
+        }
+        Update: {
+          recipe_id?: number
+        }
+        Relationships: []
+      }
+      nutri_predefined_day: {
+        Row: {
+          client_id: string | null
+          comment: string
+          id: number
+          name: string
+          nutri_id: string
+          training_hc: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          client_id?: string | null
+          comment?: string
+          id?: number
+          name: string
+          nutri_id: string
+          training_hc?: number[]
+        }
+        Update: {
+          client_id?: string | null
+          comment?: string
+          id?: number
+          name?: string
+          nutri_id?: string
+          training_hc?: number[]
+        }
+        Relationships: []
+      }
+      nutri_predefined_meal: {
+        Row: {
+          day_id: number
+          meal_id: number
+          type_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          day_id: number
+          meal_id: number
+          type_id: number
+        }
+        Update: {
+          day_id?: number
+          meal_id?: number
+          type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_predefined_meal_day_id_fkey"
+            columns: ["day_id"]
+            isOneToOne: false
+            referencedRelation: "nutri_predefined_day"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_predefined_meal_meal_id_fkey"
+            columns: ["meal_id"]
+            isOneToOne: false
+            referencedRelation: "all_meals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      shared_check_client_reader: {
+        Args: { p_client_id: string }
+        Returns: undefined
+      }
+      shared_check_client_recipe: {
+        Args: { p_client_id: string; p_rating: number; p_recipe_id: number }
+        Returns: undefined
+      }
+      shared_check_planning_copier: {
+        Args: { p_client_id: string }
+        Returns: undefined
+      }
+      shared_copy_legacy_client_recipe: {
+        Args: {
+          p_client_id: string
+          p_rating?: boolean
+          p_recipe_id: number
+          p_times_used?: boolean
+        }
+        Returns: undefined
+      }
+      shared_copy_legacy_meal_ingredients: {
+        Args: { p_client_id: string; p_date: string; p_meal_id: number }
+        Returns: undefined
+      }
+      shared_copy_legacy_nutri_rating: {
+        Args: { p_nutri_id: string; p_recipe_id: number }
+        Returns: undefined
+      }
+      shared_copy_recipe_ingredients: {
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_meal_id: number
+          p_recipe_id: number
+        }
+        Returns: undefined
+      }
+      shared_day_macros: {
+        Args: { p_client_id: string; p_end_date: string; p_start_date: string }
+        Returns: {
+          bmr_kcal: number
+          date: string
+          final_kcal_balance: number
+          total_burning_training_kcal: number
+          total_burnt_kcal: number
+          total_eating_fat: number
+          total_eating_fat_per_kg: number
+          total_eating_hc: number
+          total_eating_hc_per_kg: number
+          total_eating_kcal: number
+          total_eating_prot: number
+          total_eating_prot_per_kg: number
+          total_eating_race_hc: number
+          total_eating_race_kcal: number
+          total_eating_training_hc: number
+          total_intake_kcal: number
+          weight_kg: number
+        }[]
+      }
+      shared_diet_recipes: {
+        Args: { p_client_id: string; p_meal_id: number }
+        Returns: number[]
+      }
+      shared_ensure_day: {
+        Args: { p_client_id: string; p_date: string }
+        Returns: undefined
+      }
+      shared_is_catalog_recipe: {
+        Args: { p_recipe_id: number }
+        Returns: boolean
+      }
+      shared_is_private_recipe: {
+        Args: { p_client_id: string; p_recipe_id: number }
+        Returns: boolean
+      }
+      shared_is_recipe_for_client: {
+        Args: { p_client_id: string; p_recipe_id: number }
+        Returns: boolean
+      }
+      shared_is_recipe_of_type: {
+        Args: { p_client_id: string; p_recipe_id: number; p_type_id: number }
+        Returns: boolean
+      }
+      shared_is_recipe_visible: {
+        Args: { p_client_id: string; p_recipe_id: number }
+        Returns: boolean
+      }
+      shared_legacy_meal_ingredients: {
+        Args: { p_client_id: string; p_date: string; p_meal_id: number }
+        Returns: {
+          amount: number
+          client_id: string
+          date: string
+          ingredient_id: number
+          meal_id: number
+          unit_id: number
+        }[]
+      }
+      shared_legacy_recipe_id: {
+        Args: { p_recipe_id: number }
+        Returns: number
+      }
+      shared_meal_macros: {
+        Args: { p_client_id: string; p_end_date: string; p_start_date: string }
+        Returns: {
+          date: string
+          extra_fat: number
+          extra_hc: number
+          extra_kcal: number
+          extra_prot: number
+          fat: number
+          hc: number
+          kcal: number
+          meal_id: number
+          prot: number
+          recipe_id: number
+          type_id: number
+        }[]
+      }
+      shared_meal_recipe: {
+        Args: {
+          p_chosen: boolean
+          p_client_id: string
+          p_date: string
+          p_is_fixed: boolean
+          p_meal_id: number
+          p_recipe_id: number
+          p_type_id: number
+        }
+        Returns: number
+      }
+      shared_pick_recipe: {
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_group_ids?: number[]
+          p_history_days?: number
+          p_meal_id: number
+          p_type_id: number
+        }
+        Returns: number
+      }
+      shared_recipes_for_type: {
+        Args: { p_client_id: string; p_type_id: number }
+        Returns: number[]
+      }
+      shared_repick_client_meals: {
+        Args: { p_client_id: string }
+        Returns: undefined
+      }
+      shared_rescale_meal_recipe: {
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_fixed?: number[]
+          p_meal_id: number
+        }
+        Returns: undefined
+      }
+      shared_select_breakfast: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      shared_select_dinner: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      shared_select_lunch: { Args: Record<PropertyKey, never>; Returns: number }
+      shared_unit_amount: {
+        Args: { p_grams: number; p_ingredient_id: number; p_unit_id: number }
+        Returns: number
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public_recipes: {
+    Tables: {
+      all_brands: {
+        Row: {
+          id: number
+          key: string
+          name: string
+          origin: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          key: string
+          name: string
+          origin?: string
+        }
+        Update: {
+          id?: number
+          key?: string
+          name?: string
+          origin?: string
+        }
+        Relationships: []
+      }
+      all_cooking_methods: {
+        Row: {
+          id: number
+          name: NonNullable<Json>
+          weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          name: NonNullable<Json>
+          weight_factor?: number | null
+        }
+        Update: {
+          id?: number
+          name?: NonNullable<Json>
+          weight_factor?: number | null
+        }
+        Relationships: []
+      }
+      all_ingredient_cooking_factors: {
+        Row: {
+          cooking_method_id: number
+          ingredient_id: number
+          weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cooking_method_id: number
+          ingredient_id: number
+          weight_factor?: number | null
+        }
+        Update: {
+          cooking_method_id?: number
+          ingredient_id?: number
+          weight_factor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_cooking_factors_cooking_method_id_fkey"
+            columns: ["cooking_method_id"]
+            isOneToOne: false
+            referencedRelation: "all_cooking_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_cooking_factors_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_ingredient_images: {
+        Row: {
+          attempts: number
+          ingredient_id: number
+          requested_at: string | null
+          saved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          ingredient_id: number
+          requested_at?: string | null
+          saved_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          ingredient_id?: number
+          requested_at?: string | null
+          saved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_images_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: true
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_ingredient_markets: {
+        Row: {
+          ingredient_id: number
+          market_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          ingredient_id: number
+          market_id: number
+        }
+        Update: {
+          ingredient_id?: number
+          market_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_markets_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_markets_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "all_markets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_ingredient_tag_assignments: {
+        Row: {
+          ingredient_id: number
+          tag_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          ingredient_id: number
+          tag_id: number
+        }
+        Update: {
+          ingredient_id?: number
+          tag_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_tag_assignments_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_tag_assignments_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredient_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_ingredient_tags: {
+        Row: {
+          id: number
+          ingredient_description: Json | null
+          ingredient_name: NonNullable<Json>
+          user_description: Json | null
+          user_name: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          ingredient_description?: Json | null
+          ingredient_name: NonNullable<Json>
+          user_description?: Json | null
+          user_name: NonNullable<Json>
+        }
+        Update: {
+          id?: number
+          ingredient_description?: Json | null
+          ingredient_name?: NonNullable<Json>
+          user_description?: Json | null
+          user_name?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      all_ingredient_units: {
+        Row: {
+          grams: number | null
+          ingredient_id: number
+          min_scale: number | null
+          unit_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          grams?: number | null
+          ingredient_id: number
+          min_scale?: number | null
+          unit_id: number
+        }
+        Update: {
+          grams?: number | null
+          ingredient_id?: number
+          min_scale?: number | null
+          unit_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredient_units_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredient_units_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "all_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_ingredients: {
+        Row: {
+          carbs: number
+          fat: number
+          fat_saturated: number | null
+          fiber: number | null
+          id: number
+          kcal: number
+          name: NonNullable<Json>
+          protein: number
+          salt: number | null
+          source_id: number | null
+          sugars: number | null
+          weighing_state_id: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          carbs: number
+          fat: number
+          fat_saturated?: number | null
+          fiber?: number | null
+          id?: number
+          kcal: number
+          name: NonNullable<Json>
+          protein: number
+          salt?: number | null
+          source_id?: number | null
+          sugars?: number | null
+          weighing_state_id?: number | null
+        }
+        Update: {
+          carbs?: number
+          fat?: number
+          fat_saturated?: number | null
+          fiber?: number | null
+          id?: number
+          kcal?: number
+          name?: NonNullable<Json>
+          protein?: number
+          salt?: number | null
+          source_id?: number | null
+          sugars?: number | null
+          weighing_state_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_ingredients_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "all_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_ingredients_weighing_state_id_fkey"
+            columns: ["weighing_state_id"]
+            isOneToOne: false
+            referencedRelation: "all_weighing_states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_market_regions: {
+        Row: {
+          market_id: number
+          region_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          market_id: number
+          region_id: number
+        }
+        Update: {
+          market_id?: number
+          region_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_market_regions_market_id_fkey"
+            columns: ["market_id"]
+            isOneToOne: false
+            referencedRelation: "all_markets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_market_regions_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "all_regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_markets: {
+        Row: {
+          id: number
+          name: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          name?: string | null
+          url?: string | null
+        }
+        Update: {
+          id?: number
+          name?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
+      all_recipe_group_members: {
+        Row: {
+          group_id: number
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: number
+          recipe_id: number
+        }
+        Update: {
+          group_id?: number
+          recipe_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipe_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_group_members_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_recipe_groups: {
+        Row: {
+          default_meal: string | null
+          id: number
+          name: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          default_meal?: string | null
+          id?: number
+          name: NonNullable<Json>
+        }
+        Update: {
+          default_meal?: string | null
+          id?: number
+          name?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      all_recipe_images: {
+        Row: {
+          attempts: number
+          recipe_id: number
+          saved_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          recipe_id: number
+          saved_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          recipe_id?: number
+          saved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_images_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: true
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_recipe_ingredients: {
+        Row: {
+          amount: number
+          comment: Json | null
+          cooking_method_id: number
+          ingredient_id: number
+          max_grams: number | null
+          min_grams: number | null
+          recipe_id: number
+          scale_factor: number | null
+          unit_id: number
+          weight_factor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          comment?: Json | null
+          cooking_method_id: number
+          ingredient_id: number
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id: number
+          scale_factor?: number | null
+          unit_id: number
+          weight_factor?: number | null
+        }
+        Update: {
+          amount?: number
+          comment?: Json | null
+          cooking_method_id?: number
+          ingredient_id?: number
+          max_grams?: number | null
+          min_grams?: number | null
+          recipe_id?: number
+          scale_factor?: number | null
+          unit_id?: number
+          weight_factor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_ingredients_cooking_method_id_fkey"
+            columns: ["cooking_method_id"]
+            isOneToOne: false
+            referencedRelation: "all_cooking_methods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_ingredient_id_unit_id_fkey"
+            columns: ["ingredient_id", "unit_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredient_units"
+            referencedColumns: ["ingredient_id", "unit_id"]
+          },
+          {
+            foreignKeyName: "all_recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_recipe_macro_facets: {
+        Row: {
+          center: number
+          facet: number
+          half_width: number
+          nx: number
+          ny: number
+          nz: number
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          center: number
+          facet: number
+          half_width: number
+          nx: number
+          ny: number
+          nz: number
+          recipe_id: number
+        }
+        Update: {
+          center?: number
+          facet?: number
+          half_width?: number
+          nx?: number
+          ny?: number
+          nz?: number
+          recipe_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_macro_facets_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_recipe_tag_assignments: {
+        Row: {
+          recipe_id: number
+          tag_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          recipe_id: number
+          tag_id: number
+        }
+        Update: {
+          recipe_id?: number
+          tag_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_tag_assignments_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "all_recipe_tag_assignments_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipe_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      all_recipe_tags: {
+        Row: {
+          id: number
+          recipe_description: Json | null
+          recipe_name: NonNullable<Json>
+          user_description: Json | null
+          user_name: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          recipe_description?: Json | null
+          recipe_name: NonNullable<Json>
+          user_description?: Json | null
+          user_name: NonNullable<Json>
+        }
+        Update: {
+          id?: number
+          recipe_description?: Json | null
+          recipe_name?: NonNullable<Json>
+          user_description?: Json | null
+          user_name?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      all_recipe_type_scaling: {
+        Row: {
+          grams: number
+          ingredient_id: number
+          recipe_id: number
+          type_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          grams: number
+          ingredient_id: number
+          recipe_id: number
+          type_id: number
+        }
+        Update: {
+          grams?: number
+          ingredient_id?: number
+          recipe_id?: number
+          type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "all_recipe_type_scaling_recipe_id_ingredient_id_fkey"
+            columns: ["recipe_id", "ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipe_ingredients"
+            referencedColumns: ["recipe_id", "ingredient_id"]
+          },
+        ]
+      }
+      all_recipes: {
+        Row: {
+          approved_at: string | null
+          description: Json | null
+          id: number
+          is_global: boolean | null
+          name: NonNullable<Json>
+          revised_at: string | null
+          url: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          description?: Json | null
+          id?: number
+          is_global?: boolean | null
+          name: NonNullable<Json>
+          revised_at?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          description?: Json | null
+          id?: number
+          is_global?: boolean | null
+          name?: NonNullable<Json>
+          revised_at?: string | null
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      all_regions: {
+        Row: {
+          id: number
+          latitude: number | null
+          longitude: number | null
+          name: NonNullable<Json>
+          span: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name: NonNullable<Json>
+          span?: number | null
+        }
+        Update: {
+          id?: number
+          latitude?: number | null
+          longitude?: number | null
+          name?: NonNullable<Json>
+          span?: number | null
+        }
+        Relationships: []
+      }
+      all_sources: {
+        Row: {
+          id: number
+          name: string | null
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          name?: string | null
+          url?: string | null
+        }
+        Update: {
+          id?: number
+          name?: string | null
+          url?: string | null
+        }
+        Relationships: []
+      }
+      all_units: {
+        Row: {
+          id: number
+          name: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          name: NonNullable<Json>
+        }
+        Update: {
+          id?: number
+          name?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      all_weighing_states: {
+        Row: {
+          id: number
+          name: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          id: number
+          name: NonNullable<Json>
+        }
+        Update: {
+          id?: number
+          name?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      client_default_units: {
+        Row: {
+          client_id: string
+          position: number | null
+          unit_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          position?: number | null
+          unit_id: number
+        }
+        Update: {
+          client_id?: string
+          position?: number | null
+          unit_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_default_units_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "all_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_ingredient_tags: {
+        Row: {
+          client_id: string
+          tag_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          tag_id: number
+        }
+        Update: {
+          client_id?: string
+          tag_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_ingredient_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredient_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_recipe_tags: {
+        Row: {
+          client_id: string
+          tag_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          tag_id: number
+        }
+        Update: {
+          client_id?: string
+          tag_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_recipe_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipe_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_recipes: {
+        Row: {
+          client_id: string
+          rating: number | null
+          recipe_id: number
+          score: number | null
+          times_used: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          rating?: number | null
+          recipe_id: number
+          score?: number | null
+          times_used?: number | null
+        }
+        Update: {
+          client_id?: string
+          rating?: number | null
+          recipe_id?: number
+          score?: number | null
+          times_used?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_recipes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      legacy_custom_ingredients: {
+        Row: {
+          ingredient_id: number
+          is_copy: boolean
+          legacy_id: number
+          unit_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          ingredient_id: number
+          is_copy: boolean
+          legacy_id: number
+          unit_id: number
+        }
+        Update: {
+          ingredient_id?: number
+          is_copy?: boolean
+          legacy_id?: number
+          unit_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "legacy_custom_ingredients_ingredient_id_unit_id_fkey"
+            columns: ["ingredient_id", "unit_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredient_units"
+            referencedColumns: ["ingredient_id", "unit_id"]
+          },
+        ]
+      }
+      legacy_custom_recipes: {
+        Row: {
+          custom_recipe_id: number
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          custom_recipe_id: number
+          recipe_id: number
+        }
+        Update: {
+          custom_recipe_id?: number
+          recipe_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "legacy_custom_recipes_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: true
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merged_recipes: {
+        Row: {
+          kept_recipe_id: number
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          kept_recipe_id: number
+          recipe_id: number
+        }
+        Update: {
+          kept_recipe_id?: number
+          recipe_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merged_recipes_kept_recipe_id_fkey"
+            columns: ["kept_recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nutri_recipe_ratings: {
+        Row: {
+          nutri_id: string
+          rating: number
+          recipe_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          nutri_id: string
+          rating: number
+          recipe_id: number
+        }
+        Update: {
+          nutri_id?: string
+          rating?: number
+          recipe_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_recipe_ratings_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "all_recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      data_ingredient_swaps: {
+        Row: {
+          client_id: string | null
+          count: number | null
+          from_ingredient_id: number | null
+          to_ingredient_id: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "client_meal_ingredients_ingredient_id_fkey"
+            columns: ["to_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_meal_ingredients_original_ingredient_id_fkey"
+            columns: ["from_ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "all_ingredients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      gemini_generate_ingredient_images: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      gemini_generate_recipe_images: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      shared_check_recipe_ingredient: {
+        Args: {
+          p_amount: number
+          p_cooking_method_id: number
+          p_unit_id: number
+        }
+        Returns: undefined
+      }
+      shared_check_recipe_writer: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      shared_copy_legacy_ingredient: {
+        Args: {
+          p_is_copy?: boolean
+          p_legacy_id: number
+          p_name?: Json
+          p_unit_grams?: number
+          p_unit_id?: number
+        }
+        Returns: number
+      }
+      shared_copy_legacy_recipe: {
+        Args: { p_create?: boolean; p_custom_recipe_id: number }
+        Returns: number
+      }
+      shared_default_weight_factor: {
+        Args: { p_cooking_method_id: number; p_ingredient_id: number }
+        Returns: number
+      }
+      shared_is_recipe_of_type: {
+        Args: { p_recipe_id: number; p_type_id: number }
+        Returns: boolean
+      }
+      shared_is_recipe_reader: {
+        Args: { p_recipe_id: number }
+        Returns: boolean
+      }
+      shared_legacy_unit: {
+        Args: { p_units: Json }
+        Returns: Record<string, unknown>
+      }
+      shared_next_ingredient_id: { Args: { p_id: number }; Returns: number }
+      shared_next_unit_id: { Args: { p_id: number }; Returns: number }
+      shared_recipe_scale_lines: {
+        Args: { p_recipe_id: number }
+        Returns: Database["public_recipes"]["CompositeTypes"]["scale_line"][]
+      }
+      shared_recipes_of_type: { Args: { p_type_id: number }; Returns: number[] }
+      shared_refresh_recipe_macro_facets: {
+        Args: { p_recipe_id: number }
+        Returns: undefined
+      }
+      shared_refresh_recipe_type_scaling: {
+        Args: { p_recipe_id: number; p_type_id?: number }
+        Returns: undefined
+      }
+      shared_release_recipe: { Args: { p_recipe_id: number }; Returns: boolean }
+      shared_scale_recipe: {
+        Args: {
+          p_lines: Database["public_recipes"]["CompositeTypes"]["scale_line"][]
+          p_search_neighbours?: boolean
+          p_type_id?: number
+        }
+        Returns: {
+          carbs: number
+          fat: number
+          fits: boolean
+          fits_carbs: boolean
+          fits_fat: boolean
+          fits_protein: boolean
+          ingredients: Json
+          kcal: number
+          protein: number
+          type_id: number
+        }[]
+      }
+      shared_text_all_languages: { Args: { p_text: string }; Returns: Json }
+      shared_unit_step: {
+        Args: { p_grams: number; p_min_scale: number; p_unit_id: number }
+        Returns: number
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      scale_line: {
+        ingredient_id: number | null
+        grams: number | null
+        scale_factor: number | null
+        min_grams: number | null
+        max_grams: number | null
+        unit_grams: number | null
+        unit_step: number | null
+      }
+    }
+  }
+  public_users: {
+    Tables: {
+      all_measures: {
+        Row: {
+          allow_client: boolean
+          description: Json | null
+          id: number
+          imageUrl: string | null
+          name: NonNullable<Json>
+          units: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          allow_client?: boolean
+          description?: Json | null
+          id?: number
+          imageUrl?: string | null
+          name: NonNullable<Json>
+          units?: Json | null
+        }
+        Update: {
+          allow_client?: boolean
+          description?: Json | null
+          id?: number
+          imageUrl?: string | null
+          name?: NonNullable<Json>
+          units?: Json | null
+        }
+        Relationships: []
+      }
+      all_updates: {
+        Row: {
+          id: number
+          published_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          published_at?: string
+        }
+        Update: {
+          id?: never
+          published_at?: string
+        }
+        Relationships: []
+      }
+      client_invitation: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string
+          message: string
+          nutri_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at?: string
+          message?: string
+          nutri_id?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          message?: string
+          nutri_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_invitation_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_invitation_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutritionist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_markets: {
+        Row: {
+          client_id: string
+          created_at: string
+          market_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          market_id: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          market_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_markets_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_measures: {
+        Row: {
+          client_id: string
+          date: string
+          measure_id: number
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          date?: string
+          measure_id: number
+          value: number
+        }
+        Update: {
+          client_id?: string
+          date?: string
+          measure_id?: number
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_measures_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_measures_measure_id_fkey"
+            columns: ["measure_id"]
+            isOneToOne: false
+            referencedRelation: "all_measures"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_nutritionist: {
+        Row: {
+          accepted_at: string | null
+          client_id: string
+          created_at: string
+          nutri_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          client_id: string
+          created_at?: string
+          nutri_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          client_id?: string
+          created_at?: string
+          nutri_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_nutritionist_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_nutritionist_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutritionist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          birth_date: string | null
+          created_at: string
+          diet_id: number | null
+          email: string
+          gender: string
+          goal: string
+          health_consent_at: string | null
+          id: string
+          invitation_code: string
+          last_seen: string | null
+          name: string
+          phone: string
+          region_id: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          birth_date?: string | null
+          created_at?: string
+          diet_id?: number | null
+          email?: string
+          gender?: string
+          goal?: string
+          health_consent_at?: string | null
+          id?: string
+          invitation_code?: string
+          last_seen?: string | null
+          name?: string
+          phone?: string
+          region_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          birth_date?: string | null
+          created_at?: string
+          diet_id?: number | null
+          email?: string
+          gender?: string
+          goal?: string
+          health_consent_at?: string | null
+          id?: string
+          invitation_code?: string
+          last_seen?: string | null
+          name?: string
+          phone?: string
+          region_id?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      database_editors: {
+        Row: {
+          comment: string
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string
+          created_at?: string
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nutri_updates: {
+        Row: {
+          comment: string | null
+          nutri_id: string
+          rating: number | null
+          seen: boolean
+          update_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          nutri_id: string
+          rating?: number | null
+          seen?: boolean
+          update_id: number
+          updated_at?: string
+        }
+        Update: {
+          comment?: string | null
+          nutri_id?: string
+          rating?: number | null
+          seen?: boolean
+          update_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_updates_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutritionist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_updates_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "all_updates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nutri_videos: {
+        Row: {
+          description: string
+          id: number
+          name: string
+          nutri_id: string
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          id?: number
+          name: string
+          nutri_id?: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          description?: string
+          id?: number
+          name?: string
+          nutri_id?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_videos_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutritionist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nutritionist: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          name?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stripe_seat_sync_queue: {
+        Row: {
+          attempts: number
+          dirty_at: string
+          next_attempt_at: string
+          nutri_id: string
+          request_id: number | null
+          taken_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          dirty_at?: string
+          next_attempt_at?: string
+          nutri_id: string
+          request_id?: number | null
+          taken_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          dirty_at?: string
+          next_attempt_at?: string
+          nutri_id?: string
+          request_id?: number | null
+          taken_at?: string | null
+        }
+        Relationships: []
+      }
+      stripe_settings: {
+        Row: {
+          id: boolean
+          livemode: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          livemode?: boolean
+        }
+        Update: {
+          id?: boolean
+          livemode?: boolean
+        }
+        Relationships: []
+      }
+      update_changes: {
+        Row: {
+          change: NonNullable<Json>
+          id: number
+          update_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          change: NonNullable<Json>
+          id?: never
+          update_id: number
+        }
+        Update: {
+          change?: NonNullable<Json>
+          id?: never
+          update_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "update_changes_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "all_updates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          created_at: string
+          language: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          language?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          language?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      legacy_rls_violation: { Args: { p_table: string }; Returns: undefined }
+      shared_check_client_writer: {
+        Args: { p_client_id: string }
+        Returns: undefined
+      }
+      shared_check_columns: {
+        Args: { p_new: Json; p_old: Json; p_view: string; p_writable: string[] }
+        Returns: undefined
+      }
+      shared_check_database_editor: {
+        Args: { p_view: string }
+        Returns: undefined
+      }
+      shared_check_nutri: { Args: { p_message: string }; Returns: undefined }
+      shared_check_nutri_of: {
+        Args: { p_client_id: string; p_message: string }
+        Returns: undefined
+      }
+      shared_check_self: {
+        Args: { p_message: string; p_user_id: string }
+        Returns: undefined
+      }
+      shared_check_subscription: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      shared_free_clients: { Args: Record<PropertyKey, never>; Returns: number }
+      shared_is_database_editor: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
+      shared_is_free_tier: {
+        Args: { p_new_clients: number; p_nutri_id: string }
+        Returns: boolean
+      }
+      shared_is_nutri_of: {
+        Args: { p_client_id: string; p_nutri_id: string }
+        Returns: boolean
+      }
+      shared_is_translated: { Args: { p_text: Json }; Returns: boolean }
+      shared_next_measure_id: { Args: { p_id: number }; Returns: number }
+      shared_user_language: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      stripe_process_seat_sync_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
 }
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
@@ -5910,12 +7483,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -5939,11 +7512,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -5964,11 +7537,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -5989,11 +7562,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6006,11 +7579,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -6023,5 +7596,13 @@ export const Constants = {
   public: {
     Enums: {},
   },
+  public_planning: {
+    Enums: {},
+  },
+  public_recipes: {
+    Enums: {},
+  },
+  public_users: {
+    Enums: {},
+  },
 } as const
-

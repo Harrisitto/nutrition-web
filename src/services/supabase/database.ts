@@ -54,11 +54,9 @@ type ViewOverrides = {
             }
             // Views of nutrition-proton/supabase/migrations/20261112120000_schema_users_views.sql.
             // Insert/Update follow the GRANTs of each view (id and nutri_id default to auth.uid())
-            // language_code: 20261113120000_scored_search_recipe_types_nullable_client.sql
+            // Only Row: Insert/Update come from the generated types (language_code is writable there)
             nutri_profile: {
                 Row: { id: string; name: string; created_at: string; updated_at: string; language_code: string }
-                Insert: { id?: string; name: string }
-                Update: { name?: string; language_code?: string }
             }
             nutri_videos: {
                 Row: { id: number; nutri_id: string; url: string; name: string; description: string; updated_at: string }

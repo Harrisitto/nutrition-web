@@ -33,7 +33,8 @@ export const selectIngredient = (language: ReturnType<typeof useLanguageCode>) =
   `id, kcal, prot: protein, hc: carbs, fat, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale)` as const;
 
 const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
-  `*, ingredient: ${INGREDIENTS_TABLE}(${selectIngredient(language)})` as const;
+  // El hint desambigua: hay dos FK hacia el catálogo (ingredient_id y la compuesta ingredient_id+unit_id)
+  `*, ingredient: ${INGREDIENTS_TABLE}!client_meal_ingredients_ingredient_id_fkey(${selectIngredient(language)})` as const;
 
 export type CustomIngredient = NonNullable<
   ReturnType<typeof useFetchCustomIngredients>["data"]

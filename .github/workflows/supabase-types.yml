@@ -27,4 +27,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          npx --yes supabase gen types typescript --project-id iivsjutltecehnnhmjok > src/services/supabase/types.ts
+          npx --yes supabase gen types typescript --project-id iivsjutltecehnnhmjok --schema public,public_planning,public_recipes,public_users > src/services/supabase/types.ts
