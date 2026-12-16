@@ -209,6 +209,7 @@ export const useMutatePlaning = () => {
         document_id: null,
         training_hc: [],
         training_kcal: 0,
+        training_kcal_calculated: null,
         ...current,
         ...upsertData,
         date,

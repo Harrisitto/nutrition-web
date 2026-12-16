@@ -4103,6 +4103,7 @@ export type Database = {
           event: string | null
           training_hc: number[] | null
           training_kcal: number | null
+          training_kcal_calculated: number | null
         }
         ComputedFields: never
         Insert: {
@@ -4114,6 +4115,7 @@ export type Database = {
           event?: string | null
           training_hc?: number[] | null
           training_kcal?: number | null
+          training_kcal_calculated?: number | null
         }
         Update: {
           client_id?: string | null
@@ -4124,6 +4126,7 @@ export type Database = {
           event?: string | null
           training_hc?: number[] | null
           training_kcal?: number | null
+          training_kcal_calculated?: number | null
         }
         Relationships: [
           {
@@ -5117,6 +5120,15 @@ export type Database = {
         Args: { p_tag_ids: number[]; p_user_id: string }
         Returns: undefined
       }
+      shared_has_strava: { Args: Record<PropertyKey, never>; Returns: boolean }
+      strava_delete_user_data: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      strava_forget_activity: {
+        Args: { p_activity_id: number; p_athlete_id: number }
+        Returns: undefined
+      }
       strava_set_training_kcal: {
         Args: { p_client_id: string; p_date: string; p_training_kcal: number }
         Returns: undefined
@@ -5206,6 +5218,7 @@ export type Database = {
           event: string | null
           training_hc: number[] | null
           training_kcal: number | null
+          training_kcal_calculated: number | null
         }
         SetofOptions: {
           from: "*"
@@ -5447,6 +5460,7 @@ export type Database = {
           event: string
           training_hc: number[]
           training_kcal: number
+          training_kcal_calculated: number | null
         }
         ComputedFields: never
         Insert: {
@@ -5458,6 +5472,7 @@ export type Database = {
           event?: string
           training_hc?: number[]
           training_kcal?: number
+          training_kcal_calculated?: number | null
         }
         Update: {
           client_id?: string
@@ -5468,6 +5483,7 @@ export type Database = {
           event?: string
           training_hc?: number[]
           training_kcal?: number
+          training_kcal_calculated?: number | null
         }
         Relationships: []
       }
