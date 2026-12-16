@@ -210,6 +210,8 @@ export const useMutatePlaning = () => {
         training_hc: [],
         training_kcal: 0,
         training_kcal_calculated: null,
+        training_kcal_from_garmin: false,
+        training_devices: [],
         ...current,
         ...upsertData,
         date,

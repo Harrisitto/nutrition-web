@@ -7,6 +7,8 @@
         "racesCell": "Carreras del {{day}}: {{kcal}} kcal",
         "racesCellEmpty": "Carreras del {{day}}: ninguna",
         "trainingKcalHeader": "Kcal de entrenamiento",
+        "calculatedKcal": "Calc.: {{kcal}} kcal",
+        "recordingDevices": "Grabado con",
         "energyBalanceHeader": "Balance energetico",
         "intakeKcalRow": "Kcal ingeridas",
         "burntKcalRow": "Kcal gastadas",

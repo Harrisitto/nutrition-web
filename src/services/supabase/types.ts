@@ -4101,9 +4101,11 @@ export type Database = {
           date: string | null
           document_id: string | null
           event: string | null
+          training_devices: string[] | null
           training_hc: number[] | null
           training_kcal: number | null
           training_kcal_calculated: number | null
+          training_kcal_from_garmin: boolean | null
         }
         ComputedFields: never
         Insert: {
@@ -4113,9 +4115,11 @@ export type Database = {
           date?: string | null
           document_id?: string | null
           event?: string | null
+          training_devices?: string[] | null
           training_hc?: number[] | null
           training_kcal?: number | null
           training_kcal_calculated?: number | null
+          training_kcal_from_garmin?: boolean | null
         }
         Update: {
           client_id?: string | null
@@ -4124,9 +4128,11 @@ export type Database = {
           date?: string | null
           document_id?: string | null
           event?: string | null
+          training_devices?: string[] | null
           training_hc?: number[] | null
           training_kcal?: number | null
           training_kcal_calculated?: number | null
+          training_kcal_from_garmin?: boolean | null
         }
         Relationships: [
           {
@@ -5121,6 +5127,10 @@ export type Database = {
         Returns: undefined
       }
       shared_has_strava: { Args: Record<PropertyKey, never>; Returns: boolean }
+      shared_training_devices: {
+        Args: { p_client_id: string; p_date: string }
+        Returns: string[]
+      }
       strava_delete_user_data: {
         Args: { p_user_id: string }
         Returns: undefined
@@ -5130,7 +5140,12 @@ export type Database = {
         Returns: undefined
       }
       strava_set_training_kcal: {
-        Args: { p_client_id: string; p_date: string; p_training_kcal: number }
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_from_garmin?: boolean
+          p_training_kcal: number
+        }
         Returns: undefined
       }
       stripe_livemode: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -5216,9 +5231,11 @@ export type Database = {
           date: string | null
           document_id: string | null
           event: string | null
+          training_devices: string[] | null
           training_hc: number[] | null
           training_kcal: number | null
           training_kcal_calculated: number | null
+          training_kcal_from_garmin: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -5461,6 +5478,7 @@ export type Database = {
           training_hc: number[]
           training_kcal: number
           training_kcal_calculated: number | null
+          training_kcal_from_garmin: boolean
         }
         ComputedFields: never
         Insert: {
@@ -5473,6 +5491,7 @@ export type Database = {
           training_hc?: number[]
           training_kcal?: number
           training_kcal_calculated?: number | null
+          training_kcal_from_garmin?: boolean
         }
         Update: {
           client_id?: string
@@ -5484,6 +5503,7 @@ export type Database = {
           training_hc?: number[]
           training_kcal?: number
           training_kcal_calculated?: number | null
+          training_kcal_from_garmin?: boolean
         }
         Relationships: []
       }

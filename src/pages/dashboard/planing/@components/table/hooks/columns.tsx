@@ -1,7 +1,13 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ALL_IDS, MealRowInfo, RowInfo, TrainingHcRowInfo } from "../types";
+import {
+  ALL_IDS,
+  MealRowInfo,
+  RowInfo,
+  TrainingHcRowInfo,
+  TrainingKcalRowInfo,
+} from "../types";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import CellRowLabel from "../@components/cells/rowLabel";
 import CellPresetDay from "../@components/cells/presetDay";
@@ -12,6 +18,7 @@ import CellDisplay from "../@components/cells/displayCell";
 import CellAutoGenerate from "../@components/cells/autoGenerateCell";
 import CellRace from "../@components/cells/raceCell";
 import CellDocument from "../@components/cells/documentCell";
+import CellTrainingKcal from "../@components/cells/trainingKcalCell";
 import DayCell from "../@components/cells/dayCell";
 import { dayColumnId, type RenderDayCell } from "./dayCellContext";
 import type FromDate from "@src/helpers/dates";
@@ -116,8 +123,9 @@ const useTableColumns = ({
           );
 
         case ALL_IDS.INPUT_TRAINING_KCAL:
+          if (!(rowInfo instanceof TrainingKcalRowInfo)) return null;
           return (
-            <CellNumeric
+            <CellTrainingKcal
               rowInfo={rowInfo}
               date={date}
               cellValue={cellValue}

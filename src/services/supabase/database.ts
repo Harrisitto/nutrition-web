@@ -225,6 +225,7 @@ type ViewOverrides = {
                 Row: {
                     client_id: string; date: string; training_hc: number[]; training_kcal: number
                     comment: string; event: string; custom_url: string | null; document_id: string | null
+                    training_kcal_from_garmin: boolean; training_devices: string[]
                 }
             }
             user_planning_meals: {
