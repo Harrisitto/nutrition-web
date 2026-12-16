@@ -11,6 +11,7 @@ import {
 import FromDate from "@src/helpers/dates";
 import { toCommandKey } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
+import { usePullStravaKcal } from "@src/services/tanstack/user/strava";
 import useTableRows from "./hooks/rows";
 import useTableColumns from "./hooks/columns";
 import { DayCellContext } from "./hooks/dayCellContext";
@@ -36,6 +37,7 @@ export const WeeklyMeals = () => {
     const startMonday = new FromDate(selectedDate).thisMonday();
     return Array.from({ length: 7 }, (_, i) => startMonday.incrementDay(i));
   }, [selectedDate]);
+  usePullStravaKcal(dayDates);
 
   // Estado para controlar qué celda está en modo edición mediante su Cell ID
   const [editingCell, setEditingCell] = useState<string | null>(null);
