@@ -36,7 +36,11 @@ export type CustomRecipe = NonNullable<
   ReturnType<typeof useFetchMyCustomRecipes>["data"]
 >[number];
 
-/** Recetas propias de `ownerId`, ordenadas por nombre */
+/**
+ * Recetas propias de `ownerId`, ordenadas por nombre, sin las publicadas en el catálogo (is_global con
+ * revised_at): esas se gestionan en el editor de recetas. Editarlas por user_recipes las despublica (quita
+ * revised_at) y borrarlas les quita el autor. Las peticiones sin revisar sí salen. Mismo filtro que nutrition-app
+ */
 const useFetchCustomRecipesOf = (ownerId: string | null | undefined) => {
   const language = useLanguageCode();
 
@@ -47,7 +51,8 @@ const useFetchCustomRecipesOf = (ownerId: string | null | undefined) => {
       const { data, error } = await supabase
         .from(RECIPES_TABLE)
         .select(selectCustomRecipe(language))
-        .eq("user_id", ownerId);
+        .eq("user_id", ownerId)
+        .or("is_global.is.false,revised_at.is.null");
 
       if (error) {
         throw error;
