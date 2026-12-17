@@ -113,12 +113,6 @@ abre su editor. `selectCell` busca la fila por **igualdad de contenido**
 (`getCellId("")`), no por índice de array ni por referencia, porque `rows` se
 reconstruye con instancias nuevas cada vez que las queries revalidan.
 
-## Kcal desde Strava
-
-Al abrir la semana de un cliente, `usePullStravaKcal` (`services/tanstack/user/strava.ts`) pide las kcal de los
-días hasta hoy a la edge function `strava-pull-data`, de uno en uno, y refresca la planificación. No se repite
-para los mismos días en 10 minutos y los errores no se muestran.
-
 ## Autoscroll vertical
 
 Cuando `selection.row` cambia (navegación por teclado o click), un efecto en

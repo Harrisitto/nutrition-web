@@ -29,8 +29,6 @@ export const queryKeys = ({
     ],
     // Mismo prefijo que la semana: invalidar planingBase refresca tambien las busquedas
     planingSearch: (search: string) => ["user", "planing", userId, "search", search],
-    // Fuera de planingBase: la propia petición a Strava la invalida al acabar
-    stravaPull: (dates: string[]) => ["user", "stravaPull", userId, ...dates],
     mealsBase: ["user", "meals", userId],
     meals: (start: string, end: string) => [
       "user",
