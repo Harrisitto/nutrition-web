@@ -138,7 +138,7 @@ refetch no dispara el scroll — solo un cambio real de fila lo hace.
 | `INPUT_PRESET` | `CellPresetDay` | `PresetSelectInput` |
 | `INPUT_MEAL` | `CellMeal` | `MealSelectInput` |
 | `INPUT_TRAINING_HC` | `CellNumeric` | `NumericInput` |
-| `INPUT_TRAINING_KCAL` | `CellTrainingKcal` (`CellNumeric` y, debajo, las calculadas desde Strava y "Garmin" si toca; al pasar el ratón o con foco, los dispositivos) | `NumericInput` |
+| `INPUT_TRAINING_KCAL` | `CellTrainingKcal` (`CellNumeric` y, debajo, las calculadas desde Health o Strava) | `NumericInput` |
 | `INPUT_RACES` | `CellRace` | — (`onAction`: navega a `APP_ROUTES.RACES`) |
 | `INPUT_COMMENTS`, `INPUT_EVENTS` | `CellText` | `TextInput` |
 | `INPUT_CUSTOM_URL` | `CellText` (solo `https://`) | `TextInput` con `validate` |

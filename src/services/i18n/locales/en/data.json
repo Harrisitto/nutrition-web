@@ -8,7 +8,6 @@
         "racesCellEmpty": "Races on {{day}}: none",
         "trainingKcalHeader": "Training Kcal",
         "calculatedKcal": "Calc.: {{kcal}} kcal",
-        "recordingDevices": "Recorded with",
         "energyBalanceHeader": "Energy Balance",
         "intakeKcalRow": "Intake kcal",
         "burntKcalRow": "Burnt kcal",

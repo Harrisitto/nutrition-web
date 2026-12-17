@@ -49,7 +49,3 @@ export const optionActionButtonStyle =
   "shrink-0 self-start rounded-md border border-nutrition-purple/40 px-2 py-0.5 text-[11px] font-semibold text-nutrition-purple transition-colors hover:border-nutrition-purple hover:bg-nutrition-purple hover:text-white";
 export const addIngredientsButtonStyle =
   "shrink-0 self-center rounded-md border border-nutrition-green/40 px-2 py-0.5 text-[11px] font-semibold text-dark-green transition-colors hover:border-nutrition-green hover:bg-nutrition-green hover:text-white";
-
-// Aviso sobre la celda: se ve con hover o con el foco del teclado dentro del `group/kcal` (no tras un click)
-export const cellTooltipStyle =
-  "pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden w-max max-w-[220px] -translate-x-1/2 rounded-md bg-dark-green px-2.5 py-1.5 text-center text-xs text-white-green shadow-md group-hover/kcal:block group-has-[:focus-visible]/kcal:block";

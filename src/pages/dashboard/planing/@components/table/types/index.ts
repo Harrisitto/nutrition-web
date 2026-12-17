@@ -200,11 +200,9 @@ export class TrainingHcRowInfo extends RowInfo {
   }
 }
 
-/** Kcal de entreno calculadas desde Strava (solo lectura) y los dispositivos que grabaron las actividades del día */
+/** Kcal de entreno calculadas desde Health o Strava (solo lectura) */
 export type CalculatedTraining = {
   kcal: number | null;
-  fromGarmin: boolean;
-  devices: string[];
 };
 
 /** Fila de las kcal de entrenamiento planificadas, con las calculadas de cada día debajo */

@@ -134,11 +134,7 @@ const useTableRows = () => {
       new Map(
         planingQuery.data?.map((day) => [
           day.date,
-          {
-            kcal: day.training_kcal_calculated,
-            fromGarmin: day.training_kcal_from_garmin,
-            devices: day.training_devices,
-          },
+          { kcal: day.training_kcal_calculated },
         ]) ?? [],
       ),
     )
