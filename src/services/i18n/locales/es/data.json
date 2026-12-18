@@ -17,7 +17,8 @@
         "noFixedRecipe": "Sin receta fija",
         "recipePicker": {
             "changeType": "Cambiar tipo",
-            "continue": "Ver recetas",
+            "advanced": "Opciones avanzadas",
+            "advancedHint": "Elegir la receta de {{type}}",
             "current": "Actual",
             "noneHint": "Es la receta que le saldría. El cliente puede cambiarla.",
             "noneEmpty": "Ninguna receta encaja en este tipo: quedará como comida libre.",

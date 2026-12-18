@@ -132,6 +132,16 @@ const MealTypeEditor = ({
     onClose();
   };
 
+  /**
+   * Pone el tipo, sin elegir receta: la elige la base de datos. El que ya tiene la comida no se guarda: se
+   * vuelve a sus recetas, para no soltar por error una con candado
+   */
+  const pickType = (type: MealTypeOption) => {
+    if (insertMeal.isPending) return;
+    if (type.id === currentMeal?.type_id) setRecipeTypeId(type.id);
+    else saveMeal(type.id, null, false);
+  };
+
   if (recipeTypeId !== null) {
     const currentRecipe = currentMeal?.type_id === recipeTypeId ? currentMeal.recipe : null;
     return (
@@ -170,70 +180,88 @@ const MealTypeEditor = ({
       initialValue={initialValue}
       getOptionId={(opt) => opt.id}
       getOptionLabel={(opt) => opt.name}
-      // Elegir un tipo no guarda: abre sus recetas
-      onSave={(opt) => setRecipeTypeId(opt.id)}
+      onSave={pickType}
+      // Cierra saveMeal, cuando ha guardado
       closeOnSave={false}
-      saveLabel={t("data:dashboardTable.recipePicker.continue")}
       onClose={onClose}
       onScrollEnd={loadMore}
       searchable
-      renderOption={(opt) => {
+      renderOption={(opt, { isFocused }) => {
         const hasMacros =
           opt.hc !== undefined ||
           opt.prot !== undefined ||
           opt.fat !== undefined;
 
         return (
-          <div className="flex w-full flex-col gap-1 py-1 text-left">
-            {/* Fila superior: Nombre de la receta y Kcal */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="text-sm font-semibold text-dark-green">
-                  {opt.name}
-                </span>
-                <DietFitBadge fit={opt.diet_fit} />
-              </span>
-              {opt.kcal !== undefined && (
-                <span className="shrink-0 rounded-full bg-dark-green/10 px-2 py-0.5 text-[11px] font-bold text-dark-green">
-                  {opt.kcal} {t("data:macronutrients.kcal")}
-                </span>
-              )}
-            </div>
-
-            {/* Fila secundaria: Comentarios opcionales */}
-            {!!opt.comment && (
-              <p className="text-xs italic text-gray-500">{opt.comment}</p>
-            )}
-
-            {/* Fila inferior: Macronutrientes formateados con i18n */}
-            {hasMacros && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                {opt.hc !== undefined && (
-                  <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700">
-                    <span className="uppercase">
-                      {t("data:macronutrients.shortCarbs")}
-                    </span>
-                    : <strong className="font-bold">{opt.hc}g</strong>
+          <div className="flex w-full items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 text-left">
+              {/* Fila superior: Nombre de la receta y Kcal */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="text-sm font-semibold text-dark-green">
+                    {opt.name}
                   </span>
-                )}
-                {opt.prot !== undefined && (
-                  <span className="rounded bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-700">
-                    <span className="uppercase">
-                      {t("data:macronutrients.shortProtein")}
-                    </span>
-                    : <strong className="font-bold">{opt.prot}g</strong>
-                  </span>
-                )}
-                {opt.fat !== undefined && (
-                  <span className="rounded bg-yellow-500/10 px-1.5 py-0.5 font-medium text-yellow-800">
-                    <span className="uppercase">
-                      {t("data:macronutrients.shortFats")}
-                    </span>
-                    : <strong className="font-bold">{opt.fat}g</strong>
+                  <DietFitBadge fit={opt.diet_fit} />
+                </span>
+                {opt.kcal !== undefined && (
+                  <span className="shrink-0 rounded-full bg-dark-green/10 px-2 py-0.5 text-[11px] font-bold text-dark-green">
+                    {opt.kcal} {t("data:macronutrients.kcal")}
                   </span>
                 )}
               </div>
-            )}
+
+              {/* Fila secundaria: Comentarios opcionales */}
+              {!!opt.comment && (
+                <p className="text-xs italic text-gray-500">{opt.comment}</p>
+              )}
+
+              {/* Fila inferior: Macronutrientes formateados con i18n */}
+              {hasMacros && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                  {opt.hc !== undefined && (
+                    <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700">
+                      <span className="uppercase">
+                        {t("data:macronutrients.shortCarbs")}
+                      </span>
+                      : <strong className="font-bold">{opt.hc}g</strong>
+                    </span>
+                  )}
+                  {opt.prot !== undefined && (
+                    <span className="rounded bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-700">
+                      <span className="uppercase">
+                        {t("data:macronutrients.shortProtein")}
+                      </span>
+                      : <strong className="font-bold">{opt.prot}g</strong>
+                    </span>
+                  )}
+                  {opt.fat !== undefined && (
+                    <span className="rounded bg-yellow-500/10 px-1.5 py-0.5 font-medium text-yellow-800">
+                      <span className="uppercase">
+                        {t("data:macronutrients.shortFats")}
+                      </span>
+                      : <strong className="font-bold">{opt.fat}g</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              // Con el tabulador se llega solo al de la opción resaltada
+              tabIndex={isFocused ? 0 : -1}
+              title={t("data:dashboardTable.recipePicker.advancedHint", { type: opt.name })}
+              onClick={(e) => {
+                e.stopPropagation();
+                setRecipeTypeId(opt.id);
+              }}
+              onKeyDown={(e) => {
+                // Que la lista no guarde el tipo
+                if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+              }}
+              className="shrink-0 rounded-md border border-nutrition-green/30 bg-white-green px-2 py-1.5 text-[11px] font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10"
+            >
+              {t("data:dashboardTable.recipePicker.advanced")}
+            </button>
           </div>
         );
       }}

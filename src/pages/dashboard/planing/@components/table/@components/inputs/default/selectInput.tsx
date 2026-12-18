@@ -25,8 +25,6 @@ export interface SelectEditorProps<T> {
   onClose: () => void;
   /** false: elegir una opción no cierra, p.ej. si lleva a otra pantalla. Cierra quien recibe onSave */
   closeOnSave?: boolean;
-  /** Texto del botón de guardar */
-  saveLabel?: string;
   searchable?: boolean;
   /** Se llama al acercarse al final de la lista (paginacion infinita) */
   onScrollEnd?: () => void;
@@ -44,7 +42,6 @@ export function SelectEditor<T>({
   onSave,
   onClose,
   closeOnSave = true,
-  saveLabel,
   searchable = true,
   onScrollEnd,
   listFooter,
@@ -59,6 +56,7 @@ export function SelectEditor<T>({
 
   const [searchQuery, setSearchQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const filteredOptions = useMemo(() => {
     if (!searchQuery.trim()) return options;
@@ -155,6 +153,8 @@ export function SelectEditor<T>({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
+        // Desde un botón de la opción (renderOption): al pasar a otra, el foco no se queda en la anterior
+        searchRef.current?.focus();
         setFocusedIndex((prev) =>
           prev < filteredOptions.length - 1 ? prev + 1 : 0,
         );
@@ -162,6 +162,7 @@ export function SelectEditor<T>({
 
       case "ArrowUp":
         e.preventDefault();
+        searchRef.current?.focus();
         setFocusedIndex((prev) =>
           prev > 0 ? prev - 1 : filteredOptions.length - 1,
         );
@@ -179,6 +180,7 @@ export function SelectEditor<T>({
       <div className="space-y-3" onKeyDown={handleKeyDown}>
         {searchable && (
           <input
+            ref={searchRef}
             autoFocus
             type="text"
             value={searchQuery}
@@ -250,7 +252,7 @@ export function SelectEditor<T>({
             disabled={filteredOptions.length === 0}
             className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
-            {saveLabel ?? t("system:messages.save")}
+            {t("system:messages.save")}
           </button>
         </div>
       </div>

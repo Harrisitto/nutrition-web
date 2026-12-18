@@ -17,7 +17,8 @@
         "noFixedRecipe": "No fixed recipe",
         "recipePicker": {
             "changeType": "Change type",
-            "continue": "See recipes",
+            "advanced": "Advanced options",
+            "advancedHint": "Choose the {{type}} recipe",
             "current": "Current",
             "noneHint": "This is the recipe the client would get. They can change it.",
             "noneEmpty": "No recipe fits this type: it will be a free meal.",
