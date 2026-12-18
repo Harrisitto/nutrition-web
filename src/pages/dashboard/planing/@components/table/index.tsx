@@ -24,6 +24,7 @@ import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
 import type { RowInfo } from "./types";
 import CloneDialog from "../cloneDialog";
+import { useCloneRequest } from "../cloneDialog/hooks/cloneRequest";
 
 interface Selection {
   row: number;
@@ -122,13 +123,24 @@ export const WeeklyMeals = () => {
     [editableRows, dayDates, selection, openCell],
   );
 
-  // Día que se va a clonar: antes se elige qué recetas sin fijar se mantienen (CloneDialog)
+  // Día que se va a clonar: si tiene recetas, antes se pregunta cuáles se mantienen (CloneDialog)
   const { cloneDay } = useCloneDay();
-  const [dayClone, setDayClone] = useState<{ from: string; to: string[] } | null>(null);
-  const requestDayClone = useCallback(({ from, to }: { from: string; to: string[] }) => {
-    const targets = to.filter((date) => date !== from);
-    if (targets.length) setDayClone({ from, to: targets });
-  }, []);
+  const {
+    request: dayClone,
+    requestClone,
+    closeRequest,
+  } = useCloneRequest({ onClone: cloneDay });
+  const requestDayClone = useCallback(
+    ({ from, to }: { from: string; to: string[] }) => {
+      const targets = to.filter((date) => date !== from);
+      if (!targets.length) return;
+      requestClone({
+        from: new FromDate(from),
+        to: targets.map((date) => new FromDate(date)),
+      });
+    },
+    [requestClone],
+  );
 
   useKeyboardNavigation({
     editableRows,
@@ -334,10 +346,10 @@ export const WeeklyMeals = () => {
         </DndContext>
         {dayClone && (
           <CloneDialog
-            from={new FromDate(dayClone.from)}
-            to={dayClone.to.map((date) => new FromDate(date))}
+            from={dayClone.from}
+            to={dayClone.to}
             onConfirm={(keep) => cloneDay({ ...dayClone, keep })}
-            onClose={() => setDayClone(null)}
+            onClose={closeRequest}
           />
         )}
       </MarkedCellsContext.Provider>

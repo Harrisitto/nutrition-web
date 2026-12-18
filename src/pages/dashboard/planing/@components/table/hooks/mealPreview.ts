@@ -21,7 +21,11 @@ const round = (value: number) => Math.round(value * 10) / 10;
 export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: number }) => {
   const unitLabel = useUnitLabel();
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
-  const { data: weekMacros } = useFetchMealMacrosForDateRange();
+  // La semana de la comida, que al clonar puede no ser la que se está viendo
+  const { data: weekMacros } = useFetchMealMacrosForDateRange({
+    startDate: date.thisMonday(),
+    endDate: date.thisSunday(),
+  });
   const day = date.save();
 
   const meal = useMemo(

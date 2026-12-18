@@ -25,11 +25,12 @@ const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
   if (!recipeLines.length) return null;
 
   return createPortal(
+    // Por encima de ModalShell (z-[1200]): también sale sobre la tabla de clonar
     <div
       ref={ref}
       role="tooltip"
       style={style}
-      className="pointer-events-none fixed z-[1100] space-y-2 rounded-xl border border-nutrition-green/30 bg-white-green p-3 shadow-xl"
+      className="pointer-events-none fixed z-[1300] space-y-2 rounded-xl border border-nutrition-green/30 bg-white-green p-3 shadow-xl"
     >
       {macros && <MealMacrosLine macros={macros} />}
       <MealIngredientLines lines={recipeLines} />

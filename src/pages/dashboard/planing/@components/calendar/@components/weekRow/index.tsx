@@ -17,6 +17,7 @@ import { useCloneWeek } from "@src/services/tanstack/user/clone";
 import { useNotification } from "@src/store/slices/notification/hook";
 import type { KeptMeal } from "@src/services/tanstack/user/meals";
 import CloneDialog from "../../../cloneDialog";
+import { useCloneRequest } from "../../../cloneDialog/hooks/cloneRequest";
 
 interface CalendarViewProps {
   weeksGrid: Date[][];
@@ -27,8 +28,32 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
   const [activeDays, setActiveDays] = useState<Date[] | null>(null);
   const { mutateAsync: cloneWeek } = useCloneWeek();
   const { add: addNotification, addMutationError } = useNotification();
-  // Semana soltada sobre otra, pendiente de confirmar en CloneDialog
-  const [weekClone, setWeekClone] = useState<{ from: FromDate; to: FromDate } | null>(null);
+
+  const cloneAndNotify = async ({
+    from,
+    to: [to],
+    keep,
+  }: {
+    from: FromDate;
+    to: FromDate[];
+    keep: KeptMeal[] | null;
+  }) => {
+    try {
+      await cloneWeek({ from, to, keep });
+    } catch (error) {
+      console.error("Error cloning week:", error);
+      addMutationError(error);
+      return;
+    }
+    addNotification({ type: "success", message: "data:dashboardTable.actions.cloneSuccess" });
+  };
+
+  // Semana soltada sobre otra: si tiene recetas, antes se pregunta cuáles se mantienen (CloneDialog)
+  const {
+    request: weekClone,
+    requestClone,
+    closeRequest,
+  } = useCloneRequest({ isWeek: true, onClone: cloneAndNotify });
 
   // Umbral de 5px para evitar activaciones por clics accidentales
   const sensors = useSensors(
@@ -55,25 +80,13 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
       const targetWeekStart = over.data.current?.days[0] as Date;
 
       if (sourceWeekStart && targetWeekStart) {
-        // 2. Se elige qué recetas sin fijar se mantienen y se confirma: la semana de destino se sustituye
-        setWeekClone({
+        // 2. La semana de destino se sustituye
+        requestClone({
           from: new FromDate(sourceWeekStart),
-          to: new FromDate(targetWeekStart),
+          to: [new FromDate(targetWeekStart)],
         });
       }
     }
-  };
-
-  const confirmClone = async (keep: KeptMeal[] | null) => {
-    if (!weekClone) return;
-    try {
-      await cloneWeek({ ...weekClone, keep });
-    } catch (error) {
-      console.error("Error cloning week:", error);
-      addMutationError(error);
-      return;
-    }
-    addNotification({ type: "success", message: "data:dashboardTable.actions.cloneSuccess" });
   };
 
   return (
@@ -116,9 +129,9 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
         <CloneDialog
           isWeek
           from={weekClone.from}
-          to={[weekClone.to]}
-          onConfirm={confirmClone}
-          onClose={() => setWeekClone(null)}
+          to={weekClone.to}
+          onConfirm={(keep) => cloneAndNotify({ ...weekClone, keep })}
+          onClose={closeRequest}
         />
       )}
     </>

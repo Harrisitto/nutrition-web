@@ -42,7 +42,7 @@ const useCellClipboard = ({
   dayDates: FromDate[];
   selection: { row: number; col: number };
   isEditorOpen: boolean;
-  /** Abre la ventana para elegir qué recetas se mantienen y clona */
+  /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay: (clone: { from: string; to: string[] }) => void;
 }) => {
   const { copyCell, pasteCell, exitCell } = useAppSelector(

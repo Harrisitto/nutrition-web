@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import type FromDate from "@src/helpers/dates";
 import { Eye, Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import {
   useFetchMealIngredientsForDate,
   useUnitLabel,
 } from "@src/services/tanstack/data/ingredients";
+import { useHoverAnchor } from "../../hooks/hoverAnchor";
 import type { MealRowInfo } from "../../types";
 import MealTypeEditor from "../inputs/mealSelectInput";
 import MealAmountsCard from "../mealPreview/amountsCard";
@@ -30,9 +31,6 @@ interface CellMealProps {
   openEditor: () => void;
   closeEditor: () => void;
 }
-
-// Espera antes de mostrar las cantidades: pasar el ratón por la tabla no las va abriendo
-const HOVER_DELAY_MS = 300;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -86,21 +84,9 @@ const CellMeal = ({
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
 
-  // Cantidades de la receta junto a la celda: posición de la celda mientras el ratón está encima
-  const [hoverAnchor, setHoverAnchor] = useState<DOMRect | null>(null);
-  const hoverTimer = useRef<number | undefined>(undefined);
+  // Cantidades de la receta junto a la celda mientras el ratón está encima
+  const { anchor: hoverAnchor, show: showHoverCard, hide: hideHoverCard } = useHoverAnchor();
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
-  const showHoverCard = (cell: HTMLElement) => {
-    window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = window.setTimeout(
-      () => setHoverAnchor(cell.getBoundingClientRect()),
-      HOVER_DELAY_MS,
-    );
-  };
-  const hideHoverCard = () => {
-    window.clearTimeout(hoverTimer.current);
-    setHoverAnchor(null);
-  };
   // Cantidades editables: posición de la celda mientras la ficha está abierta (lápiz o clic derecho)
   const cellRef = useRef<HTMLDivElement>(null);
   const [amountsAnchor, setAmountsAnchor] = useState<DOMRect | null>(null);
@@ -108,14 +94,6 @@ const CellMeal = ({
     hideHoverCard();
     setAmountsAnchor(cellRef.current?.getBoundingClientRect() ?? null);
   };
-  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
-  // Al desplazar la página la celda se mueve y la tarjeta se quedaría suelta
-  useEffect(() => {
-    if (!hoverAnchor) return;
-    const hide = () => setHoverAnchor(null);
-    window.addEventListener("scroll", hide, { capture: true, passive: true });
-    return () => window.removeEventListener("scroll", hide, { capture: true });
-  }, [hoverAnchor]);
 
   return (
     <>

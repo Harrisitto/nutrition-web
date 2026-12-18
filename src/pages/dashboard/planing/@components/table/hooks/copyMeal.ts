@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import FromDate from "@src/helpers/dates";
+import type FromDate from "@src/helpers/dates";
 import {
   useCloneDayMeals,
   useCopyPlaningMeal,
@@ -54,15 +54,9 @@ export const useCloneDay = () => {
   const { add: addNotification, addMutationError } = useNotification();
 
   const cloneDay = useCallback(
-    async ({ from, to, keep }: { from: string; to: string[]; keep: KeptMeal[] | null }) => {
+    async ({ from, to, keep }: { from: FromDate; to: FromDate[]; keep: KeptMeal[] | null }) => {
       try {
-        await cloneDayMeals(
-          to.map((date) => ({
-            from: new FromDate(from),
-            to: new FromDate(date),
-            keep,
-          })),
-        );
+        await cloneDayMeals(to.map((date) => ({ from, to: date, keep })));
       } catch (error) {
         console.error("Error cloning day:", error);
         addMutationError();

@@ -245,7 +245,7 @@ si se les pone una receta hay que quitarlos a mano.
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
   sigue abierto. Los macros se escalan con `mealIngredientMacros`.
 - Una receta sin fijar no se distingue de una elegida por la base de
-  datos: al clonar un día o una semana se pregunta si se mantiene, y se vuelve a elegir al generar el día y si
+  datos: al clonar un día o una semana se pregunta cuáles se mantienen, y se vuelve a elegir al generar el día y si
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
   esas etiquetas (la lista de recetas del nutricionista no las filtra): `useMutatePlaningMeals` la vuelve a
   enviar.
@@ -281,6 +281,5 @@ si se les pone una receta hay que quitarlos a mano.
     Solo se elige una receta si el origen no tiene ninguna.
   - Día sobre día: `useCloneDay` → `useCloneDayMeals` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
-    comentarios, eventos...). Antes abre [cloneDialog](../cloneDialog/index.tsx) para elegir qué recetas sin
-    fijar se mantienen (`keep`); en las demás se elige otra. Es la misma ventana que al clonar una semana en
-    el calendario.
+    comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
+    elegir cuáles se mantienen. Es la misma ventana que al clonar una semana en el calendario.

@@ -2,7 +2,7 @@ import FromDate from "@src/helpers/dates";
 import { kcalByDate } from "@src/helpers/nutrition";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useAppSelector } from "@src/store/store";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
 import type { ViewRow } from "@src/services/supabase/database";
@@ -59,6 +59,39 @@ const mealsWeekRange = (date: FromDate, prevRange = 0, postRange = 0) => ({
 /** Una fila por (fecha, comida): el tipo es el valor, no parte de la identidad. */
 const mealSlotId = (meal: MealType) => `${meal.date}-${meal.meal_id}`;
 
+/** Comidas del cliente entre dos fechas ("YYYY-MM-DD", ambas incluidas), con su tipo y su receta */
+export const planingMealsOptions = ({
+  userId,
+  language,
+  start,
+  end,
+}: {
+  userId: string | null;
+  language: ReturnType<typeof useLanguageCode>;
+  start: string;
+  end: string;
+}) =>
+  queryOptions({
+    queryKey: queryKeys({ userId, language }).user.meals(start, end),
+    queryFn: async () => {
+      if (!userId) throw new Error("User ID is required to fetch meals");
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .select(selectFromMeal(language))
+        // Solo una línea de la receta por comida: basta para su nombre
+        .not("recipe_rows.recipe_id", "is", null)
+        .limit(1, { referencedTable: "recipe_rows" })
+        .eq("client_id", userId)
+        .gte("date", start)
+        .lte("date", end);
+
+      if (error) throw new Error(error.message);
+
+      return data.map(withRecipe);
+    },
+    enabled: !!userId,
+  });
+
 export const useFetchPlaningMealsForDate = ({ 
   date,
   prevRange,
@@ -81,28 +114,9 @@ export const useFetchPlaningMealsForDate = ({
     Math.floor(postRange ?? 0),
   );
 
-  const query = useQuery({
-    queryKey: queryKeys({
-      userId,
-      language,
-    }).user.meals(monday.save(), sunday.save()),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLE_NAME)
-        .select(selectFromMeal(language))
-        // Solo una línea de la receta por comida: basta para su nombre
-        .not("recipe_rows.recipe_id", "is", null)
-        .limit(1, { referencedTable: "recipe_rows" })
-        .eq("client_id", userId!)
-        .gte("date", monday.save())
-        .lte("date", sunday.save());
-
-      if (error) throw new Error(error.message);
-
-      return data.map(withRecipe);
-    },
-    enabled: !!userId,
-  });
+  const query = useQuery(
+    planingMealsOptions({ userId, language, start: monday.save(), end: sunday.save() }),
+  );
 
   const createMap = useCallback(() => {
     const map = new Map<string, NonNullable<typeof query.data>>();
