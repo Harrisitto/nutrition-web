@@ -259,6 +259,12 @@ si se les pone una receta hay que quitarlos a mano.
   [mealPreview/quickView.tsx](@components/mealPreview/quickView.tsx), una ficha de solo lectura con foto,
   macros, si el cliente puede cambiarla, cantidades y preparación (`useFetchMealRecipe`). Las cantidades
   salen de las filas de la comida ([hooks/mealPreview.ts](hooks/mealPreview.ts)), las mismas que lee la app.
+  El lápiz, o el clic derecho sobre la celda, abre
+  [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
+  solo para ese día. Los macros cambian al escribir y se guardan con "Guardar" o Enter (`useSaveMealIngredients`,
+  con todas las filas de la comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
+  "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
+  Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día
   ([cells/presetDay.tsx](@components/cells/presetDay.tsx)) van dentro de

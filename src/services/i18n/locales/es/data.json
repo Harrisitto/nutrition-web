@@ -49,6 +49,12 @@
             "fixed": "Fijada: el cliente no puede cambiarla",
             "changeable": "El cliente puede cambiarla"
         },
+        "amountsCard": {
+            "open": "Editar gramos",
+            "title": "Cantidades de este día",
+            "addFood": "Añadir alimento",
+            "amountOf": "Cantidad de {{name}}"
+        },
         "dailyMacros": {
             "header": "Macronutrientes diarios",
             "carbsPerkg": "Carbohidratos/kg",

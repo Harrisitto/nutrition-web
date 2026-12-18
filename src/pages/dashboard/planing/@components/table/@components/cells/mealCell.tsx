@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Eye, Lock } from "lucide-react";
+import { Eye, Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
@@ -9,9 +9,11 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import type { MealRowInfo } from "../../types";
 import MealTypeEditor from "../inputs/mealSelectInput";
+import MealAmountsCard from "../mealPreview/amountsCard";
 import MealHoverCard from "../mealPreview/hoverCard";
 import MealQuickView from "../mealPreview/quickView";
 import {
+  cellIconButtonStyle,
   expandedRevealStyle,
   highlightRingStyle,
   overflowRevealStyle,
@@ -33,6 +35,11 @@ interface CellMealProps {
 const HOVER_DELAY_MS = 300;
 
 const round = (value: number) => Math.round(value * 10) / 10;
+
+/** En los iconos de la celda: que la tabla no abra además el editor (su tecla de abrir es Enter) */
+const stopOpenKeys = (e: KeyboardEvent) => {
+  if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+};
 
 const getKcalColorClass = (kcal: number) => {
   if (kcal < 300) {
@@ -94,6 +101,13 @@ const CellMeal = ({
     window.clearTimeout(hoverTimer.current);
     setHoverAnchor(null);
   };
+  // Cantidades editables: posición de la celda mientras la ficha está abierta (lápiz o clic derecho)
+  const cellRef = useRef<HTMLDivElement>(null);
+  const [amountsAnchor, setAmountsAnchor] = useState<DOMRect | null>(null);
+  const openAmounts = () => {
+    hideHoverCard();
+    setAmountsAnchor(cellRef.current?.getBoundingClientRect() ?? null);
+  };
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
   // Al desplazar la página la celda se mueve y la tarjeta se quedaría suelta
   useEffect(() => {
@@ -123,10 +137,17 @@ const CellMeal = ({
           return (
             <ExpandableCell isExpanded={isExpanded}>
               <div
+                ref={cellRef}
                 className="group relative"
                 onMouseEnter={(e) => cellValue && showHoverCard(e.currentTarget)}
                 onMouseLeave={hideHoverCard}
                 onPointerDown={hideHoverCard}
+                onContextMenu={(e) => {
+                  // Vacía no hay nada que editar: sale el menú del navegador
+                  if (!cellValue) return;
+                  e.preventDefault();
+                  openAmounts();
+                }}
               >
                 <button
                   type="button"
@@ -177,22 +198,35 @@ const CellMeal = ({
                     </span>
                   )}
                 </button>
-                {!!recipe && (
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickViewOpen(true)}
-                    onKeyDown={(e) => {
-                      // Que la tabla no abra además el editor (su tecla de abrir es Enter)
-                      if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-                    }}
-                    aria-label={t("data:dashboardTable.quickView.open")}
-                    title={t("data:dashboardTable.quickView.open")}
-                    className={`absolute right-5 top-1 rounded-md bg-white-green/80 p-0.5 text-dark-green transition-opacity hover:bg-white-green focus-visible:opacity-100 group-hover:opacity-100 ${
+                {!!cellValue && (
+                  <div
+                    className={`absolute right-5 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${
                       isExpanded ? "opacity-100" : "opacity-0"
                     }`}
                   >
-                    <Eye className="size-3.5" aria-hidden />
-                  </button>
+                    {!!recipe && (
+                      <button
+                        type="button"
+                        onClick={() => setIsQuickViewOpen(true)}
+                        onKeyDown={stopOpenKeys}
+                        aria-label={t("data:dashboardTable.quickView.open")}
+                        title={t("data:dashboardTable.quickView.open")}
+                        className={cellIconButtonStyle}
+                      >
+                        <Eye className="size-3.5" aria-hidden />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={openAmounts}
+                      onKeyDown={stopOpenKeys}
+                      aria-label={t("data:dashboardTable.amountsCard.open")}
+                      title={t("data:dashboardTable.amountsCard.open")}
+                      className={cellIconButtonStyle}
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
                 )}
               </div>
             </ExpandableCell>
@@ -200,7 +234,7 @@ const CellMeal = ({
         }}
       </DraggableCell>
 
-      {hoverAnchor && !isEditing && !isQuickViewOpen && (
+      {hoverAnchor && !isEditing && !isQuickViewOpen && !amountsAnchor && (
         <MealHoverCard date={date} mealId={rowInfo.mealId} anchor={hoverAnchor} />
       )}
 
@@ -213,6 +247,16 @@ const CellMeal = ({
           recipe={recipe}
           comment={recipeComment}
           onClose={() => setIsQuickViewOpen(false)}
+        />
+      )}
+
+      {amountsAnchor && !!cellValue && (
+        <MealAmountsCard
+          date={date}
+          mealId={rowInfo.mealId}
+          mealLabel={recipe?.name ?? String(cellValue)}
+          anchor={amountsAnchor}
+          onClose={() => setAmountsAnchor(null)}
         />
       )}
 

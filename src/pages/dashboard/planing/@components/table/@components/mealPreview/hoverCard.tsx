@@ -1,13 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useCardPosition } from "../../hooks/cardPosition";
 import { useMealPreview } from "../../hooks/mealPreview";
 import type FromDate from "@src/helpers/dates";
 import MealIngredientLines from "./ingredientLines";
 import MealMacrosLine from "./macrosLine";
 
 const CARD_WIDTH = 256;
-const GAP = 20;
-const MARGIN = 8;
 
 interface MealHoverCardProps {
   date: FromDate;
@@ -22,27 +20,15 @@ interface MealHoverCardProps {
  */
 const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
   const { recipeLines, macros } = useMealPreview({ date, mealId });
-  const ref = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState(anchor.top);
-
-  // Centrada en la celda sin salirse de la ventana
-  useLayoutEffect(() => {
-    const height = ref.current?.offsetHeight ?? 0;
-    const centered = anchor.top + anchor.height / 2 - height / 2;
-    setTop(Math.max(MARGIN, Math.min(centered, window.innerHeight - height - MARGIN)));
-  }, [anchor, recipeLines.length]);
+  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, recipeLines.length);
 
   if (!recipeLines.length) return null;
-
-  // A la derecha de la celda; si no cabe, a la izquierda
-  const fitsRight = anchor.right + GAP + CARD_WIDTH + MARGIN <= window.innerWidth;
-  const left = fitsRight ? anchor.right + GAP : anchor.left - GAP - CARD_WIDTH;
 
   return createPortal(
     <div
       ref={ref}
       role="tooltip"
-      style={{ top, left, width: CARD_WIDTH }}
+      style={style}
       className="pointer-events-none fixed z-[1100] space-y-2 rounded-xl border border-nutrition-green/30 bg-white-green p-3 shadow-xl"
     >
       {macros && <MealMacrosLine macros={macros} />}

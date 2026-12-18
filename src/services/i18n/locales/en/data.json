@@ -49,6 +49,12 @@
             "fixed": "Fixed: the client can't change it",
             "changeable": "The client can change it"
         },
+        "amountsCard": {
+            "open": "Edit amounts",
+            "title": "Amounts for this day",
+            "addFood": "Add food",
+            "amountOf": "Amount of {{name}}"
+        },
         "dailyMacros": {
             "header": "Daily Macronutrients",
             "carbsPerkg": "Carbs/kg",
