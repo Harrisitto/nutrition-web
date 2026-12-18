@@ -108,8 +108,8 @@ export class RowInfo {
   }
 }
 
-/** Receta de una comida para la celda: su nombre y si la fijó el nutricionista */
-export type MealRecipeInfo = { name: string; isFixed: boolean };
+/** Receta de una comida para la celda: su id (null en "Comida libre"), su nombre y si la fijó el nutricionista */
+export type MealRecipeInfo = { id: number | null; name: string; isFixed: boolean };
 
 /**
  * CLASS USED WHEN PROGRAMMATIC ROW CREATION FOR MEALS IS NEEDED

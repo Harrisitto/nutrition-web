@@ -1,0 +1,43 @@
+import { useMemo } from "react";
+import type FromDate from "@src/helpers/dates";
+import {
+  filterMealIngredients,
+  useFetchMealIngredientsForDate,
+  useUnitLabel,
+  type MealIngredient,
+} from "@src/services/tanstack/data/ingredients";
+import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+
+/** Alimento de una comida listo para pintar */
+export type MealPreviewLine = { id: number; name: string; amount: string };
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Lo que le sale al cliente en la app para una comida: los alimentos de la receta con sus cantidades,
+ * los adicionales y los macros. Las filas y los macros son los de la semana, los mismos para todas las
+ * celdas: no pide nada nuevo. Las líneas de la receta a 0 son las que quitó el nutricionista y no salen
+ */
+export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: number }) => {
+  const unitLabel = useUnitLabel();
+  const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
+  const { data: weekMacros } = useFetchMealMacrosForDateRange();
+  const day = date.save();
+
+  const meal = useMemo(
+    () => filterMealIngredients(weekIngredients, { date: day, mealId }),
+    [weekIngredients, day, mealId],
+  );
+
+  const toLine = (el: MealIngredient): MealPreviewLine => ({
+    id: el.ingredient_id,
+    name: el.ingredient?.name ?? "-",
+    amount: `${round(el.amount)} ${unitLabel(el.unit_id)}`,
+  });
+
+  return {
+    recipeLines: meal.filter((el) => el.recipe_id !== null && el.amount > 0).map(toLine),
+    extraLines: meal.filter((el) => el.recipe_id === null).map(toLine),
+    macros: weekMacros?.find((el) => el.date === day && el.meal_id === mealId),
+  };
+};

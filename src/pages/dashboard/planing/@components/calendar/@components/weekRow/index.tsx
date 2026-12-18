@@ -12,15 +12,11 @@ import { Copy } from "lucide-react";
 import { DraggableWeekRow } from "./draggableWeek";
 import { WeekRowVisual } from "./visualWeek";
 import { useTranslation } from "react-i18next";
-import {
-  type useFetchPlanning,
-} from "@src/services/tanstack/user/planing";
 import FromDate from "@src/helpers/dates";
 import { useCloneWeek } from "@src/services/tanstack/user/clone";
-
-type PlaningType = NonNullable<
-  ReturnType<typeof useFetchPlanning>["data"]
->[number];
+import { useNotification } from "@src/store/slices/notification/hook";
+import type { MealRecipeToSet } from "@src/services/tanstack/user/meals";
+import CloneDialog from "../../../cloneDialog";
 
 interface CalendarViewProps {
   weeksGrid: Date[][];
@@ -29,7 +25,10 @@ interface CalendarViewProps {
 export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
   const { t } = useTranslation();
   const [activeDays, setActiveDays] = useState<Date[] | null>(null);
-  const cloneMutation = useCloneWeek();
+  const { mutateAsync: cloneWeek } = useCloneWeek();
+  const { add: addNotification, addMutationError } = useNotification();
+  // Semana soltada sobre otra, pendiente de confirmar en CloneDialog
+  const [weekClone, setWeekClone] = useState<{ from: FromDate; to: FromDate } | null>(null);
 
   // Umbral de 5px para evitar activaciones por clics accidentales
   const sensors = useSensors(
@@ -52,52 +51,76 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
     // Si se soltó sobre una semana distinta a la de origen
     if (over && active.id !== over.id) {
       // 1. Extraemos los datos del payload arrastrado y los días de destino
-      const sourceData = active.data.current?.planingData as PlaningType[];
+      const sourceWeekStart = active.data.current?.days[0] as Date;
       const targetWeekStart = over.data.current?.days[0] as Date;
 
-      if (sourceData && targetWeekStart) {
-       cloneMutation.mutateAsync({
-          from: new FromDate(sourceData[0].date),
+      if (sourceWeekStart && targetWeekStart) {
+        // 2. Se elige qué recetas sin fijar se mantienen y se confirma: la semana de destino se sustituye
+        setWeekClone({
+          from: new FromDate(sourceWeekStart),
           to: new FromDate(targetWeekStart),
         });
       }
     }
   };
 
-  return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="flex flex-col gap-y-1 p-4 shadow-xs">
-        {weeksGrid.map((weekDays, idx) => (
-          <DraggableWeekRow
-            key={weekDays[0].toISOString() || idx}
-            days={weekDays}
-          />
-        ))}
-      </div>
+  const confirmClone = async (keep: MealRecipeToSet[]) => {
+    if (!weekClone) return;
+    try {
+      await cloneWeek({ ...weekClone, keep });
+    } catch (error) {
+      console.error("Error cloning week:", error);
+      addMutationError(error);
+      return;
+    }
+    addNotification({ type: "success", message: "data:dashboardTable.actions.cloneSuccess" });
+  };
 
-      {/* ELEMENTO FLOTANTE AL ARRASTRAR */}
-      <DragOverlay
-        dropAnimation={{
-          duration: 150,
-          easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
-        }}
+  return (
+    <>
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
       >
-        {activeDays ? (
-          <div className="relative flex items-center gap-2 rounded-2xl border-2 border-nutrition-green bg-white/95 p-2 shadow-2xl backdrop-blur-xs scale-105">
-            <span className="absolute top-[-20px] flex items-center gap-1.5 rounded-lg bg-nutrition-green px-2.5 py-1 text-xs font-bold text-white shadow-xs">
-              <Copy className="h-3.5 w-3.5" />
-              {t("data:dashboardTable.actions.cloneTitle")}
-            </span>
-            <div className="pointer-events-none opacity-50">
-              <WeekRowVisual days={activeDays} />
+        <div className="flex flex-col gap-y-1 p-4 shadow-xs">
+          {weeksGrid.map((weekDays, idx) => (
+            <DraggableWeekRow
+              key={weekDays[0].toISOString() || idx}
+              days={weekDays}
+            />
+          ))}
+        </div>
+
+        {/* ELEMENTO FLOTANTE AL ARRASTRAR */}
+        <DragOverlay
+          dropAnimation={{
+            duration: 150,
+            easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+          }}
+        >
+          {activeDays ? (
+            <div className="relative flex items-center gap-2 rounded-2xl border-2 border-nutrition-green bg-white/95 p-2 shadow-2xl backdrop-blur-xs scale-105">
+              <span className="absolute top-[-20px] flex items-center gap-1.5 rounded-lg bg-nutrition-green px-2.5 py-1 text-xs font-bold text-white shadow-xs">
+                <Copy className="h-3.5 w-3.5" />
+                {t("data:dashboardTable.actions.cloneTitle")}
+              </span>
+              <div className="pointer-events-none opacity-50">
+                <WeekRowVisual days={activeDays} />
+              </div>
             </div>
-          </div>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+      {weekClone && (
+        <CloneDialog
+          isWeek
+          from={weekClone.from}
+          to={[weekClone.to]}
+          onConfirm={confirmClone}
+          onClose={() => setWeekClone(null)}
+        />
+      )}
+    </>
   );
 };

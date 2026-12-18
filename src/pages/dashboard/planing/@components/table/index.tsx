@@ -23,6 +23,7 @@ import { dragId, MarkedCellsContext } from "./hooks/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
 import type { RowInfo } from "./types";
+import CloneDialog from "../cloneDialog";
 
 interface Selection {
   row: number;
@@ -121,9 +122,20 @@ export const WeeklyMeals = () => {
     [editableRows, dayDates, selection, openCell],
   );
 
+  // Día que se va a clonar: antes se elige qué recetas sin fijar se mantienen (CloneDialog)
+  const { cloneDay } = useCloneDay();
+  const [dayClone, setDayClone] = useState<{ from: string; to: string[] } | null>(null);
+  const requestDayClone = useCallback(({ from, to }: { from: string; to: string[] }) => {
+    const targets = to.filter((date) => date !== from);
+    if (targets.length) setDayClone({ from, to: targets });
+  }, []);
+
   useKeyboardNavigation({
     editableRows,
-    tableSelection: { ...selection, isEditorOpen: editingCell !== null },
+    tableSelection: {
+      ...selection,
+      isEditorOpen: editingCell !== null || dayClone !== null,
+    },
     setTableSelection,
     dayDatesLength: dayDates.length,
   });
@@ -133,7 +145,8 @@ export const WeeklyMeals = () => {
     editableRows,
     dayDates,
     selection,
-    isEditorOpen: editingCell !== null,
+    isEditorOpen: editingCell !== null || dayClone !== null,
+    cloneDay: requestDayClone,
   });
 
   const { columns, renderDayCell } = useTableColumns({
@@ -153,7 +166,6 @@ export const WeeklyMeals = () => {
   // Arrastrar una celda de comida sobre otra la copia. El umbral de distancia deja pasar
   // el click normal (abrir el editor) sin iniciar un arrastre
   const { copyMeal } = useCopyMeal();
-  const { cloneDay } = useCloneDay();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
@@ -229,13 +241,13 @@ export const WeeklyMeals = () => {
       if (from.kind === "meal") {
         copyMeal({ from, to: all.filter((to) => to.kind === "meal") });
       } else {
-        cloneDay({
+        requestDayClone({
           from: from.date,
           to: all.filter((to) => to.kind === "day").map((to) => to.date),
         });
       }
     },
-    [copyMeal, cloneDay, resetDrag],
+    [copyMeal, requestDayClone, resetDrag],
   );
 
   return (
@@ -320,6 +332,14 @@ export const WeeklyMeals = () => {
             </div>
           </div>
         </DndContext>
+        {dayClone && (
+          <CloneDialog
+            from={new FromDate(dayClone.from)}
+            to={dayClone.to.map((date) => new FromDate(date))}
+            onConfirm={(keep) => cloneDay({ ...dayClone, keep })}
+            onClose={() => setDayClone(null)}
+          />
+        )}
       </MarkedCellsContext.Provider>
     </DayCellContext.Provider>
   );

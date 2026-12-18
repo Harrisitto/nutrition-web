@@ -43,9 +43,3 @@ export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 // palette's lightest tone instead, which actually contrasts against a dark
 // fill.
 export const highlightRingOnDarkStyle = "ring-2 ring-inset ring-gray-blue-200";
-
-// Botones secundarios dentro de las opciones del selector de comida/receta
-export const optionActionButtonStyle =
-  "shrink-0 self-start rounded-md border border-nutrition-purple/40 px-2 py-0.5 text-[11px] font-semibold text-nutrition-purple transition-colors hover:border-nutrition-purple hover:bg-nutrition-purple hover:text-white";
-export const addIngredientsButtonStyle =
-  "shrink-0 self-center rounded-md border border-nutrition-green/40 px-2 py-0.5 text-[11px] font-semibold text-dark-green transition-colors hover:border-nutrition-green hover:bg-nutrition-green hover:text-white";

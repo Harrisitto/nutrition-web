@@ -3,6 +3,7 @@ import FromDate from "@src/helpers/dates";
 import {
   useCloneDayMeals,
   useCopyPlaningMeal,
+  type MealRecipeToSet,
 } from "@src/services/tanstack/user/meals";
 import { useNotification } from "@src/store/slices/notification/hook";
 
@@ -45,19 +46,22 @@ export const useCopyMeal = () => {
 
 /**
  * Clona las comidas (e ingredientes) de un día en uno o varios días con `useCloneDayMeals` (RPC
- * user_planning_days_clone, en paralelo): cada destino queda igual que el origen. Un solo aviso para todos
+ * user_planning_days_clone, en paralelo): cada destino queda igual que el origen, salvo las recetas sin fijar
+ * que no estén en `keep`, que se vuelven a elegir. Un solo aviso para todos
  */
 export const useCloneDay = () => {
   const { mutateAsync: cloneDayMeals, isPending } = useCloneDayMeals();
   const { add: addNotification, addMutationError } = useNotification();
 
   const cloneDay = useCallback(
-    async ({ from, to }: { from: string; to: string[] }) => {
-      const targets = to.filter((date) => date !== from);
-      if (!targets.length) return;
+    async ({ from, to, keep }: { from: string; to: string[]; keep: MealRecipeToSet[] }) => {
       try {
         await cloneDayMeals(
-          targets.map((date) => ({ from: new FromDate(from), to: new FromDate(date) })),
+          to.map((date) => ({
+            from: new FromDate(from),
+            to: new FromDate(date),
+            keep: keep.map(({ meal_id, recipe_id }) => ({ meal_id, recipe_id })),
+          })),
         );
       } catch (error) {
         console.error("Error cloning day:", error);

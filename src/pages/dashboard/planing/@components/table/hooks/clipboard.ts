@@ -11,7 +11,7 @@ import {
   type AllIdsValues,
   type RowInfo,
 } from "../types";
-import { useCloneDay, useCopyMeal } from "./copyMeal";
+import { useCopyMeal } from "./copyMeal";
 import { useSaveTraining } from "./training";
 
 /**
@@ -36,11 +36,14 @@ const useCellClipboard = ({
   dayDates,
   selection,
   isEditorOpen,
+  cloneDay,
 }: {
   editableRows: RowInfo[];
   dayDates: FromDate[];
   selection: { row: number; col: number };
   isEditorOpen: boolean;
+  /** Abre la ventana para elegir qué recetas se mantienen y clona */
+  cloneDay: (clone: { from: string; to: string[] }) => void;
 }) => {
   const { copyCell, pasteCell, exitCell } = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation,
@@ -49,7 +52,6 @@ const useCellClipboard = ({
   const { mutateAsync: savePlaning } = useMutatePlaning();
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   const { copyMeal } = useCopyMeal();
-  const { cloneDay } = useCloneDay();
   // En estado (no en un ref) para mostrarlo en ClipboardBadge
   const [copied, setCopied] = useState<CopiedCell | null>(null);
 
@@ -145,7 +147,7 @@ const useCellClipboard = ({
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, useCopyMeal y useCloneDay ya no hacen nada
+      // Sobre la misma celda, useCopyMeal y cloneDay ya no hacen nada
       paste(copied, { row, date });
     };
 

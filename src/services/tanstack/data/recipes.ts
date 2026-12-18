@@ -326,6 +326,35 @@ export const useFetchRecipeInfo = ({
 }
 
 /**
+ * Foto y preparación de la receta de una comida planificada (vista rápida de la tabla). Puede ser del
+ * catálogo o propia del cliente o de su nutricionista; null si no se puede ver (p. ej. de un nutricionista
+ * anterior). Las cantidades no salen de aquí: son las de la comida (user_planning_meal_ingredients)
+ */
+export const useFetchMealRecipe = ({ recipeId }: { recipeId: number | null }) => {
+    const langCode = useLanguageCode();
+
+    return useQuery({
+        queryKey: queryKeys({ language: langCode }).data.mealRecipe(recipeId ?? 0),
+        queryFn: async () => {
+            const select = `id, name: name->>${langCode}, description: description->>${langCode}` as const;
+            const [catalog, own, [url]] = await Promise.all([
+                supabase.from("catalog_recipes").select(select).eq("id", recipeId!).maybeSingle(),
+                supabase.from("user_recipes").select(select).eq("id", recipeId!).maybeSingle(),
+                signRecipeImages([recipeId!]),
+            ]);
+            const error = catalog.error ?? own.error;
+            if (error) {
+                throw error;
+            }
+            const recipe = catalog.data ?? own.data;
+            return recipe ? { ...recipe, url } : null;
+        },
+        enabled: recipeId !== null,
+        staleTime: 5 * 60 * 1000,
+    });
+};
+
+/**
  * Valoración del nutricionista (0-100). nutri_recipe_ratings no admite upsert (INSTEAD OF): se cambia la
  * suya y, si aún no tenía, se crea
  */

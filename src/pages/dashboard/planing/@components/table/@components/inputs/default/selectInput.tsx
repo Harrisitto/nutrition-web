@@ -23,15 +23,15 @@ export interface SelectEditorProps<T> {
   ) => ReactNode;
   onSave: (value: T) => void;
   onClose: () => void;
+  /** false: elegir una opción no cierra, p.ej. si lleva a otra pantalla. Cierra quien recibe onSave */
+  closeOnSave?: boolean;
+  /** Texto del botón de guardar */
+  saveLabel?: string;
   searchable?: boolean;
   /** Se llama al acercarse al final de la lista (paginacion infinita) */
   onScrollEnd?: () => void;
-  /** Contenido extra entre el buscador y la lista, p.ej. un filtro */
-  topContent?: ReactNode;
   /** Contenido extra al final de la lista, p.ej. "Cargando..." */
   listFooter?: ReactNode;
-  /** Contenido extra entre la lista y los botones, p.ej. un campo de comentario */
-  bottomContent?: ReactNode;
 }
 
 export function SelectEditor<T>({
@@ -43,11 +43,11 @@ export function SelectEditor<T>({
   renderOption,
   onSave,
   onClose,
+  closeOnSave = true,
+  saveLabel,
   searchable = true,
   onScrollEnd,
-  topContent,
   listFooter,
-  bottomContent,
 }: SelectEditorProps<T>) {
   const { t } = useTranslation();
   const saveKey = useAppSelector(
@@ -133,10 +133,10 @@ export function SelectEditor<T>({
       const item = itemToSave ?? filteredOptions[focusedIndex];
       if (item !== undefined) {
         onSave(item);
-        onClose();
+        if (closeOnSave) onClose();
       }
     },
-    [filteredOptions, focusedIndex, onSave, onClose],
+    [filteredOptions, focusedIndex, onSave, onClose, closeOnSave],
   );
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -187,7 +187,6 @@ export function SelectEditor<T>({
             className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
           />
         )}
-        {topContent}
 
         <div
           ref={listRef}
@@ -236,7 +235,6 @@ export function SelectEditor<T>({
           )}
         </div>
         {listFooter}
-        {bottomContent}
 
         <div className="flex justify-end gap-2">
           <button
@@ -252,7 +250,7 @@ export function SelectEditor<T>({
             disabled={filteredOptions.length === 0}
             className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
-            {t("system:messages.save")}
+            {saveLabel ?? t("system:messages.save")}
           </button>
         </div>
       </div>

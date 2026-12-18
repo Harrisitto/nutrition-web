@@ -141,6 +141,61 @@ export const useFetchMealsKcalForDateRange = ({
   });
 };
 
+/**
+ * Id de la receta que saldría en una comida de ese tipo sin elegir ninguna (RPC user_planning_meals_preview_recipe);
+ * null si ninguna encaja. Para que quede la misma hay que guardar la comida con ella, sin fijar: la base de datos
+ * no garantiza elegir dos veces la misma
+ */
+export const useFetchMealRecipePreview = ({
+  date,
+  mealId,
+  typeId,
+  enabled = true,
+}: {
+  date: FromDate;
+  mealId: number;
+  typeId: number;
+  enabled?: boolean;
+}) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const day = date.save();
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, typeId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("user_planning_meals_preview_recipe", {
+        p_client_id: userId!,
+        p_date: day,
+        p_meal_id: mealId,
+        p_type_id: typeId,
+      });
+      if (error) throw error;
+      return data;
+    },
+    enabled: enabled && !!userId,
+    // Depende de toda la planificación del cliente: se pide en cada apertura. Sin ella se puede guardar igual
+    gcTime: 0,
+    retry: false,
+  });
+};
+
+/** Receta que tiene que llevar, sin fijar, una comida que ya existe */
+export type MealRecipeToSet = { date: string; meal_id: number; recipe_id: number };
+
+/**
+ * Pone recetas concretas sin fijarlas. Solo sobre comidas que ya existen: al crear o copiar una comida la base
+ * de datos trata la receta sin fijar como una propuesta y puede elegir otra; al cambiarla después, la respeta.
+ * La receta se copia con las cantidades del tipo
+ */
+export const setMealRecipes = async (userId: string, recipes: MealRecipeToSet[]) => {
+  if (!recipes.length) return;
+  const { error } = await supabase.rpc("user_planning_meals_upsert", {
+    p_client_id: userId,
+    p_meals: recipes,
+  });
+  if (error) throw error;
+};
+
 export const useMutatePlaningMeals = ({
   forDate,
 }: {
@@ -169,7 +224,8 @@ export const useMutatePlaningMeals = ({
         date: m.date ?? safeDate.save(),
         meal_id: m.meal_id!,
         type_id: m.type_id!,
-        // Solo es fija si se eligió receta a mano
+        // Sin fijar por defecto. Con recipe_id y sin fijar es una receta sugerida: sale esa y el cliente
+        // puede cambiarla
         is_fixed_recipe: m.is_fixed_recipe ?? false,
         recipe_id: m.recipe_id ?? null,
         recipe_comment: m.recipe_comment,
@@ -187,24 +243,39 @@ export const useMutatePlaningMeals = ({
       const findPrevious = (m: { date: string; meal_id: number }) =>
         previous.find((p) => p.date === m.date && p.meal_id === m.meal_id);
 
-      // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si la receta
-      // es fija, o null al soltarla (la base de datos elige otra); si no, la elegida se queda y
-      // guardar solo el comentario no cambia la receta. recipe_comment solo si se envía: los
-      // días predefinidos no lo traen y no deben borrarlo
+      // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si se ha elegido
+      // receta (fija o sugerida), o null al soltar una fija (la base de datos elige otra); si no, la
+      // que tenía se queda y guardar solo el comentario no cambia la receta. recipe_comment solo si
+      // se envía: los días predefinidos no lo traen y no deben borrarlo
       const payload = safeMeals.map(({ recipe_id, recipe_comment, ...m }) => ({
         ...m,
-        ...(m.is_fixed_recipe
+        ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
           : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
         ...(recipe_comment !== undefined && { recipe_comment }),
       }));
 
-      const { error: upsertError } = await supabase.rpc("user_planning_meals_upsert", {
+      const { data: written, error: upsertError } = await supabase.rpc("user_planning_meals_upsert", {
         p_client_id: userId,
         p_meals: payload,
       });
       // El error tal cual: addMutationError lee su code y details (23514 con reason)
       if (upsertError) throw upsertError;
+
+      // Al crear la comida (o al cambiarle solo el tipo), la base de datos trata una receta del catálogo
+      // sin fijar como una propuesta y pone otra, sin avisar, si no cumple las etiquetas del cliente. Aquí
+      // la ha elegido el nutricionista: se vuelve a enviar sobre la comida ya creada, que la respeta
+      await setMealRecipes(
+        userId,
+        safeMeals.flatMap(({ date, meal_id, recipe_id, is_fixed_recipe }) => {
+          const isReplaced = written.some(
+            (w) => w.date === date && w.meal_id === meal_id && w.recipe_id !== recipe_id,
+          );
+          return recipe_id !== null && !is_fixed_recipe && isReplaced
+            ? [{ date, meal_id, recipe_id }]
+            : [];
+        }),
+      );
 
       // La RPC devuelve las filas sin los recursos embebidos: se leen de la vista
       const { data: saved, error } = await supabase
@@ -333,7 +404,8 @@ const useInvalidateCopiedMeals = () => {
 /**
  * Clona las comidas de un día en otro (RPC user_planning_days_clone, una sola transacción): todas las
  * comidas (`user_planning_meals`) y sus ingredientes (`user_planning_meal_ingredients`). El destino
- * queda igual que el origen. No toca el día (`user_planning_days`: entreno, comentarios...)
+ * queda igual que el origen, salvo las recetas sin fijar, que se vuelven a elegir. No toca el día
+ * (`user_planning_days`: entreno, comentarios...)
  */
 /**
  * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
@@ -356,23 +428,29 @@ const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
 /**
  * Clona las comidas de varios días (RPC user_planning_days_clone, una por par, en paralelo). Cada RPC es una
  * transacción: si una falla las demás se guardan igual. Se invalida una sola vez, al acabar todas
- * (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos)
+ * (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
+ * La copia solo conserva las recetas fijas: las de `keep` se vuelven a poner después, en otra llamada
  */
 export const useCloneDayMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const invalidate = useInvalidateCopiedMeals();
 
   return useMutation({
-    mutationFn: async (clones: { from: FromDate; to: FromDate }[]) => {
+    mutationFn: async (
+      clones: { from: FromDate; to: FromDate; keep?: Omit<MealRecipeToSet, "date">[] }[],
+    ) => {
       if (!userId) throw new Error("User ID is required to clone a day");
       await runAll(
-        clones.map(({ from, to }) =>
-          supabase.rpc("user_planning_days_clone", {
+        clones.map(async ({ from, to, keep = [] }) => {
+          const { error } = await supabase.rpc("user_planning_days_clone", {
             p_client_id: userId,
             p_from: from.save(),
             p_to: to.save(),
-          }),
-        ),
+          });
+          if (error) return { error };
+          await setMealRecipes(userId, keep.map((meal) => ({ ...meal, date: to.save() })));
+          return { error: null };
+        }),
       );
     },
     onSettled: invalidate,
@@ -381,7 +459,8 @@ export const useCloneDayMeals = () => {
 
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Igual que useCloneDayMeals:
- * cada copia es atómica por separado y se invalida una vez al acabar todas
+ * cada copia es atómica por separado y se invalida una vez al acabar todas. La receta siempre se conserva:
+ * quien copia una comida concreta quiere esa, esté fijada o no
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -395,16 +474,31 @@ export const useCopyPlaningMeal = () => {
       }[],
     ) => {
       if (!userId) throw new Error("User ID is required to copy a meal");
+      const { data: sources, error: sourcesError } = await supabase
+        .from(TABLE_NAME)
+        .select("date, meal_id, recipe_id, is_fixed_recipe")
+        .eq("client_id", userId)
+        .in("date", [...new Set(copies.map(({ from }) => from.date))])
+        .in("meal_id", [...new Set(copies.map(({ from }) => from.mealId))]);
+      if (sourcesError) throw sourcesError;
       await runAll(
-        copies.map(({ from, to }) =>
-          supabase.rpc("user_planning_meals_copy", {
+        copies.map(async ({ from, to }) => {
+          const { error } = await supabase.rpc("user_planning_meals_copy", {
             p_client_id: userId,
             p_from_date: from.date,
             p_from_meal: from.mealId,
             p_to_date: to.date,
             p_to_meal: to.mealId,
-          }),
-        ),
+          });
+          if (error) return { error };
+          const source = sources.find((m) => m.date === from.date && m.meal_id === from.mealId);
+          if (source?.recipe_id && !source.is_fixed_recipe) {
+            await setMealRecipes(userId, [
+              { date: to.date, meal_id: to.mealId, recipe_id: source.recipe_id },
+            ]);
+          }
+          return { error: null };
+        }),
       );
     },
     onSettled: invalidate,

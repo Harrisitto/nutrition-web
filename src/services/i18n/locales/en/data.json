@@ -15,6 +15,39 @@
         "search": "Search",
         "selectRecipe": "Choose recipe",
         "noFixedRecipe": "No fixed recipe",
+        "recipePicker": {
+            "changeType": "Change type",
+            "continue": "See recipes",
+            "current": "Current",
+            "noneHint": "This is the recipe the client would get. They can change it.",
+            "noneEmpty": "No recipe fits this type: it will be a free meal.",
+            "noneUnknown": "The recipe is picked when saving and the client can change it.",
+            "suggest": "Set, can be changed",
+            "suggestHint": "The client gets this recipe and can pick another of the same type",
+            "fix": "Fix recipe",
+            "fixHint": "Shown with a lock, the client can't pick another"
+        },
+        "cloneDialog": {
+            "weekTitle": "Clone the week of {{from}} into the week of {{to}}",
+            "dayTitle": "Clone {{from}} into {{to}}",
+            "weekWarning": "Everything in the target week is replaced: meals, training and comments.",
+            "dayWarning": "The meals in the target day are replaced.",
+            "question": "Which recipes do you want to keep?",
+            "hint": "For the ones you leave unchecked, another recipe of the same type is picked.",
+            "all": "All",
+            "none": "None",
+            "everyDay": "Check every day:",
+            "fixed": "Fixed: it is kept",
+            "empty": "There are no recipes to clone.",
+            "confirm": "Clone"
+        },
+        "quickView": {
+            "open": "View recipe",
+            "amounts": "Amounts",
+            "steps": "Preparation",
+            "fixed": "Fixed: the client can't change it",
+            "changeable": "The client can change it"
+        },
         "dailyMacros": {
             "header": "Daily Macronutrients",
             "carbsPerkg": "Carbs/kg",

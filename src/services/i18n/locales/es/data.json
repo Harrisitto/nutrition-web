@@ -15,6 +15,39 @@
         "search": "Buscar",
         "selectRecipe": "Elegir receta",
         "noFixedRecipe": "Sin receta fija",
+        "recipePicker": {
+            "changeType": "Cambiar tipo",
+            "continue": "Ver recetas",
+            "current": "Actual",
+            "noneHint": "Es la receta que le saldría. El cliente puede cambiarla.",
+            "noneEmpty": "Ninguna receta encaja en este tipo: quedará como comida libre.",
+            "noneUnknown": "La receta se elige al guardar y el cliente puede cambiarla.",
+            "suggest": "Poner, puede cambiarla",
+            "suggestHint": "Le sale esta receta y puede elegir otra del mismo tipo",
+            "fix": "Fijar receta",
+            "fixHint": "Le sale con candado y no puede elegir otra"
+        },
+        "cloneDialog": {
+            "weekTitle": "Clonar la semana del {{from}} en la del {{to}}",
+            "dayTitle": "Clonar el {{from}} en el {{to}}",
+            "weekWarning": "Se sustituye todo lo que haya en la semana de destino: comidas, entrenos y comentarios.",
+            "dayWarning": "Se sustituyen las comidas que haya en el día de destino.",
+            "question": "¿Qué recetas quieres mantener?",
+            "hint": "En las que no marques se elige otra receta del mismo tipo.",
+            "all": "Todas",
+            "none": "Ninguna",
+            "everyDay": "Marcar todos los días:",
+            "fixed": "Fijada: se mantiene",
+            "empty": "No hay recetas que clonar.",
+            "confirm": "Clonar"
+        },
+        "quickView": {
+            "open": "Ver receta",
+            "amounts": "Cantidades",
+            "steps": "Preparación",
+            "fixed": "Fijada: el cliente no puede cambiarla",
+            "changeable": "El cliente puede cambiarla"
+        },
         "dailyMacros": {
             "header": "Macronutrientes diarios",
             "carbsPerkg": "Carbohidratos/kg",

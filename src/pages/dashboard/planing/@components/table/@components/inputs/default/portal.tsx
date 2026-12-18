@@ -3,10 +3,13 @@ import { createPortal } from "react-dom";
 const ModalShell = ({
   title,
   onClose,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Para dos columnas */
+  wide?: boolean;
   children: React.ReactNode;
 }) => {
   return createPortal(
@@ -15,7 +18,7 @@ const ModalShell = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-nutrition-green/30 bg-white shadow-xl"
+        className={`w-full ${wide ? "max-w-5xl" : "max-w-xl"} max-h-full overflow-y-auto rounded-xl border border-nutrition-green/30 bg-white shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-nutrition-green/20 bg-nutrition-green/10 px-4 py-3">

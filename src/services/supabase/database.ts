@@ -485,6 +485,12 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
+    // nutrition-proton 20261218120000_meal_recipe_preview.sql (by hand, not generated yet): recipe a meal of that
+    // type gets when none is chosen, without saving anything. null = no recipe fits
+    user_planning_meals_preview_recipe: {
+        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number }
+        Returns: number | null
+    }
     // 20261119200000_schema_appointments.sql (by hand, not generated yet): assigns a theme from p_start_date,
     // creates the missing appointments and copies its points. Returns the nutri_client_themes id
     nutri_client_themes_assign: {

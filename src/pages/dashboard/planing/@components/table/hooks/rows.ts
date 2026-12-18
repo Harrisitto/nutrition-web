@@ -71,6 +71,7 @@ const useTableRows = () => {
       entry.namesMap.set(date, name);
       // Sin filas de receta la comida es libre: macros del tipo más los adicionales
       entry.recipes.set(date, {
+        id: scheduledMeal.recipe?.id ?? null,
         // Receta que no se puede ver: el nombre del tipo, como la tabla de la app
         name: scheduledMeal.recipe
           ? scheduledMeal.recipe.name || name

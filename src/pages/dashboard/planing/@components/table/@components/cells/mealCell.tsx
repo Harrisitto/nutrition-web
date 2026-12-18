@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Lock } from "lucide-react";
+import { Eye, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
@@ -8,6 +9,8 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import type { MealRowInfo } from "../../types";
 import MealTypeEditor from "../inputs/mealSelectInput";
+import MealHoverCard from "../mealPreview/hoverCard";
+import MealQuickView from "../mealPreview/quickView";
 import {
   expandedRevealStyle,
   highlightRingStyle,
@@ -25,6 +28,9 @@ interface CellMealProps {
   openEditor: () => void;
   closeEditor: () => void;
 }
+
+// Espera antes de mostrar las cantidades: pasar el ratón por la tabla no las va abriendo
+const HOVER_DELAY_MS = 300;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -68,14 +74,34 @@ const CellMeal = ({
     (el) =>
       `${el.ingredient?.name ?? "-"} · ${round(el.amount)} ${unitLabel(el.unit_id)}`,
   );
-  // El title muestra lo mismo que el hover cuando el texto no cabe en la celda
-  const tooltip = [recipeName, ...ingredientLines, recipeComment]
-    .filter(Boolean)
-    .join("\n");
   const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = cellValue
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
+
+  // Cantidades de la receta junto a la celda: posición de la celda mientras el ratón está encima
+  const [hoverAnchor, setHoverAnchor] = useState<DOMRect | null>(null);
+  const hoverTimer = useRef<number | undefined>(undefined);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const showHoverCard = (cell: HTMLElement) => {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(
+      () => setHoverAnchor(cell.getBoundingClientRect()),
+      HOVER_DELAY_MS,
+    );
+  };
+  const hideHoverCard = () => {
+    window.clearTimeout(hoverTimer.current);
+    setHoverAnchor(null);
+  };
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  // Al desplazar la página la celda se mueve y la tarjeta se quedaría suelta
+  useEffect(() => {
+    if (!hoverAnchor) return;
+    const hide = () => setHoverAnchor(null);
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", hide, { capture: true });
+  }, [hoverAnchor]);
 
   return (
     <>
@@ -96,66 +122,104 @@ const CellMeal = ({
 
           return (
             <ExpandableCell isExpanded={isExpanded}>
-              <button
-                type="button"
-                onClick={openEditor}
-                title={tooltip || undefined}
-                className={`group ${overflowRevealStyle} w-full cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${colorClass} ${
-                  isHighlighted ? highlightRingStyle : ""
-                } ${isExpanded ? expandedRevealStyle : ""}`}
+              <div
+                className="group relative"
+                onMouseEnter={(e) => cellValue && showHoverCard(e.currentTarget)}
+                onMouseLeave={hideHoverCard}
+                onPointerDown={hideHoverCard}
               >
-                {cellValue ? String(cellValue) : "-"}
-                {isFixedRecipe && (
-                  <Lock
-                    className="ml-1 inline size-3 shrink-0 align-[-2px]"
-                    aria-hidden
-                  />
-                )}
-                {extraIngredients.length > 0 && (
-                  <span
-                    aria-label={t("data:dashboardTable.ingredients.cellBadge", {
-                      count: extraIngredients.length,
-                    })}
-                    className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+                <button
+                  type="button"
+                  onClick={openEditor}
+                  // group-hover: con el ratón en el icono de la ficha el chip sigue desplegado
+                  className={`${overflowRevealStyle} group-hover:whitespace-normal group-hover:[overflow-wrap:anywhere] w-full cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${colorClass} ${
+                    isHighlighted ? highlightRingStyle : ""
+                  } ${isExpanded ? expandedRevealStyle : ""}`}
+                >
+                  {cellValue ? String(cellValue) : "-"}
+                  {isFixedRecipe && (
+                    <Lock
+                      className="ml-1 inline size-3 shrink-0 align-[-2px]"
+                      aria-hidden
+                    />
+                  )}
+                  {extraIngredients.length > 0 && (
+                    <span
+                      aria-label={t("data:dashboardTable.ingredients.cellBadge", {
+                        count: extraIngredients.length,
+                      })}
+                      className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+                    >
+                      +{extraIngredients.length}
+                    </span>
+                  )}
+                  {!!recipeName && (
+                    <span
+                      className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
+                    >
+                      {recipeName}
+                    </span>
+                  )}
+                  {ingredientLines.length > 0 && (
+                    <ul
+                      className={`mt-0.5 text-left text-[11px] font-normal opacity-80 ${revealClass}`}
+                    >
+                      {ingredientLines.map((line, index) => (
+                        <li key={extraIngredients[index].ingredient_id}>+ {line}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {!!recipeComment && (
+                    <span
+                      className={`mt-0.5 text-left text-[11px] font-normal italic opacity-80 ${revealClass}`}
+                    >
+                      “{recipeComment}”
+                    </span>
+                  )}
+                </button>
+                {!!recipe && (
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickViewOpen(true)}
+                    onKeyDown={(e) => {
+                      // Que la tabla no abra además el editor (su tecla de abrir es Enter)
+                      if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+                    }}
+                    aria-label={t("data:dashboardTable.quickView.open")}
+                    title={t("data:dashboardTable.quickView.open")}
+                    className={`absolute right-5 top-1 rounded-md bg-white-green/80 p-0.5 text-dark-green transition-opacity hover:bg-white-green focus-visible:opacity-100 group-hover:opacity-100 ${
+                      isExpanded ? "opacity-100" : "opacity-0"
+                    }`}
                   >
-                    +{extraIngredients.length}
-                  </span>
+                    <Eye className="size-3.5" aria-hidden />
+                  </button>
                 )}
-                {!!recipeName && (
-                  <span
-                    className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
-                  >
-                    {recipeName}
-                  </span>
-                )}
-                {ingredientLines.length > 0 && (
-                  <ul
-                    className={`mt-0.5 text-left text-[11px] font-normal opacity-80 ${revealClass}`}
-                  >
-                    {ingredientLines.map((line, index) => (
-                      <li key={extraIngredients[index].ingredient_id}>+ {line}</li>
-                    ))}
-                  </ul>
-                )}
-                {!!recipeComment && (
-                  <span
-                    className={`mt-0.5 text-left text-[11px] font-normal italic opacity-80 ${revealClass}`}
-                  >
-                    “{recipeComment}”
-                  </span>
-                )}
-              </button>
+              </div>
             </ExpandableCell>
           );
         }}
       </DraggableCell>
 
+      {hoverAnchor && !isEditing && !isQuickViewOpen && (
+        <MealHoverCard date={date} mealId={rowInfo.mealId} anchor={hoverAnchor} />
+      )}
+
+      {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
+      {isQuickViewOpen && recipe && (
+        <MealQuickView
+          date={date}
+          mealId={rowInfo.mealId}
+          typeName={String(cellValue)}
+          recipe={recipe}
+          comment={recipeComment}
+          onClose={() => setIsQuickViewOpen(false)}
+        />
+      )}
+
       {isEditing && (
         <MealTypeEditor
           mealId={rowInfo.mealId}
           date={date}
-          displayValue={String(cellValue)}
-          selectedTypeId={typeof cellValue === "number" ? cellValue : undefined}
           onClose={closeEditor}
         />
       )}

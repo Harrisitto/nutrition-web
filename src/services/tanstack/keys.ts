@@ -66,6 +66,15 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
+    mealRecipePreview: (date: string, mealId: number, typeId: number) => [
+      "user",
+      "mealRecipePreview",
+      userId,
+      date,
+      mealId,
+      typeId,
+    ],
     racesBase: ["user", "races", userId],
     racePlan: (raceId: number) => ["user", "races", userId, "plan", raceId],
     races: (start: string, end: string) => [
@@ -168,6 +177,8 @@ export const queryKeys = ({
     unseenUpdates: ["data", "updates", userId, "unseen"],
     documents: ["data", "documents", userId],
     singleRecipe: (id: number) => ["data", "recipe", id, language],
+    // Foto y preparación de la receta de una comida (vista rápida de la tabla)
+    mealRecipe: (id: number) => ["data", "mealRecipe", id, language],
     // Prefijo de todas las busquedas de recetas del idioma
     recipesBase: ["data", "recipes", language],
     recipes: (typeIds: number[]) => ["data", "recipes", language, searchStr, [...typeIds].sort((a, b) => a - b)],
