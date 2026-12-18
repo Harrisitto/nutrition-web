@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
 import { useCloneWeek } from "@src/services/tanstack/user/clone";
 import { useNotification } from "@src/store/slices/notification/hook";
-import type { MealRecipeToSet } from "@src/services/tanstack/user/meals";
+import type { KeptMeal } from "@src/services/tanstack/user/meals";
 import CloneDialog from "../../../cloneDialog";
 
 interface CalendarViewProps {
@@ -64,7 +64,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
     }
   };
 
-  const confirmClone = async (keep: MealRecipeToSet[]) => {
+  const confirmClone = async (keep: KeptMeal[] | null) => {
     if (!weekClone) return;
     try {
       await cloneWeek({ ...weekClone, keep });

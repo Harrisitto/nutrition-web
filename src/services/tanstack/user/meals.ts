@@ -179,15 +179,18 @@ export const useFetchMealRecipePreview = ({
   });
 };
 
+/** Receta que se mantiene al clonar, con su fecha de origen. null en vez de la lista: clonar como siempre */
+export type KeptMeal = { date: string; meal_id: number; is_fixed: boolean };
+
 /** Receta que tiene que llevar, sin fijar, una comida que ya existe */
-export type MealRecipeToSet = { date: string; meal_id: number; recipe_id: number };
+type MealRecipeToSet = { date: string; meal_id: number; recipe_id: number };
 
 /**
- * Pone recetas concretas sin fijarlas. Solo sobre comidas que ya existen: al crear o copiar una comida la base
- * de datos trata la receta sin fijar como una propuesta y puede elegir otra; al cambiarla después, la respeta.
+ * Pone recetas concretas sin fijarlas. Solo sobre comidas que ya existen: al crear una comida la base de datos
+ * trata la receta sin fijar como una propuesta y puede elegir otra; al cambiarla después, la respeta.
  * La receta se copia con las cantidades del tipo
  */
-export const setMealRecipes = async (userId: string, recipes: MealRecipeToSet[]) => {
+const setMealRecipes = async (userId: string, recipes: MealRecipeToSet[]) => {
   if (!recipes.length) return;
   const { error } = await supabase.rpc("user_planning_meals_upsert", {
     p_client_id: userId,
@@ -402,12 +405,6 @@ const useInvalidateCopiedMeals = () => {
 };
 
 /**
- * Clona las comidas de un día en otro (RPC user_planning_days_clone, una sola transacción): todas las
- * comidas (`user_planning_meals`) y sus ingredientes (`user_planning_meal_ingredients`). El destino
- * queda igual que el origen, salvo las recetas sin fijar, que se vuelven a elegir. No toca el día
- * (`user_planning_days`: entreno, comentarios...)
- */
-/**
  * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
  * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
  */
@@ -426,10 +423,11 @@ const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
 };
 
 /**
- * Clona las comidas de varios días (RPC user_planning_days_clone, una por par, en paralelo). Cada RPC es una
- * transacción: si una falla las demás se guardan igual. Se invalida una sola vez, al acabar todas
- * (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
- * La copia solo conserva las recetas fijas: las de `keep` se vuelven a poner después, en otra llamada
+ * Clona las comidas de varios días (RPC user_planning_days_clone, una por par, en paralelo): las comidas
+ * (`user_planning_meals`) y sus ingredientes (`user_planning_meal_ingredients`). No toca el día
+ * (`user_planning_days`: entreno, comentarios...). Cada RPC es una transacción: si una falla las demás se
+ * guardan igual. Se invalida una sola vez, al acabar todas (onSettled: también si alguna ha fallado, porque
+ * las otras sí han cambiado datos). `keep`, como en useCloneWeek
  */
 export const useCloneDayMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -437,20 +435,18 @@ export const useCloneDayMeals = () => {
 
   return useMutation({
     mutationFn: async (
-      clones: { from: FromDate; to: FromDate; keep?: Omit<MealRecipeToSet, "date">[] }[],
+      clones: { from: FromDate; to: FromDate; keep: KeptMeal[] | null }[],
     ) => {
       if (!userId) throw new Error("User ID is required to clone a day");
       await runAll(
-        clones.map(async ({ from, to, keep = [] }) => {
-          const { error } = await supabase.rpc("user_planning_days_clone", {
+        clones.map(({ from, to, keep }) =>
+          supabase.rpc("user_planning_days_clone", {
             p_client_id: userId,
             p_from: from.save(),
             p_to: to.save(),
-          });
-          if (error) return { error };
-          await setMealRecipes(userId, keep.map((meal) => ({ ...meal, date: to.save() })));
-          return { error: null };
-        }),
+            p_keep: keep?.map(({ meal_id, is_fixed }) => ({ meal_id, is_fixed })) ?? null,
+          }),
+        ),
       );
     },
     onSettled: invalidate,
@@ -459,8 +455,8 @@ export const useCloneDayMeals = () => {
 
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Igual que useCloneDayMeals:
- * cada copia es atómica por separado y se invalida una vez al acabar todas. La receta siempre se conserva:
- * quien copia una comida concreta quiere esa, esté fijada o no
+ * cada copia es atómica por separado y se invalida una vez al acabar todas. Copia la misma receta con sus
+ * cantidades y su candado; solo elige una si el origen no tiene
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -474,31 +470,16 @@ export const useCopyPlaningMeal = () => {
       }[],
     ) => {
       if (!userId) throw new Error("User ID is required to copy a meal");
-      const { data: sources, error: sourcesError } = await supabase
-        .from(TABLE_NAME)
-        .select("date, meal_id, recipe_id, is_fixed_recipe")
-        .eq("client_id", userId)
-        .in("date", [...new Set(copies.map(({ from }) => from.date))])
-        .in("meal_id", [...new Set(copies.map(({ from }) => from.mealId))]);
-      if (sourcesError) throw sourcesError;
       await runAll(
-        copies.map(async ({ from, to }) => {
-          const { error } = await supabase.rpc("user_planning_meals_copy", {
+        copies.map(({ from, to }) =>
+          supabase.rpc("user_planning_meals_copy", {
             p_client_id: userId,
             p_from_date: from.date,
             p_from_meal: from.mealId,
             p_to_date: to.date,
             p_to_meal: to.mealId,
-          });
-          if (error) return { error };
-          const source = sources.find((m) => m.date === from.date && m.meal_id === from.mealId);
-          if (source?.recipe_id && !source.is_fixed_recipe) {
-            await setMealRecipes(userId, [
-              { date: to.date, meal_id: to.mealId, recipe_id: source.recipe_id },
-            ]);
-          }
-          return { error: null };
-        }),
+          }),
+        ),
       );
     },
     onSettled: invalidate,

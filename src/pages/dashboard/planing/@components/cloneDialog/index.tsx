@@ -6,7 +6,7 @@ import { useDaysOfWeek, useLanguageCode } from "@src/hooks/helpers/language";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import {
   useFetchPlaningMealsForDate,
-  type MealRecipeToSet,
+  type KeptMeal,
 } from "@src/services/tanstack/user/meals";
 import ModalShell from "../table/@components/inputs/default/portal";
 
@@ -15,8 +15,7 @@ interface CloneDialogProps {
   isWeek?: boolean;
   from: FromDate;
   to: FromDate[];
-  /** Recetas sin fijar que se mantienen, con su fecha de origen */
-  onConfirm: (keep: MealRecipeToSet[]) => Promise<unknown>;
+  onConfirm: (keep: KeptMeal[] | null) => Promise<unknown>;
   onClose: () => void;
 }
 
@@ -52,7 +51,6 @@ const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDial
                 mealId: meal.meal_id,
                 mealName: names.get(meal.meal_id) ?? "",
                 typeName: meal.recipe_type?.name ?? "",
-                recipeId: meal.recipe.id,
                 recipeName: meal.recipe.name ?? meal.recipe_type?.name ?? "",
                 isFixed: meal.is_fixed_recipe,
               },
@@ -102,9 +100,9 @@ const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDial
     setIsSaving(true);
     // Los errores los avisa quien clona
     await onConfirm(
-      selectable
-        .filter((row) => keptIds.has(row.id))
-        .map((row) => ({ date: row.date, meal_id: row.mealId, recipe_id: row.recipeId })),
+      rows
+        .filter((row) => row.isFixed || keptIds.has(row.id))
+        .map((row) => ({ date: row.date, meal_id: row.mealId, is_fixed: row.isFixed })),
     );
     onClose();
   };

@@ -268,11 +268,10 @@ si se les pone una receta hay que quitarlos a mano.
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
   [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/meals.ts`:
-  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `copy_planing_meal`. Copia tipo,
-    receta, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye. La base de datos
-    vuelve a elegir las recetas sin fijar: `useCopyPlaningMeal` pone después la del origen (`setMealRecipes`),
-    con las cantidades del tipo (los ajustes hechos a mano solo se conservan si la receta es fija).
-  - Día sobre día: `useCloneDay` → `useCloneDayMeals` → `clone_day_planing`. El día de destino
+  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia tipo,
+    receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
+    Solo se elige una receta si el origen no tiene ninguna.
+  - Día sobre día: `useCloneDay` → `useCloneDayMeals` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Antes abre [cloneDialog](../cloneDialog/index.tsx) para elegir qué recetas sin
     fijar se mantienen (`keep`); en las demás se elige otra. Es la misma ventana que al clonar una semana en

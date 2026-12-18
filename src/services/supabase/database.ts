@@ -485,11 +485,22 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
-    // nutrition-proton 20261218120000_meal_recipe_preview.sql (by hand, not generated yet): recipe a meal of that
+    // nutrition-proton 20261218150000_meal_recipe_preview.sql (by hand, not generated yet): recipe a meal of that
     // type gets when none is chosen, without saving anything. null = no recipe fits
     user_planning_meals_preview_recipe: {
         Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number }
         Returns: number | null
+    }
+    // nutrition-proton 20261218160000_planning_clone_keep.sql (by hand, not generated yet): p_keep is the list of
+    // source meals whose recipe is copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one).
+    // The rest get another recipe and end up not fixed. null = only the fixed ones are kept
+    user_planning_days_clone: {
+        Args: { p_client_id: string; p_from: string; p_to: string; p_keep?: Json | null }
+        Returns: undefined
+    }
+    user_planning_days_clone_week: {
+        Args: { p_client_id: string; p_from_monday: string; p_to_monday: string; p_keep?: Json | null }
+        Returns: undefined
     }
     // 20261119200000_schema_appointments.sql (by hand, not generated yet): assigns a theme from p_start_date,
     // creates the missing appointments and copies its points. Returns the nutri_client_themes id
