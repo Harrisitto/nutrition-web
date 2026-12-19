@@ -135,23 +135,30 @@ const CellMeal = ({
                     isHighlighted ? highlightRingStyle : ""
                   } ${isExpanded ? expandedRevealStyle : ""}`}
                 >
-                  {cellValue ? String(cellValue) : "-"}
-                  {isFixedRecipe && (
-                    <Lock
-                      className="ml-1 inline size-3 shrink-0 align-[-2px]"
-                      aria-hidden
-                    />
-                  )}
-                  {extraIngredients.length > 0 && (
-                    <span
-                      aria-label={t("data:dashboardTable.ingredients.cellBadge", {
-                        count: extraIngredients.length,
-                      })}
-                      className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
-                    >
-                      +{extraIngredients.length}
-                    </span>
-                  )}
+                  {/* El hueco de la derecha es el de los iconos: que no tapen el tipo, el candado ni el +N */}
+                  <span
+                    className={`block overflow-hidden text-ellipsis ${
+                      !cellValue ? "" : isExpanded ? "pr-14" : "group-hover:pr-14"
+                    }`}
+                  >
+                    {cellValue ? String(cellValue) : "-"}
+                    {isFixedRecipe && (
+                      <Lock
+                        className="ml-1 inline size-3 shrink-0 align-[-2px]"
+                        aria-hidden
+                      />
+                    )}
+                    {extraIngredients.length > 0 && (
+                      <span
+                        aria-label={t("data:dashboardTable.ingredients.cellBadge", {
+                          count: extraIngredients.length,
+                        })}
+                        className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+                      >
+                        +{extraIngredients.length}
+                      </span>
+                    )}
+                  </span>
                   {!!recipeName && (
                     <span
                       className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}

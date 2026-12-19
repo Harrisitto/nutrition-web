@@ -208,8 +208,10 @@ const AmountsForm = ({
                         onChange={(e) =>
                           setTexts((prev) => ({ ...prev, [rowKey(row)]: e.target.value }))
                         }
-                        className={`w-16 rounded-md border px-2 py-1 text-right font-semibold tabular-nums text-dark-green outline-none focus:border-dark-green ${
-                          isRowInvalid ? "border-nutrition-red" : "border-nutrition-green/30"
+                        className={`w-16 rounded-md border px-2 py-1 text-right font-semibold tabular-nums text-dark-green outline-none ${
+                          isRowInvalid
+                            ? "border-nutrition-red"
+                            : "border-nutrition-green/30 focus:border-dark-green"
                         }`}
                       />
                       <span className="min-w-6 text-text-muted">{unitLabel(row.unit_id)}</span>
