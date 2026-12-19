@@ -11,6 +11,8 @@ const CARD_WIDTH = 256;
 interface MealHoverCardProps {
   date: FromDate;
   mealId: number;
+  /** Nombre de la receta, si no se lee entero en la celda */
+  title?: string;
   /** Posición de la celda en la ventana */
   anchor: DOMRect;
 }
@@ -19,7 +21,7 @@ interface MealHoverCardProps {
  * Cantidades de la comida (receta y adicionales) al lado de la celda. Va fuera de ella (y sin recibir el puntero) porque
  * dentro crecería tapando las comidas de arriba y de abajo, y no se podría pasar de una a otra
  */
-const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
+const MealHoverCard = ({ date, mealId, title, anchor }: MealHoverCardProps) => {
   const { t } = useTranslation();
   const { recipeLines, extraLines, macros } = useMealPreview({ date, mealId });
   const lineCount = recipeLines.length + extraLines.length;
@@ -35,6 +37,7 @@ const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
       style={style}
       className="pointer-events-none fixed z-[1300] space-y-2 rounded-xl border border-nutrition-green/30 bg-white-green p-3 shadow-xl"
     >
+      {!!title && <p className="text-center text-xs font-bold text-dark-green">{title}</p>}
       {macros && <MealMacrosLine macros={macros} stacked />}
       {recipeLines.length > 0 && <MealIngredientLines lines={recipeLines} />}
       {extraLines.length > 0 && (

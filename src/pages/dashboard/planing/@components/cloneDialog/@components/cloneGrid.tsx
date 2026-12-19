@@ -69,7 +69,12 @@ const GridCell = ({
         </button>
       )}
       {anchor && (
-        <MealHoverCard date={new FromDate(cell.date)} mealId={cell.mealId} anchor={anchor} />
+        <MealHoverCard
+          date={new FromDate(cell.date)}
+          mealId={cell.mealId}
+          title={cell.recipeName}
+          anchor={anchor}
+        />
       )}
     </div>
   );
