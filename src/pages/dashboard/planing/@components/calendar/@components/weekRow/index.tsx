@@ -49,7 +49,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
     return true;
   };
 
-  // Semana soltada sobre otra: si tiene recetas, antes se pregunta cuáles se mantienen (CloneDialog)
+  // Semana soltada sobre otra: antes se pregunta qué recetas se mantienen o se avisa de lo que se pierde (CloneDialog)
   const {
     request: weekClone,
     requestClone,
@@ -131,6 +131,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
           isWeek
           from={weekClone.from}
           to={weekClone.to}
+          hasRecipes={weekClone.hasRecipes}
           onConfirm={(keep) => cloneAndNotify({ ...weekClone, keep })}
           onClose={closeRequest}
         />

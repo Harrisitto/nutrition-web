@@ -249,7 +249,7 @@ const MealTypeEditor = ({
               type="button"
               // Con el tabulador se llega solo al de la opción resaltada
               tabIndex={isFocused ? 0 : -1}
-              title={t("data:dashboardTable.recipePicker.advancedHint", { type: opt.name })}
+              title={t("data:dashboardTable.recipePicker.chooseRecipeHint", { type: opt.name })}
               onClick={(e) => {
                 e.stopPropagation();
                 setRecipeTypeId(opt.id);
@@ -260,7 +260,7 @@ const MealTypeEditor = ({
               }}
               className="shrink-0 rounded-md border border-nutrition-green/30 bg-white-green px-2 py-1.5 text-[11px] font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10"
             >
-              {t("data:dashboardTable.recipePicker.advanced")}
+              {t("data:dashboardTable.recipePicker.chooseRecipe")}
             </button>
           </div>
         );

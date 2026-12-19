@@ -123,7 +123,7 @@ export const WeeklyMeals = () => {
     [editableRows, dayDates, selection, openCell],
   );
 
-  // Día que se va a clonar: si tiene recetas, antes se pregunta cuáles se mantienen (CloneDialog)
+  // Día que se va a clonar: antes se pregunta qué recetas se mantienen o se avisa de lo que se pierde (CloneDialog)
   const { cloneDay } = useCloneDay();
   const {
     request: dayClone,
@@ -348,6 +348,7 @@ export const WeeklyMeals = () => {
           <CloneDialog
             from={dayClone.from}
             to={dayClone.to}
+            hasRecipes={dayClone.hasRecipes}
             onConfirm={(keep) => cloneDay({ ...dayClone, keep })}
             onClose={closeRequest}
           />

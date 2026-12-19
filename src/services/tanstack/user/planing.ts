@@ -34,6 +34,15 @@ export const fetchPlanningWeek = async ({
   return data || [];
 };
 
+/** Si el día tiene algo escrito: su fila puede existir vacía (se crea al ponerle una comida) */
+export const hasPlanningContent = (day: PlanningData[number]) =>
+  !!day.training_kcal ||
+  !!day.training_hc?.some((hc) => hc > 0) ||
+  !!day.comment ||
+  !!day.event ||
+  !!day.custom_url ||
+  !!day.document_id;
+
 export const useFetchPlanning = ({
   forDate,
 }: {

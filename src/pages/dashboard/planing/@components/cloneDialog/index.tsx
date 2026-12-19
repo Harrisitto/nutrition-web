@@ -6,6 +6,7 @@ import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlaningMealsForDate, type KeptMeal } from "@src/services/tanstack/user/meals";
 import ModalShell from "../table/@components/inputs/default/portal";
 import CloneGrid from "./@components/cloneGrid";
+import CloneEmptySource from "./@components/emptySource";
 import CloneQuestion from "./@components/question";
 import { mealCellId, type CloneCell } from "./hooks/cloneSelection";
 
@@ -14,6 +15,8 @@ interface CloneDialogProps {
   isWeek?: boolean;
   from: FromDate;
   to: FromDate[];
+  /** false: el origen no tiene ninguna receta y solo se avisa de lo que se pierde en el destino */
+  hasRecipes: boolean;
   /** Comidas que se mantienen, con su fecha de origen. null: «No», clonar como siempre. Devuelve si se ha clonado */
   onConfirm: (keep: KeptMeal[] | null) => Promise<boolean>;
   onClose: () => void;
@@ -21,10 +24,17 @@ interface CloneDialogProps {
 
 /**
  * Antes de clonar una semana o un día: primero pregunta si se quiere mantener alguna receta y, si es que sí, enseña
- * la tabla para elegir cuáles. La base de datos no distingue una receta sin fijar puesta por el nutricionista de una
+ * la tabla para elegir cuáles. Sin recetas en el origen solo avisa de que el destino se sustituye. La base de datos no distingue una receta sin fijar puesta por el nutricionista de una
  * que eligió ella, y por eso se pregunta. Cerrar no clona nada
  */
-const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDialogProps) => {
+const CloneDialog = ({
+  isWeek = false,
+  from,
+  to,
+  hasRecipes,
+  onConfirm,
+  onClose,
+}: CloneDialogProps) => {
   const { t } = useTranslation();
   const language = useLanguageCode();
   const { data: weekMeals } = useFetchPlaningMealsForDate({ date: from });
@@ -104,7 +114,14 @@ const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDial
   return (
     <ModalShell title={title} onClose={close} wide={isChoosing && isWeek}>
       <div ref={ref} tabIndex={-1} className="space-y-3 outline-none" onKeyDown={handleKeyDown}>
-        {isChoosing && weekMeals && mealSlots ? (
+        {!hasRecipes ? (
+          <CloneEmptySource
+            isWeek={isWeek}
+            isSaving={isSaving}
+            onConfirm={() => confirm(null)}
+            onClose={close}
+          />
+        ) : isChoosing && weekMeals && mealSlots ? (
           <CloneGrid
             days={days}
             mealSlots={mealSlots}
