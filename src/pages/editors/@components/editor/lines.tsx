@@ -11,6 +11,7 @@ import {
 import {
   DEFAULT_COOKING_METHOD_ID,
   minAboveMax,
+  parseNumber,
   useEditorCookingMethods,
   type EditorLine,
   type EditorLineMode,
@@ -46,6 +47,7 @@ const LineRow = ({
   const hasComment = commentMissing.length < CONTENT_LANGUAGES.length;
   // Se avisa en la línea antes de guardar; la base lo rechazaría
   const badLimits = minAboveMax(line);
+  const amount = parseNumber(line.amount);
   const limitStyle = `${smallFieldStyle} w-20 text-right tabular-nums${badLimits ? " border-red-500 text-red-700" : ""}`;
   return (
     // scroll-mb: al pasar de campo con el teclado, la línea queda por encima de la barra fija de guardar
@@ -61,7 +63,12 @@ const LineRow = ({
         aria-label={t("data:databaseEditors.editor.lines.amount")}
         className={`${smallFieldStyle} w-20 text-right tabular-nums`}
       />
-      <UnitSelect ingredient={ingredient} unitId={line.unitId} onChange={(unitId) => onChange({ ...line, unitId })} />
+      <UnitSelect
+        ingredient={ingredient}
+        unitId={line.unitId}
+        amount={amount !== null && amount > 0 ? amount : null}
+        onChange={(unitId, converted) => onChange({ ...line, unitId, amount: String(converted ?? line.amount) })}
+      />
       <select
         value={line.mode}
         onChange={(e) => {

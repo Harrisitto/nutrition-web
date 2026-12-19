@@ -1,6 +1,8 @@
 import { Macros } from "@src/helpers/macros";
 import {
+  ingredientUnit,
   mealIngredientMacros,
+  referenceAmount,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import type { CustomRecipe } from "@src/services/tanstack/user/customRecipes";
@@ -20,6 +22,17 @@ export const normalizeSearch = (str: string) =>
 export const parseAmount = (amount: string) => {
   const value = Number(amount);
   return amount !== "" && Number.isFinite(value) && value > 0 ? value : null;
+};
+
+/**
+ * `grams` de un alimento en la unidad `unitId`. g y ml, con un decimal (hay unidades de 0,2 g); las demás, en la
+ * fracción más pequeña que se puede planificar (min_scale) o cuartos, sin bajar de una
+ */
+export const gramsToUnit = (ingredient: Pick<CustomIngredient, "units">, grams: number, unitId: number) => {
+  const unit = ingredientUnit(ingredient, unitId);
+  const step = referenceAmount(unit) > 1 ? 0.1 : (unit?.min_scale ?? 0.25);
+  const amount = grams / (unit?.grams ?? 1);
+  return Number(Math.max(step, Math.round(amount / step) * step).toFixed(2));
 };
 
 /** Macros totales de una receta propia: suma de sus alimentos según su cantidad */

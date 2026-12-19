@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
 import {
   defaultIngredientUnit,
+  ingredientGrams,
   mealIngredientMacros,
   referenceAmount,
   useFetchCustomIngredients,
@@ -12,6 +13,7 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import {
   draftMacros,
+  gramsToUnit,
   normalizeSearch,
   parseAmount,
   type DraftRecipeIngredient,
@@ -36,19 +38,38 @@ const MacrosLine = ({ macros }: { macros: Macros }) => {
   );
 };
 
-/** Unidad de la cantidad: un desplegable si el alimento tiene varias, si no su nombre */
+/**
+ * Unidad de la cantidad: un desplegable si el alimento tiene varias, si no su nombre. Con `amount`, al cambiar de
+ * unidad devuelve también la misma cantidad de alimento en la unidad nueva
+ */
 export const UnitSelect = ({
   ingredient,
   unitId,
+  amount = null,
   onChange,
 }: {
   ingredient?: Pick<CustomIngredient, "units">;
   unitId: number;
-  onChange: (unitId: number) => void;
+  /** Cantidad escrita; null si no es válida (entonces solo cambia la unidad) */
+  amount?: number | null;
+  onChange: (unitId: number, amount?: number) => void;
 }) => {
   const { t } = useTranslation();
   const unitLabel = useUnitLabel();
   const units = ingredient?.units ?? [];
+  // Última conversión, con sus gramos sin redondear: si la cantidad sigue igual, volver a la unidad de antes da la
+  // misma cantidad
+  const converted = useRef<{ unitId: number; amount: number; grams: number } | null>(null);
+
+  const changeUnit = (nextUnitId: number) => {
+    if (!ingredient || amount === null) return onChange(nextUnitId);
+    const last = converted.current;
+    const grams =
+      last?.unitId === unitId && last.amount === amount ? last.grams : ingredientGrams(ingredient, amount, unitId);
+    const nextAmount = gramsToUnit(ingredient, grams, nextUnitId);
+    converted.current = { unitId: nextUnitId, amount: nextAmount, grams };
+    onChange(nextUnitId, nextAmount);
+  };
 
   if (units.length <= 1) {
     return <span className="w-16 truncate text-xs text-text-muted">{unitLabel(unitId)}</span>;
@@ -57,7 +78,7 @@ export const UnitSelect = ({
     <select
       value={unitId}
       aria-label={t("data:customRecipes.form.unit")}
-      onChange={(e) => onChange(Number(e.target.value))}
+      onChange={(e) => changeUnit(Number(e.target.value))}
       className="w-24 rounded-md border border-nutrition-green/30 px-1 py-1 text-xs text-dark-green outline-none focus:border-dark-green"
     >
       {units.map((unit) => (
@@ -79,7 +100,7 @@ const DraftRow = ({
   row: DraftRecipeIngredient;
   ingredient?: CustomIngredient;
   onChangeAmount: (amount: string) => void;
-  onChangeUnit: (unitId: number) => void;
+  onChangeUnit: (unitId: number, amount?: number) => void;
   onRemove: () => void;
 }) => {
   const { t } = useTranslation();
@@ -108,7 +129,7 @@ const DraftRow = ({
             amount === null ? "border-nutrition-red" : "border-nutrition-green/30"
           }`}
         />
-        <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
+        <UnitSelect ingredient={ingredient} unitId={row.unitId} amount={amount} onChange={onChangeUnit} />
       </label>
       <button
         type="button"
@@ -168,8 +189,12 @@ const RecipeIngredientsEditor = ({
   const changeAmount = (ingredientId: number, amount: string) =>
     onChange(value.map((row) => (row.ingredientId === ingredientId ? { ...row, amount } : row)));
 
-  const changeUnit = (ingredientId: number, unitId: number) =>
-    onChange(value.map((row) => (row.ingredientId === ingredientId ? { ...row, unitId } : row)));
+  const changeUnit = (ingredientId: number, unitId: number, amount?: number) =>
+    onChange(
+      value.map((row) =>
+        row.ingredientId === ingredientId ? { ...row, unitId, amount: String(amount ?? row.amount) } : row,
+      ),
+    );
 
   const removeIngredient = (ingredientId: number) =>
     onChange(value.filter((row) => row.ingredientId !== ingredientId));
@@ -193,7 +218,7 @@ const RecipeIngredientsEditor = ({
                   row={row}
                   ingredient={catalogById.get(row.ingredientId)}
                   onChangeAmount={(amount) => changeAmount(row.ingredientId, amount)}
-                  onChangeUnit={(unitId) => changeUnit(row.ingredientId, unitId)}
+                  onChangeUnit={(unitId, amount) => changeUnit(row.ingredientId, unitId, amount)}
                   onRemove={() => removeIngredient(row.ingredientId)}
                 />
               ))}
