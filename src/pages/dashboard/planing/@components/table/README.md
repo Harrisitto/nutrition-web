@@ -268,8 +268,13 @@ si se les pone una receta hay que quitarlos a mano.
   solo para ese día. Los macros cambian al escribir y se guardan con "Guardar" o Enter (`useSaveMealIngredients`,
   con todas las filas de la comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
+  "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
+  puestos a mano. Se guarda con lo demás.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx)) y la lectura de lo escrito
-  ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas.
+  ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
+  "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo
+  ([hooks/typeLines.ts](hooks/typeLines.ts)) y vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
+  su unidad; los adicionales, y un alimento que el cliente ha cambiado por otro, se quedan como están.
   Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día

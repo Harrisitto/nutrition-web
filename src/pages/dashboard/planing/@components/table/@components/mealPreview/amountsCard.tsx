@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type FromDate from "@src/helpers/dates";
 import { Macros } from "@src/helpers/macros";
@@ -12,9 +13,18 @@ import {
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import { useFetchPlaningMealsForDate, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "../../hooks/cardPosition";
-import { amountKey, readAmounts, type AmountTexts } from "../../hooks/mealAmounts";
+import {
+  amountKey,
+  dropTexts,
+  readAmounts,
+  sameAmounts,
+  toTypeAmounts,
+  type AmountTexts,
+} from "../../hooks/mealAmounts";
+import { useTypeLines } from "../../hooks/typeLines";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import MealAmountFields from "./amountFields";
 import MealMacrosLine from "./macrosLine";
@@ -45,26 +55,49 @@ const AmountsForm = ({
   anchor,
   onClose,
   ingredients,
-}: MealAmountsCardProps & { ingredients: MealIngredient[] }) => {
+  typeId,
+  recipeId,
+  wasFixed,
+}: MealAmountsCardProps & {
+  ingredients: MealIngredient[];
+  typeId: number;
+  /** null: comida sin receta, no hay nada que fijar */
+  recipeId: number | null;
+  wasFixed: boolean;
+}) => {
   const { t } = useTranslation();
   const closeKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.exitCell,
   );
-  const { mutateAsync: saveIngredients, isPending } = useSaveMealIngredients();
+  const { mutateAsync: saveIngredients, isPending: isSavingAmounts } = useSaveMealIngredients();
+  const { mutateAsync: saveMeal, isPending: isSavingLock } = useMutatePlaningMeals({
+    forDate: date,
+  });
+  const isPending = isSavingAmounts || isSavingLock;
   const { data: weekMacros } = useFetchMealMacrosForDateRange({
     startDate: date.thisMonday(),
     endDate: date.thisSunday(),
   });
 
   // Las filas con las que se abrió: un refresco de la semana no cambia lo que se está escribiendo
-  const [rows] = useState(() => ingredients.map(toDraft));
+  const [saved] = useState(() => ingredients.map(toDraft));
+  const [rows, setRows] = useState(saved);
   const [texts, setTexts] = useState<AmountTexts>({});
+  const [isFixed, setIsFixed] = useState(wasFixed);
   const [isAdding, setIsAdding] = useState(false);
 
-  const { fields, visibleFields, isDirty, isInvalid, draft } = readAmounts(rows, texts);
+  const { fields, visibleFields, isInvalid, draft } = readAmounts(rows, texts);
+  const isDirty = isInvalid || isFixed !== wasFixed || !sameAmounts(draft, saved);
   const [foods] = useState(
     () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
   );
+
+  const typeLines = useTypeLines({ typeId, recipeId });
+  const typeRows = toTypeAmounts(draft, typeLines, (id) => foods.get(id));
+  const resetToType = (reset: DraftMealIngredient[]) => {
+    setRows(reset);
+    setTexts((prev) => dropTexts(prev, reset.filter((row) => row.recipeId !== null)));
+  };
 
   // Una comida sin receta cuenta los macros de su tipo, que no salen de ninguna fila
   const savedMacros = weekMacros?.find((el) => el.date === date.save() && el.meal_id === mealId);
@@ -91,15 +124,18 @@ const AmountsForm = ({
 
   const save = async (changed: DraftMealIngredient[]) => {
     try {
+      // Con la misma receta la base de datos no toca las cantidades
+      if (isFixed !== wasFixed) {
+        await saveMeal([
+          { meal_id: mealId, type_id: typeId, recipe_id: recipeId, is_fixed_recipe: isFixed },
+        ]);
+      }
       // Todas las filas, también las que no se ven: los adicionales que falten se borran
-      await saveIngredients({
-        date,
-        mealId,
-        ingredients: changed,
-        saved: rows,
-      });
+      if (!sameAmounts(changed, saved)) {
+        await saveIngredients({ date, mealId, ingredients: changed, saved });
+      }
     } catch {
-      // El aviso lo da la mutación; la ficha sigue abierta para reintentar
+      // El aviso lo dan las mutaciones; la ficha sigue abierta para reintentar
       return;
     }
     onClose();
@@ -120,6 +156,8 @@ const AmountsForm = ({
       onClose();
     }
   };
+
+  const LockIcon = isFixed ? Lock : LockOpen;
 
   if (isAdding) {
     return (
@@ -169,10 +207,26 @@ const AmountsForm = ({
             nameOf={(id) => foods.get(id)?.name ?? "-"}
             onChangeText={(row, text) => setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))}
             onAdd={() => setIsAdding(true)}
+            onReset={typeRows ? () => resetToType(typeRows) : undefined}
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 
           <div className="flex justify-end gap-2">
+            {recipeId !== null && (
+              <button
+                type="button"
+                title={t(`data:dashboardTable.amountsCard.${isFixed ? "fixedHint" : "fixHint"}`)}
+                onClick={() => setIsFixed((prev) => !prev)}
+                className={`mr-auto flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${
+                  isFixed
+                    ? "bg-dark-green/10 text-dark-green"
+                    : "text-text-muted hover:bg-nutrition-green/10"
+                }`}
+              >
+                <LockIcon className="size-3.5 shrink-0" aria-hidden />
+                {t(`data:dashboardTable.amountsCard.${isFixed ? "fixed" : "fix"}`)}
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -197,16 +251,22 @@ const AmountsForm = ({
 
 /**
  * Cantidades de una comida, editables al lado de su celda. Valen solo para ese día: se guardan en las filas de la
- * comida, no en la receta. Los macros cambian al escribir y no se guarda nada hasta pulsar «Guardar»
+ * comida, no en la receta. El candado fija la receta, para que el cliente no la cambie y se pierdan. Los macros
+ * cambian al escribir y no se guarda nada hasta pulsar «Guardar»
  */
 const MealAmountsCard = (props: MealAmountsCardProps) => {
   const { date, mealId } = props;
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
+  const { data: weekMeals } = useFetchPlaningMealsForDate({ date });
+  const meal = weekMeals?.find((el) => el.date === date.save() && el.meal_id === mealId);
   // Hasta tener las filas no se abre: al guardar se sustituyen todos los adicionales
-  if (!weekIngredients) return null;
+  if (!weekIngredients || !meal) return null;
   return (
     <AmountsForm
       {...props}
+      typeId={meal.type_id}
+      recipeId={meal.recipe?.id ?? null}
+      wasFixed={meal.is_fixed_recipe}
       ingredients={filterMealIngredients(weekIngredients, { date: date.save(), mealId })}
     />
   );

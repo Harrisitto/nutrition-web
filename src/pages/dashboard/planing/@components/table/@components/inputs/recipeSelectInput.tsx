@@ -32,7 +32,15 @@ import { useAppSelector } from "@src/store/store";
 import { InDietBadge } from "@src/components/shared/diet/dietBadges";
 import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
-import { amountKey, readAmounts, type AmountTexts } from "../../hooks/mealAmounts";
+import {
+  amountKey,
+  dropTexts,
+  readAmounts,
+  sameAmounts,
+  toTypeAmounts,
+  type AmountTexts,
+} from "../../hooks/mealAmounts";
+import { useTypeLines } from "../../hooks/typeLines";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
@@ -178,13 +186,6 @@ const RecipeSelectEditor = ({
     recipeIdPages,
     source: showCustom ? "custom" : "catalog",
   });
-  // La previsualizada puede no estar en las páginas cargadas
-  const previewPages = useMemo(() => (previewId === null ? [] : [[previewId]]), [previewId]);
-  const previewLines = useFetchRecipesIngredientsForType({
-    typeId,
-    recipeIdPages: previewPages,
-    source: "catalog",
-  });
 
   const { data: catalog } = useFetchCustomIngredients();
   const catalogById = useMemo(() => new Map(catalog?.map((el) => [el.id, el])), [catalog]);
@@ -236,6 +237,12 @@ const RecipeSelectEditor = ({
   const selected = visibleOptions.at(selectedIndex);
   const isNoRecipe = selected?.id === NO_RECIPE_ID;
   const recipeId = isNoRecipe ? previewId : (selected?.id ?? null);
+  // La previsualizada y la actual pueden no estar en las páginas cargadas
+  const isUnlisted =
+    (recipeId === previewId || recipeId === current?.id) &&
+    recipeId !== null &&
+    !listLines.has(recipeId);
+  const unlistedLines = useTypeLines({ typeId, recipeId: isUnlisted ? recipeId : null });
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -258,18 +265,24 @@ const RecipeSelectEditor = ({
   // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
   // del tipo al guardar. Los adicionales se quedan siempre
   const isSameRecipe = current !== null && recipeId === current.id;
+  const typeLines = (recipeId === null ? undefined : listLines.get(recipeId)) ?? unlistedLines;
   const savedLines = isSameRecipe
     ? savedIngredients.filter((el) => el.recipeId !== null)
-    : ((recipeId !== null && (listLines.get(recipeId) ?? previewLines.get(recipeId))) || []).map(
-        ({ ingredientId, amount, unitId }) => ({ recipeId, ingredientId, amount, unitId }),
-      );
+    : (typeLines ?? []).map(({ ingredientId, amount, unitId }) => ({
+        recipeId,
+        ingredientId,
+        amount,
+        unitId,
+      }));
   const savedExtras = savedIngredients.filter((el) => el.recipeId === null);
   const lineDraft = recipeId === null ? undefined : lineDrafts[recipeId];
-  const { fields, visibleFields, isDirty, isInvalid, draft } = readAmounts(
+  const { fields, visibleFields, isInvalid, draft } = readAmounts(
     [...(lineDraft ?? savedLines), ...(extrasDraft ?? savedExtras)],
     texts,
   );
-  const hasChanges = isDirty || lineDraft !== undefined || extrasDraft !== null;
+  const saved = [...savedLines, ...savedExtras];
+  const hasChanges = isInvalid || !sameAmounts(draft, saved);
+  const typeRows = toTypeAmounts(draft, typeLines, (id) => catalogById.get(id));
   const macros = draftMacros(
     fields.map(({ row, amount }) => ({ ...row, amount: String(amount ?? 0) })),
     catalogById,
@@ -282,21 +295,24 @@ const RecipeSelectEditor = ({
     onSave(
       recipeId,
       isFixed && !isNoRecipe,
-      hasChanges ? { ingredients: draft, saved: [...savedLines, ...savedExtras] } : undefined,
+      hasChanges ? { ingredients: draft, saved } : undefined,
     ).finally(() => setIsSaving(false));
   };
 
-  // Lo que devuelve «Añadir alimento» sustituye a lo escrito en esas filas
+  // Sustituyen a lo escrito en esas filas
+  const applyLines = (rows: DraftMealIngredient[]) => {
+    const lines = rows.filter((el) => el.recipeId !== null);
+    if (recipeId === null || !lines.length) return;
+    setLineDrafts((prev) => ({ ...prev, [recipeId]: lines }));
+    setTexts((prev) => dropTexts(prev, lines));
+  };
+
+  /** Lo que devuelve «Añadir alimento» */
   const applyIngredients = (ingredients: DraftMealIngredient[]) => {
-    const lines = ingredients.filter((el) => el.recipeId !== null);
-    if (recipeId !== null && lines.length) {
-      setLineDrafts((prev) => ({ ...prev, [recipeId]: lines }));
-    }
-    setExtrasDraft(ingredients.filter((el) => el.recipeId === null));
-    const replaced = new Set([...draft, ...ingredients].map(amountKey));
-    setTexts((prev) =>
-      Object.fromEntries(Object.entries(prev).filter(([key]) => !replaced.has(key))),
-    );
+    applyLines(ingredients);
+    const extras = ingredients.filter((el) => el.recipeId === null);
+    setExtrasDraft(extras);
+    setTexts((prev) => dropTexts(prev, [...draft.filter((el) => el.recipeId === null), ...extras]));
     setIsEditingIngredients(false);
   };
 
@@ -477,6 +493,7 @@ const RecipeSelectEditor = ({
                       setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
                     }
                     onAdd={() => setIsEditingIngredients(true)}
+                    onReset={typeRows ? () => applyLines(typeRows) : undefined}
                   />
                 </div>
               </RecipeSheet>

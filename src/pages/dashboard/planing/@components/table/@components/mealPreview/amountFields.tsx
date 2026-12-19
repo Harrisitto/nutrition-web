@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUnitLabel, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import { amountKey, type AmountField } from "../../hooks/mealAmounts";
@@ -9,11 +9,16 @@ interface MealAmountFieldsProps {
   onChangeText: (row: DraftMealIngredient, text: string) => void;
   /** «Añadir alimento», debajo de las cantidades */
   onAdd: () => void;
+  /** Volver a las cantidades del tipo; solo si las que hay son otras */
+  onReset?: () => void;
   /** Sin alimentos */
   emptyText?: string;
   /** Al abrirse, el foco va a la primera cantidad */
   focusFirst?: boolean;
 }
+
+const linkButtonStyle =
+  "flex items-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-nutrition-green hover:bg-nutrition-green/10";
 
 /** Alimentos de una comida con su cantidad editable. No guarda: lo escrito lo lleva quien la usa */
 const MealAmountFields = ({
@@ -21,6 +26,7 @@ const MealAmountFields = ({
   nameOf,
   onChangeText,
   onAdd,
+  onReset,
   emptyText,
   focusFirst = false,
 }: MealAmountFieldsProps) => {
@@ -66,15 +72,28 @@ const MealAmountFields = ({
         !!emptyText && <p className="text-xs text-text-muted">{emptyText}</p>
       )}
 
-      <button
-        type="button"
-        autoFocus={focusFirst && fields.length === 0}
-        onClick={onAdd}
-        className="flex items-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-nutrition-green hover:bg-nutrition-green/10"
-      >
-        <Plus className="size-3.5" aria-hidden />
-        {t("data:dashboardTable.amountsCard.addFood")}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <button
+          type="button"
+          autoFocus={focusFirst && fields.length === 0}
+          onClick={onAdd}
+          className={linkButtonStyle}
+        >
+          <Plus className="size-3.5" aria-hidden />
+          {t("data:dashboardTable.amountsCard.addFood")}
+        </button>
+        {onReset && (
+          <button
+            type="button"
+            title={t("data:dashboardTable.amountsCard.typeAmountsHint")}
+            onClick={onReset}
+            className={linkButtonStyle}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            {t("data:dashboardTable.amountsCard.typeAmounts")}
+          </button>
+        )}
+      </div>
     </div>
   );
 };

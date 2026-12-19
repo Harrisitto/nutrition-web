@@ -53,7 +53,13 @@
             "open": "Editar gramos",
             "title": "Cantidades de este día",
             "addFood": "Añadir alimento",
-            "amountOf": "Cantidad de {{name}}"
+            "amountOf": "Cantidad de {{name}}",
+            "typeAmounts": "Cantidades del tipo",
+            "typeAmountsHint": "Volver a las cantidades que lleva la receta en este tipo",
+            "fix": "Fijar receta",
+            "fixHint": "El cliente puede cambiar la receta y se perderían estos gramos. Pulsa para fijarla",
+            "fixed": "Receta fijada",
+            "fixedHint": "El cliente no puede cambiarla. Pulsa para quitar el candado"
         },
         "dailyMacros": {
             "header": "Macronutrientes diarios",

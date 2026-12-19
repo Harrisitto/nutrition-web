@@ -53,7 +53,13 @@
             "open": "Edit amounts",
             "title": "Amounts for this day",
             "addFood": "Add food",
-            "amountOf": "Amount of {{name}}"
+            "amountOf": "Amount of {{name}}",
+            "typeAmounts": "Type amounts",
+            "typeAmountsHint": "Go back to the amounts of the recipe for this type",
+            "fix": "Fix recipe",
+            "fixHint": "The client can change the recipe and these amounts would be lost. Click to fix it",
+            "fixed": "Recipe fixed",
+            "fixedHint": "The client can't change it. Click to remove the lock"
         },
         "dailyMacros": {
             "header": "Daily Macronutrients",

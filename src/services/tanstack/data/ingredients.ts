@@ -128,6 +128,24 @@ export const ingredientGrams = (
   unitId?: number,
 ) => amount * (ingredientUnit(ingredient, unitId)?.grams ?? 0);
 
+/**
+ * Cantidad de `grams` en la unidad `unitId`, redondeada como la base de datos (shared_unit_amount): las de contar,
+ * a su fracción mínima; g y ml, de 5 en 5, de 1 en 1 o de 0,1 en 0,1. undefined si el alimento no tiene la unidad
+ */
+export const unitAmount = (
+  ingredient: { units: (UnitGrams & { min_scale: number | null })[] },
+  grams: number,
+  unitId: number,
+) => {
+  const unit = ingredient.units.find((el) => el.unit_id === unitId);
+  if (!unit?.grams) return undefined;
+  if (grams <= 0) return 0;
+  const amount = grams / unit.grams;
+  const isMeasure = unitId === GRAMS_UNIT_ID || unitId === MILLILITRES_UNIT_ID;
+  const step = !isMeasure ? unit.min_scale || 1 : amount >= 25 ? 5 : amount >= 1 ? 1 : 0.1;
+  return Math.round(Math.max(step, Math.round(amount / step) * step) * 100) / 100;
+};
+
 /** Macros de un ingrediente para `amount` en la unidad `unitId` (el catálogo los da por 100 g) */
 export const mealIngredientMacros = (
   ingredient: {
