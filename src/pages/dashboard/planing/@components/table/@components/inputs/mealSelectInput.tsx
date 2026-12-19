@@ -15,7 +15,7 @@ import {
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "./default/selectInput";
-import RecipeSelectEditor from "./recipeSelectInput";
+import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 
 
@@ -105,15 +105,15 @@ const MealTypeEditor = ({
 
   /**
    * Orden obligado: la comida primero (los ingredientes cuelgan de ella por FK; si cambia la receta, la base
-   * de datos copia sus líneas nuevas y deja los adicionales) y después el borrador de ingredientes, si se ha
-   * tocado: los adicionales se reemplazan y las líneas de la receta que siguen se actualizan.
+   * de datos copia sus líneas nuevas y deja los adicionales) y después los ingredientes, si se han tocado:
+   * los adicionales se reemplazan y las líneas de la receta cambiadas a mano se actualizan.
    * Si algo falla el editor sigue abierto, para reintentar (el error lo notifica el onError de la mutación)
    */
   const saveMeal = async (
     typeId: number,
     recipeId: number | null,
     isFixed: boolean,
-    ingredients?: DraftMealIngredient[],
+    changes?: MealIngredientChanges,
   ) => {
     try {
       await insertMeal.mutateAsync([{
@@ -123,9 +123,7 @@ const MealTypeEditor = ({
         is_fixed_recipe: isFixed,
         recipe_comment: recipeComment.trim() || null,
       }]);
-      if (ingredients) {
-        await saveIngredients.mutateAsync({ date, mealId, ingredients, saved: savedIngredients });
-      }
+      if (changes) await saveIngredients.mutateAsync({ date, mealId, ...changes });
     } catch {
       return;
     }
@@ -163,9 +161,7 @@ const MealTypeEditor = ({
         savedIngredients={savedIngredients}
         comment={recipeComment}
         onChangeComment={setRecipeComment}
-        onSave={(recipeId, isFixed, ingredients) =>
-          saveMeal(recipeTypeId, recipeId, isFixed, ingredients)
-        }
+        onSave={(recipeId, isFixed, changes) => saveMeal(recipeTypeId, recipeId, isFixed, changes)}
         onClear={currentMeal && (() => deleteMeal.mutateAsync(mealId).finally(onClose))}
         onChangeType={() => setRecipeTypeId(null)}
         onClose={onClose}

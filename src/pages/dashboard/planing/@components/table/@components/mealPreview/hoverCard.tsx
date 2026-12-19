@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { useCardPosition } from "../../hooks/cardPosition";
 import { useMealPreview } from "../../hooks/mealPreview";
 import type FromDate from "@src/helpers/dates";
@@ -15,14 +16,16 @@ interface MealHoverCardProps {
 }
 
 /**
- * Cantidades de la receta al lado de la celda. Va fuera de ella (y sin recibir el puntero) porque
+ * Cantidades de la comida (receta y adicionales) al lado de la celda. Va fuera de ella (y sin recibir el puntero) porque
  * dentro crecería tapando las comidas de arriba y de abajo, y no se podría pasar de una a otra
  */
 const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
-  const { recipeLines, macros } = useMealPreview({ date, mealId });
-  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, recipeLines.length);
+  const { t } = useTranslation();
+  const { recipeLines, extraLines, macros } = useMealPreview({ date, mealId });
+  const lineCount = recipeLines.length + extraLines.length;
+  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, lineCount);
 
-  if (!recipeLines.length) return null;
+  if (!lineCount) return null;
 
   return createPortal(
     // Por encima de ModalShell (z-[1200]): también sale sobre la tabla de clonar
@@ -32,8 +35,16 @@ const MealHoverCard = ({ date, mealId, anchor }: MealHoverCardProps) => {
       style={style}
       className="pointer-events-none fixed z-[1300] space-y-2 rounded-xl border border-nutrition-green/30 bg-white-green p-3 shadow-xl"
     >
-      {macros && <MealMacrosLine macros={macros} />}
-      <MealIngredientLines lines={recipeLines} />
+      {macros && <MealMacrosLine macros={macros} stacked />}
+      {recipeLines.length > 0 && <MealIngredientLines lines={recipeLines} />}
+      {extraLines.length > 0 && (
+        <div className="border-t border-nutrition-green/30 pt-1.5">
+          <p className="text-[11px] font-semibold text-text-muted">
+            {t("data:dashboardTable.ingredients.added")}
+          </p>
+          <MealIngredientLines lines={extraLines} />
+        </div>
+      )}
     </div>,
     document.body,
   );

@@ -32,7 +32,7 @@ export const cellChipStyle =
 export const displayChipStyle =
   `${overflowRevealStyle} w-full rounded-lg bg-fade-green/10 px-2 py-1.5 text-center text-xs font-semibold text-dark-green`;
 
-// Icon buttons over a cell (quick view, edit amounts).
+// Icon button over a cell (edit amounts).
 export const cellIconButtonStyle =
   "rounded-md bg-white-green/80 p-0.5 text-dark-green hover:bg-white-green";
 

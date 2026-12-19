@@ -210,7 +210,9 @@ si se les pone una receta hay que quitarlos a mano.
   (`diet_fit`, marca "Dieta"); los demás llevan "Sin recetas de la dieta" (ver `pages/dashboard/diet/README.md`).
 - [inputs/recipeSelectInput.tsx](@components/inputs/recipeSelectInput.tsx) tiene la lista de recetas del tipo a la
   izquierda y la ficha de la seleccionada a la derecha ([mealPreview/recipeSheet.tsx](@components/mealPreview/recipeSheet.tsx)),
-  con las cantidades y los macros que le saldrían al cliente. Seleccionar (clic o flechas) no guarda. Se guarda con:
+  con las cantidades y los macros que le saldrían al cliente. Seleccionar (clic o flechas) no guarda. Las
+  cantidades se pueden cambiar ahí mismo, como con el lápiz, en cualquier receta de la lista y en "Sin receta
+  fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Se guarda con:
   - "Fijar receta" (también Enter): `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
   - "Poner, puede cambiarla": la misma receta sin fijar; el cliente puede poner otra del mismo tipo.
   - "Guardar", en "Sin receta fija": la ficha enseña la receta que saldría (`useFetchMealRecipePreview`, RPC
@@ -222,10 +224,13 @@ si se les pone una receta hay que quitarlos a mano.
   (`recipe_comment`, máx. 200 caracteres): va con cualquier guardado y vacío lo borra. `useMutatePlaningMeals` solo
   lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar" quita la comida.
 
-  "+ Ingredientes" abre el editor de ingredientes de la opción seleccionada. "Hecho" vuelve a la ficha con lo tocado,
-  **sin guardar**: se guarda con la receta. El borrador empieza con los adicionales guardados y, si la receta no
-  cambia (mismo tipo y misma receta), con sus líneas. Si cambia, avisa de que la receta nueva se copia al guardar
-  (sus líneas se ajustan reabriendo la comida).
+  "Añadir alimento", debajo de las cantidades, abre el editor de ingredientes. "Hecho" vuelve a la ficha con lo
+  tocado, **sin guardar**: se guarda con la receta. Las líneas cambiadas a mano van por receta; los adicionales son
+  de la comida y siguen al mirar otra.
+
+  Si la receta no es la que tenía la comida, la base de datos copia sus líneas al guardar y después se actualizan
+  solo las cambiadas a mano. Las demás quedan como las copia ella, que puede pasarlas a la última unidad que usó el
+  cliente con ese alimento.
 
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
@@ -241,7 +246,7 @@ si se les pone una receta hay que quitarlos a mano.
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
   cantidad de referencia, cambiar y quitar). "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
-  tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta que han cambiado, borra los
+  tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
   sigue abierto. Los macros se escalan con `mealIngredientMacros`.
 - Una receta sin fijar no se distingue de una elegida por la base de
@@ -253,17 +258,18 @@ si se les pone una receta hay que quitarlos a mano.
   comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
   muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
   cantidad y el comentario sobre la receta (`MealRowInfo.getRecipeComment`).
-  Con hover, además, [mealPreview/hoverCard.tsx](@components/mealPreview/hoverCard.tsx) enseña al lado los
-  macros de la comida y los alimentos de la receta con sus cantidades. Va en un portal y sin recibir el
-  puntero: dentro de la celda crecería tapando las comidas vecinas. El icono del ojo abre
-  [mealPreview/quickView.tsx](@components/mealPreview/quickView.tsx), una ficha de solo lectura con foto,
-  macros, si el cliente puede cambiarla, cantidades y preparación (`useFetchMealRecipe`). Las cantidades
-  salen de las filas de la comida ([hooks/mealPreview.ts](hooks/mealPreview.ts)), las mismas que lee la app.
+  Con hover, además, [mealPreview/hoverCard.tsx](@components/mealPreview/hoverCard.tsx) enseña al lado las kcal y los
+  macros de la comida, los alimentos de la receta y los adicionales, con sus cantidades. Va en un portal y sin
+  recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
+  la comida ([hooks/mealPreview.ts](hooks/mealPreview.ts)), las mismas que lee la app. La foto y la preparación están
+  en la ventana de recetas, al pulsar la celda.
   El lápiz, o el clic derecho sobre la celda, abre
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
   solo para ese día. Los macros cambian al escribir y se guardan con "Guardar" o Enter (`useSaveMealIngredients`,
   con todas las filas de la comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
+  Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx)) y la lectura de lo escrito
+  ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas.
   Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día

@@ -3,11 +3,14 @@ import { createPortal } from "react-dom";
 const ModalShell = ({
   title,
   onClose,
+  closeOnBackdrop = true,
   wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** false: el clic fuera no cierra, para no perder lo escrito */
+  closeOnBackdrop?: boolean;
   /** Para dos columnas */
   wide?: boolean;
   children: React.ReactNode;
@@ -15,7 +18,11 @@ const ModalShell = ({
   return createPortal(
     <div
       className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/45 p-4"
-      onClick={onClose}
+      onClick={closeOnBackdrop ? onClose : undefined}
+      // Si no cierra, el foco se queda donde estaba: las teclas siguen en la ventana
+      onMouseDown={(e) => {
+        if (!closeOnBackdrop && e.target === e.currentTarget) e.preventDefault();
+      }}
     >
       <div
         className={`w-full ${wide ? "max-w-5xl" : "max-w-xl"} max-h-full overflow-y-auto rounded-xl border border-nutrition-green/30 bg-white shadow-xl`}

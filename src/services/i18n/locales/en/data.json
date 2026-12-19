@@ -16,6 +16,7 @@
         "selectRecipe": "Choose recipe",
         "noFixedRecipe": "No fixed recipe",
         "recipePicker": {
+            "steps": "Preparation",
             "changeType": "Change type",
             "chooseRecipe": "Choose recipe",
             "chooseRecipeHint": "Choose the {{type}} recipe",
@@ -47,13 +48,6 @@
             "unlock": "Unlock: the client will be able to change it",
             "summary": "Keeping {{kept}} of {{total}} recipes, {{fixed}} locked",
             "confirm": "Clone"
-        },
-        "quickView": {
-            "open": "View recipe",
-            "amounts": "Amounts",
-            "steps": "Preparation",
-            "fixed": "Fixed: the client can't change it",
-            "changeable": "The client can change it"
         },
         "amountsCard": {
             "open": "Edit amounts",
@@ -187,13 +181,11 @@
             "amount": "Amount",
             "remove": "Remove ingredient",
             "done": "Done",
-            "addToMeal": "+ Ingredients",
             "cellBadge": "{{count}} additional ingredients",
             "back": "Back",
             "recipeLines": "Recipe",
             "recipeLineRemoved": "Removed",
-            "restore": "Put back",
-            "recipeChangeHint": "The new recipe is copied when saving: to adjust its amounts, open the meal again."
+            "restore": "Put back"
         },
         "recipeComment": {
             "label": "Comment about the recipe",

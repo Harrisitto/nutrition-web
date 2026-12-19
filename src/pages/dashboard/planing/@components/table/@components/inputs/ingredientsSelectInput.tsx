@@ -135,12 +135,10 @@ interface IngredientsEditorProps {
   /** Nombre de la receta, para el título */
   mealLabel?: string;
   /**
-   * Filas ya guardadas con las que empieza: los adicionales ("Hecho" los reemplaza por los del
-   * borrador) y, si la receta no cambia al guardar, sus líneas (solo se editan sus cantidades)
+   * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
+   * líneas de la receta (solo se editan sus cantidades)
    */
   initialIngredients?: DraftMealIngredient[];
-  /** La receta cambia al guardar: sus líneas nuevas aún no existen y no se pueden editar aquí */
-  recipeChanges?: boolean;
   isSaving?: boolean;
   /** "Hecho": el padre guarda tipo, receta y estos ingredientes */
   onDone: (ingredients: DraftMealIngredient[]) => void;
@@ -156,7 +154,6 @@ interface IngredientsEditorProps {
 const IngredientsEditor = ({
   mealLabel,
   initialIngredients = [],
-  recipeChanges = false,
   isSaving = false,
   onDone,
   onClose,
@@ -295,11 +292,6 @@ const IngredientsEditor = ({
               {recipeLines.map(renderRow)}
             </ul>
           </section>
-        )}
-        {recipeChanges && (
-          <p className="rounded-lg bg-fade-green/10 p-3 text-xs text-text-muted">
-            {t("data:dashboardTable.ingredients.recipeChangeHint")}
-          </p>
         )}
 
         <section className="space-y-2">

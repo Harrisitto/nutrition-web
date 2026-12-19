@@ -19,7 +19,6 @@ import {
 } from "@src/services/tanstack/data/recipes";
 import {
   useFetchCustomIngredients,
-  useUnitLabel,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import {
@@ -33,6 +32,8 @@ import { useAppSelector } from "@src/store/store";
 import { InDietBadge } from "@src/components/shared/diet/dietBadges";
 import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
+import { amountKey, readAmounts, type AmountTexts } from "../../hooks/mealAmounts";
+import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
 import IngredientsEditor from "./ingredientsSelectInput";
@@ -40,9 +41,7 @@ import IngredientsEditor from "./ingredientsSelectInput";
 const NO_RECIPE_ID = -1;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
 
-const round = (value: number) => Math.round(value * 10) / 10;
-
-const paneStyle = "h-[50vh] overflow-y-auto rounded-lg border border-nutrition-green/20 [scrollbar-width:thin]";
+const paneStyle = "h-[56vh] overflow-y-auto rounded-lg border border-nutrition-green/20 [scrollbar-width:thin]";
 const secondaryButtonStyle =
   "rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10 disabled:opacity-50";
 const primaryButtonStyle =
@@ -58,6 +57,13 @@ interface RecipeOption {
   inDiet?: boolean;
 }
 
+/** Ingredientes de la comida cambiados a mano */
+export type MealIngredientChanges = {
+  ingredients: DraftMealIngredient[];
+  /** Los que tendría sin tocarlos: de las líneas de la receta solo se guardan las que cambian */
+  saved: DraftMealIngredient[];
+};
+
 interface RecipeSelectEditorProps {
   typeId: number;
   mealId: number;
@@ -69,13 +75,13 @@ interface RecipeSelectEditorProps {
   comment: string;
   onChangeComment: (comment: string) => void;
   /**
-   * recipeId null: sin receta, la elige la base de datos. `ingredients` solo si se han tocado.
+   * recipeId null: sin receta, la elige la base de datos. `changes` solo si se han tocado los ingredientes.
    * Guarda y cierra el editor; si falla, sigue abierto
    */
   onSave: (
     recipeId: number | null,
     isFixed: boolean,
-    ingredients?: DraftMealIngredient[],
+    changes?: MealIngredientChanges,
   ) => Promise<unknown>;
   /** Quitar la comida; sin ella no hay nada que quitar */
   onClear?: () => void;
@@ -85,7 +91,8 @@ interface RecipeSelectEditorProps {
 
 /**
  * Recetas de un tipo: la lista a la izquierda y la ficha de la seleccionada a la derecha, con las cantidades que
- * le saldrían al cliente. Seleccionar no guarda: se guarda abajo, fijándola o dejando que el cliente la cambie
+ * le saldrían al cliente, editables para ese día. Ni seleccionar ni escribir guarda: se guarda todo abajo, fijando
+ * la receta o dejando que el cliente la cambie
  */
 const RecipeSelectEditor = ({
   typeId,
@@ -120,11 +127,15 @@ const RecipeSelectEditor = ({
   const initialId = current?.isFixed ? current.id : NO_RECIPE_ID;
   // null: la primera de la lista
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
-  // Ingredientes tocados, por opción; se guardan con la comida
-  const [drafts, setDrafts] = useState<Record<number, DraftMealIngredient[]>>({});
+  // Lo cambiado a mano, que se guarda con la comida. Las líneas van por receta; los adicionales son de la comida
+  // y siguen al mirar otra receta
+  const [texts, setTexts] = useState<AmountTexts>({});
+  const [lineDrafts, setLineDrafts] = useState<Record<number, DraftMealIngredient[]>>({});
+  const [extrasDraft, setExtrasDraft] = useState<DraftMealIngredient[] | null>(null);
   const [isEditingIngredients, setIsEditingIngredients] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const { data: type } = useFetchRecipeType(typeId);
   const { data: mealSlots } = useFetchMeals({ onlyVisible: false });
@@ -177,7 +188,6 @@ const RecipeSelectEditor = ({
 
   const { data: catalog } = useFetchCustomIngredients();
   const catalogById = useMemo(() => new Map(catalog?.map((el) => [el.id, el])), [catalog]);
-  const unitLabel = useUnitLabel();
 
   // Recetas propias de la dieta del cliente en esta comida: su RPC no dice in_diet, sale de las filas de la dieta
   // (las mismas que ve la ficha de dieta, ya en cache). Solo marca, no reordena
@@ -248,30 +258,46 @@ const RecipeSelectEditor = ({
   // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
   // del tipo al guardar. Los adicionales se quedan siempre
   const isSameRecipe = current !== null && recipeId === current.id;
-  const draft = selected && drafts[selected.id];
-  const editable =
-    draft ??
-    (isSameRecipe ? savedIngredients : savedIngredients.filter((el) => el.recipeId === null));
-  const recipeRows = isSameRecipe
-    ? editable.filter((el) => el.recipeId !== null && el.amount > 0)
-    : ((recipeId !== null && (listLines.get(recipeId) ?? previewLines.get(recipeId))) || []);
-  const extraRows = editable.filter((el) => el.recipeId === null);
-
-  const toPreviewLine = (row: { ingredientId: number; amount: number; unitId: number }) => ({
-    id: row.ingredientId,
-    name: catalogById.get(row.ingredientId)?.name ?? "-",
-    amount: `${round(row.amount)} ${unitLabel(row.unitId)}`,
-  });
+  const savedLines = isSameRecipe
+    ? savedIngredients.filter((el) => el.recipeId !== null)
+    : ((recipeId !== null && (listLines.get(recipeId) ?? previewLines.get(recipeId))) || []).map(
+        ({ ingredientId, amount, unitId }) => ({ recipeId, ingredientId, amount, unitId }),
+      );
+  const savedExtras = savedIngredients.filter((el) => el.recipeId === null);
+  const lineDraft = recipeId === null ? undefined : lineDrafts[recipeId];
+  const { fields, visibleFields, isDirty, isInvalid, draft } = readAmounts(
+    [...(lineDraft ?? savedLines), ...(extrasDraft ?? savedExtras)],
+    texts,
+  );
+  const hasChanges = isDirty || lineDraft !== undefined || extrasDraft !== null;
   const macros = draftMacros(
-    [...recipeRows, ...extraRows].map((row) => ({ ...row, amount: String(row.amount) })),
+    fields.map(({ row, amount }) => ({ ...row, amount: String(amount ?? 0) })),
     catalogById,
   );
 
   const save = (isFixed: boolean) => {
-    if (!selected || isSaving) return;
+    if (!selected || isSaving || isInvalid) return;
     setIsSaving(true);
     // Sin receta fija se guarda la previsualizada, sin fijar: queda la que se ha visto
-    onSave(recipeId, isFixed && !isNoRecipe, draft).finally(() => setIsSaving(false));
+    onSave(
+      recipeId,
+      isFixed && !isNoRecipe,
+      hasChanges ? { ingredients: draft, saved: [...savedLines, ...savedExtras] } : undefined,
+    ).finally(() => setIsSaving(false));
+  };
+
+  // Lo que devuelve «Añadir alimento» sustituye a lo escrito en esas filas
+  const applyIngredients = (ingredients: DraftMealIngredient[]) => {
+    const lines = ingredients.filter((el) => el.recipeId !== null);
+    if (recipeId !== null && lines.length) {
+      setLineDrafts((prev) => ({ ...prev, [recipeId]: lines }));
+    }
+    setExtrasDraft(ingredients.filter((el) => el.recipeId === null));
+    const replaced = new Set([...draft, ...ingredients].map(amountKey));
+    setTexts((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([key]) => !replaced.has(key))),
+    );
+    setIsEditingIngredients(false);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -285,7 +311,7 @@ const RecipeSelectEditor = ({
     const target = e.target as HTMLElement;
     // En un botón, Enter lo pulsa
     if (target.closest("button")) return;
-    const isWriting = target.closest("[data-comment]") !== null;
+    const isWriting = target.closest("[data-writing]") !== null;
     if (e.key === "Enter" || (e.key === saveKey && !isWriting)) {
       e.preventDefault();
       save(true);
@@ -299,13 +325,9 @@ const RecipeSelectEditor = ({
     return (
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
-        initialIngredients={editable}
-        recipeChanges={!isSameRecipe && recipeId !== null}
+        initialIngredients={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
-        onDone={(ingredients) => {
-          setDrafts((prev) => ({ ...prev, [selected.id]: ingredients }));
-          setIsEditingIngredients(false);
-        }}
+        onDone={applyIngredients}
         onClose={() => setIsEditingIngredients(false)}
       />
     );
@@ -377,10 +399,11 @@ const RecipeSelectEditor = ({
       );
 
   return (
-    <ModalShell title={title} onClose={onClose} wide>
+    <ModalShell title={title} onClose={onClose} closeOnBackdrop={!hasChanges} wide>
       <div className="space-y-3" onKeyDown={handleKeyDown}>
         <div className="flex flex-wrap items-center gap-3">
           <input
+            ref={searchRef}
             autoFocus
             type="text"
             value={search}
@@ -415,9 +438,12 @@ const RecipeSelectEditor = ({
                   key={opt.id}
                   role="option"
                   aria-selected={index === selectedIndex}
-                  // El foco sigue en el buscador: las flechas y Enter funcionan después de pulsar
+                  // El foco va al buscador: las flechas y Enter funcionan después de pulsar
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => setSelectedId(opt.id)}
+                  onClick={() => {
+                    setSelectedId(opt.id);
+                    searchRef.current?.focus();
+                  }}
                   className={`flex cursor-pointer items-center gap-3 px-3 py-2 transition-colors ${
                     index === selectedIndex ? "bg-nutrition-green/20" : "hover:bg-nutrition-green/10"
                   }`}
@@ -440,17 +466,25 @@ const RecipeSelectEditor = ({
                 key={selected.id}
                 recipeId={recipeId}
                 title={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
-                macros={recipeRows.length + extraRows.length > 0 ? macros : undefined}
-                recipeLines={recipeRows.map(toPreviewLine)}
-                extraLines={extraRows.map(toPreviewLine)}
+                hint={isNoRecipe ? noRecipeHint : undefined}
+                macros={visibleFields.length > 0 ? macros : undefined}
               >
-                {isNoRecipe && <p className="text-xs text-text-muted">{noRecipeHint}</p>}
+                <div data-writing>
+                  <MealAmountFields
+                    fields={visibleFields}
+                    nameOf={(id) => catalogById.get(id)?.name ?? "-"}
+                    onChangeText={(row, text) =>
+                      setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
+                    }
+                    onAdd={() => setIsEditingIngredients(true)}
+                  />
+                </div>
               </RecipeSheet>
             )}
           </div>
         </div>
 
-        <label className="flex items-center gap-3" data-comment>
+        <label className="flex items-center gap-3" data-writing>
           <span className="shrink-0 text-xs font-semibold text-text-muted">
             {t("data:dashboardTable.recipeComment.label")}
           </span>
@@ -465,30 +499,20 @@ const RecipeSelectEditor = ({
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
-            {onClear && (
-              <button
-                type="button"
-                onClick={onClear}
-                className="rounded-md px-3 py-2 text-xs font-semibold text-nutrition-red transition-colors hover:bg-nutrition-red/10"
-              >
-                {t("system:messages.clear")}
-              </button>
-            )}
+          {onClear && (
             <button
               type="button"
-              disabled={!selected}
-              onClick={() => setIsEditingIngredients(true)}
-              className={secondaryButtonStyle}
+              onClick={onClear}
+              className="rounded-md px-3 py-2 text-xs font-semibold text-nutrition-red transition-colors hover:bg-nutrition-red/10"
             >
-              {t("data:dashboardTable.ingredients.addToMeal")}
+              {t("system:messages.clear")}
             </button>
-          </div>
-          <div className="flex gap-2">
+          )}
+          <div className="ml-auto flex gap-2">
             {isNoRecipe ? (
               <button
                 type="button"
-                disabled={isSaving}
+                disabled={isSaving || isInvalid}
                 onClick={() => save(false)}
                 className={primaryButtonStyle}
               >
@@ -498,7 +522,7 @@ const RecipeSelectEditor = ({
               <>
                 <button
                   type="button"
-                  disabled={!selected || isSaving}
+                  disabled={!selected || isSaving || isInvalid}
                   title={t("data:dashboardTable.recipePicker.suggestHint")}
                   onClick={() => save(false)}
                   className={secondaryButtonStyle}
@@ -507,7 +531,7 @@ const RecipeSelectEditor = ({
                 </button>
                 <button
                   type="button"
-                  disabled={!selected || isSaving}
+                  disabled={!selected || isSaving || isInvalid}
                   title={t("data:dashboardTable.recipePicker.fixHint")}
                   onClick={() => save(true)}
                   className={primaryButtonStyle}

@@ -16,6 +16,7 @@
         "selectRecipe": "Elegir receta",
         "noFixedRecipe": "Sin receta fija",
         "recipePicker": {
+            "steps": "Preparación",
             "changeType": "Cambiar tipo",
             "chooseRecipe": "Elegir receta",
             "chooseRecipeHint": "Elegir la receta de {{type}}",
@@ -47,13 +48,6 @@
             "unlock": "Quitar candado: el cliente podrá cambiarla",
             "summary": "Mantienes {{kept}} de {{total}} recetas, {{fixed}} con candado",
             "confirm": "Clonar"
-        },
-        "quickView": {
-            "open": "Ver receta",
-            "amounts": "Cantidades",
-            "steps": "Preparación",
-            "fixed": "Fijada: el cliente no puede cambiarla",
-            "changeable": "El cliente puede cambiarla"
         },
         "amountsCard": {
             "open": "Editar gramos",
@@ -187,13 +181,11 @@
             "amount": "Cantidad",
             "remove": "Quitar ingrediente",
             "done": "Hecho",
-            "addToMeal": "+ Ingredientes",
             "cellBadge": "{{count}} ingredientes adicionales",
             "back": "Volver",
             "recipeLines": "Receta",
             "recipeLineRemoved": "Quitada",
-            "restore": "Volver a poner",
-            "recipeChangeHint": "La receta nueva se copia al guardar: para ajustar sus cantidades, vuelve a abrir la comida."
+            "restore": "Volver a poner"
         },
         "recipeComment": {
             "label": "Comentario sobre la receta",

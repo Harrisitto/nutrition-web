@@ -1,6 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Eye, Lock, Pencil } from "lucide-react";
+import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
@@ -12,7 +12,6 @@ import type { MealRowInfo } from "../../types";
 import MealTypeEditor from "../inputs/mealSelectInput";
 import MealAmountsCard from "../mealPreview/amountsCard";
 import MealHoverCard from "../mealPreview/hoverCard";
-import MealQuickView from "../mealPreview/quickView";
 import {
   cellIconButtonStyle,
   expandedRevealStyle,
@@ -33,11 +32,6 @@ interface CellMealProps {
 }
 
 const round = (value: number) => Math.round(value * 10) / 10;
-
-/** En los iconos de la celda: que la tabla no abra además el editor (su tecla de abrir es Enter) */
-const stopOpenKeys = (e: KeyboardEvent) => {
-  if (e.key === "Enter" || e.key === " ") e.stopPropagation();
-};
 
 const getKcalColorClass = (kcal: number) => {
   if (kcal < 300) {
@@ -84,9 +78,8 @@ const CellMeal = ({
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
 
-  // Cantidades de la receta junto a la celda mientras el ratón está encima
+  // Cantidades de la comida junto a la celda mientras el ratón está encima
   const { anchor: hoverAnchor, show: showHoverCard, hide: hideHoverCard } = useHoverAnchor();
-  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   // Cantidades editables: posición de la celda mientras la ficha está abierta (lápiz o clic derecho)
   const cellRef = useRef<HTMLDivElement>(null);
   const [amountsAnchor, setAmountsAnchor] = useState<DOMRect | null>(null);
@@ -130,15 +123,15 @@ const CellMeal = ({
                 <button
                   type="button"
                   onClick={openEditor}
-                  // group-hover: con el ratón en el icono de la ficha el chip sigue desplegado
+                  // group-hover: con el ratón en el lápiz el chip sigue desplegado
                   className={`${overflowRevealStyle} group-hover:whitespace-normal group-hover:[overflow-wrap:anywhere] w-full cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${colorClass} ${
                     isHighlighted ? highlightRingStyle : ""
                   } ${isExpanded ? expandedRevealStyle : ""}`}
                 >
-                  {/* El hueco de la derecha es el de los iconos: que no tapen el tipo, el candado ni el +N */}
+                  {/* El hueco de la derecha es el del lápiz: que no tape el tipo, el candado ni el +N */}
                   <span
                     className={`block overflow-hidden text-ellipsis ${
-                      !cellValue ? "" : isExpanded ? "pr-14" : "group-hover:pr-14"
+                      !cellValue ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
                     }`}
                   >
                     {cellValue ? String(cellValue) : "-"}
@@ -184,34 +177,21 @@ const CellMeal = ({
                   )}
                 </button>
                 {!!cellValue && (
-                  <div
-                    className={`absolute right-5 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 ${
+                  <button
+                    type="button"
+                    onClick={openAmounts}
+                    onKeyDown={(e) => {
+                      // Que la tabla no abra además el editor (su tecla de abrir es Enter)
+                      if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+                    }}
+                    aria-label={t("data:dashboardTable.amountsCard.open")}
+                    title={t("data:dashboardTable.amountsCard.open")}
+                    className={`absolute right-5 top-1 transition-opacity focus:opacity-100 group-hover:opacity-100 ${cellIconButtonStyle} ${
                       isExpanded ? "opacity-100" : "opacity-0"
                     }`}
                   >
-                    {!!recipe && (
-                      <button
-                        type="button"
-                        onClick={() => setIsQuickViewOpen(true)}
-                        onKeyDown={stopOpenKeys}
-                        aria-label={t("data:dashboardTable.quickView.open")}
-                        title={t("data:dashboardTable.quickView.open")}
-                        className={cellIconButtonStyle}
-                      >
-                        <Eye className="size-3.5" aria-hidden />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={openAmounts}
-                      onKeyDown={stopOpenKeys}
-                      aria-label={t("data:dashboardTable.amountsCard.open")}
-                      title={t("data:dashboardTable.amountsCard.open")}
-                      className={cellIconButtonStyle}
-                    >
-                      <Pencil className="size-3.5" aria-hidden />
-                    </button>
-                  </div>
+                    <Pencil className="size-3.5" aria-hidden />
+                  </button>
                 )}
               </div>
             </ExpandableCell>
@@ -219,22 +199,11 @@ const CellMeal = ({
         }}
       </DraggableCell>
 
-      {hoverAnchor && !isEditing && !isQuickViewOpen && !amountsAnchor && (
+      {hoverAnchor && !isEditing && !amountsAnchor && (
         <MealHoverCard date={date} mealId={rowInfo.mealId} anchor={hoverAnchor} />
       )}
 
       {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
-      {isQuickViewOpen && recipe && (
-        <MealQuickView
-          date={date}
-          mealId={rowInfo.mealId}
-          typeName={String(cellValue)}
-          recipe={recipe}
-          comment={recipeComment}
-          onClose={() => setIsQuickViewOpen(false)}
-        />
-      )}
-
       {amountsAnchor && !!cellValue && (
         <MealAmountsCard
           date={date}
