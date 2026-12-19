@@ -43,9 +43,10 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
     } catch (error) {
       console.error("Error cloning week:", error);
       addMutationError(error);
-      return;
+      return false;
     }
     addNotification({ type: "success", message: "data:dashboardTable.actions.cloneSuccess" });
+    return true;
   };
 
   // Semana soltada sobre otra: si tiene recetas, antes se pregunta cuáles se mantienen (CloneDialog)

@@ -14,8 +14,8 @@ interface CloneDialogProps {
   isWeek?: boolean;
   from: FromDate;
   to: FromDate[];
-  /** Comidas que se mantienen, con su fecha de origen. null: «No», clonar como siempre */
-  onConfirm: (keep: KeptMeal[] | null) => Promise<unknown>;
+  /** Comidas que se mantienen, con su fecha de origen. null: «No», clonar como siempre. Devuelve si se ha clonado */
+  onConfirm: (keep: KeptMeal[] | null) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -68,7 +68,11 @@ const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDial
     date.toLocaleDateString(language, { day: "numeric", month: "long" });
   const title = t(`data:dashboardTable.cloneDialog.${isWeek ? "weekTitle" : "dayTitle"}`, {
     from: formatDate(isWeek ? from.thisMonday() : from),
-    to: to.map((date) => formatDate(isWeek ? date.thisMonday() : date)).join(", "),
+    // Marcadas al arrastrar, vienen en el orden en que se marcaron
+    to: [...to]
+      .sort((a, b) => a.getTime() - b.getTime())
+      .map((date) => formatDate(isWeek ? date.thisMonday() : date))
+      .join(", "),
   });
 
   const close = () => {
@@ -78,9 +82,9 @@ const CloneDialog = ({ isWeek = false, from, to, onConfirm, onClose }: CloneDial
   const confirm = async (keep: KeptMeal[] | null) => {
     if (isSaving) return;
     setIsSaving(true);
-    // Los errores los avisa quien clona
-    await onConfirm(keep);
-    onClose();
+    // Si falla, el aviso lo da quien clona; la ventana sigue abierta para no perder lo marcado
+    if (await onConfirm(keep)) onClose();
+    else setIsSaving(false);
   };
 
   // Al pasar a la tabla desaparece el botón pulsado: sin foco dentro, Escape no llegaría

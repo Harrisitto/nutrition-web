@@ -47,7 +47,8 @@ export const useCopyMeal = () => {
 /**
  * Clona las comidas (e ingredientes) de un día en uno o varios días con `useCloneDayMeals` (RPC
  * user_planning_days_clone, en paralelo): cada destino queda igual que el origen, salvo las recetas que no
- * estén en `keep`, que se vuelven a elegir (con null, las que no tengan candado). Un solo aviso para todos
+ * estén en `keep`, que se vuelven a elegir (con null, las que no tengan candado). Un solo aviso para todos.
+ * Devuelve si ha ido bien
  */
 export const useCloneDay = () => {
   const { mutateAsync: cloneDayMeals, isPending } = useCloneDayMeals();
@@ -60,12 +61,13 @@ export const useCloneDay = () => {
       } catch (error) {
         console.error("Error cloning day:", error);
         addMutationError();
-        return;
+        return false;
       }
       addNotification({
         type: "success",
         message: "data:dashboardTable.actions.cloneDaySuccess",
       });
+      return true;
     },
     [cloneDayMeals, addNotification, addMutationError],
   );
