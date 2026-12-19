@@ -244,7 +244,8 @@ si se les pone una receta hay que quitarlos a mano.
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
-  cantidad de referencia, cambiar y quitar). "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
+  cantidad de referencia, cambiar y quitar). Al cambiar la unidad, la cantidad se convierte con el mismo
+  redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor

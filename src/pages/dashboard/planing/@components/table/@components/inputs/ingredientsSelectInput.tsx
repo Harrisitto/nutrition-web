@@ -4,9 +4,11 @@ import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useAppSelector } from "@src/store/store";
 import {
   defaultIngredientUnit,
+  ingredientGrams,
   ingredientUnit,
   mealIngredientMacros,
   referenceAmount,
+  unitAmount,
   useFetchCustomIngredients,
   useUnitLabel,
   type CustomIngredient,
@@ -30,7 +32,14 @@ const round = (value: number) => Math.round(value * 10) / 10;
 
 // La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear).
 // recipeId: línea de la receta de la comida; null: adicional
-type DraftRow = { recipeId: number | null; ingredientId: number; amount: string; unitId: number };
+type DraftRow = {
+  recipeId: number | null;
+  ingredientId: number;
+  amount: string;
+  unitId: number;
+  /** Gramos de antes de cambiar de unidad: volver a la primera no arrastra el redondeo */
+  grams?: number;
+};
 
 const rowKey = (row: Pick<DraftRow, "recipeId" | "ingredientId">) =>
   `${row.recipeId ?? "extra"}-${row.ingredientId}`;
@@ -222,11 +231,21 @@ const IngredientsEditor = ({
   const changeRow = (key: string, change: Partial<DraftRow>) =>
     setDraft((prev) => prev.map((row) => (rowKey(row) === key ? { ...row, ...change } : row)));
 
+  // La misma cantidad de alimento en la unidad nueva. Si lo escrito no vale, solo cambia la unidad
+  const changeUnit = (row: DraftRow, unitId: number) => {
+    const ingredient = catalogById.get(row.ingredientId);
+    const amount = rowAmount(row);
+    if (!ingredient || amount === null) return changeRow(rowKey(row), { unitId });
+    const grams = row.grams ?? ingredientGrams(ingredient, amount, row.unitId);
+    const converted = unitAmount(ingredient, grams, unitId) ?? amount;
+    changeRow(rowKey(row), { unitId, amount: String(converted), grams });
+  };
+
   // Un adicional sale del borrador; una línea de la receta se queda a 0 (quitada)
   const removeRow = (row: DraftRow) =>
     row.recipeId === null
       ? setDraft((prev) => prev.filter((el) => rowKey(el) !== rowKey(row)))
-      : changeRow(rowKey(row), { amount: "0" });
+      : changeRow(rowKey(row), { amount: "0", grams: undefined });
 
   // Al volver a poner una línea quitada, su cantidad guardada (con su unidad); si ya estaba a 0,
   // una ración de referencia en la unidad actual
@@ -235,12 +254,12 @@ const IngredientsEditor = ({
       (el) => el.recipeId === row.recipeId && el.ingredientId === row.ingredientId,
     );
     const units = catalogById.get(row.ingredientId)?.units ?? [];
-    changeRow(
-      rowKey(row),
-      saved && saved.amount > 0
+    changeRow(rowKey(row), {
+      grams: undefined,
+      ...(saved && saved.amount > 0
         ? { amount: String(saved.amount), unitId: saved.unitId }
-        : { amount: String(referenceAmount(ingredientUnit({ units }, row.unitId))) },
-    );
+        : { amount: String(referenceAmount(ingredientUnit({ units }, row.unitId))) }),
+    });
   };
 
   const renderRow = (row: DraftRow) => (
@@ -248,8 +267,8 @@ const IngredientsEditor = ({
       key={rowKey(row)}
       row={row}
       ingredient={catalogById.get(row.ingredientId)}
-      onChangeAmount={(amount) => changeRow(rowKey(row), { amount })}
-      onChangeUnit={(unitId) => changeRow(rowKey(row), { unitId })}
+      onChangeAmount={(amount) => changeRow(rowKey(row), { amount, grams: undefined })}
+      onChangeUnit={(unitId) => changeUnit(row, unitId)}
       onRemove={() => removeRow(row)}
       onRestore={() => restoreRow(row)}
     />
