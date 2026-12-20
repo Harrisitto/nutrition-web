@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { Json } from "@src/services/supabase/types";
+import type { ContentStatus } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
 import { signRecipeImages } from "./recipes";
@@ -13,8 +14,8 @@ import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLan
  * - Publicadas en catalog_recipes; borradores de los editores (sin autor) y peticiones de publicación de los
  *   nutricionistas (con autor) en catalog_recipe_drafts. Las privadas de un nutricionista no se ven.
  * - Se guarda todo de una vez con la RPC save_catalog_recipe (nombre y preparación en los cinco idiomas
- *   es, en, pt, fr y de, líneas, grupos y etiquetas; la base da 23514 si falta alguno). Publicar es escribir revised_at en catalog_recipe_drafts (la base comprueba tipo, foto y grupo,
- *   23514 si falta algo) y despublicar, ponerlo a null en catalog_recipes.
+ *   es, en, pt, fr y de, líneas, grupos y etiquetas; la base da 23514 si falta alguno). Publicar y retirar son cambios de estado con la RPC recipe_transition (la base comprueba tipo, foto y grupo,
+ *   23514 si falta algo, y anota el cambio en public_content.events).
  * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
  *   scale_recipe_by_type con las guardadas.
  * - La foto subida a mano se anota con save_catalog_recipe_image, para que el generador de imágenes no la pise.
@@ -485,28 +486,24 @@ export const useSaveCatalogRecipe = () =>
     onSuccess: (id) => invalidateRecipe(id),
   });
 
-/** Publica un borrador o una petición; la fecha la pone la base */
+/** Cambia el estado de una receta con la RPC (la base anota quién y cuándo en public_content.events) */
+const transitionRecipe = async (id: number, to: ContentStatus) => {
+  const { error } = await supabase.rpc("recipe_transition", { p_recipe_id: id, p_to: to });
+  if (error) throw error;
+  return id;
+};
+
+/** Publica un borrador o una petición; la fecha la pone la base (23514 lista lo que falta) */
 export const usePublishRecipe = () =>
   useMutation({
-    mutationFn: async (id: number) => {
-      const { error } = await supabase
-        .from("catalog_recipe_drafts")
-        .update({ revised_at: new Date().toISOString() })
-        .eq("id", id);
-      if (error) throw error;
-      return id;
-    },
+    mutationFn: (id: number) => transitionRecipe(id, "published"),
     onSuccess: (id) => invalidateRecipe(id),
   });
 
-/** Despublica: la de los editores vuelve a borrador; la de un nutricionista, a petición */
+/** Retira la receta del catálogo (retired): deja de verse en las búsquedas, la autora la ve como privada */
 export const useUnpublishRecipe = () =>
   useMutation({
-    mutationFn: async (id: number) => {
-      const { error } = await supabase.from("catalog_recipes").update({ revised_at: null }).eq("id", id);
-      if (error) throw error;
-      return id;
-    },
+    mutationFn: (id: number) => transitionRecipe(id, "retired"),
     onSuccess: (id) => invalidateRecipe(id),
   });
 

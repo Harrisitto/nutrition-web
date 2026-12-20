@@ -152,6 +152,7 @@ type ViewOverrides = {
                 Row: {
                     id: number; user_id: string; name: LocalizedText; description: LocalizedText | null
                     url: string | null; is_global: boolean; revised_at: string | null; approved_at: string | null
+                    status: ContentStatus
                 }
                 Insert: {
                     user_id?: string; name: LocalizedText; description?: LocalizedText | null
@@ -421,6 +422,7 @@ type ViewOverrides = {
                     // null = editors' draft; otherwise the nutritionist who asked to publish it
                     user_id: string | null
                     revised_at: string | null
+                    status: ContentStatus
                 }
                 Insert: never
                 // revised_at with a date publishes it (23514 lists what is missing: a type, the photo, a group)
@@ -462,6 +464,9 @@ type ViewOverrides = {
 // supabase gen types never marks function args as nullable. Args can't be widened by intersection
 // (string & (string | null) is string), so these functions replace the generated ones
 type GeneratedFunctions = GeneratedDatabase['public']['Functions']
+
+/** public_content.content_status (not an exposed enum, so views and the RPC come typed as a literal union) */
+export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
 
 type FunctionOverrides = {
     // nutrition-proton 20261205130100_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog

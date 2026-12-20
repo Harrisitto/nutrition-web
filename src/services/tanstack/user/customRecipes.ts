@@ -25,7 +25,7 @@ const RECIPES_FOR_TYPE_PAGE_SIZE = 20;
 
 const selectCustomRecipe = (language: ReturnType<typeof useLanguageCode>) =>
   `id, owner_id: user_id, name: name->>${language}, description: description->>${language},
-  url, is_global, revised_at, approved_at,
+  url, status,
   ingredients: user_recipe_ingredients(
     amount,
     unit_id,
