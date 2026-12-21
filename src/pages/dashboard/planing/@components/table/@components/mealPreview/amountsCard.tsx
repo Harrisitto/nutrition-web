@@ -30,8 +30,8 @@ import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
 
-// Cabe la fila del total con la diferencia (etiqueta y cuatro chips)
-const CARD_WIDTH = 352;
+// Caben la fila del total con la diferencia y, en cada alimento, el nombre junto a la columna fija de la unidad
+const CARD_WIDTH = 384;
 
 interface MealAmountsCardProps {
   date: FromDate;

@@ -67,7 +67,8 @@ const MealAmountFields = ({
                         : "border-nutrition-green/30 focus:border-dark-green"
                     }`}
                   />
-                  <span className="min-w-6 text-text-muted">{unitLabel(row.unitId)}</span>
+                  {/* Ancho fijo: la cantidad no se mueve con unidades largas ("Pieza de fruta" pasa a dos líneas) */}
+                  <span className="w-[4.5rem] break-words leading-tight text-text-muted">{unitLabel(row.unitId)}</span>
                 </label>
               </li>
             );
