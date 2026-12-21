@@ -54,9 +54,12 @@ type ViewOverrides = {
             }
             // Views of nutrition-proton/supabase/migrations/20261112120000_schema_users_views.sql.
             // Insert/Update follow the GRANTs of each view (id and nutri_id default to auth.uid())
-            // Only Row: Insert/Update come from the generated types (language_code is writable there)
+            // language_code is computed from user_settings, so gen types marks it never; the INSTEAD OF
+            // UPDATE trigger writes it (GRANT UPDATE(language_code))
             nutri_profile: {
                 Row: { id: string; name: string; created_at: string; updated_at: string; language_code: string }
+                Insert: { id?: string; name?: string }
+                Update: { name?: string; language_code?: string }
             }
             nutri_videos: {
                 Row: { id: number; nutri_id: string; url: string; name: string; description: string; updated_at: string }
@@ -485,15 +488,15 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
-    // nutrition-proton 20261218150000_meal_recipe_preview.sql (by hand, not generated yet): recipe a meal of that
-    // type gets when none is chosen, without saving anything. null = no recipe fits
+    // nutrition-proton 20261221120000_meal_recipe_preview.sql: recipe a meal of that type gets when none is chosen,
+    // without saving anything. null = no recipe fits (gen types says number)
     user_planning_meals_preview_recipe: {
         Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number }
         Returns: number | null
     }
-    // nutrition-proton 20261218160000_planning_clone_keep.sql (by hand, not generated yet): p_keep is the list of
-    // source meals whose recipe is copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one).
-    // The rest get another recipe and end up not fixed. null = only the fixed ones are kept
+    // nutrition-proton 20261221130000_planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
+    // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe
+    // and end up not fixed. null = only the fixed ones are kept (gen types doesn't accept null)
     user_planning_days_clone: {
         Args: { p_client_id: string; p_from: string; p_to: string; p_keep?: Json | null }
         Returns: undefined
@@ -549,18 +552,16 @@ type FunctionOverrides = {
 
 type FunctionsWithOverrides = Omit<GeneratedFunctions, keyof FunctionOverrides> & FunctionOverrides
 
-// Row/Insert/Update intersect with the generated ones. Relationships written by hand replace the generated
-// ones: the generator now also emits the appointments views (pointing at all_users), and intersecting two
-// tuples breaks the embeds of nutri_clients
+// Row intersects with the generated one. Insert, Update and Relationships written by hand replace the generated
+// ones: gen types marks never the computed columns that an INSTEAD OF trigger writes (nutri_profile.language_code),
+// and an intersection can't undo that; and the generator now also emits the appointments views (pointing at
+// all_users), and intersecting two tuples breaks the embeds of nutri_clients
 type GeneratedViews = GeneratedDatabase['public']['Views']
 type OverrideViews = ViewOverrides['public']['Views']
+type ReplacedViewKeys<O> = Extract<keyof O, 'Insert' | 'Update' | 'Relationships'>
 type ViewsWithOverrides = {
     [K in keyof GeneratedViews | keyof OverrideViews]: K extends keyof OverrideViews
-        ? (K extends keyof GeneratedViews
-              ? OverrideViews[K] extends { Relationships: unknown }
-                  ? Omit<GeneratedViews[K], 'Relationships'>
-                  : GeneratedViews[K]
-              : unknown) &
+        ? (K extends keyof GeneratedViews ? Omit<GeneratedViews[K], ReplacedViewKeys<OverrideViews[K]>> : unknown) &
               OverrideViews[K]
         : K extends keyof GeneratedViews
           ? GeneratedViews[K]
