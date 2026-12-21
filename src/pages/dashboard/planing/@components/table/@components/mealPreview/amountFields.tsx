@@ -49,14 +49,17 @@ const MealAmountFields = ({
   return (
     <div className="space-y-2">
       {fields.length > 0 ? (
-        <ul className="divide-y divide-nutrition-green/10 text-xs text-text-body">
+        // Una rejilla para toda la lista (nombre, cantidad, unidad, botón): la columna de la unidad mide lo que la más
+        // larga de la lista, hasta 72 px ("Cacito (scoop)" pasa a dos líneas). Las cantidades quedan alineadas y la
+        // papelera junto a la unidad, sin el hueco de un ancho fijo
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-1 divide-y divide-nutrition-green/10 text-xs text-text-body">
           {fields.map(({ row, text, amount }, index) => {
             const name = nameOf(row.ingredientId);
             const unit = amountUnit(row.unitId, name);
             const isRemoved = row.recipeId !== null && amount === 0;
             return (
-              <li key={amountKey(row)} className="flex items-center justify-between gap-3 py-1">
-                <span className="flex min-w-0 items-center gap-1.5">
+              <li key={amountKey(row)} className="col-span-4 grid grid-cols-subgrid items-center py-1">
+                <span className="flex min-w-0 items-center gap-1.5 pr-2">
                   <span className={`min-w-0 truncate ${isRemoved ? "opacity-60" : ""}`}>{name}</span>
                   {isRemoved && (
                     <span className="shrink-0 text-[10px] font-semibold italic text-nutrition-red">
@@ -70,8 +73,7 @@ const MealAmountFields = ({
                     </span>
                   )}
                 </span>
-                <span className="flex shrink-0 items-center gap-1">
-                <label className={`flex items-center gap-1 ${isRemoved ? "opacity-60" : ""}`}>
+                <label className="contents">
                   <input
                     autoFocus={focusFirst && index === 0}
                     type="text"
@@ -83,13 +85,17 @@ const MealAmountFields = ({
                     onFocus={(e) => e.target.select()}
                     onChange={(e) => onChangeText(row, e.target.value)}
                     className={`w-16 rounded-md border px-2 py-1 text-right font-semibold tabular-nums text-dark-green outline-none ${
+                      isRemoved ? "opacity-60" : ""
+                    } ${
                       amount === null
                         ? "border-nutrition-red"
                         : "border-nutrition-green/30 focus:border-dark-green"
                     }`}
                   />
-                  {/* Ancho fijo: la cantidad no se mueve con unidades largas ("Cacito (scoop)" pasa a dos líneas) */}
-                  <span title={unit.fullName} className="w-[4.5rem] break-words leading-tight text-text-muted">
+                  <span
+                    title={unit.fullName}
+                    className={`max-w-[4.5rem] break-words leading-tight text-text-muted ${isRemoved ? "opacity-60" : ""}`}
+                  >
                     {unit.label}
                   </span>
                 </label>
@@ -120,7 +126,6 @@ const MealAmountFields = ({
                         <Trash2 className="size-3.5" aria-hidden />
                       </button>
                     )}
-                </span>
               </li>
             );
           })}

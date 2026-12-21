@@ -310,7 +310,8 @@ si se les pone una receta hay que quitarlos a mano.
   "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
   puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx); un alimento añadido lleva
-  la etiqueta "Añadido", y la unidad va en una columna de ancho fijo para que las cantidades queden alineadas: un
+  la etiqueta "Añadido". La lista es una rejilla común a todas las filas: la columna de la unidad mide lo que la
+  más larga de la lista, hasta 72 px, así que las cantidades quedan alineadas y la papelera junto a la unidad; un
   nombre largo, como "Cacito (scoop)", pasa a dos líneas. Una unidad que es una pieza del propio alimento, porque su
   nombre está en el del alimento o al revés (Kiwi, Huevo, Pieza de fruta de Fruta fresca), se escribe "ud."; las
   medidas, como taza, cucharada o loncha, conservan su nombre. La regla está en
