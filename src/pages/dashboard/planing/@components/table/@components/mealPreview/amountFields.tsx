@@ -41,9 +41,14 @@ const MealAmountFields = ({
             const name = nameOf(row.ingredientId);
             return (
               <li key={amountKey(row)} className="flex items-center justify-between gap-3 py-1">
-                <span className="min-w-0">
-                  {row.recipeId === null && "+ "}
-                  {name}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="min-w-0 truncate">{name}</span>
+                  {/* Un alimento añadido no es de la receta: se queda aunque el cliente cambie de receta */}
+                  {row.recipeId === null && (
+                    <span className="shrink-0 rounded bg-nutrition-green/15 px-1.5 py-0.5 text-[10px] font-semibold text-nutrition-green">
+                      {t("data:dashboardTable.amountsCard.added")}
+                    </span>
+                  )}
                 </span>
                 <label className="flex shrink-0 items-center gap-1">
                   <input

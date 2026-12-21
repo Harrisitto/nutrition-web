@@ -291,7 +291,8 @@ si se les pone una receta hay que quitarlos a mano.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
   "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
   puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.
-  Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx)) y la lectura de lo escrito
+  Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx); un alimento añadido lleva
+  la etiqueta "Añadido") y la lectura de lo escrito
   ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
   "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo
   ([hooks/typeLines.ts](hooks/typeLines.ts)) y vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
