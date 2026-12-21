@@ -102,7 +102,7 @@ const DraftIngredientRow = ({
             {ingredient?.name ?? "-"}
           </span>
           {isRemovedLine && (
-            <span className="text-[11px] italic text-text-muted">
+            <span className="text-[11px] font-semibold italic text-nutrition-red">
               {t("data:dashboardTable.ingredients.recipeLineRemoved")}
             </span>
           )}

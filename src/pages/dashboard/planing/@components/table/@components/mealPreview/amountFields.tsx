@@ -56,10 +56,10 @@ const MealAmountFields = ({
             const isRemoved = row.recipeId !== null && amount === 0;
             return (
               <li key={amountKey(row)} className="flex items-center justify-between gap-3 py-1">
-                <span className={`flex min-w-0 items-center gap-1.5 ${isRemoved ? "opacity-60" : ""}`}>
-                  <span className="min-w-0 truncate">{name}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className={`min-w-0 truncate ${isRemoved ? "opacity-60" : ""}`}>{name}</span>
                   {isRemoved && (
-                    <span className="shrink-0 text-[10px] italic text-text-muted">
+                    <span className="shrink-0 text-[10px] font-semibold italic text-nutrition-red">
                       {t("data:dashboardTable.ingredients.recipeLineRemoved")}
                     </span>
                   )}
