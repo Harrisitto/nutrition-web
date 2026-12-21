@@ -4,12 +4,12 @@ import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useAppSelector } from "@src/store/store";
 import {
   defaultIngredientUnit,
+  GRAMS_UNIT_ID,
   ingredientGrams,
   ingredientUnit,
   referenceAmount,
   unitAmount,
   useFetchCustomIngredients,
-  useUnitLabel,
   type CustomIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
@@ -17,6 +17,8 @@ import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "./default/portal";
 import MealTotals from "../mealPreview/mealTotals";
+import { toTypeAmounts } from "../../hooks/mealAmounts";
+import type { RecipeIngredientLine } from "@src/services/tanstack/data/recipes";
 import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
 import { Macros } from "@src/helpers/macros";
 
@@ -157,6 +159,8 @@ interface IngredientsEditorProps {
   mealLabel?: string;
   /** Tipo de la comida: su objetivo se compara con el total */
   typeId: number;
+  /** Cantidades de la receta en ese tipo: dicen si hay gramos cambiados a mano */
+  typeLines?: RecipeIngredientLine[];
   /**
    * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
    * líneas de la receta (solo se editan sus cantidades)
@@ -178,6 +182,7 @@ interface IngredientsEditorProps {
 const IngredientsEditor = ({
   mealLabel,
   typeId,
+  typeLines,
   initialIngredients = [],
   isSaving = false,
   onDone,
@@ -209,7 +214,6 @@ const IngredientsEditor = ({
   }, [newKey]);
 
   const catalog = useFetchCustomIngredients();
-  const unitLabel = useUnitLabel();
   const { data: type } = useFetchRecipeType(typeId);
 
   const catalogById = useMemo(
@@ -262,16 +266,28 @@ const IngredientsEditor = ({
       );
     });
 
-  // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
+  // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
+  const isModified =
+    extras.length > 0 ||
+    toTypeAmounts(
+      recipeLines.map((row) => ({ ...row, amount: rowAmount(row) ?? 0 })),
+      typeLines,
+      (id) => catalogById.get(id),
+    ) !== null;
+
+  // Se añade en gramos, los de una ración (1 unidad o 100 g o ml), y luego se ajusta en la lista. Un alimento sin
+  // gramos va en su unidad de referencia
   const addIngredient = (ingredient: CustomIngredient) => {
     const unit = defaultIngredientUnit(ingredient);
     if (addedIds.has(ingredient.id) || !unit) return;
-    const row: DraftRow = {
-      recipeId: null,
-      ingredientId: ingredient.id,
-      amount: String(referenceAmount(unit)),
-      unitId: unit.unit_id,
-    };
+    const reference = referenceAmount(unit);
+    const grams = ingredient.units.some((el) => el.unit_id === GRAMS_UNIT_ID)
+      ? unitAmount(ingredient, ingredientGrams(ingredient, reference, unit.unit_id), GRAMS_UNIT_ID)
+      : undefined;
+    const row: DraftRow =
+      grams !== undefined && grams > 0
+        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: GRAMS_UNIT_ID }
+        : { recipeId: null, ingredientId: ingredient.id, amount: String(reference), unitId: unit.unit_id };
     setDraft((prev) => [...prev, row]);
     setNewKey(rowKey(row));
   };
@@ -384,7 +400,7 @@ const IngredientsEditor = ({
                 )}
               </section>
             </div>
-            <MealTotals total={totals} target={target} framed />
+            <MealTotals total={totals} target={target} showDifference={isModified} framed />
           </div>
 
           {/* Buscador */}
@@ -419,7 +435,6 @@ const IngredientsEditor = ({
               {results.map((ingredient) => {
                 const isAdded = addedIds.has(ingredient.id);
                 const unit = defaultIngredientUnit(ingredient);
-                const reference = referenceAmount(unit);
                 return (
                   <li key={ingredient.id}>
                     <button
@@ -430,9 +445,11 @@ const IngredientsEditor = ({
                     >
                       <span className="min-w-0 flex-1 truncate text-sm text-dark-green">
                         {ingredient.name}{" "}
-                        <span className="text-xs text-text-muted">
-                          ({reference} {unitLabel(unit?.unit_id)})
-                        </span>
+                        {ingredient.kcal !== null && (
+                          <span className="text-xs text-text-muted">
+                            {Math.round(ingredient.kcal)} {t("data:macronutrients.kcal")}/100 g
+                          </span>
+                        )}
                       </span>
                       {!isAdded && (
                         <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />

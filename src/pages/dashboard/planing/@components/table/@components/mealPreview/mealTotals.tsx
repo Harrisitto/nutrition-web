@@ -23,13 +23,15 @@ interface MealTotalsProps {
   target?: Macros;
   /** Con recuadro, para ir suelto al pie de una lista */
   framed?: boolean;
+  /** La diferencia solo dice algo si la comida no es la receta tal cual (gramos cambiados o alimentos añadidos) */
+  showDifference?: boolean;
 }
 
 /**
  * Total de la comida en chips y, debajo, la diferencia con el objetivo de su tipo. Un macro sale en verde si está
  * dentro del margen con el que una receta encaja en el tipo (Macros.tolerance, la misma regla que la base de datos)
  */
-const MealTotals = ({ total, target, framed = false }: MealTotalsProps) => {
+const MealTotals = ({ total, target, framed = false, showDifference = true }: MealTotalsProps) => {
   const { t } = useTranslation();
   const hasTarget = !!target && target.prot + target.fat + target.hc > 0;
   const chip = macroChipStyles.base;
@@ -56,7 +58,7 @@ const MealTotals = ({ total, target, framed = false }: MealTotalsProps) => {
         </span>
       ))}
 
-      {hasTarget && (
+      {hasTarget && showDifference && (
         <>
           <span
             className="cursor-help pr-1 text-[10px] text-text-muted underline decoration-dotted underline-offset-2"

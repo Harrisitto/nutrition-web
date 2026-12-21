@@ -304,6 +304,8 @@ const RecipeSelectEditor = ({
   // Sin fijar, si el cliente cambia la receta o se regenera el día, la receta vuelve a las cantidades de un tipo:
   // los gramos cambiados a mano en sus líneas se pierden (los alimentos añadidos se quedan). Se avisa sin bloquear
   const hasHandAmounts = typeRows !== null;
+  // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
+  const isModified = hasHandAmounts || draft.some((row) => row.recipeId === null && row.amount > 0);
   // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
   // soltarla
   const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
@@ -370,6 +372,7 @@ const RecipeSelectEditor = ({
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
         typeId={typeId}
+        typeLines={typeLines}
         initialIngredients={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
         onDone={applyIngredients}
@@ -516,6 +519,7 @@ const RecipeSelectEditor = ({
                 hint={isNoRecipe ? noRecipeHint : undefined}
                 macros={visibleFields.length > 0 ? macros : undefined}
                 target={target}
+                showDifference={isModified}
               >
                 <div data-writing>
                   <MealAmountFields

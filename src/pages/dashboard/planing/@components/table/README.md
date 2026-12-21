@@ -213,7 +213,8 @@ si se les pone una receta hay que quitarlos a mano.
   con las cantidades y los macros que le saldrían al cliente. Seleccionar (clic o flechas) no guarda. Las
   cantidades se pueden cambiar ahí mismo, como con el lápiz, en cualquier receta de la lista y en "Sin receta
   fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Bajo el título,
-  la ficha enseña el total de la comida con los cambios y la diferencia con el objetivo del tipo
+  la ficha enseña el total de la comida con los cambios y, si la comida no es la receta tal cual (gramos cambiados
+  a mano o alimentos añadidos, guardados o no), la diferencia con el objetivo del tipo
   ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). Se guarda con:
   - "Fijar receta", a la izquierda: `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
   - "Guardar · puede cambiarla", a la derecha (también Enter): la receta sin fijar; el cliente puede poner otra del
@@ -253,13 +254,15 @@ si se les pone una receta hay que quitarlos a mano.
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
-  papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
-  cantidad de referencia, cambiar y quitar). Al cambiar la unidad, la cantidad se convierte con el mismo
+  papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo, cambiar y quitar). Un
+  alimento nuevo entra en gramos, los de una ración de su unidad de referencia (1 aguacate son sus gramos), y en su
+  unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
   redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
-  Va en dos columnas: a la izquierda la comida y, al final, su total con la diferencia con el objetivo del tipo
-  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada macro sale en verde si cae dentro de
-  `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin líneas de receta, el total suma los
-  macros del tipo, como la ficha de cantidades. A la derecha, el buscador:
+  Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
+  diferencia con el objetivo del tipo ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
+  macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
+  líneas de receta, el total suma los macros del tipo, como la ficha de cantidades. Las cantidades del tipo llegan
+  del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento:
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, el clic fuera no la cierra.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
@@ -282,11 +285,12 @@ si se les pone una receta hay que quitarlos a mano.
   en la ventana de recetas, al pulsar la celda.
   El lápiz, o el clic derecho sobre la celda, abre
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
-  solo para ese día. Los macros cambian al escribir y se guardan con "Guardar" o Enter (`useSaveMealIngredients`,
-  con todas las filas de la comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
+  solo para ese día. Los macros cambian al escribir, con la diferencia con el tipo en las mismas condiciones que en
+  la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la
+  comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
   "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
-  puestos a mano. Se guarda con lo demás.
+  puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx)) y la lectura de lo escrito
   ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
   "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo

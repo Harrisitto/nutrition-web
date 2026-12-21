@@ -13,6 +13,7 @@ import {
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import { useFetchPlaningMealsForDate, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "../../hooks/cardPosition";
@@ -27,9 +28,10 @@ import {
 import { useTypeLines } from "../../hooks/typeLines";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import MealAmountFields from "./amountFields";
-import MealMacrosLine from "./macrosLine";
+import MealTotals from "./mealTotals";
 
-const CARD_WIDTH = 320;
+// Cabe la fila del total con la diferencia (etiqueta y cuatro chips)
+const CARD_WIDTH = 352;
 
 interface MealAmountsCardProps {
   date: FromDate;
@@ -99,6 +101,14 @@ const AmountsForm = ({
     setTexts((prev) => dropTexts(prev, reset.filter((row) => row.recipeId !== null)));
   };
 
+  const { data: type } = useFetchRecipeType(typeId);
+  const target = type
+    ? Macros.from({ prot: type.prot ?? 0, fat: type.fat ?? 0, hc: type.hc ?? 0, kcal: type.kcal })
+    : undefined;
+  // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
+  const isModified =
+    typeRows !== null || draft.some((row) => row.recipeId === null && row.amount > 0);
+
   // Una comida sin receta cuenta los macros de su tipo, que no salen de ninguna fila
   const savedMacros = weekMacros?.find((el) => el.date === date.save() && el.meal_id === mealId);
   const typeMacros =
@@ -165,6 +175,7 @@ const AmountsForm = ({
         <IngredientsEditor
           mealLabel={mealLabel}
           typeId={typeId}
+          typeLines={typeLines}
           initialIngredients={draft}
           isSaving={isPending}
           onDone={save}
@@ -200,7 +211,7 @@ const AmountsForm = ({
               {t("data:dashboardTable.amountsCard.title")}
             </p>
           </div>
-          <MealMacrosLine macros={macros} />
+          <MealTotals total={macros} target={target} showDifference={isModified} />
 
           <MealAmountFields
             focusFirst
@@ -211,6 +222,13 @@ const AmountsForm = ({
             onReset={typeRows ? () => resetToType(typeRows) : undefined}
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
+
+          {/* Sin candado, si el cliente cambia la receta o se regenera el día, estos gramos se pierden */}
+          {typeRows && !isFixed && recipeId !== null && (
+            <p className="text-[11px] text-amber-700">
+              {t("data:dashboardTable.recipePicker.handAmountsNote")}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2">
             {recipeId !== null && (

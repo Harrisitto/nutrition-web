@@ -12,14 +12,23 @@ interface RecipeSheetProps {
   /** Debajo del título: si el cliente puede cambiarla... */
   hint?: string;
   macros?: MealMacrosLineProps["macros"];
-  /** Objetivo del tipo: con él, debajo de los macros sale la diferencia */
+  /** Objetivo del tipo: con él, debajo de los macros puede salir la diferencia */
   target?: Macros;
+  showDifference?: boolean;
   /** Las cantidades, entre los macros y la preparación */
   children?: ReactNode;
 }
 
 /** Ficha de una receta: foto, macros, cantidades y preparación */
-const RecipeSheet = ({ recipeId, title, hint, macros, target, children }: RecipeSheetProps) => {
+const RecipeSheet = ({
+  recipeId,
+  title,
+  hint,
+  macros,
+  target,
+  showDifference,
+  children,
+}: RecipeSheetProps) => {
   const { t } = useTranslation();
   const { data: info, isLoading } = useFetchMealRecipe({ recipeId });
 
@@ -42,7 +51,11 @@ const RecipeSheet = ({ recipeId, title, hint, macros, target, children }: Recipe
               </p>
             </div>
             {macros &&
-              (target ? <MealTotals total={macros} target={target} /> : <MealMacrosLine macros={macros} />)}
+              (target ? (
+                <MealTotals total={macros} target={target} showDifference={showDifference} />
+              ) : (
+                <MealMacrosLine macros={macros} />
+              ))}
             {!!hint && <p className="text-xs text-text-muted">{hint}</p>}
           </div>
         </div>
