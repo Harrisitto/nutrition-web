@@ -139,6 +139,8 @@ const RecipeSelectEditor = ({
   // Lo cambiado a mano, que se guarda con la comida. Las líneas van por receta; los adicionales son de la comida
   // y siguen al mirar otra receta
   const [texts, setTexts] = useState<AmountTexts>({});
+  // Abierta, la preparación sigue abierta al pasar de una receta a otra
+  const [showSteps, setShowSteps] = useState(false);
   const [lineDrafts, setLineDrafts] = useState<Record<number, DraftMealIngredient[]>>({});
   const [extrasDraft, setExtrasDraft] = useState<DraftMealIngredient[] | null>(null);
   const [isEditingIngredients, setIsEditingIngredients] = useState(false);
@@ -520,6 +522,8 @@ const RecipeSelectEditor = ({
                 macros={visibleFields.length > 0 ? macros : undefined}
                 target={target}
                 showDifference={isModified}
+                showSteps={showSteps}
+                onToggleSteps={() => setShowSteps((prev) => !prev)}
               >
                 <div data-writing>
                   <MealAmountFields

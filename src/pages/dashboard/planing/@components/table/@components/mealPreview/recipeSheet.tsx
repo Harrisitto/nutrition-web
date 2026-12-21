@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useFetchMealRecipe } from "@src/services/tanstack/data/recipes";
@@ -16,6 +16,9 @@ interface RecipeSheetProps {
   /** Objetivo del tipo: con él, debajo de los macros puede salir la diferencia */
   target?: Macros;
   showDifference?: boolean;
+  /** Preparación desplegada: la guarda la ventana, para que siga abierta al pasar de receta */
+  showSteps: boolean;
+  onToggleSteps: () => void;
   /** Las cantidades, entre los macros y la preparación */
   children?: ReactNode;
 }
@@ -28,11 +31,12 @@ const RecipeSheet = ({
   macros,
   target,
   showDifference,
+  showSteps,
+  onToggleSteps,
   children,
 }: RecipeSheetProps) => {
   const { t } = useTranslation();
   const { data: info, isLoading } = useFetchMealRecipe({ recipeId });
-  const [showSteps, setShowSteps] = useState(false);
 
   return (
     <div className="space-y-4">
@@ -66,13 +70,13 @@ const RecipeSheet = ({
 
       {recipeId !== null && (isLoading || !!info?.description) && (
         <section className="space-y-1">
-          {/* Plegada hasta que se pulsa; vuelve a plegarse con cada receta (la ficha se monta con su key) */}
+          {/* Plegada hasta que se pulsa */}
           <button
             type="button"
             aria-expanded={showSteps}
             // El foco se queda donde estaba (el buscador): las flechas y Enter siguen funcionando
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setShowSteps((prev) => !prev)}
+            onClick={onToggleSteps}
             className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-nutrition-green"
           >
             <ChevronRight
