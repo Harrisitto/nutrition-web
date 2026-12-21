@@ -47,6 +47,8 @@ import { useTypeLines } from "../../hooks/typeLines";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
+import LeaveWarning from "./default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
 import IngredientsEditor from "./ingredientsSelectInput";
 
 const NO_RECIPE_ID = -1;
@@ -85,6 +87,8 @@ interface RecipeSelectEditorProps {
   savedIngredients: DraftMealIngredient[];
   comment: string;
   onChangeComment: (comment: string) => void;
+  /** El comentario no es el guardado: cuenta como cambio al cerrar */
+  hasCommentChanges?: boolean;
   /**
    * recipeId null: sin receta, la elige la base de datos. `changes` solo si se han tocado los ingredientes.
    * Guarda y cierra el editor; si falla, sigue abierto
@@ -113,6 +117,7 @@ const RecipeSelectEditor = ({
   savedIngredients,
   comment,
   onChangeComment,
+  hasCommentChanges = false,
   onSave,
   onClear,
   onChangeType,
@@ -291,6 +296,13 @@ const RecipeSelectEditor = ({
   );
   const saved = [...savedLines, ...savedExtras];
   const hasChanges = isInvalid || !sameAmounts(draft, saved);
+  // Al cerrar se avisa si se pierde algo escrito a mano: cantidades, alimentos o comentario. Mirar otra receta no
+  // cuenta, para no preguntar cada vez que se recorre la lista
+  const leave = useLeaveGuard(hasChanges || hasCommentChanges, onClose);
+  const requestClose = () => {
+    setConfirmFor(null);
+    leave.requestClose();
+  };
   const typeRows = toTypeAmounts(draft, typeLines, (id) => catalogById.get(id));
   const target = useMemo(
     () =>
@@ -366,9 +378,10 @@ const RecipeSelectEditor = ({
     e.stopPropagation();
     if (e.key === closeKey || e.key === "Escape") {
       e.preventDefault();
-      // Con la confirmación abierta, Escape solo la quita
-      if (isConfirming) setConfirmFor(null);
-      else onClose();
+      // Con un aviso abierto, Escape solo lo quita
+      if (leave.isAsking) leave.stay();
+      else if (isConfirming) setConfirmFor(null);
+      else requestClose();
       return;
     }
     const target = e.target as HTMLElement;
@@ -467,7 +480,7 @@ const RecipeSelectEditor = ({
         : undefined;
 
   return (
-    <ModalShell title={title} onClose={onClose} closeOnBackdrop={!hasChanges} wide>
+    <ModalShell title={title} onClose={requestClose} wide>
       <div className="space-y-3" onKeyDown={handleKeyDown}>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -577,7 +590,8 @@ const RecipeSelectEditor = ({
           />
         </label>
 
-        {hasHandAmounts && !isConfirming && (
+        {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
+        {hasHandAmounts && !isConfirming && !leave.isAsking && (
           <p className="text-right text-[11px] text-amber-700">
             {t("data:dashboardTable.recipePicker.handAmountsNote")}
           </p>

@@ -161,6 +161,8 @@ const MealTypeEditor = ({
         savedIngredients={savedIngredients}
         comment={recipeComment}
         onChangeComment={setRecipeComment}
+        // Se guarda recortado y vacío es NULL
+        hasCommentChanges={recipeComment.trim() !== (currentMeal?.recipe_comment ?? "").trim()}
         onSave={(recipeId, isFixed, changes) => saveMeal(recipeTypeId, recipeId, isFixed, changes)}
         onClear={currentMeal && (() => deleteMeal.mutateAsync(mealId).finally(onClose))}
         onChangeType={() => setRecipeTypeId(null)}

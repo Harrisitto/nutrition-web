@@ -216,7 +216,8 @@ si se les pone una receta hay que quitarlos a mano.
   izquierda y la ficha de la seleccionada a la derecha ([mealPreview/recipeSheet.tsx](@components/mealPreview/recipeSheet.tsx)),
   con las cantidades y los macros que le saldrían al cliente. Seleccionar (clic o flechas) no guarda. Las
   cantidades se pueden cambiar ahí mismo, como con el lápiz, en cualquier receta de la lista y en "Sin receta
-  fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Bajo el título,
+  fija": valen para ese día y se guardan con la receta. Con algo sin guardar, cerrar avisa (ver "Salir sin guardar"
+  más abajo). Bajo el título,
   la ficha enseña el total de la comida con los cambios y, si la comida no es la receta tal cual (gramos cambiados
   a mano o alimentos añadidos, guardados o no), la diferencia con el objetivo del tipo
   ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). La preparación sale plegada y se
@@ -281,7 +282,17 @@ si se les pone una receta hay que quitarlos a mano.
   del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
   publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
-  buscador; lo añadido se resalta un momento. Con cambios, el clic fuera no la cierra.
+  buscador; lo añadido se resalta un momento. Con cambios, cerrar avisa, y "Volver" descarta sin preguntar.
+- Salir sin guardar ([hooks/leaveGuard.ts](hooks/leaveGuard.ts) y
+  [inputs/default/leaveWarning.tsx](@components/inputs/default/leaveWarning.tsx)): en la ventana de recetas, el
+  lápiz y "Añadir alimento", si hay cambios sin guardar, Esc (o la tecla de salir configurada), el botón "Esc" de
+  la cabecera y el clic fuera no cierran: sale encima de los botones "Tienes cambios sin guardar", con "Salir sin
+  guardar" y "Seguir editando" (con el foco, para que Enter no haga perder nada). Esc lo quita y el foco vuelve
+  donde estaba; "Guardar" sigue a mano. Cuentan como cambio las cantidades, los alimentos añadidos o quitados, el
+  candado del lápiz y el comentario de la receta; mirar otras recetas de la lista, no. "Cancelar" y "Volver"
+  cierran sin preguntar, porque ya dicen que se descarta. El clic fuera y el botón "Esc" no sacan el foco del
+  contenido de la ventana ([inputs/default/portal.tsx](@components/inputs/default/portal.tsx)): si lo sacaran, las
+  teclas dejarían de llegarle.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
@@ -306,7 +317,7 @@ si se les pone una receta hay que quitarlos a mano.
   la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la
   comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0. La papelera y "Volver a
   poner" funcionan como en la ventana de recetas.
-  "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
+  "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. Con cambios, cerrar avisa; "Cancelar" no.
   "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
   puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx); un alimento añadido lleva

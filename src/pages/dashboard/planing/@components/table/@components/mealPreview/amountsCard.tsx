@@ -29,6 +29,8 @@ import {
 } from "../../hooks/mealAmounts";
 import { useTypeLines } from "../../hooks/typeLines";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
+import LeaveWarning from "../inputs/default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
 
@@ -92,6 +94,7 @@ const AmountsForm = ({
 
   const { fields, isInvalid, draft } = readAmounts(rows, texts);
   const isDirty = isInvalid || isFixed !== wasFixed || !sameAmounts(draft, saved);
+  const leave = useLeaveGuard(isDirty, onClose);
   const [foods] = useState(
     () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
   );
@@ -173,7 +176,9 @@ const AmountsForm = ({
     e.stopPropagation();
     if (e.key === closeKey || e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      // Con el aviso abierto, Escape solo lo quita
+      if (leave.isAsking) leave.stay();
+      else leave.requestClose();
     }
   };
 
@@ -197,14 +202,14 @@ const AmountsForm = ({
 
   return createPortal(
     <div onKeyDown={handleKeyDown}>
-      {/* Clic fuera: cierra solo si no se pierde nada. preventDefault: el foco se queda en la ficha */}
+      {/* Clic fuera: cierra, o avisa si se pierde algo. preventDefault: el foco se queda en la ficha */}
       <div
         className="fixed inset-0 z-[1100]"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => !isDirty && onClose()}
+        onClick={leave.requestClose}
         onContextMenu={(e) => {
           e.preventDefault();
-          if (!isDirty) onClose();
+          leave.requestClose();
         }}
       />
       <div
@@ -238,7 +243,8 @@ const AmountsForm = ({
           />
 
           {/* Sin candado, si el cliente cambia la receta o se regenera el día, estos gramos se pierden */}
-          {typeRows && !isFixed && recipeId !== null && (
+          {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
+          {typeRows && !isFixed && recipeId !== null && !leave.isAsking && (
             <p className="text-[11px] text-amber-700">
               {t("data:dashboardTable.recipePicker.handAmountsNote")}
             </p>

@@ -15,6 +15,11 @@
         "search": "Buscar",
         "selectRecipe": "Elegir receta",
         "noFixedRecipe": "Sin receta fija",
+        "unsavedChanges": {
+            "text": "Tienes cambios sin guardar.",
+            "stay": "Seguir editando",
+            "leave": "Salir sin guardar"
+        },
         "recipePicker": {
             "steps": "Preparación",
             "changeType": "Cambiar tipo",

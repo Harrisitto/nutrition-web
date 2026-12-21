@@ -17,6 +17,8 @@ import {
 import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "./default/portal";
+import LeaveWarning from "./default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import { toTypeAmounts } from "../../hooks/mealAmounts";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
@@ -254,7 +256,7 @@ const IngredientsEditor = ({
   }, [draft, catalogById, recipeLines.length, target]);
 
   const hasInvalidAmount = draft.some((row) => rowAmount(row) === null);
-  // Con cambios, el clic fuera no cierra: se perdería lo escrito
+  // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
   const isDirty =
     draft.length !== initialIngredients.length ||
     draft.some((row, i) => {
@@ -266,6 +268,7 @@ const IngredientsEditor = ({
         String(el.amount) !== row.amount
       );
     });
+  const leave = useLeaveGuard(isDirty, onClose);
 
   // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified =
@@ -369,14 +372,15 @@ const IngredientsEditor = ({
     : t("data:dashboardTable.ingredients.title");
 
   return (
-    <ModalShell title={title} onClose={onClose} closeOnBackdrop={!isDirty} wide>
+    <ModalShell title={title} onClose={leave.requestClose} wide>
       <div
         className="space-y-4"
         onKeyDown={(e) => {
-          if (e.key === closeKey) {
-            // Consumida aquí para que la tabla no la procese otra vez
+          if (e.key === closeKey || e.key === "Escape") {
+            // Consumida aquí para que la tabla no la procese otra vez. Con el aviso abierto, solo lo quita
             e.preventDefault();
-            onClose();
+            if (leave.isAsking) leave.stay();
+            else leave.requestClose();
           }
         }}
       >
@@ -463,6 +467,7 @@ const IngredientsEditor = ({
           </section>
         </div>
 
+        {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
         <div className="flex justify-end gap-2">
           <button
             type="button"
