@@ -215,7 +215,8 @@ si se les pone una receta hay que quitarlos a mano.
   fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Bajo el título,
   la ficha enseña el total de la comida con los cambios y, si la comida no es la receta tal cual (gramos cambiados
   a mano o alimentos añadidos, guardados o no), la diferencia con el objetivo del tipo
-  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). Se guarda con:
+  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). La preparación sale plegada y se
+  despliega al pulsarla, sin quitar el foco del buscador; con cada receta vuelve a plegarse. Se guarda con:
   - "Fijar receta", a la izquierda: `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
   - "Guardar · puede cambiarla", a la derecha (también Enter): la receta sin fijar; el cliente puede poner otra del
     mismo tipo. En "Sin receta fija" es el único botón: la ficha enseña la receta que saldría

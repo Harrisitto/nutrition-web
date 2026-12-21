@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react";
 import { useFetchMealRecipe } from "@src/services/tanstack/data/recipes";
 import type { Macros } from "@src/helpers/macros";
 import MealMacrosLine, { type MealMacrosLineProps } from "./macrosLine";
@@ -31,6 +32,7 @@ const RecipeSheet = ({
 }: RecipeSheetProps) => {
   const { t } = useTranslation();
   const { data: info, isLoading } = useFetchMealRecipe({ recipeId });
+  const [showSteps, setShowSteps] = useState(false);
 
   return (
     <div className="space-y-4">
@@ -64,12 +66,26 @@ const RecipeSheet = ({
 
       {recipeId !== null && (isLoading || !!info?.description) && (
         <section className="space-y-1">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-nutrition-green">
+          {/* Plegada hasta que se pulsa; vuelve a plegarse con cada receta (la ficha se monta con su key) */}
+          <button
+            type="button"
+            aria-expanded={showSteps}
+            // El foco se queda donde estaba (el buscador): las flechas y Enter siguen funcionando
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShowSteps((prev) => !prev)}
+            className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-nutrition-green"
+          >
+            <ChevronRight
+              className={`size-3.5 transition-transform ${showSteps ? "rotate-90" : ""}`}
+              aria-hidden
+            />
             {t("data:dashboardTable.recipePicker.steps")}
-          </h4>
-          <p className="whitespace-pre-line text-xs leading-relaxed text-text-body">
-            {isLoading ? t("system:messages.loading") : info?.description}
-          </p>
+          </button>
+          {showSteps && (
+            <p className="whitespace-pre-line text-xs leading-relaxed text-text-body">
+              {isLoading ? t("system:messages.loading") : info?.description}
+            </p>
+          )}
         </section>
       )}
     </div>
