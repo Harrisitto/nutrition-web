@@ -56,7 +56,9 @@ export const WeekRowVisual = ({
     }
 
     return map;
-  }, [planningQuery.data]);
+    // También con las comidas: suelen llegar después que los días (al cargar o tras clonar una semana) y,
+    // sin ellas, el día se quedaba sin el punto de planificación
+  }, [planningQuery.data, mealsQuery.createMap]);
 
   // SET DE FECHAS SELECCIONADAS
   const selectedWeekSet = useMemo(() => {
