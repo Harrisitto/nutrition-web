@@ -297,7 +297,9 @@ si se les pone una receta hay que quitarlos a mano.
   la etiqueta "Añadido", y la unidad va en una columna de ancho fijo para que las cantidades queden alineadas: un
   nombre largo, como "Cacito (scoop)", pasa a dos líneas. Una unidad que es una pieza del propio alimento, porque su
   nombre está en el del alimento o al revés (Kiwi, Huevo, Pieza de fruta de Fruta fresca), se escribe "ud."; las
-  medidas, como taza, cucharada o loncha, conservan su nombre) y la lectura de lo escrito
+  medidas, como taza, cucharada o loncha, conservan su nombre. La regla está en
+  [hooks/amountUnit.ts](hooks/amountUnit.ts) y vale también para la vista del ratón y la celda desplegada) y la
+  lectura de lo escrito
   ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
   "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo
   ([hooks/typeLines.ts](hooks/typeLines.ts)) y vuelve a ellos, también los de un alimento quitado. Cada línea sigue en

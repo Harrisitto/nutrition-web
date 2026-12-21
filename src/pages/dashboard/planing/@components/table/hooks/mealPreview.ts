@@ -3,10 +3,10 @@ import type FromDate from "@src/helpers/dates";
 import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
-  useUnitLabel,
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import { useAmountUnit } from "./amountUnit";
 
 /** Alimento de una comida listo para pintar */
 export type MealPreviewLine = { id: number; name: string; amount: string };
@@ -19,7 +19,7 @@ const round = (value: number) => Math.round(value * 10) / 10;
  * celdas: no pide nada nuevo. Las líneas de la receta a 0 son las que quitó el nutricionista y no salen
  */
 export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: number }) => {
-  const unitLabel = useUnitLabel();
+  const amountUnit = useAmountUnit();
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   // La semana de la comida, que al clonar puede no ser la que se está viendo
   const { data: weekMacros } = useFetchMealMacrosForDateRange({
@@ -33,11 +33,10 @@ export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: numbe
     [weekIngredients, day, mealId],
   );
 
-  const toLine = (el: MealIngredient): MealPreviewLine => ({
-    id: el.ingredient_id,
-    name: el.ingredient?.name ?? "-",
-    amount: `${round(el.amount)} ${unitLabel(el.unit_id)}`,
-  });
+  const toLine = (el: MealIngredient): MealPreviewLine => {
+    const name = el.ingredient?.name ?? "-";
+    return { id: el.ingredient_id, name, amount: `${round(el.amount)} ${amountUnit(el.unit_id, name).label}` };
+  };
 
   return {
     recipeLines: meal.filter((el) => el.recipe_id !== null && el.amount > 0).map(toLine),
