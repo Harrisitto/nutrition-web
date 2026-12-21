@@ -94,7 +94,7 @@ const AmountsForm = ({
     () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
   );
 
-  const typeLines = useTypeLines({ typeId, recipeId });
+  const typeLines = useTypeLines({ date, mealId, typeId, recipeId });
   const typeRows = toTypeAmounts(draft, typeLines, (id) => foods.get(id));
   const resetToType = (reset: DraftMealIngredient[]) => {
     setRows(reset);

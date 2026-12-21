@@ -40,6 +40,18 @@ export const queryKeys = ({
     ],
     // Ingredientes añadidos a las comidas planificadas (user_planning_meal_ingredients)
     mealIngredientsBase: ["user", "mealIngredients", userId],
+    // Líneas que guardaría la base al poner una receta en una comida (ficha de la receta). Bajo mealIngredientsBase:
+    // la unidad de cada alimento sale de las otras comidas del cliente, así que se refrescan al guardar cualquiera
+    mealRecipeLines: (date: string, mealId: number, typeId: number, recipeId: number) => [
+      "user",
+      "mealIngredients",
+      userId,
+      "recipeLines",
+      date,
+      mealId,
+      typeId,
+      recipeId,
+    ],
     mealIngredients: (start: string, end: string) => [
       "user",
       "mealIngredients",

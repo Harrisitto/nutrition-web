@@ -4,6 +4,7 @@ import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
+  roundAmount,
   useFetchMealIngredientsForDate,
 } from "@src/services/tanstack/data/ingredients";
 import { useAmountUnit } from "../../hooks/amountUnit";
@@ -30,8 +31,6 @@ interface CellMealProps {
   openEditor: () => void;
   closeEditor: () => void;
 }
-
-const round = (value: number) => Math.round(value * 10) / 10;
 
 const getKcalColorClass = (kcal: number) => {
   if (kcal < 300) {
@@ -71,7 +70,7 @@ const CellMeal = ({
     : undefined;
   const ingredientLines = extraIngredients.map((el) => {
     const name = el.ingredient?.name ?? "-";
-    return `${name} · ${round(el.amount)} ${amountUnit(el.unit_id, name).label}`;
+    return `${name} · ${roundAmount(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
   });
   const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = cellValue

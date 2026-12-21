@@ -19,7 +19,7 @@ import { UnitSelect } from "@src/components/shared/recipes/@components/ingredien
 import ModalShell from "./default/portal";
 import MealTotals from "../mealPreview/mealTotals";
 import { toTypeAmounts } from "../../hooks/mealAmounts";
-import type { RecipeIngredientLine } from "@src/services/tanstack/data/recipes";
+import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
 import { Macros } from "@src/helpers/macros";
 
@@ -161,7 +161,7 @@ interface IngredientsEditorProps {
   /** Tipo de la comida: su objetivo se compara con el total */
   typeId: number;
   /** Cantidades de la receta en ese tipo: dicen si hay gramos cambiados a mano */
-  typeLines?: RecipeIngredientLine[];
+  typeLines?: MealRecipeLine[];
   /**
    * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
    * líneas de la receta (solo se editan sus cantidades)

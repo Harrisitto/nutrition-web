@@ -193,6 +193,47 @@ export const useFetchMealRecipePreview = ({
   });
 };
 
+/** Línea de una receta en una comida: alimento, cantidad y unidad */
+export type MealRecipeLine = { ingredientId: number; amount: number; unitId: number };
+
+/**
+ * Líneas que guarda la base al poner esa receta en esta comida con ese tipo, sin guardar nada (RPC
+ * user_planning_meals_recipe_lines): las cantidades del tipo, en la unidad con la que el cliente tomó cada alimento
+ * por última vez y, si alguno cambia de unidad, el resto reajustado. undefined mientras llegan, o sin receta
+ */
+export const useFetchMealRecipeLines = ({
+  date,
+  mealId,
+  typeId,
+  recipeId,
+}: {
+  date: FromDate;
+  mealId: number;
+  typeId: number | undefined;
+  recipeId: number | null;
+}) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const day = date.save();
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.mealRecipeLines(day, mealId, typeId ?? 0, recipeId ?? 0),
+    queryFn: async (): Promise<MealRecipeLine[]> => {
+      const { data, error } = await supabase.rpc("user_planning_meals_recipe_lines", {
+        p_client_id: userId!,
+        p_date: day,
+        p_meal_id: mealId,
+        p_type_id: typeId!,
+        p_recipe_id: recipeId!,
+      });
+      if (error) throw error;
+      return data.map((row) => ({ ingredientId: row.ingredient_id, amount: row.amount, unitId: row.unit_id }));
+    },
+    enabled: !!userId && typeId !== undefined && recipeId !== null,
+    // Sin ellas la ficha enseña las del tipo en la unidad de la receta
+    retry: false,
+  }).data;
+};
+
 /** Receta que se mantiene al clonar, con su fecha de origen. null en vez de la lista: clonar como siempre */
 export type KeptMeal = { date: string; meal_id: number; is_fixed: boolean };
 

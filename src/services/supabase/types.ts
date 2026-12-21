@@ -6193,6 +6193,21 @@ export type Database = {
         }
         Returns: number
       }
+      user_planning_meals_recipe_lines: {
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_meal_id: number
+          p_recipe_id: number
+          p_type_id: number
+        }
+        Returns: {
+          amount: number
+          cooking_method_id: number
+          ingredient_id: number
+          unit_id: number
+        }[]
+      }
       user_planning_meals_set_recipe: {
         Args: {
           p_client_id: string

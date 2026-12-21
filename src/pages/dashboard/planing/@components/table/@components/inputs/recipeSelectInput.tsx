@@ -25,7 +25,7 @@ import {
   CUSTOM_RECIPE_TYPE_ID,
   useFetchCustomRecipesForType,
 } from "@src/services/tanstack/user/customRecipes";
-import { useFetchMealRecipePreview } from "@src/services/tanstack/user/meals";
+import { useFetchMealRecipeLines, useFetchMealRecipePreview } from "@src/services/tanstack/user/meals";
 import InputComponent from "@src/components/input";
 import { draftMacros } from "@src/components/shared/recipes/helpers";
 import { Macros } from "@src/helpers/macros";
@@ -247,7 +247,9 @@ const RecipeSelectEditor = ({
     (recipeId === previewId || recipeId === current?.id) &&
     recipeId !== null &&
     !listLines.has(recipeId);
-  const unlistedLines = useTypeLines({ typeId, recipeId: isUnlisted ? recipeId : null });
+  const unlistedLines = useTypeLines({ date, mealId, typeId, recipeId: isUnlisted ? recipeId : null });
+  // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
+  const mealLines = useFetchMealRecipeLines({ date, mealId, typeId, recipeId });
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -268,9 +270,9 @@ const RecipeSelectEditor = ({
   };
 
   // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
-  // del tipo al guardar. Los adicionales se quedan siempre
+  // del tipo al guardar: las de mealLines y, mientras llegan, las de la lista. Los adicionales se quedan siempre
   const isSameRecipe = current !== null && recipeId === current.id;
-  const typeLines = (recipeId === null ? undefined : listLines.get(recipeId)) ?? unlistedLines;
+  const typeLines = mealLines ?? (recipeId === null ? undefined : listLines.get(recipeId)) ?? unlistedLines;
   const savedLines = isSameRecipe
     ? savedIngredients.filter((el) => el.recipeId !== null)
     : (typeLines ?? []).map(({ ingredientId, amount, unitId }) => ({

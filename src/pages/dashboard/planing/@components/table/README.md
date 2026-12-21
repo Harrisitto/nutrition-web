@@ -246,8 +246,12 @@ si se les pone una receta hay que quitarlos a mano.
   de la comida y siguen al mirar otra.
 
   Si la receta no es la que tenía la comida, la base de datos copia sus líneas al guardar y después se actualizan
-  solo las cambiadas a mano. Las demás quedan como las copia ella, que puede pasarlas a la última unidad que usó el
-  cliente con ese alimento.
+  solo las cambiadas a mano. Las demás quedan como las copia ella: pasa cada alimento a la última unidad con la que
+  lo tomó el cliente y, si alguno cambia, reajusta el resto. La ficha enseña esas mismas cantidades antes de
+  guardar (RPC `user_planning_meals_recipe_lines`, `useFetchMealRecipeLines`, con la fecha, la comida, el tipo y
+  la receta; mientras llegan, las del tipo en la unidad de la receta), así que lo que se ve es lo que se guarda.
+  Las cantidades en g o ml se enseñan con un decimal y en las demás unidades con dos (1,75 tazas), aquí, en la vista
+  del ratón y en la celda desplegada (`roundAmount`).
 
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
@@ -307,7 +311,8 @@ si se les pone una receta hay que quitarlos a mano.
   lectura de lo escrito
   ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
   "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo
-  ([hooks/typeLines.ts](hooks/typeLines.ts)) y vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
+  ([hooks/typeLines.ts](hooks/typeLines.ts): las que guarda la base en esa comida, en la unidad del cliente) y
+  vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
   su unidad; los adicionales, y un alimento que el cliente ha cambiado por otro, se quedan como están.
   Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).

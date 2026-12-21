@@ -1,10 +1,11 @@
 import {
   ingredientGrams,
+  roundAmount,
   unitAmount,
   type CustomIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import type { RecipeIngredientLine } from "@src/services/tanstack/data/recipes";
+import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 
 /** Cantidades escritas a mano, por fila (`amountKey`). Las que no se han tocado no están */
 export type AmountTexts = Record<string, string>;
@@ -12,7 +13,7 @@ export type AmountTexts = Record<string, string>;
 export const amountKey = (row: DraftMealIngredient) =>
   `${row.recipeId ?? "extra"}-${row.ingredientId}`;
 
-const initialText = (row: DraftMealIngredient) => String(Math.round(row.amount * 10) / 10);
+const initialText = (row: DraftMealIngredient) => String(roundAmount(row.amount, row.unitId));
 
 /** Cantidad escrita, con coma o punto; null si no vale. Una línea de la receta puede ir a 0 (la quita) */
 const parseText = (text: string, isRecipeLine: boolean) => {
@@ -71,7 +72,7 @@ export const sameAmounts = (rows: DraftMealIngredient[], saved: DraftMealIngredi
  */
 export const toTypeAmounts = (
   rows: DraftMealIngredient[],
-  typeLines: RecipeIngredientLine[] | undefined,
+  typeLines: MealRecipeLine[] | undefined,
   unitsOf: (ingredientId: number) => Pick<CustomIngredient, "units"> | null | undefined,
 ) => {
   const reset = rows.map((row) => {

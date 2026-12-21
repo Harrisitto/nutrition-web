@@ -102,6 +102,12 @@ export const defaultIngredientUnit = (ingredient: Pick<CustomIngredient, "units"
 export const referenceAmount = (unit: Pick<IngredientUnit, "unit_id"> | undefined) =>
   unit && unit.unit_id !== GRAMS_UNIT_ID && unit.unit_id !== MILLILITRES_UNIT_ID ? 1 : 100;
 
+/** Cantidad para enseñar: en g o ml con un decimal; en las demás unidades con dos (1,75 tazas) */
+export const roundAmount = (amount: number, unitId: number | undefined) => {
+  const factor = unitId === GRAMS_UNIT_ID || unitId === MILLILITRES_UNIT_ID ? 10 : 100;
+  return Math.round(amount * factor) / factor;
+};
+
 /** Nombres de las unidades (catalog_units) en el idioma actual, por id */
 export const useFetchUnitNames = () => {
   const language = useLanguageCode();

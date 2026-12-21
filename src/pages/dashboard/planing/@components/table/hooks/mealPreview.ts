@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type FromDate from "@src/helpers/dates";
 import {
   filterMealIngredients,
+  roundAmount,
   useFetchMealIngredientsForDate,
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
@@ -10,8 +11,6 @@ import { useAmountUnit } from "./amountUnit";
 
 /** Alimento de una comida listo para pintar */
 export type MealPreviewLine = { id: number; name: string; amount: string };
-
-const round = (value: number) => Math.round(value * 10) / 10;
 
 /**
  * Lo que le sale al cliente en la app para una comida: los alimentos de la receta con sus cantidades,
@@ -35,7 +34,8 @@ export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: numbe
 
   const toLine = (el: MealIngredient): MealPreviewLine => {
     const name = el.ingredient?.name ?? "-";
-    return { id: el.ingredient_id, name, amount: `${round(el.amount)} ${amountUnit(el.unit_id, name).label}` };
+    const amount = `${roundAmount(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
+    return { id: el.ingredient_id, name, amount };
   };
 
   return {
