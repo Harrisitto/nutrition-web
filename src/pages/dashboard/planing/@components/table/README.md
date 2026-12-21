@@ -207,7 +207,9 @@ si se les pone una receta hay que quitarlos a mano.
   abre en la lista de tipos y una con tipo, en las recetas del suyo ("Cambiar tipo" vuelve a la lista). Pulsar un
   tipo lo guarda y cierra: la receta la elige la base de datos. "Elegir receta", al lado de cada tipo, abre
   sus recetas sin guardar nada. Pulsar el tipo que ya tiene la comida tampoco guarda: vuelve a sus recetas, para no
-  soltar una con candado. Los tipos salen de la RPC
+  soltar una con candado. La lista de tipos no lleva "Cancelar" ni "Guardar" (`showActions={false}` del selector
+  común): se elige pulsando un tipo o con Enter, y se cierra con Esc, el botón "Esc" o el clic fuera. Los tipos salen
+  de la RPC
   `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId })`), ordenados por las veces
   que se han puesto al cliente en esa comida (`p_meal_id`) en el último mes y paginados al hacer scroll.
   Si el cliente tiene recetas de su dieta en esa comida, van primero los tipos a los que llega alguna

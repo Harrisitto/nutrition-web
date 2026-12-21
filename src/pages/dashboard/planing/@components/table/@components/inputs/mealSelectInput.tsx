@@ -181,6 +181,8 @@ const MealTypeEditor = ({
       onSave={pickType}
       // Cierra saveMeal, cuando ha guardado
       closeOnSave={false}
+      // Elegir un tipo es pulsarlo (o Enter): "Cancelar" y "Guardar" no aportan nada
+      showActions={false}
       onClose={onClose}
       onScrollEnd={loadMore}
       searchable

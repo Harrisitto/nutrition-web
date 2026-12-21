@@ -30,6 +30,11 @@ export interface SelectEditorProps<T> {
   onScrollEnd?: () => void;
   /** Contenido extra al final de la lista, p.ej. "Cargando..." */
   listFooter?: ReactNode;
+  /**
+   * false: sin "Cancelar" ni "Guardar". El clic y Enter en una opción ya guardan, y Esc, el botón "Esc" y el clic
+   * fuera ya cierran
+   */
+  showActions?: boolean;
 }
 
 export function SelectEditor<T>({
@@ -45,6 +50,7 @@ export function SelectEditor<T>({
   searchable = true,
   onScrollEnd,
   listFooter,
+  showActions = true,
 }: SelectEditorProps<T>) {
   const { t } = useTranslation();
   const saveKey = useAppSelector(
@@ -238,23 +244,25 @@ export function SelectEditor<T>({
         </div>
         {listFooter}
 
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
-          >
-            {t("system:messages.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSave()}
-            disabled={filteredOptions.length === 0}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-          >
-            {t("system:messages.save")}
-          </button>
-        </div>
+        {showActions && (
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            >
+              {t("system:messages.cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSave()}
+              disabled={filteredOptions.length === 0}
+              className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {t("system:messages.save")}
+            </button>
+          </div>
+        )}
       </div>
     </ModalShell>
   );
