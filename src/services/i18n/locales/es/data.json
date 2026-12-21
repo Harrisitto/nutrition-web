@@ -191,7 +191,12 @@
             "back": "Volver",
             "recipeLines": "Receta",
             "recipeLineRemoved": "Quitada",
-            "restore": "Volver a poner"
+            "restore": "Volver a poner",
+            "searchHint": "Buscar alimento (Enter añade el primero)",
+            "mealTotal": "Comida",
+            "typeTarget": "Tipo {{name}}",
+            "difference": "Diferencia",
+            "differenceHint": "En verde, dentro del margen con el que una receta encaja en el tipo: ±10 %, mínimo ±2 g"
         },
         "recipeComment": {
             "label": "Comentario sobre la receta",

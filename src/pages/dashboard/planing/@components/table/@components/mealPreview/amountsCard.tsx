@@ -164,6 +164,7 @@ const AmountsForm = ({
       <div className="contents" onKeyDown={(e) => e.stopPropagation()}>
         <IngredientsEditor
           mealLabel={mealLabel}
+          typeId={typeId}
           initialIngredients={draft}
           isSaving={isPending}
           onDone={save}

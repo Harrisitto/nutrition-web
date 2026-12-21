@@ -341,6 +341,7 @@ const RecipeSelectEditor = ({
     return (
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
+        typeId={typeId}
         initialIngredients={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
         onDone={applyIngredients}

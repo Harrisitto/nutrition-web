@@ -246,6 +246,12 @@ si se les pone una receta hay que quitarlos a mano.
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
   cantidad de referencia, cambiar y quitar). Al cambiar la unidad, la cantidad se convierte con el mismo
   redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
+  Va en dos columnas: a la izquierda la comida, con los macros de cada alimento en chips (un decimal) y, al
+  final, el total frente al objetivo de su tipo ([inputs/ingredientsTotals.tsx](@components/inputs/ingredientsTotals.tsx)):
+  cada macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
+  líneas de receta, el total suma los macros del tipo, como la ficha de cantidades. A la derecha, el buscador:
+  Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
+  buscador; lo añadido se resalta un momento. Con cambios, el clic fuera no la cierra.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor

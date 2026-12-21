@@ -47,3 +47,12 @@ export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 // palette's lightest tone instead, which actually contrasts against a dark
 // fill.
 export const highlightRingOnDarkStyle = "ring-2 ring-inset ring-gray-blue-200";
+
+/** Clases de los chips de kcal y macros, en la ficha de la comida y en la ventana de añadir alimento */
+export const macroChipStyles = {
+  base: "whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium",
+  kcal: "bg-dark-green/10 font-bold text-dark-green",
+  hc: "bg-amber-500/10 text-amber-700",
+  prot: "bg-rose-500/10 text-rose-700",
+  fat: "bg-yellow-500/10 text-yellow-800",
+} as const;

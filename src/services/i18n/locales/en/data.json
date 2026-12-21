@@ -191,7 +191,12 @@
             "back": "Back",
             "recipeLines": "Recipe",
             "recipeLineRemoved": "Removed",
-            "restore": "Put back"
+            "restore": "Put back",
+            "searchHint": "Search food (Enter adds the first one)",
+            "mealTotal": "Meal",
+            "typeTarget": "Type {{name}}",
+            "difference": "Difference",
+            "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g"
         },
         "recipeComment": {
             "label": "Comment about the recipe",
