@@ -27,11 +27,11 @@
             "fix": "Fix recipe",
             "fixHint": "Shown with a lock, the client can't pick another",
             "canChange": "they can change it",
-            "unfixWarning": {
-                "offType": "The macros are outside the type. Unless it is fixed, if the client changes the recipe or the day is regenerated, the recipe amounts are lost.",
-                "wasFixed": "The recipe is fixed. If you save without fixing it, the client will be able to change it.",
+            "handAmountsNote": "You changed recipe amounts: unless it is fixed, they are lost if the client changes the recipe or the day is regenerated.",
+            "unfixConfirm": {
+                "text": "The recipe is fixed. If you save without fixing it, the client will be able to change it.",
                 "saveUnfixed": "Save without fixing",
-                "fixAndSave": "Fix and save"
+                "keepFixed": "Save fixed"
             }
         },
         "cloneDialog": {

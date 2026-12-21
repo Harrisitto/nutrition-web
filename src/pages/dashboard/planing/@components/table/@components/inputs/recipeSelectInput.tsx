@@ -143,8 +143,8 @@ const RecipeSelectEditor = ({
   const [extrasDraft, setExtrasDraft] = useState<DraftMealIngredient[] | null>(null);
   const [isEditingIngredients, setIsEditingIngredients] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  // Receta (id de la opción) en la que se ha pedido guardar sin fijar y se está avisando; al elegir otra se va
-  const [warningFor, setWarningFor] = useState<number | null>(null);
+  // Receta (id de la opción) en la que se ha pedido soltar la fijada y se está confirmando; al elegir otra se va
+  const [confirmFor, setConfirmFor] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -302,30 +302,24 @@ const RecipeSelectEditor = ({
     target && !fields.some(({ row }) => row.recipeId !== null) ? rowsMacros.add(target) : rowsMacros;
 
   // Sin fijar, si el cliente cambia la receta o se regenera el día, la receta vuelve a las cantidades de un tipo:
-  // se avisa antes de guardar así una comida que se sale del suyo o que estaba fijada. Sin receta no hay qué fijar,
-  // y elegir «Sin receta fija» ya es soltarla
-  const hasTargetMacros = !!target && target.prot + target.fat + target.hc > 0;
-  const unfixWarning =
-    recipeId === null
-      ? null
-      : hasTargetMacros && !macros.fits(target)
-        ? "offType"
-        : current?.isFixed && !isNoRecipe
-          ? "wasFixed"
-          : null;
-  const isWarning = unfixWarning !== null && selected !== undefined && warningFor === selected.id;
+  // los gramos cambiados a mano en sus líneas se pierden (los alimentos añadidos se quedan). Se avisa sin bloquear
+  const hasHandAmounts = typeRows !== null;
+  // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
+  // soltarla
+  const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
+  const isConfirming = needsUnfixConfirm && selected !== undefined && confirmFor === selected.id;
 
   const save = (isFixed: boolean, confirmed = false) => {
     if (!selected || isSaving || isInvalid) return;
-    if (!isFixed && !confirmed && unfixWarning) {
-      setWarningFor(selected.id);
+    if (!isFixed && !confirmed && needsUnfixConfirm) {
+      setConfirmFor(selected.id);
       return;
     }
     setIsSaving(true);
-    // Sin receta fija se guarda la previsualizada, sin fijar (queda la que se ha visto), salvo que se fije en el aviso
+    // Sin receta fija se guarda la previsualizada, sin fijar: queda la que se ha visto
     onSave(
       recipeId,
-      isFixed && recipeId !== null,
+      isFixed && !isNoRecipe,
       hasChanges ? { ingredients: draft, saved } : undefined,
     ).finally(() => setIsSaving(false));
   };
@@ -352,8 +346,8 @@ const RecipeSelectEditor = ({
     e.stopPropagation();
     if (e.key === closeKey || e.key === "Escape") {
       e.preventDefault();
-      // Con el aviso abierto, Escape solo lo quita
-      if (isWarning) setWarningFor(null);
+      // Con la confirmación abierta, Escape solo la quita
+      if (isConfirming) setConfirmFor(null);
       else onClose();
       return;
     }
@@ -553,13 +547,18 @@ const RecipeSelectEditor = ({
           />
         </label>
 
-        {isWarning ? (
+        {hasHandAmounts && !isConfirming && (
+          <p className="text-right text-[11px] text-amber-700">
+            {t("data:dashboardTable.recipePicker.handAmountsNote")}
+          </p>
+        )}
+        {isConfirming ? (
           <div
             role="alert"
             className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2"
           >
             <p className="min-w-0 flex-1 text-xs text-amber-800">
-              {t(`data:dashboardTable.recipePicker.unfixWarning.${unfixWarning}`)}
+              {t("data:dashboardTable.recipePicker.unfixConfirm.text")}
             </p>
             <button
               type="button"
@@ -567,9 +566,9 @@ const RecipeSelectEditor = ({
               onClick={() => save(false, true)}
               className={secondaryButtonStyle}
             >
-              {t("data:dashboardTable.recipePicker.unfixWarning.saveUnfixed")}
+              {t("data:dashboardTable.recipePicker.unfixConfirm.saveUnfixed")}
             </button>
-            {/* Con el foco aquí, Enter fija: dos Enter seguidos no sueltan la receta sin querer */}
+            {/* Con el foco aquí, Enter la deja fijada: dos Enter seguidos no sueltan la receta sin querer */}
             <button
               type="button"
               autoFocus
@@ -578,7 +577,7 @@ const RecipeSelectEditor = ({
               className={`${primaryButtonStyle} flex items-center gap-1.5`}
             >
               <Lock className="size-3.5" aria-hidden />
-              {t("data:dashboardTable.recipePicker.unfixWarning.fixAndSave")}
+              {t("data:dashboardTable.recipePicker.unfixConfirm.keepFixed")}
             </button>
           </div>
         ) : (

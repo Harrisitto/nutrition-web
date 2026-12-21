@@ -27,11 +27,11 @@
             "fix": "Fijar receta",
             "fixHint": "Le sale con candado y no puede elegir otra",
             "canChange": "puede cambiarla",
-            "unfixWarning": {
-                "offType": "Los macros se salen del tipo. Sin fijar, si el cliente cambia la receta o se regenera el día, se pierden los gramos de la receta.",
-                "wasFixed": "La receta está fijada. Si guardas sin fijar, el cliente podrá cambiarla.",
+            "handAmountsNote": "Has cambiado gramos de la receta: sin fijar, se pierden si el cliente cambia la receta o se regenera el día.",
+            "unfixConfirm": {
+                "text": "La receta está fijada. Si guardas sin fijar, el cliente podrá cambiarla.",
                 "saveUnfixed": "Guardar sin fijar",
-                "fixAndSave": "Fijar y guardar"
+                "keepFixed": "Guardar fijada"
             }
         },
         "cloneDialog": {
