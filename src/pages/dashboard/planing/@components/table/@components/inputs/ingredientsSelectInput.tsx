@@ -6,7 +6,6 @@ import {
   defaultIngredientUnit,
   ingredientGrams,
   ingredientUnit,
-  mealIngredientMacros,
   referenceAmount,
   unitAmount,
   useFetchCustomIngredients,
@@ -17,8 +16,7 @@ import {
 import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "./default/portal";
-import IngredientsTotals from "./ingredientsTotals";
-import MealMacrosLine from "../mealPreview/macrosLine";
+import MealTotals from "../mealPreview/mealTotals";
 import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
 import { Macros } from "@src/helpers/macros";
 
@@ -96,9 +94,16 @@ const DraftIngredientRow = ({
       } ${isRemovedLine ? "opacity-60" : ""}`}
     >
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-dark-green">
-          {ingredient?.name ?? "-"}
-        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold text-dark-green">
+            {ingredient?.name ?? "-"}
+          </span>
+          {isRemovedLine && (
+            <span className="text-[11px] italic text-text-muted">
+              {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+            </span>
+          )}
+        </div>
         <input
           ref={inputRef}
           type="number"
@@ -143,18 +148,6 @@ const DraftIngredientRow = ({
           </button>
         )}
       </div>
-      <div className="mt-1.5">
-        {isRemovedLine ? (
-          <span className="text-[11px] italic text-text-muted">
-            {t("data:dashboardTable.ingredients.recipeLineRemoved")}
-          </span>
-        ) : (
-          ingredient &&
-          amount !== null && (
-            <MealMacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} precise />
-          )
-        )}
-      </div>
     </li>
   );
 };
@@ -179,7 +172,7 @@ interface IngredientsEditorProps {
 /**
  * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
  * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
- * A la izquierda la comida y su total frente al tipo; a la derecha el buscador.
+ * A la izquierda la comida y su total con la diferencia con el tipo; a la derecha el buscador.
  * No guarda nada por sí mismo: al pulsar "Hecho" entrega la lista al padre.
  */
 const IngredientsEditor = ({
@@ -391,7 +384,7 @@ const IngredientsEditor = ({
                 )}
               </section>
             </div>
-            <IngredientsTotals total={totals} target={target} typeName={type?.name} />
+            <MealTotals total={totals} target={target} framed />
           </div>
 
           {/* Buscador */}
@@ -435,18 +428,12 @@ const IngredientsEditor = ({
                       disabled={isAdded || !unit}
                       className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
                     >
-                      <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate text-sm text-dark-green">
-                          {ingredient.name}{" "}
-                          <span className="text-xs text-text-muted">
-                            ({reference} {unitLabel(unit?.unit_id)})
-                          </span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-dark-green">
+                        {ingredient.name}{" "}
+                        <span className="text-xs text-text-muted">
+                          ({reference} {unitLabel(unit?.unit_id)})
                         </span>
-                        <MealMacrosLine
-                          macros={mealIngredientMacros(ingredient, reference, unit?.unit_id)}
-                          precise
-                        />
-                      </div>
+                      </span>
                       {!isAdded && (
                         <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />
                       )}

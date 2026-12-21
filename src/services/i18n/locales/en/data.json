@@ -21,13 +21,12 @@
             "chooseRecipe": "Choose recipe",
             "chooseRecipeHint": "Choose the {{type}} recipe",
             "current": "Current",
-            "noneHint": "This is the recipe the client would get. They can change it.",
             "noneEmpty": "No recipe fits this type: it will be a free meal.",
             "noneUnknown": "The recipe is picked when saving and the client can change it.",
-            "suggest": "Set, can be changed",
             "suggestHint": "The client gets this recipe and can pick another of the same type",
             "fix": "Fix recipe",
-            "fixHint": "Shown with a lock, the client can't pick another"
+            "fixHint": "Shown with a lock, the client can't pick another",
+            "canChange": "they can change it"
         },
         "cloneDialog": {
             "weekTitle": "Clone the week of {{from}} into the week of {{to}}",
@@ -194,7 +193,6 @@
             "restore": "Put back",
             "searchHint": "Search food (Enter adds the first one)",
             "mealTotal": "Meal",
-            "typeTarget": "Type {{name}}",
             "difference": "Difference",
             "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g"
         },

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetchMealRecipe } from "@src/services/tanstack/data/recipes";
+import type { Macros } from "@src/helpers/macros";
 import MealMacrosLine, { type MealMacrosLineProps } from "./macrosLine";
+import MealTotals from "./mealTotals";
 
 interface RecipeSheetProps {
   /** null: comida sin receta */
@@ -10,12 +12,14 @@ interface RecipeSheetProps {
   /** Debajo del título: si el cliente puede cambiarla... */
   hint?: string;
   macros?: MealMacrosLineProps["macros"];
+  /** Objetivo del tipo: con él, debajo de los macros sale la diferencia */
+  target?: Macros;
   /** Las cantidades, entre los macros y la preparación */
   children?: ReactNode;
 }
 
 /** Ficha de una receta: foto, macros, cantidades y preparación */
-const RecipeSheet = ({ recipeId, title, hint, macros, children }: RecipeSheetProps) => {
+const RecipeSheet = ({ recipeId, title, hint, macros, target, children }: RecipeSheetProps) => {
   const { t } = useTranslation();
   const { data: info, isLoading } = useFetchMealRecipe({ recipeId });
 
@@ -37,7 +41,8 @@ const RecipeSheet = ({ recipeId, title, hint, macros, children }: RecipeSheetPro
                 {t("data:dashboardTable.amountsCard.title")}
               </p>
             </div>
-            {macros && <MealMacrosLine macros={macros} />}
+            {macros &&
+              (target ? <MealTotals total={macros} target={target} /> : <MealMacrosLine macros={macros} />)}
             {!!hint && <p className="text-xs text-text-muted">{hint}</p>}
           </div>
         </div>

@@ -212,15 +212,19 @@ si se les pone una receta hay que quitarlos a mano.
   izquierda y la ficha de la seleccionada a la derecha ([mealPreview/recipeSheet.tsx](@components/mealPreview/recipeSheet.tsx)),
   con las cantidades y los macros que le saldrían al cliente. Seleccionar (clic o flechas) no guarda. Las
   cantidades se pueden cambiar ahí mismo, como con el lápiz, en cualquier receta de la lista y en "Sin receta
-  fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Se guarda con:
-  - "Fijar receta" (también Enter): `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
-  - "Poner, puede cambiarla": la misma receta sin fijar; el cliente puede poner otra del mismo tipo.
-  - "Guardar", en "Sin receta fija": la ficha enseña la receta que saldría (`useFetchMealRecipePreview`, RPC
-    `user_planning_meals_preview_recipe`) y se guarda esa, sin fijar, para que quede la que se ha visto: la base de
-    datos no garantiza elegir dos veces la misma. Si la RPC falla, se guarda sin receta y la elige al guardar.
+  fija": valen para ese día y se guardan con la receta. Con algo cambiado, el clic fuera no cierra. Bajo el título,
+  la ficha enseña el total de la comida con los cambios y la diferencia con el objetivo del tipo
+  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). Se guarda con:
+  - "Fijar receta", a la izquierda: `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
+  - "Guardar · puede cambiarla", a la derecha (también Enter): la receta sin fijar; el cliente puede poner otra del
+    mismo tipo. En "Sin receta fija" es el único botón: la ficha enseña la receta que saldría
+    (`useFetchMealRecipePreview`, RPC `user_planning_meals_preview_recipe`) y se guarda esa, sin fijar, para que
+    quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Si la RPC falla, se guarda
+    sin receta y la elige al guardar.
 
-  La receta que ya tiene la comida sale arriba ("Actual"). Se abre en lo que hay guardado (la fijada, o "Sin receta
-  fija"), así que guardar sin tocar nada no cambia la comida. Debajo está el comentario sobre la receta
+  La receta que ya tiene la comida sale arriba. "Actual" marca la seleccionada, la que quedará al guardar (con
+  candado si es la fijada). Se abre en lo que hay guardado (la fijada, o "Sin receta fija"), así que guardar sin
+  tocar nada no cambia la comida. Debajo está el comentario sobre la receta
   (`recipe_comment`, máx. 200 caracteres): va con cualquier guardado y vacío lo borra. `useMutatePlaningMeals` solo
   lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar" quita la comida.
 
@@ -246,10 +250,10 @@ si se les pone una receta hay que quitarlos a mano.
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo con su
   cantidad de referencia, cambiar y quitar). Al cambiar la unidad, la cantidad se convierte con el mismo
   redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
-  Va en dos columnas: a la izquierda la comida, con los macros de cada alimento en chips (un decimal) y, al
-  final, el total frente al objetivo de su tipo ([inputs/ingredientsTotals.tsx](@components/inputs/ingredientsTotals.tsx)):
-  cada macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
-  líneas de receta, el total suma los macros del tipo, como la ficha de cantidades. A la derecha, el buscador:
+  Va en dos columnas: a la izquierda la comida y, al final, su total con la diferencia con el objetivo del tipo
+  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada macro sale en verde si cae dentro de
+  `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin líneas de receta, el total suma los
+  macros del tipo, como la ficha de cantidades. A la derecha, el buscador:
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, el clic fuera no la cierra.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
