@@ -35,10 +35,12 @@ const MealTotals = ({ total, target, framed = false }: MealTotalsProps) => {
   const chip = macroChipStyles.base;
   const kcal = t("data:macronutrients.kcal");
   const label = "text-[11px] text-text-muted";
+  // Diferencia en texto pequeño, sin chip, alineada con el texto de los chips de encima
+  const diff = "whitespace-nowrap px-1.5 text-[10px] font-semibold";
 
   return (
     <div
-      className={`grid grid-cols-[auto_repeat(4,max-content)] items-center justify-start gap-x-1.5 gap-y-1.5 ${
+      className={`grid grid-cols-[auto_repeat(4,max-content)] items-center justify-start gap-x-1.5 gap-y-1 ${
         framed ? "rounded-lg border border-nutrition-green/20 bg-white-green/60 p-3" : ""
       }`}
     >
@@ -57,12 +59,12 @@ const MealTotals = ({ total, target, framed = false }: MealTotalsProps) => {
       {hasTarget && (
         <>
           <span
-            className={`${label} cursor-help pr-1 underline decoration-dotted underline-offset-2`}
+            className="cursor-help pr-1 text-[10px] text-text-muted underline decoration-dotted underline-offset-2"
             title={t("data:dashboardTable.ingredients.differenceHint")}
           >
             {t("data:dashboardTable.ingredients.difference")}
           </span>
-          <span className={`${chip} bg-dark-green/5 font-semibold text-text-body`}>
+          <span className={`${diff} text-text-body`}>
             {signed(total.kcal - target.kcal)} {kcal}
           </span>
           {MACRO_KEYS.map((key) => {
@@ -70,9 +72,7 @@ const MealTotals = ({ total, target, framed = false }: MealTotalsProps) => {
             return (
               <span
                 key={key}
-                className={`${chip} font-semibold ${
-                  fits ? "bg-nutrition-green/15 text-nutrition-green" : "bg-amber-500/15 text-amber-700"
-                }`}
+                className={`${diff} ${fits ? "text-nutrition-green" : "text-amber-700"}`}
               >
                 {signed(total[key] - target[key])} g
               </span>
