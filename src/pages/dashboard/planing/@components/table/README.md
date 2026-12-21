@@ -245,6 +245,12 @@ si se les pone una receta hay que quitarlos a mano.
   tocado, **sin guardar**: se guarda con la receta. Las líneas cambiadas a mano van por receta; los adicionales son
   de la comida y siguen al mirar otra.
 
+  Cada alimento lleva a la derecha una papelera, también sin guardar hasta "Guardar". Un adicional sale de la lista;
+  una línea de la receta se queda a 0, atenuada y con "Quitada", y su botón la vuelve a poner: con la cantidad
+  guardada y su unidad si no estaba quitada al abrir; si no, con la del tipo. Escribir 0 en la cantidad también la
+  quita. Quitar una línea es cambiar gramos de la receta: salen la diferencia y la nota de gramos cambiados a mano.
+  Los botones quedan fuera del tabulador y no quitan el foco, así que Enter sigue guardando.
+
   Si la receta no es la que tenía la comida, la base de datos copia sus líneas al guardar y después se actualizan
   solo las cambiadas a mano. Las demás quedan como las copia ella: pasa cada alimento a la última unidad con la que
   lo tomó el cliente y, si alguno cambia, reajusta el resto. La ficha enseña esas mismas cantidades antes de
@@ -298,7 +304,8 @@ si se les pone una receta hay que quitarlos a mano.
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
   solo para ese día. Los macros cambian al escribir, con la diferencia con el tipo en las mismas condiciones que en
   la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la
-  comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0.
+  comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0. La papelera y "Volver a
+  poner" funcionan como en la ventana de recetas.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. El clic fuera solo cierra si no hay cambios.
   "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
   puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.

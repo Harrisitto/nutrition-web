@@ -39,6 +39,8 @@ import {
   readAmounts,
   sameAmounts,
   toTypeAmounts,
+  withRestoredRow,
+  withoutRow,
   type AmountTexts,
 } from "../../hooks/mealAmounts";
 import { useTypeLines } from "../../hooks/typeLines";
@@ -283,7 +285,7 @@ const RecipeSelectEditor = ({
       }));
   const savedExtras = savedIngredients.filter((el) => el.recipeId === null);
   const lineDraft = recipeId === null ? undefined : lineDrafts[recipeId];
-  const { fields, visibleFields, isInvalid, draft } = readAmounts(
+  const { fields, isInvalid, draft } = readAmounts(
     [...(lineDraft ?? savedLines), ...(extrasDraft ?? savedExtras)],
     texts,
   );
@@ -336,6 +338,18 @@ const RecipeSelectEditor = ({
     if (recipeId === null || !lines.length) return;
     setLineDrafts((prev) => ({ ...prev, [recipeId]: lines }));
     setTexts((prev) => dropTexts(prev, lines));
+  };
+
+  // La papelera y «Volver a poner» de la ficha: cambian esa fila y quitan lo escrito en ella
+  const changeRow = (
+    row: DraftMealIngredient,
+    next: (rows: DraftMealIngredient[]) => DraftMealIngredient[],
+  ) => {
+    if (row.recipeId === null) setExtrasDraft(next(extrasDraft ?? savedExtras));
+    else if (recipeId !== null) {
+      setLineDrafts((prev) => ({ ...prev, [recipeId]: next(lineDraft ?? savedLines) }));
+    }
+    setTexts((prev) => dropTexts(prev, [row]));
   };
 
   /** Lo que devuelve «Añadir alimento» */
@@ -521,7 +535,7 @@ const RecipeSelectEditor = ({
                 recipeId={recipeId}
                 title={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
                 hint={isNoRecipe ? noRecipeHint : undefined}
-                macros={visibleFields.length > 0 ? macros : undefined}
+                macros={fields.length > 0 ? macros : undefined}
                 target={target}
                 showDifference={isModified}
                 showSteps={showSteps}
@@ -529,13 +543,19 @@ const RecipeSelectEditor = ({
               >
                 <div data-writing>
                   <MealAmountFields
-                    fields={visibleFields}
+                    fields={fields}
                     nameOf={(id) => catalogById.get(id)?.name ?? "-"}
                     onChangeText={(row, text) =>
                       setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
                     }
                     onAdd={() => setIsEditingIngredients(true)}
                     onReset={typeRows ? () => applyLines(typeRows) : undefined}
+                    onRemove={(row) => changeRow(row, (rows) => withoutRow(rows, row))}
+                    onRestore={(row) =>
+                      changeRow(row, (rows) =>
+                        withRestoredRow(rows, row, saved, typeLines, (id) => catalogById.get(id)),
+                      )
+                    }
                   />
                 </div>
               </RecipeSheet>

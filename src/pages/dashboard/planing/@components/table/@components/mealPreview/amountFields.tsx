@@ -1,4 +1,5 @@
-import { Plus, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import { useAmountUnit } from "../../hooks/amountUnit";
@@ -12,6 +13,10 @@ interface MealAmountFieldsProps {
   onAdd: () => void;
   /** Volver a las cantidades del tipo; solo si las que hay son otras */
   onReset?: () => void;
+  /** Papelera de cada alimento: un adicional sale; una línea de la receta se queda a 0 (quitada) */
+  onRemove?: (row: DraftMealIngredient) => void;
+  /** Vuelve a poner una línea de la receta quitada */
+  onRestore?: (row: DraftMealIngredient) => void;
   /** Sin alimentos */
   emptyText?: string;
   /** Al abrirse, el foco va a la primera cantidad */
@@ -20,6 +25,11 @@ interface MealAmountFieldsProps {
 
 const linkButtonStyle =
   "flex items-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-nutrition-green hover:bg-nutrition-green/10";
+const rowButtonStyle = "shrink-0 rounded-md p-1 transition-colors";
+
+// Fuera del tabulador, que va de cantidad en cantidad (escribir 0 también quita una línea), y sin quitar el foco al
+// pulsar: Enter sigue guardando desde donde se estaba escribiendo
+const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 /** Alimentos de una comida con su cantidad editable. No guarda: lo escrito lo lleva quien la usa */
 const MealAmountFields = ({
@@ -28,6 +38,8 @@ const MealAmountFields = ({
   onChangeText,
   onAdd,
   onReset,
+  onRemove,
+  onRestore,
   emptyText,
   focusFirst = false,
 }: MealAmountFieldsProps) => {
@@ -41,10 +53,16 @@ const MealAmountFields = ({
           {fields.map(({ row, text, amount }, index) => {
             const name = nameOf(row.ingredientId);
             const unit = amountUnit(row.unitId, name);
+            const isRemoved = row.recipeId !== null && amount === 0;
             return (
               <li key={amountKey(row)} className="flex items-center justify-between gap-3 py-1">
-                <span className="flex min-w-0 items-center gap-1.5">
+                <span className={`flex min-w-0 items-center gap-1.5 ${isRemoved ? "opacity-60" : ""}`}>
                   <span className="min-w-0 truncate">{name}</span>
+                  {isRemoved && (
+                    <span className="shrink-0 text-[10px] italic text-text-muted">
+                      {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+                    </span>
+                  )}
                   {/* Un alimento añadido no es de la receta: se queda aunque el cliente cambie de receta */}
                   {row.recipeId === null && (
                     <span className="shrink-0 rounded bg-nutrition-green/15 px-1.5 py-0.5 text-[10px] font-semibold text-nutrition-green">
@@ -52,7 +70,8 @@ const MealAmountFields = ({
                     </span>
                   )}
                 </span>
-                <label className="flex shrink-0 items-center gap-1">
+                <span className="flex shrink-0 items-center gap-1">
+                <label className={`flex items-center gap-1 ${isRemoved ? "opacity-60" : ""}`}>
                   <input
                     autoFocus={focusFirst && index === 0}
                     type="text"
@@ -74,6 +93,34 @@ const MealAmountFields = ({
                     {unit.label}
                   </span>
                 </label>
+                {isRemoved
+                  ? onRestore && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onMouseDown={keepFocus}
+                        onClick={() => onRestore(row)}
+                        title={t("data:dashboardTable.ingredients.restore")}
+                        aria-label={`${t("data:dashboardTable.ingredients.restore")}: ${name}`}
+                        className={`${rowButtonStyle} text-dark-green hover:bg-nutrition-green/10`}
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden />
+                      </button>
+                    )
+                  : onRemove && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onMouseDown={keepFocus}
+                        onClick={() => onRemove(row)}
+                        title={t("data:dashboardTable.ingredients.remove")}
+                        aria-label={`${t("data:dashboardTable.ingredients.remove")}: ${name}`}
+                        className={`${rowButtonStyle} text-nutrition-red hover:bg-nutrition-red/10`}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
+                    )}
+                </span>
               </li>
             );
           })}

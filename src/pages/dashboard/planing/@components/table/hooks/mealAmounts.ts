@@ -1,5 +1,7 @@
 import {
   ingredientGrams,
+  ingredientUnit,
+  referenceAmount,
   roundAmount,
   unitAmount,
   type CustomIngredient,
@@ -39,12 +41,40 @@ export const readAmounts = (rows: DraftMealIngredient[], texts: AmountTexts) => 
     return { row, text, amount };
   });
   return {
+    // Una línea de la receta a 0 está quitada: se ve como tal y se guarda a 0 con las demás
     fields,
-    // Las líneas a 0 son las que se quitaron de la receta: no se ven, pero se guardan con las demás
-    visibleFields: fields.filter(({ row }) => row.recipeId === null || row.amount > 0),
     isInvalid: fields.some((field) => field.amount === null),
     draft: fields.map(({ row, amount }) => ({ ...row, amount: amount ?? row.amount })),
   };
+};
+
+/** Quita un alimento: un adicional sale de las filas; una línea de la receta se queda a 0 (quitada) */
+export const withoutRow = (rows: DraftMealIngredient[], row: DraftMealIngredient) =>
+  row.recipeId === null
+    ? rows.filter((el) => amountKey(el) !== amountKey(row))
+    : rows.map((el) => (amountKey(el) === amountKey(row) ? { ...el, amount: 0 } : el));
+
+/**
+ * Vuelve a poner una línea quitada: con su cantidad guardada y su unidad, si no estaba quitada al abrir; si no, con
+ * la del tipo, y si tampoco la hay, con una ración de referencia en su unidad
+ */
+export const withRestoredRow = (
+  rows: DraftMealIngredient[],
+  row: DraftMealIngredient,
+  saved: DraftMealIngredient[],
+  typeLines: MealRecipeLine[] | undefined,
+  unitsOf: (ingredientId: number) => Pick<CustomIngredient, "units"> | null | undefined,
+) => {
+  const before = saved.find((el) => amountKey(el) === amountKey(row));
+  const line = typeLines?.find((el) => el.ingredientId === row.ingredientId);
+  const food = unitsOf(row.ingredientId);
+  const restored =
+    before && before.amount > 0
+      ? { amount: before.amount, unitId: before.unitId }
+      : line && line.amount > 0
+        ? { amount: line.amount, unitId: line.unitId }
+        : { amount: referenceAmount(food ? ingredientUnit(food, row.unitId) : undefined), unitId: row.unitId };
+  return rows.map((el) => (amountKey(el) === amountKey(row) ? { ...el, ...restored } : el));
 };
 
 /** Quita lo escrito en esas filas: vuelven a enseñar su cantidad */

@@ -23,6 +23,8 @@ import {
   readAmounts,
   sameAmounts,
   toTypeAmounts,
+  withRestoredRow,
+  withoutRow,
   type AmountTexts,
 } from "../../hooks/mealAmounts";
 import { useTypeLines } from "../../hooks/typeLines";
@@ -88,7 +90,7 @@ const AmountsForm = ({
   const [isFixed, setIsFixed] = useState(wasFixed);
   const [isAdding, setIsAdding] = useState(false);
 
-  const { fields, visibleFields, isInvalid, draft } = readAmounts(rows, texts);
+  const { fields, isInvalid, draft } = readAmounts(rows, texts);
   const isDirty = isInvalid || isFixed !== wasFixed || !sameAmounts(draft, saved);
   const [foods] = useState(
     () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
@@ -99,6 +101,14 @@ const AmountsForm = ({
   const resetToType = (reset: DraftMealIngredient[]) => {
     setRows(reset);
     setTexts((prev) => dropTexts(prev, reset.filter((row) => row.recipeId !== null)));
+  };
+  // La papelera y «Volver a poner»: cambian esa fila y quitan lo escrito en ella
+  const changeRow = (
+    row: DraftMealIngredient,
+    next: (rows: DraftMealIngredient[]) => DraftMealIngredient[],
+  ) => {
+    setRows(next);
+    setTexts((prev) => dropTexts(prev, [row]));
   };
 
   const { data: type } = useFetchRecipeType(typeId);
@@ -130,7 +140,7 @@ const AmountsForm = ({
     }),
   ]);
 
-  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, visibleFields.length);
+  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, fields.length);
 
   const save = async (changed: DraftMealIngredient[]) => {
     try {
@@ -215,11 +225,15 @@ const AmountsForm = ({
 
           <MealAmountFields
             focusFirst
-            fields={visibleFields}
+            fields={fields}
             nameOf={(id) => foods.get(id)?.name ?? "-"}
             onChangeText={(row, text) => setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))}
             onAdd={() => setIsAdding(true)}
             onReset={typeRows ? () => resetToType(typeRows) : undefined}
+            onRemove={(row) => changeRow(row, (prev) => withoutRow(prev, row))}
+            onRestore={(row) =>
+              changeRow(row, (prev) => withRestoredRow(prev, row, saved, typeLines, (id) => foods.get(id)))
+            }
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 
