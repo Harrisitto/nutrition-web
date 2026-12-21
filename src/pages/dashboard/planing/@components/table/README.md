@@ -163,6 +163,10 @@ hacer scroll horizontal (`overflow-x-auto` en el contenedor). Las 7 columnas
 de día se reparten el espacio restante a partes iguales (`w-[14.28%]`). Las
 filas de cabecera de sección ocupan todo el ancho con `colSpan`.
 
+La cabecera de cada día ([cells/presetDay.tsx](@components/cells/presetDay.tsx)) lleva debajo del nombre la
+fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
+cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro.
+
 ## Fila de documento
 
 La última fila (`INPUT_DOCUMENT`) adjunta al día uno de los documentos del

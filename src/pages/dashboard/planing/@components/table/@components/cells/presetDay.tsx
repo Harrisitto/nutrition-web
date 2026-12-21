@@ -1,6 +1,7 @@
+import { useTranslation } from "react-i18next";
+import FromDate from "@src/helpers/dates";
 import PresetDayEditor from "../inputs/presetSelectInput";
 import { highlightRingOnDarkStyle, sectionHeaderBoxStyle } from "../../styles";
-import type FromDate from "@src/helpers/dates";
 import DraggableCell from "./draggableCell";
 
 interface CellPresetDayProps {
@@ -20,6 +21,11 @@ const CellPresetDay = ({
   openEditor,
   closeEditor,
 }: CellPresetDayProps) => {
+  const { t, i18n } = useTranslation();
+  // La fecha bajo el nombre: la semana se lee sin subir al calendario, también cuando cambia de mes
+  const dayDate = date.toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
+  const isToday = date.save() === new FromDate().save();
+
   return (
     <>
       {/* Arrastrar el día sobre otro clona sus comidas allí (ver hooks/copyMeal.ts) */}
@@ -32,7 +38,15 @@ const CellPresetDay = ({
               isHighlighted ? highlightRingOnDarkStyle : ""
             }`}
           >
-            {dayName}
+            <span>{dayName}</span>
+            <span
+              title={isToday ? t("data:calendar.today") : undefined}
+              className={`mt-0.5 rounded px-1.5 text-[11px] font-medium normal-case tracking-normal ${
+                isToday ? "bg-white-green font-bold text-nutrition-green" : "text-white-green/75"
+              }`}
+            >
+              {dayDate}
+            </span>
           </button>
         )}
       </DraggableCell>
