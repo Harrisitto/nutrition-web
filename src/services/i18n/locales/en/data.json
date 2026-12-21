@@ -26,7 +26,13 @@
             "suggestHint": "The client gets this recipe and can pick another of the same type",
             "fix": "Fix recipe",
             "fixHint": "Shown with a lock, the client can't pick another",
-            "canChange": "they can change it"
+            "canChange": "they can change it",
+            "unfixWarning": {
+                "offType": "The macros are outside the type. Unless it is fixed, if the client changes the recipe or the day is regenerated, the recipe amounts are lost.",
+                "wasFixed": "The recipe is fixed. If you save without fixing it, the client will be able to change it.",
+                "saveUnfixed": "Save without fixing",
+                "fixAndSave": "Fix and save"
+            }
         },
         "cloneDialog": {
             "weekTitle": "Clone the week of {{from}} into the week of {{to}}",

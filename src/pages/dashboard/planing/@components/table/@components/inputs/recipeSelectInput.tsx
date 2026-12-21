@@ -143,6 +143,8 @@ const RecipeSelectEditor = ({
   const [extrasDraft, setExtrasDraft] = useState<DraftMealIngredient[] | null>(null);
   const [isEditingIngredients, setIsEditingIngredients] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // Receta (id de la opción) en la que se ha pedido guardar sin fijar y se está avisando; al elegir otra se va
+  const [warningFor, setWarningFor] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -299,13 +301,31 @@ const RecipeSelectEditor = ({
   const macros =
     target && !fields.some(({ row }) => row.recipeId !== null) ? rowsMacros.add(target) : rowsMacros;
 
-  const save = (isFixed: boolean) => {
+  // Sin fijar, si el cliente cambia la receta o se regenera el día, la receta vuelve a las cantidades de un tipo:
+  // se avisa antes de guardar así una comida que se sale del suyo o que estaba fijada. Sin receta no hay qué fijar,
+  // y elegir «Sin receta fija» ya es soltarla
+  const hasTargetMacros = !!target && target.prot + target.fat + target.hc > 0;
+  const unfixWarning =
+    recipeId === null
+      ? null
+      : hasTargetMacros && !macros.fits(target)
+        ? "offType"
+        : current?.isFixed && !isNoRecipe
+          ? "wasFixed"
+          : null;
+  const isWarning = unfixWarning !== null && selected !== undefined && warningFor === selected.id;
+
+  const save = (isFixed: boolean, confirmed = false) => {
     if (!selected || isSaving || isInvalid) return;
+    if (!isFixed && !confirmed && unfixWarning) {
+      setWarningFor(selected.id);
+      return;
+    }
     setIsSaving(true);
-    // Sin receta fija se guarda la previsualizada, sin fijar: queda la que se ha visto
+    // Sin receta fija se guarda la previsualizada, sin fijar (queda la que se ha visto), salvo que se fije en el aviso
     onSave(
       recipeId,
-      isFixed && !isNoRecipe,
+      isFixed && recipeId !== null,
       hasChanges ? { ingredients: draft, saved } : undefined,
     ).finally(() => setIsSaving(false));
   };
@@ -332,7 +352,9 @@ const RecipeSelectEditor = ({
     e.stopPropagation();
     if (e.key === closeKey || e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      // Con el aviso abierto, Escape solo lo quita
+      if (isWarning) setWarningFor(null);
+      else onClose();
       return;
     }
     const target = e.target as HTMLElement;
@@ -531,44 +553,74 @@ const RecipeSelectEditor = ({
           />
         </label>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {onClear && (
+        {isWarning ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2"
+          >
+            <p className="min-w-0 flex-1 text-xs text-amber-800">
+              {t(`data:dashboardTable.recipePicker.unfixWarning.${unfixWarning}`)}
+            </p>
             <button
               type="button"
-              onClick={onClear}
-              className="rounded-md px-3 py-2 text-xs font-semibold text-nutrition-red transition-colors hover:bg-nutrition-red/10"
+              disabled={isSaving}
+              onClick={() => save(false, true)}
+              className={secondaryButtonStyle}
             >
-              {t("system:messages.clear")}
+              {t("data:dashboardTable.recipePicker.unfixWarning.saveUnfixed")}
             </button>
-          )}
-          <div className="ml-auto flex items-stretch gap-2">
-            {!isNoRecipe && (
+            {/* Con el foco aquí, Enter fija: dos Enter seguidos no sueltan la receta sin querer */}
+            <button
+              type="button"
+              autoFocus
+              disabled={isSaving}
+              onClick={() => save(true)}
+              className={`${primaryButtonStyle} flex items-center gap-1.5`}
+            >
+              <Lock className="size-3.5" aria-hidden />
+              {t("data:dashboardTable.recipePicker.unfixWarning.fixAndSave")}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {onClear && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="rounded-md px-3 py-2 text-xs font-semibold text-nutrition-red transition-colors hover:bg-nutrition-red/10"
+              >
+                {t("system:messages.clear")}
+              </button>
+            )}
+            <div className="ml-auto flex items-stretch gap-2">
+              {!isNoRecipe && (
+                <button
+                  type="button"
+                  disabled={!selected || isSaving || isInvalid}
+                  title={t("data:dashboardTable.recipePicker.fixHint")}
+                  onClick={() => save(true)}
+                  className={`${secondaryButtonStyle} flex items-center gap-1.5`}
+                >
+                  <Lock className="size-3.5" aria-hidden />
+                  {t("data:dashboardTable.recipePicker.fix")}
+                </button>
+              )}
+              {/* El de la derecha es el de Enter */}
               <button
                 type="button"
                 disabled={!selected || isSaving || isInvalid}
-                title={t("data:dashboardTable.recipePicker.fixHint")}
-                onClick={() => save(true)}
-                className={`${secondaryButtonStyle} flex items-center gap-1.5`}
+                title={t("data:dashboardTable.recipePicker.suggestHint")}
+                onClick={() => save(false)}
+                className={`${primaryButtonStyle} flex flex-col items-center leading-tight`}
               >
-                <Lock className="size-3.5" aria-hidden />
-                {t("data:dashboardTable.recipePicker.fix")}
+                {t("system:messages.save")}
+                <span className="text-[10px] font-normal opacity-80">
+                  {t("data:dashboardTable.recipePicker.canChange")}
+                </span>
               </button>
-            )}
-            {/* El de la derecha es el de Enter */}
-            <button
-              type="button"
-              disabled={!selected || isSaving || isInvalid}
-              title={t("data:dashboardTable.recipePicker.suggestHint")}
-              onClick={() => save(false)}
-              className={`${primaryButtonStyle} flex flex-col items-center leading-tight`}
-            >
-              {t("system:messages.save")}
-              <span className="text-[10px] font-normal opacity-80">
-                {t("data:dashboardTable.recipePicker.canChange")}
-              </span>
-            </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </ModalShell>
   );

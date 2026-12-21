@@ -26,7 +26,13 @@
             "suggestHint": "Le sale esta receta y puede elegir otra del mismo tipo",
             "fix": "Fijar receta",
             "fixHint": "Le sale con candado y no puede elegir otra",
-            "canChange": "puede cambiarla"
+            "canChange": "puede cambiarla",
+            "unfixWarning": {
+                "offType": "Los macros se salen del tipo. Sin fijar, si el cliente cambia la receta o se regenera el día, se pierden los gramos de la receta.",
+                "wasFixed": "La receta está fijada. Si guardas sin fijar, el cliente podrá cambiarla.",
+                "saveUnfixed": "Guardar sin fijar",
+                "fixAndSave": "Fijar y guardar"
+            }
         },
         "cloneDialog": {
             "weekTitle": "Clonar la semana del {{from}} en la del {{to}}",

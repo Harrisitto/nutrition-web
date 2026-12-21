@@ -221,6 +221,10 @@ si se les pone una receta hay que quitarlos a mano.
     (`useFetchMealRecipePreview`, RPC `user_planning_meals_preview_recipe`) y se guarda esa, sin fijar, para que
     quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Si la RPC falla, se guarda
     sin receta y la elige al guardar.
+  - Antes de guardar sin fijar, un aviso en el pie si la comida se sale del tipo (algún macro en ámbar) o si
+    estaba fijada: sin candado, si el cliente cambia la receta o se regenera el día, la receta vuelve a las
+    cantidades de un tipo y se pierden los gramos puestos a mano. Ofrece "Fijar y guardar" (con el foco: Enter fija)
+    y "Guardar sin fijar"; Escape lo quita. En "Sin receta fija" fija la receta prevista; sin receta no avisa.
 
   La receta que ya tiene la comida sale arriba. "Actual" marca la seleccionada, la que quedará al guardar (con
   candado si es la fijada). Se abre en lo que hay guardado (la fijada, o "Sin receta fija"), así que guardar sin
