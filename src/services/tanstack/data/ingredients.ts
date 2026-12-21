@@ -13,7 +13,7 @@ const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
 
 /** Unidades fijas de public_recipes.all_units */
 export const GRAMS_UNIT_ID = 1;
-const MILLILITRES_UNIT_ID = 2;
+export const MILLILITRES_UNIT_ID = 2;
 
 /*
  * Filas de una comida planificada (user_planning_meal_ingredients). Cada fila apunta a la

@@ -65,7 +65,8 @@
             "fixHint": "The client can change the recipe and these amounts would be lost. Click to fix it",
             "fixed": "Recipe fixed",
             "fixedHint": "The client can't change it. Click to remove the lock",
-            "added": "Added"
+            "added": "Added",
+            "pieceUnit": "pc"
         },
         "dailyMacros": {
             "header": "Daily Macronutrients",

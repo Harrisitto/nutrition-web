@@ -1,6 +1,11 @@
 import { Plus, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useUnitLabel, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
+import {
+  GRAMS_UNIT_ID,
+  MILLILITRES_UNIT_ID,
+  useUnitLabel,
+  type DraftMealIngredient,
+} from "@src/services/tanstack/data/ingredients";
 import { amountKey, type AmountField } from "../../hooks/mealAmounts";
 
 interface MealAmountFieldsProps {
@@ -19,6 +24,17 @@ interface MealAmountFieldsProps {
 
 const linkButtonStyle =
   "flex items-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-nutrition-green hover:bg-nutrition-green/10";
+
+/**
+ * Unidad que es una pieza del propio alimento: su nombre está en el del alimento (Kiwi, Huevo) o al revés (Pieza de
+ * fruta, de Fruta fresca). Esas se escriben "ud."; las medidas (taza, cucharada, loncha...) conservan su nombre
+ */
+const isPieceOf = (unit: string, food: string) => {
+  const unitName = unit.toLocaleLowerCase();
+  const foodName = food.toLocaleLowerCase();
+  const firstWord = foodName.split(/[\s(]/)[0];
+  return !!unitName && (foodName.includes(unitName) || (firstWord.length >= 4 && unitName.includes(firstWord)));
+};
 
 /** Alimentos de una comida con su cantidad editable. No guarda: lo escrito lo lleva quien la usa */
 const MealAmountFields = ({
@@ -39,6 +55,9 @@ const MealAmountFields = ({
         <ul className="divide-y divide-nutrition-green/10 text-xs text-text-body">
           {fields.map(({ row, text, amount }, index) => {
             const name = nameOf(row.ingredientId);
+            const unit = unitLabel(row.unitId);
+            const isPiece =
+              row.unitId !== GRAMS_UNIT_ID && row.unitId !== MILLILITRES_UNIT_ID && isPieceOf(unit, name);
             return (
               <li key={amountKey(row)} className="flex items-center justify-between gap-3 py-1">
                 <span className="flex min-w-0 items-center gap-1.5">
@@ -67,8 +86,13 @@ const MealAmountFields = ({
                         : "border-nutrition-green/30 focus:border-dark-green"
                     }`}
                   />
-                  {/* Ancho fijo: la cantidad no se mueve con unidades largas ("Pieza de fruta" pasa a dos líneas) */}
-                  <span className="w-[4.5rem] break-words leading-tight text-text-muted">{unitLabel(row.unitId)}</span>
+                  {/* Ancho fijo: la cantidad no se mueve con unidades largas ("Cacito (scoop)" pasa a dos líneas) */}
+                  <span
+                    title={isPiece ? unit : undefined}
+                    className="w-[4.5rem] break-words leading-tight text-text-muted"
+                  >
+                    {isPiece ? t("data:dashboardTable.amountsCard.pieceUnit") : unit}
+                  </span>
                 </label>
               </li>
             );

@@ -65,7 +65,8 @@
             "fixHint": "El cliente puede cambiar la receta y se perderían estos gramos. Pulsa para fijarla",
             "fixed": "Receta fijada",
             "fixedHint": "El cliente no puede cambiarla. Pulsa para quitar el candado",
-            "added": "Añadido"
+            "added": "Añadido",
+            "pieceUnit": "ud."
         },
         "dailyMacros": {
             "header": "Macronutrientes diarios",
