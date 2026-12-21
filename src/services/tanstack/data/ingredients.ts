@@ -30,7 +30,7 @@ export const MILLILITRES_UNIT_ID = 2;
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
 export const selectIngredient = (language: ReturnType<typeof useLanguageCode>) =>
-  `id, kcal, prot: protein, hc: carbs, fat, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale)` as const;
+  `id, kcal, prot: protein, hc: carbs, fat, status, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale)` as const;
 
 const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
   // El hint desambigua: hay dos FK hacia el catálogo (ingredient_id y la compuesta ingredient_id+unit_id)
@@ -74,6 +74,14 @@ export const useFetchCustomIngredients = () => {
     staleTime: 30 * 60 * 1000,
   });
 };
+
+/**
+ * Si un buscador puede ofrecer el alimento para añadirlo: solo los publicados. El catálogo trae también los
+ * retirados (y los borradores propios o de los clientes) para que las comidas y recetas que ya los llevan sigan
+ * mostrando su nombre y sus macros
+ */
+export const isSelectableIngredient = (ingredient: Pick<CustomIngredient, "status">) =>
+  ingredient.status === "published";
 
 /** Lo mínimo de una unidad para pasar una cantidad a gramos */
 type UnitGrams = { unit_id: number; grams: number | null };

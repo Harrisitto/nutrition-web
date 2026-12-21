@@ -7,6 +7,7 @@ import {
   GRAMS_UNIT_ID,
   ingredientGrams,
   ingredientUnit,
+  isSelectableIngredient,
   referenceAmount,
   unitAmount,
   useFetchCustomIngredients,
@@ -231,7 +232,7 @@ const IngredientsEditor = ({
 
   const results = useMemo(() => {
     const query = normalize(search.trim());
-    const all = catalog.data ?? [];
+    const all = (catalog.data ?? []).filter(isSelectableIngredient);
     const filtered = query
       ? all.filter((el) => normalize(el.name ?? "").includes(query))
       : all;

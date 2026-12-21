@@ -44,6 +44,8 @@ Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
     (vaciado: `null`; escrito: los cinco idiomas; a medias: no se guarda y se dice qué idiomas faltan en qué
     línea). `weight_factor` no se edita ni se envía: la base lo conserva o lo recalcula al cambiar el método.
     Errores 22023 y 23503 del guardado salen con mensaje propio.
+    El buscador solo ofrece alimentos publicados (`isSelectableIngredient`); una línea con un alimento retirado lo
+    sigue mostrando.
   - `typesTable.tsx`: encaje por tipo con las líneas sin guardar (`scale_draft_recipe_by_type`): macros
     frente al objetivo y una columna por alimento, en el orden de las líneas, con sus gramos en cada tipo (en
     gris las fijas y «al gusto», que el cálculo no mueve).

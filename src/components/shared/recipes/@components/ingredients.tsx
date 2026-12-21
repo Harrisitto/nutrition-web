@@ -5,6 +5,7 @@ import { deleteButtonStyle } from "@src/components/styles";
 import {
   defaultIngredientUnit,
   mealIngredientMacros,
+  isSelectableIngredient,
   referenceAmount,
   useFetchCustomIngredients,
   useUnitLabel,
@@ -148,7 +149,7 @@ const RecipeIngredientsEditor = ({
 
   const results = useMemo(() => {
     const query = normalizeSearch(search.trim());
-    const all = catalog.data ?? [];
+    const all = (catalog.data ?? []).filter(isSelectableIngredient);
     const filtered = query ? all.filter((el) => normalizeSearch(el.name ?? "").includes(query)) : all;
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);

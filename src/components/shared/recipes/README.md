@@ -14,7 +14,8 @@ Archivos:
 
 - `form.ts`: config de `useForm` para nombre y descripción, inicializada con la receta a editar.
 - `@components/ingredients.tsx`: lista de alimentos con su cantidad, unidad y macros, y buscador del
-  catálogo (`catalog_ingredients`, macros por 100 g). La unidad sale de `catalog_ingredient_units`
+  catálogo (`catalog_ingredients`, macros por 100 g; solo ofrece los publicados, `isSelectableIngredient`,
+  aunque una receta que ya lleva un alimento retirado lo sigue mostrando). La unidad sale de `catalog_ingredient_units`
   (gramos de cada unidad); un alimento nuevo entra con una ración: 1 unidad si tiene alguna que no sea
   g ni ml, si no 100 g. Es controlado: el borrador vive en `index.tsx`.
 - `helpers.ts`: tipo del borrador de alimentos, `parseAmount`, y las macros totales de una receta

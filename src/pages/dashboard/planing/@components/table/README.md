@@ -268,7 +268,8 @@ si se les pone una receta hay que quitarlos a mano.
   diferencia con el objetivo del tipo ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
   líneas de receta, el total suma los macros del tipo, como la ficha de cantidades. Las cantidades del tipo llegan
-  del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento:
+  del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
+  publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, el clic fuera no la cierra.
   Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han

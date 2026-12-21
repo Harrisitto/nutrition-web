@@ -6,6 +6,7 @@ import { UnitSelect } from "@src/components/shared/recipes/@components/ingredien
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import {
   GRAMS_UNIT_ID,
+  isSelectableIngredient,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import {
@@ -205,7 +206,7 @@ export const EditorLines = ({
     const search = normalizeSearch(searchStr.trim());
     if (!search) return [];
     return catalog
-      .filter((ingredient) => normalizeSearch(ingredient.name ?? "").includes(search))
+      .filter((ingredient) => isSelectableIngredient(ingredient) && normalizeSearch(ingredient.name ?? "").includes(search))
       .slice(0, MAX_RESULTS);
   }, [catalog, searchStr]);
 
