@@ -204,7 +204,10 @@ escala); las macros de la comida son las de la receta. Las 54 comidas viejas del
 si se les pone una receta hay que quitarlos a mano.
 
 - [inputs/mealSelectInput.tsx](@components/inputs/mealSelectInput.tsx) es el editor de la comida: una vacía se
-  abre en la lista de tipos y una con tipo, en las recetas del suyo ("Cambiar tipo" vuelve a la lista). Pulsar un
+  abre en la lista de tipos y una con tipo, en las recetas del suyo ("Cambiar tipo" vuelve a la lista). El clic
+  derecho en la celda la abre siempre en la lista (`startInTypes`). Con tipo, el suyo va el primero, marcado
+  "Actual" (con candado si la receta es fija), y no se repite debajo; si su página aún no se ha cargado, sale de la
+  propia comida, sin comentario ni marca de dieta. Pulsar un
   tipo lo guarda y cierra: la receta la elige la base de datos. "Elegir receta", al lado de cada tipo, abre
   sus recetas sin guardar nada. Pulsar el tipo que ya tiene la comida tampoco guarda: vuelve a sus recetas, para no
   soltar una con candado. La lista de tipos no lleva "Cancelar" ni "Guardar" (`showActions={false}` del selector
@@ -313,7 +316,7 @@ si se les pone una receta hay que quitarlos a mano.
   recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
   la comida ([hooks/mealPreview.ts](hooks/mealPreview.ts)), las mismas que lee la app. La foto y la preparación están
   en la ventana de recetas, al pulsar la celda.
-  El lápiz, o el clic derecho sobre la celda, abre
+  El lápiz abre
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
   solo para ese día. Los macros cambian al escribir, con la diferencia con el tipo en las mismas condiciones que en
   la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la

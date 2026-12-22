@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type FromDate from "@src/helpers/dates";
 import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -79,13 +79,18 @@ const CellMeal = ({
 
   // Cantidades de la comida junto a la celda mientras el ratón está encima
   const { anchor: hoverAnchor, show: showHoverCard, hide: hideHoverCard } = useHoverAnchor();
-  // Cantidades editables: posición de la celda mientras la ficha está abierta (lápiz o clic derecho)
+  // Cantidades editables: posición de la celda mientras la ficha está abierta (lápiz)
   const cellRef = useRef<HTMLDivElement>(null);
   const [amountsAnchor, setAmountsAnchor] = useState<DOMRect | null>(null);
   const openAmounts = () => {
     hideHoverCard();
     setAmountsAnchor(cellRef.current?.getBoundingClientRect() ?? null);
   };
+  // El clic derecho abre el editor en la lista de tipos; el izquierdo y el teclado, en las recetas del suyo
+  const [startInTypes, setStartInTypes] = useState(false);
+  useEffect(() => {
+    if (!isEditing) setStartInTypes(false);
+  }, [isEditing]);
 
   return (
     <>
@@ -113,15 +118,18 @@ const CellMeal = ({
                 onMouseLeave={hideHoverCard}
                 onPointerDown={hideHoverCard}
                 onContextMenu={(e) => {
-                  // Vacía no hay nada que editar: sale el menú del navegador
-                  if (!cellValue) return;
                   e.preventDefault();
-                  openAmounts();
+                  hideHoverCard();
+                  setStartInTypes(true);
+                  openEditor();
                 }}
               >
                 <button
                   type="button"
-                  onClick={openEditor}
+                  onClick={() => {
+                    setStartInTypes(false);
+                    openEditor();
+                  }}
                   // group-hover: con el ratón en el lápiz el chip sigue desplegado
                   className={`${overflowRevealStyle} group-hover:whitespace-normal group-hover:[overflow-wrap:anywhere] w-full cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-semibold transition-colors ${colorClass} ${
                     isHighlighted ? highlightRingStyle : ""
@@ -217,6 +225,7 @@ const CellMeal = ({
         <MealTypeEditor
           mealId={rowInfo.mealId}
           date={date}
+          startInTypes={startInTypes}
           onClose={closeEditor}
         />
       )}

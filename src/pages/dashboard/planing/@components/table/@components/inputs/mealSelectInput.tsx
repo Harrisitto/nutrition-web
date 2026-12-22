@@ -17,6 +17,7 @@ import {
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
+import { Lock } from "lucide-react";
 
 
 interface MealTypeOption {
@@ -34,12 +35,15 @@ interface MealTypeOption {
 interface MealTypeEditorProps {
   mealId: number;
   date: FromDate;
+  /** Abre en la lista de tipos aunque la comida ya tenga uno (clic derecho en la celda) */
+  startInTypes?: boolean;
   onClose: () => void;
 }
 
 const MealTypeEditor = ({
   mealId,
   date,
+  startInTypes = false,
   onClose,
 }: MealTypeEditorProps) => {
   const { t } = useTranslation();
@@ -71,9 +75,10 @@ const MealTypeEditor = ({
   const [recipeComment, setRecipeComment] = useState(
     () => currentMeal?.recipe_comment ?? "",
   );
-  // Tipo cuyas recetas se están mostrando (null = listado de tipos). Una comida con tipo se abre en las suyas
+  // Tipo cuyas recetas se están mostrando (null = listado de tipos). Una comida con tipo se abre en las suyas,
+  // salvo con el clic derecho
   const [recipeTypeId, setRecipeTypeId] = useState<number | null>(
-    () => currentMeal?.type_id ?? null,
+    () => (startInTypes ? null : (currentMeal?.type_id ?? null)),
   );
 
   // Filas ya guardadas (líneas de la receta y adicionales): el editor parte de ellas
@@ -89,14 +94,29 @@ const MealTypeEditor = ({
     [weekIngredients, date, mealId],
   );
 
-  const options = useMemo<MealTypeOption[]>(
-    () =>
-      (mealTypes.data?.pages.flat() ?? []).map((type) => ({
-        ...type,
-        comment: type.comment ?? undefined,
-      })),
-    [mealTypes.data],
-  );
+  const currentTypeId = currentMeal?.type_id ?? null;
+  const currentType = currentMeal?.recipe_type;
+  // El tipo de la comida va primero y no se repite debajo. Si su página aún no se ha cargado, sale de la propia
+  // comida, sin comentario (allí va en todos los idiomas) ni marca de dieta
+  const options = useMemo<MealTypeOption[]>(() => {
+    const loaded = (mealTypes.data?.pages.flat() ?? []).map((type) => ({
+      ...type,
+      comment: type.comment ?? undefined,
+    }));
+    if (currentTypeId === null) return loaded;
+    const current =
+      loaded.find((opt) => opt.id === currentTypeId) ??
+      (currentType && {
+        id: currentType.id,
+        name: currentType.name ?? "",
+        kcal: currentType.kcal,
+        hc: currentType.hc,
+        prot: currentType.prot,
+        fat: currentType.fat,
+      });
+    if (!current) return loaded;
+    return [current, ...loaded.filter((opt) => opt.id !== currentTypeId)];
+  }, [mealTypes.data, currentTypeId, currentType]);
 
   const initialValue = useMemo(
     () => options.find((opt) => opt.id === currentMeal?.type_id),
@@ -202,6 +222,12 @@ const MealTypeEditor = ({
                     {opt.name}
                   </span>
                   <DietFitBadge fit={opt.diet_fit} />
+                  {opt.id === currentTypeId && (
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-dark-green px-2 py-0.5 text-[10px] font-semibold text-white-green">
+                      {currentMeal?.is_fixed_recipe && <Lock className="size-3" aria-hidden />}
+                      {t("data:dashboardTable.recipePicker.current")}
+                    </span>
+                  )}
                 </span>
                 {opt.kcal !== undefined && (
                   <span className="shrink-0 rounded-full bg-dark-green/10 px-2 py-0.5 text-[11px] font-bold text-dark-green">
