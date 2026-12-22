@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
 import { useLanguageCode } from "@src/hooks/helpers/language";
+import {
+  filterMealIngredients,
+  useFetchMealIngredientsForDate,
+} from "@src/services/tanstack/data/ingredients";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlaningMealsForDate, type KeptMeal } from "@src/services/tanstack/user/meals";
 import ModalShell from "../table/@components/inputs/default/portal";
@@ -38,6 +42,8 @@ const CloneDialog = ({
   const { t } = useTranslation();
   const language = useLanguageCode();
   const { data: weekMeals } = useFetchPlaningMealsForDate({ date: from });
+  // La misma consulta semanal que la tabla: ya suele estar en caché
+  const { data: weekIngredients } = useFetchMealIngredientsForDate({ date: from });
   const { data: mealSlots } = useFetchMeals({ onlyVisible: false });
   const [isChoosing, setIsChoosing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -55,11 +61,15 @@ const CloneDialog = ({
                 typeName: meal.recipe_type?.name ?? "",
                 recipeName: meal.recipe.name ?? meal.recipe_type?.name ?? "",
                 isFixed: meal.is_fixed_recipe,
+                extraCount: filterMealIngredients(weekIngredients, {
+                  date: meal.date,
+                  mealId: meal.meal_id,
+                }).filter((line) => line.recipe_id === null).length,
               },
             ]
           : [],
       ),
-    [weekMeals, isWeek, day],
+    [weekMeals, weekIngredients, isWeek, day],
   );
   const freeMeals = useMemo(
     () =>

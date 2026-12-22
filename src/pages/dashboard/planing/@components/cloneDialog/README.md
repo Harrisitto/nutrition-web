@@ -16,7 +16,9 @@ teclado). La usan [calendar](../calendar/README.md) y [table](../table/README.md
   candado de la celda se cambia solo en las que se mantienen. La cabecera de cada comida, cada día y "Todas" es un
   solo botón, con su candado siempre delante del nombre: pulsarlo mantiene todas las recetas del grupo con candado, y
   si ya lo estaban, las suelta (`toggleGroupLocked`). Se ve cerrado solo cuando todas las del grupo se mantienen con
-  candado. Mantener un grupo sin candado se hace celda a celda. Las comidas libres o vacías salen apagadas y
+  candado. Mantener un grupo sin candado se hace celda a celda. Una celda con alimentos añadidos lleva "+N", como
+  en la tabla, y la vista del ratón dice cuáles son: los añadidos se copian siempre, se mantenga la receta o no, así
+  que en una que no se mantiene irán encima de la receta que se elija. Las comidas libres o vacías salen apagadas y
   las filas sin ninguna receta no salen. Con el ratón encima sale la misma ficha de cantidades que en la tabla, con
   el nombre de la receta arriba: en la celda puede salir cortado.
 - **[hooks/cloneSelection.ts](hooks/cloneSelection.ts)**: la selección. Empieza con las que llevan candado en el origen.

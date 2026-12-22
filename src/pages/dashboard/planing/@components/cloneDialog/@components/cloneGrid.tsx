@@ -47,6 +47,15 @@ const GridCell = ({
         <span className="flex items-center gap-1 text-[11px] font-semibold text-dark-green">
           {isKept && <Check className="size-3 shrink-0 text-nutrition-blue" aria-hidden />}
           <span className="truncate">{cell.typeName}</span>
+          {/* Como en la tabla: avisa de que sus añadidos irán también al destino, encima de la receta que quede */}
+          {cell.extraCount > 0 && (
+            <span
+              aria-label={t("data:dashboardTable.ingredients.cellBadge", { count: cell.extraCount })}
+              className="shrink-0 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+            >
+              +{cell.extraCount}
+            </span>
+          )}
         </span>
         <span
           className={`line-clamp-2 text-[11px] leading-tight ${isKept ? "text-text-body" : "text-text-muted"}`}

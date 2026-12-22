@@ -4,7 +4,10 @@ import type { KeptMeal } from "@src/services/tanstack/user/meals";
 /** Id de una comida dentro de la semana o el día de origen */
 export const mealCellId = (date: string, mealId: number) => `${date}-${mealId}`;
 
-/** Comida del origen con receta. isFixed: el candado que tiene en el origen */
+/**
+ * Comida del origen con receta. isFixed: el candado que tiene en el origen. extraCount: sus alimentos añadidos, que
+ * se copian siempre, se mantenga la receta o no
+ */
 export type CloneCell = {
   id: string;
   date: string;
@@ -12,6 +15,7 @@ export type CloneCell = {
   typeName: string;
   recipeName: string;
   isFixed: boolean;
+  extraCount: number;
 };
 
 /**
