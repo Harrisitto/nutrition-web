@@ -172,7 +172,8 @@ cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo
 
 [@components/dayTotalsBar.tsx](@components/dayTotalsBar.tsx) va debajo de la tabla y se queda pegada al borde de abajo
 de la pantalla mientras se ve la tabla. Por cada día enseña las kcal ingeridas, el balance (ingeridas menos gastadas)
-con una flecha y los g/kg de hidratos, proteína y grasa. En la primera columna va la media de los días con comidas. Son
+con una flecha y los g/kg de hidratos, proteína y grasa, sin el nombre ni la fecha del día (cada uno va bajo su columna).
+En la primera columna va la media de los días con comidas. Son
 los mismos números que las filas de balance energético y macros por kg: salen de la misma RPC
 (`user_planning_days_macros`, en [hooks/dayTotals.ts](hooks/dayTotals.ts)), así que se actualizan con lo que invalide
 esas filas. Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno, así
@@ -183,6 +184,8 @@ que un día sin comidas tendría de balance todo el gasto: sale vacío ("Sin com
   ancho de cada columna de la tabla (medido en su primera fila con celdas, con `ResizeObserver` y en cada render) y su
   desplazamiento horizontal; la columna de la media queda fija a la izquierda, como la de etiquetas.
 - En una columna estrecha el balance baja a otra línea.
+- El botón de la flecha, a la izquierda, la pliega: queda solo un botón "Totales del día" para volver a abrirla. Plegada
+  dura la sesión (`config.dayTotalsCollapsed`, sin persistir); al recargar vuelve a salir abierta.
 - Se oculta desde Configuración → Teclado, sección "Barra fija" (`showRowsInTable.dayTotals`).
 
 ## Fila de documento

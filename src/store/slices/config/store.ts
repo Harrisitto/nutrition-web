@@ -4,6 +4,8 @@ import FromDate from "@src/helpers/dates";
 
 export interface ConfigState {
   sidebarOpen: boolean;
+  /** Barra de totales del día plegada: dura la sesión (no se persiste); para quitarla del todo, showRowsInTable */
+  dayTotalsCollapsed: boolean;
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -182,6 +184,7 @@ const initialState: ConfigState = {
    * SIDEBAR
    */
   sidebarOpen: false,
+  dayTotalsCollapsed: false,
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },
@@ -275,6 +278,9 @@ const configSlice = createSlice({
     setDefaults: (state, action: PayloadAction<Partial<DefaultsState>>) => {
       state.defaults = { ...state.defaults, ...action.payload };
     },
+    setDayTotalsCollapsed: (state, action: PayloadAction<boolean>) => {
+      state.dayTotalsCollapsed = action.payload;
+    },
   },
 });
 
@@ -288,5 +294,6 @@ export const {
   setAutoAdjustMeals,
   setRowVisibility,
   setDefaults,
+  setDayTotalsCollapsed,
 } = configSlice.actions;
 export default configSlice.reducer;

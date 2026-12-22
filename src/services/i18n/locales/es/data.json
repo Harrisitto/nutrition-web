@@ -17,6 +17,7 @@
             "average": "Media",
             "averageHint": "Media de los días con comidas",
             "perKg": "g/kg",
+            "collapse": "Plegar los totales del día",
             "carbs": "H",
             "protein": "P",
             "fat": "G",

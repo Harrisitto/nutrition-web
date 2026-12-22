@@ -17,6 +17,7 @@
             "average": "Average",
             "averageHint": "Average of the days with meals",
             "perKg": "g/kg",
+            "collapse": "Collapse daily totals",
             "carbs": "C",
             "protein": "P",
             "fat": "F",
