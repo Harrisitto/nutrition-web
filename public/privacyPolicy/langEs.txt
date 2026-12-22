@@ -4,7 +4,7 @@ Esta política explica qué datos personales trata EzFood, para qué y qué dere
 
 1. RESPONSABLE Y CONTACTO
 
-El responsable del tratamiento es el titular de EzFood. Para cualquier consulta sobre tus datos o para ejercer tus derechos, escribe a joseptomasjuan@gmail.com.
+El responsable del tratamiento es el titular de EzFood. Para cualquier consulta sobre tus datos o para ejercer tus derechos, escribe a joseptomas@ezfood.fit.
 
 2. QUÉ DATOS TRATAMOS
 
@@ -30,7 +30,7 @@ No usamos tus datos para publicidad ni los vendemos. No tomamos decisiones basad
 
 4. QUIÉN PUEDE VER LOS DATOS DE UN CLIENTE
 
-El nutricionista cuya invitación has aceptado puede ver y editar tu perfil, tus medidas, tu planificación, tus citas y tus carreras para darte asesoramiento. Puedes dejar a tu nutricionista cuando quieras.
+El nutricionista cuya invitación has aceptado puede ver y editar tu perfil, tus medidas, tu planificación, tus citas y tus carreras para darte asesoramiento, mientras mantengas tu consentimiento para tratar tus datos de salud. Puedes dejar a tu nutricionista cuando quieras.
 
 5. PROVEEDORES QUE INTERVIENEN
 
@@ -72,9 +72,9 @@ Conservamos los datos mientras tu cuenta esté activa. Al eliminarla:
 
 Puedes pedir el acceso a tus datos, su rectificación, su supresión, la limitación del tratamiento y su portabilidad, oponerte al tratamiento y retirar tu consentimiento. Los nutricionistas pueden descargar sus datos y eliminar su cuenta desde Configuración, en la gestión de la cuenta. Los clientes pueden hacerlo en Ajustes, si su versión de la aplicación lo incluye.
 
-Si eres cliente y retiras el consentimiento para tratar tus datos de salud, tu cuenta queda bloqueada hasta que lo des de nuevo. Retirarlo no borra tus datos, y tu nutricionista puede seguir viéndolos mientras estéis vinculados: para evitarlo, deja a tu nutricionista o elimina tu cuenta.
+Si eres cliente y retiras el consentimiento para tratar tus datos de salud, tu nutricionista deja de ver esos datos y tu cuenta queda bloqueada hasta que lo des de nuevo. Retirarlo no borra tus datos: si quieres que se borren, elimina tu cuenta.
 
-También puedes ejercer cualquier derecho escribiendo a joseptomasjuan@gmail.com.
+También puedes ejercer cualquier derecho escribiendo a joseptomas@ezfood.fit.
 
 Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es) o ante la autoridad de control de tu país.
 

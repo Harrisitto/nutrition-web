@@ -261,7 +261,7 @@
                 "message": "Message: {{message}}",
                 "sendInvitation": "Send Invitation",
                 "freePlan": "Free plan: {{clients}} of {{free}} clients.",
-                "freePlanFull": "You have reached the free plan limit. Your next client will not be able to accept your invitation until you activate the subscription: from 6 clients on, every client is paid, at €1 a month each.",
+                "freePlanFull": "You have reached the free plan limit. Your next client will not be able to accept your invitation until you activate the subscription: from 6 clients on, every client is paid, at €1 a month each, VAT included.",
                 "activateSubscription": "Activate subscription",
                 "loadingCheckout": "Loading checkout...",
                 "codePlaceholder": "Code given to you by the client",
@@ -1087,7 +1087,7 @@
     },
     "payment": {
         "title": "Subscription required",
-        "blocked": "You have {{clients}} clients and the free plan covers up to {{free}}. Activate the subscription to keep managing them: from 6 clients all of them are paid, at 1€ per month each.",
+        "blocked": "You have {{clients}} clients and the free plan covers up to {{free}}. Activate the subscription to keep managing them: from 6 clients all of them are paid, at 1€ per month each, VAT included.",
         "required": "You need an active subscription to access the dashboard and manage your clients.",
         "activate": "Activate subscription",
         "loading": "Loading checkout...",
@@ -1095,7 +1095,7 @@
         "cancelledText": "You have not been charged. You can try again whenever you like: you need an active subscription to manage your clients.",
         "retry": "Retry payment",
         "backToPanel": "Back to the dashboard",
-        "terms": "The subscription is monthly and renews automatically each month. The fee depends on the number of clients (from 6 clients, 1€ per client per month). You can cancel at any time from Settings > Auth Management > Manage Subscription."
+        "terms": "The subscription is monthly and renews automatically each month. The fee depends on the number of clients (from 6 clients, 1€ per client per month, VAT included). You can cancel at any time from Settings > Auth Management > Manage Subscription."
     },
     "legalNotice": {
         "title": "Legal notice",

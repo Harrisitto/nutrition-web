@@ -261,7 +261,7 @@
                 "message": "Mensaje: {{message}}",
                 "sendInvitation": "Enviar invitacion",
                 "freePlan": "Plan gratis: {{clients}} de {{free}} clientes.",
-                "freePlanFull": "Has llegado al limite del plan gratis. El proximo cliente no podra aceptar tu invitacion hasta que actives la suscripcion: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno.",
+                "freePlanFull": "Has llegado al limite del plan gratis. El proximo cliente no podra aceptar tu invitacion hasta que actives la suscripcion: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno, IVA incluido.",
                 "activateSubscription": "Activar suscripcion",
                 "loadingCheckout": "Cargando pasarela...",
                 "codePlaceholder": "Codigo que te ha dado el cliente",
@@ -1087,7 +1087,7 @@
     },
     "payment": {
         "title": "Suscripción requerida",
-        "blocked": "Tienes {{clients}} clientes y el plan gratis llega hasta {{free}}. Activa la suscripción para seguir gestionándolos: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno.",
+        "blocked": "Tienes {{clients}} clientes y el plan gratis llega hasta {{free}}. Activa la suscripción para seguir gestionándolos: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno, IVA incluido.",
         "required": "Necesitas una suscripción activa para acceder al panel de control y gestionar a tus clientes.",
         "activate": "Activar suscripción",
         "loading": "Cargando pasarela...",
@@ -1095,7 +1095,7 @@
         "cancelledText": "No se ha realizado ningún cargo. Puedes volver a intentarlo cuando quieras: necesitas una suscripción activa para gestionar a tus clientes.",
         "retry": "Reintentar el pago",
         "backToPanel": "Volver al panel",
-        "terms": "La suscripción es mensual y se renueva automáticamente cada mes. La cuota depende del número de clientes (a partir de 6 clientes, 1€ al mes por cada cliente). Puedes cancelarla en cualquier momento desde Configuración > Gestión de autenticación > Gestionar suscripción."
+        "terms": "La suscripción es mensual y se renueva automáticamente cada mes. La cuota depende del número de clientes (a partir de 6 clientes, 1€ al mes por cada cliente, IVA incluido). Puedes cancelarla en cualquier momento desde Configuración > Gestión de autenticación > Gestionar suscripción."
     },
     "legalNotice": {
         "title": "Aviso legal",
