@@ -1,4 +1,5 @@
 import AppDashboard from "./@components/sideBar";
+import { HealthDataGate } from "./@components/healthDataGate";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
 import { useAdoptProfileLanguage } from "@src/services/tanstack/auth/mutate";
@@ -8,8 +9,9 @@ import { ManageAuthState } from "../configuration/authManagement";
 import PageInviteClient from "../configuration/inviteClient";
 import { Route, Routes } from "react-router-dom";
 import { APP_ROUTES, getTrailingRoute } from "@src/hooks/navigation/routes";
-import { lazy, useMemo } from "react";
+import { lazy, useMemo, type ReactNode } from "react";
 import { useFetchUnseenUpdates } from "@src/services/tanstack/data/updates";
+import { useAppSelector } from "@src/store/store";
 
 const PageFormPreset = lazy(() => import("./preset/index"));
 const PageFormMeasure = lazy(() => import("./measures/index"));
@@ -34,6 +36,13 @@ const ScreenPaymentRequired = lazy(
 const ScreenCancelPayment = lazy(() => import("./@components/cancelPayment/index"));
 
 const ScreenUpdatesForm = lazy(() => import("./@components/updates/index"))
+
+// Rutas que trabajan sobre el cliente seleccionado: si ha retirado su consentimiento de datos de salud se
+// muestra un aviso en lugar de la pagina. La key remonta la puerta al cambiar de cliente en la barra lateral
+const ClientGate = ({ children }: { children: ReactNode }) => {
+  const selectedUserId = useAppSelector((state) => state.config.selectedUserId);
+  return <HealthDataGate key={selectedUserId ?? ""}>{children}</HealthDataGate>;
+};
 
 export default function PageDashboard() {
 
@@ -114,18 +123,18 @@ export default function PageDashboard() {
     <AppDashboard>
       <div className="p-4">
         <Routes>
-          <Route path={"/"} element={<PagePlaningForm />} />
+          <Route path={"/"} element={<ClientGate><PagePlaningForm /></ClientGate>} />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_PRESET)}
-            element={<PageFormPreset />}
+            element={<ClientGate><PageFormPreset /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_MEASURE)}
-            element={<PageFormMeasure />}
+            element={<ClientGate><PageFormMeasure /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_RECIPES)}
-            element={<PageClientRecipes />}
+            element={<ClientGate><PageClientRecipes /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.DIETS)}
@@ -133,11 +142,11 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_DIET)}
-            element={<PageClientDiet />}
+            element={<ClientGate><PageClientDiet /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.RACES)}
-            element={<PageNutriRaces />}
+            element={<ClientGate><PageNutriRaces /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.CONFIG_WILD)}
@@ -149,7 +158,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_APPOINTMENT)}
-            element={<PageAppointmentForm />}
+            element={<ClientGate><PageAppointmentForm /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.APPOINTMENTS_CALENDAR)}

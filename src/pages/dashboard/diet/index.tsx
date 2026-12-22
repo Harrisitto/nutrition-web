@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cardStyle } from "@src/components/styles";
 import { useAppSelector } from "@src/store/store";
 import { useFetchDiets } from "@src/services/tanstack/data/diets";
-import { useFetchNutritionistUsers } from "@src/services/tanstack/user/profile";
+import { useFetchNutritionistUsers, useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { DietList } from "./@components/dietList";
 import { DietEditor } from "./@components/dietEditor";
 
@@ -20,7 +20,13 @@ const PageDiets = () => {
   // La busqueda de recetas puntua con un cliente: el seleccionado o, si no hay, el primero
   const selectedUserId = useAppSelector((state) => state.config.selectedUserId);
   const clients = useFetchNutritionistUsers();
-  const searchClientId = selectedUserId ?? clients.data?.[0]?.id ?? null;
+  // Un cliente que ha retirado su consentimiento no se puede usar para puntuar (la RPC falla con 42501)
+  const selectedClient = useFetchSingleUser();
+  const searchClientId = selectedUserId
+    ? selectedClient.data && selectedClient.data.is_health_data_hidden !== true
+      ? selectedUserId
+      : null
+    : (clients.data?.[0]?.id ?? null);
 
   return (
     <div className="m-4 space-y-6">

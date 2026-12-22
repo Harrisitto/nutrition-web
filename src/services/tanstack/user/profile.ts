@@ -12,6 +12,9 @@ import { useCallback } from 'react'
 type UserWithInfo = ViewRow<'nutri_clients'>
 
 const selectUser = () => {
+  // The `*` also brings `is_health_data_hidden` (the client withdrew their health-data consent: see
+  // dashboard/@components/healthDataGate). Do NOT name that column here or in any filter: it does not
+  // exist until the migration in ../supabase is applied, and naming it would make the whole query fail
   // Last day of the client's planning that has meals: every meal hangs from its day
   // (user_planning_meals -> user_planning_days), and !inner leaves out days without meals
   return `*,
@@ -152,7 +155,7 @@ export const useUpdateClientGoal = () => {
             }
         )
     },
-    onError: () => addMutationError(),
+    onError: addMutationError,
   })
 }
 

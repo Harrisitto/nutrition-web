@@ -11,6 +11,7 @@
         "success": "Operacion completada con exito!",
         "mutationError": "Ocurrio un error al procesar tu solicitud. Intentalo de nuevo.",
         "noSubscription": "Necesitas una suscripcion activa para hacer cambios.",
+        "clientPermissionDenied": "No tienes permiso para ver o cambiar los datos de este cliente. Puede que haya retirado su consentimiento.",
         "clear": "Limpiar",
         "search": "Buscar",
         "noResults": "Sin resultados",

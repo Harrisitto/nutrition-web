@@ -72,7 +72,7 @@ We keep your data while your account is active. When you delete it:
 
 You can request access to your data, its rectification, its erasure, the restriction of processing and its portability, object to the processing and withdraw your consent. Nutritionists can download their data and delete their account from Settings, in account management. Clients can do so in Settings, if their version of the app includes it.
 
-If you are a client and you withdraw your consent to the processing of your health data, your nutritionist stops seeing that data and your account is blocked until you give it again. Withdrawing it does not delete your data: if you want it deleted, delete your account.
+If you are a client and you withdraw your consent to the processing of your health data, your nutritionist stops seeing that data, although they still see your name and contact details while you are linked, and your account is blocked until you give it again. Withdrawing it does not delete your data: if you want it deleted, delete your account.
 
 You can also exercise any right by writing to joseptomas@ezfood.fit.
 

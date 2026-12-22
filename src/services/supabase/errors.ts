@@ -21,3 +21,9 @@ export const checkViolationReason = (error: unknown) => {
 // 23505: fila duplicada (p.ej. la misma receta dos veces en la misma comida de una dieta)
 export const isUniqueViolation = (error: unknown) =>
     typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+
+// 42501: sin permiso sobre el cliente (p.ej. ha retirado su consentimiento para tratar sus datos de salud
+// y la vista nutri_clients lo marca con is_health_data_hidden). invite_client usa 42501 con otro sentido
+// ('Not a nutritionist') y lo trata aparte en user/invitations.ts, sin pasar por addMutationError
+export const isPermissionDeniedError = (error: unknown) =>
+    typeof error === "object" && error !== null && "code" in error && error.code === "42501";

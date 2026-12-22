@@ -38,6 +38,10 @@ type NutriClientsRow = {
     updated_at: string
     // 20261203150000_client_diets.sql: one diet at a time; null = none
     diet_id: number | null
+    // Pending migration in ../supabase. Optional because the column does not exist until it is applied (never
+    // name it in a select or a filter: read it only through `*`). Remove the `?` when the types are regenerated.
+    // true = the client withdrew their health-data consent: goal/gender come as '', birth_date/diet_id as null
+    is_health_data_hidden?: boolean
 }
 
 // Columns the nutritionist can change (GRANT UPDATE ... ON public.nutri_clients)

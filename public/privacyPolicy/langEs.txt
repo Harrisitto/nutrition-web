@@ -72,7 +72,7 @@ Conservamos los datos mientras tu cuenta esté activa. Al eliminarla:
 
 Puedes pedir el acceso a tus datos, su rectificación, su supresión, la limitación del tratamiento y su portabilidad, oponerte al tratamiento y retirar tu consentimiento. Los nutricionistas pueden descargar sus datos y eliminar su cuenta desde Configuración, en la gestión de la cuenta. Los clientes pueden hacerlo en Ajustes, si su versión de la aplicación lo incluye.
 
-Si eres cliente y retiras el consentimiento para tratar tus datos de salud, tu nutricionista deja de ver esos datos y tu cuenta queda bloqueada hasta que lo des de nuevo. Retirarlo no borra tus datos: si quieres que se borren, elimina tu cuenta.
+Si eres cliente y retiras el consentimiento para tratar tus datos de salud, tu nutricionista deja de ver esos datos, aunque sigue viendo tu nombre y tus datos de contacto mientras estéis vinculados, y tu cuenta queda bloqueada hasta que lo des de nuevo. Retirarlo no borra tus datos: si quieres que se borren, elimina tu cuenta.
 
 También puedes ejercer cualquier derecho escribiendo a joseptomas@ezfood.fit.
 

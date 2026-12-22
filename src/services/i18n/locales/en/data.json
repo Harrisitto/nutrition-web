@@ -1110,5 +1110,14 @@
         "purposeText": "EzFood is a tool for nutritionists to manage their clients, their diets and their planning.",
         "privacyText": "To learn how your personal data is processed, see the privacy policy.",
         "privacyLink": "Privacy policy"
+    },
+    "healthDataGate": {
+        "title": "Health data unavailable",
+        "heading": "{{name}}",
+        "body": "{{name}} has withdrawn their consent to the processing of their health data. You cannot view or change their planning, measures, appointments, notes or races. You will see them again if they give their consent again.",
+        "contact": "Contact details",
+        "email": "Email",
+        "phone": "Phone",
+        "manage": "Manage clients"
     }
 }
