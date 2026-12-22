@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { supabase } from "@src/services/supabase/client";
 import { useVerifyAuth } from "@src/services/tanstack/auth/mutate";
@@ -176,7 +176,7 @@ const SignUpPage = () => {
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                 )}
-                <span>{isSubmitting ? "" : t("system:messages.submit")}</span>
+                <span className={isSubmitting ? "sr-only" : undefined}>{t("system:messages.submit")}</span>
               </button>
 
               <div className="text-center pt-1">
@@ -195,9 +195,12 @@ const SignUpPage = () => {
             <form onSubmit={handleVerification} className="space-y-5">
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="block text-xs font-semibold text-text-subtitle uppercase tracking-wider">
+                  <span
+                    id="otp-label"
+                    className="block text-xs font-semibold text-text-subtitle uppercase tracking-wider"
+                  >
                     {t("auth:form.token")}
-                  </label>
+                  </span>
                   <button
                     type="button"
                     onClick={() => setIsPendingOtp(false)}
@@ -207,12 +210,18 @@ const SignUpPage = () => {
                   </button>
                 </div>
 
-                <div className="flex justify-between gap-2 my-3">
+                <fieldset
+                  aria-labelledby="otp-label"
+                  className="flex justify-between gap-2 my-3 border-0 p-0 min-w-0"
+                >
                   {tokenDigits.map((digit, idx) => (
                     <input
                       key={idx}
                       id={`otp-digit-${idx}`}
                       type="text"
+                      inputMode="numeric"
+                      autoComplete={idx === 0 ? "one-time-code" : "off"}
+                      aria-label={t("auth:form.digitLabel", { n: idx + 1 })}
                       maxLength={1}
                       value={digit}
                       onChange={(e) => handleDigitChange(idx, e.target.value)}
@@ -220,7 +229,7 @@ const SignUpPage = () => {
                       className="w-11 h-12 text-center text-lg font-bold rounded-xl border border-gray-blue-200 bg-gray-blue-50/50 text-text-title focus:bg-white focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-transparent transition-all duration-200"
                     />
                   ))}
-                </div>
+                </fieldset>
               </div>
 
               <button
@@ -234,13 +243,29 @@ const SignUpPage = () => {
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                 )}
-                <span>{isSubmitting ? "" : t("auth:form.validate")}</span>
+                <span className={isSubmitting ? "sr-only" : undefined}>{t("auth:form.validate")}</span>
               </button>
             </form>
           )}
 
           <div className="pt-2 border-t border-gray-blue-100 text-center text-xs text-text-muted">
             <Disclaimer />
+            {/* First-layer information (GDPR art. 13) before the account exists. A new tab keeps what was typed here. */}
+            <p className="mt-2">
+              <Trans
+                i18nKey="auth:signUp.privacyNotice"
+                components={{
+                  policy: (
+                    <a
+                      href={`#${APP_ROUTES.PRIVACY_POLICY}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-dark-green"
+                    />
+                  ),
+                }}
+              />
+            </p>
           </div>
 
         </div>

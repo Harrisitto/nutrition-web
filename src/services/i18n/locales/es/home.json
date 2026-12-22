@@ -45,14 +45,16 @@
     "f2": "Planificaciones ilimitadas",
     "f3": "Soporte prioritario",
     "f4": "Gestiona tu suscripción desde el portal de Stripe",
-    "stripe_btn": "Comenzar"
+    "stripe_btn": "Comenzar",
+    "billing": "La suscripción es mensual, se renueva automáticamente cada mes y puedes cancelarla en cualquier momento."
   },
   "footer": {
     "desc": "EzFood impulsa el trabajo de los nutricionistas permitiendo enviar dietas al teléfono de sus pacientes en tiempo récord.",
     "quick_links": "Enlaces Rápidos",
     "important_links": "Enlaces Importantes",
     "privacy_policy": "Política de Privacidad",
-    "references": "Referencias"
+    "references": "Referencias",
+    "legal_notice": "Aviso legal"
   },
   "phone": {
     "badgeSyncronized": "Sincronizado",

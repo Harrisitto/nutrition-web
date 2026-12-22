@@ -45,14 +45,16 @@
     "f2": "Unlimited meal plans",
     "f3": "Priority support",
     "f4": "Manage your subscription from the Stripe portal",
-    "stripe_btn": "Get Started"
+    "stripe_btn": "Get Started",
+    "billing": "The subscription is monthly, renews automatically each month and can be cancelled at any time."
   },
   "footer": {
     "desc": "EzFood empowers nutritionists by delivering meal plans directly to their patients' phones in record time.",
     "quick_links": "Quick Links",
     "important_links": "Important Links",
     "privacy_policy": "Privacy Policy",
-    "references": "References"
+    "references": "References",
+    "legal_notice": "Legal notice"
   },
   "phone": {
     "badgeSyncronized": "Syncronized",

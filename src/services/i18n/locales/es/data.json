@@ -274,7 +274,9 @@
                     "tooManyInvitations": "Has enviado demasiadas invitaciones en los ultimos 7 dias. Intentalo mas tarde.",
                     "noSubscription": "Necesitas una suscripcion activa para invitar clientes.",
                     "notNutritionist": "Solo las cuentas de nutricionista pueden invitar clientes."
-                }
+                },
+                "responsibilityNotice": "Invita solo a personas que te hayan pedido tus servicios. Cuando acepten, verás sus datos de salud (mediciones, dieta y planificación). Eres responsable de usarlos únicamente para asesorarles y de mantenerlos confidenciales.",
+                "removeClientConfirm": "¿Eliminar a {{name}}? Dejará de ser tu cliente y perderás el acceso a sus datos."
             },
             "recipes": {
                 "title": "Configuracion de recetas",
@@ -291,7 +293,32 @@
                 "signOutWarning": "Cierra tu sesión actual de forma segura en este dispositivo.",
                 "regionSettings": "Configuracion de region",
                 "chooseLanguage": "Elegir idioma",
-                "manageSubscription": "Gestionar suscripcion"
+                "manageSubscription": "Gestionar suscripcion",
+                "privacyPolicy": "Política de privacidad",
+                "privacyPolicyHint": "Consulta cómo trata EzFood tus datos y qué derechos tienes.",
+                "dataRights": {
+                    "title": "Tus datos",
+                    "description": "Puedes descargar una copia de tus datos o eliminar tu cuenta.",
+                    "download": "Descargar mis datos",
+                    "downloading": "Descargando...",
+                    "delete": "Eliminar cuenta",
+                    "dialogTitle": "Eliminar cuenta",
+                    "dialogIntro": "Esta acción es permanente y no se puede deshacer.",
+                    "effects": {
+                        "subscription": "Tu suscripción se cancelará.",
+                        "deleted": "Se eliminarán las citas, notas, carreras, dietas y documentos que hayas creado para tus clientes.",
+                        "kept": "Tus clientes conservarán su cuenta, sus mediciones y su planificación.",
+                        "recipes": "Tus recetas se conservarán.",
+                        "invoices": "Las facturas se conservan en Stripe porque la ley lo exige."
+                    },
+                    "beforeYouGo": "Antes de eliminar tu cuenta, descarga tus datos: la descarga no incluye los datos de tus clientes. Comprueba además si estás obligado a conservar historias clínicas o registros de tus clientes.",
+                    "confirmLabel": "Para confirmar, escribe tu correo ({{email}})",
+                    "cancel": "Cancelar",
+                    "confirm": "Eliminar mi cuenta definitivamente",
+                    "deleting": "Eliminando...",
+                    "support": "¿Prefieres que lo gestionemos por ti? Escríbenos a",
+                    "failed": "No se ha podido eliminar tu cuenta. Es posible que la suscripción ya se haya cancelado. Vuelve a intentarlo o escríbenos."
+                }
             },
             "raceIngredients": {
                 "title": "Mis ingredientes de carrera",
@@ -617,7 +644,8 @@
                 "elevation_gain": "Desnivel + (m)",
                 "elevation_loss": "Desnivel − (m)",
                 "aprox_time_start": "Hora aprox."
-            }
+            },
+            "aiNotice": "La imagen se envía a la IA de Google (Gemini) para leer el perfil. No subas imágenes con personas ni datos personales y revisa el resultado, porque puede contener errores."
         },
         "chart": {
             "empty": "El perfil aparecerá aquí cuando la carrera tenga tramos con altitud.",
@@ -985,7 +1013,8 @@
                 "noRatings": "Sin valoraciones",
                 "seen": "{{count}} la han visto"
             }
-        }
+        },
+        "aiNotice": "Los textos se envían a Google Gemini. Revisa el resultado antes de guardarlo."
     },
     "diets": {
         "title": "Dietas",
@@ -1055,5 +1084,31 @@
             "save": "Guardar"
         },
         "markSeen": "Marcar como vista"
+    },
+    "payment": {
+        "title": "Suscripción requerida",
+        "blocked": "Tienes {{clients}} clientes y el plan gratis llega hasta {{free}}. Activa la suscripción para seguir gestionándolos: a partir de 6 clientes se pagan todos, a 1€ al mes cada uno.",
+        "required": "Necesitas una suscripción activa para acceder al panel de control y gestionar a tus clientes.",
+        "activate": "Activar suscripción",
+        "loading": "Cargando pasarela...",
+        "cancelledTitle": "Pago cancelado",
+        "cancelledText": "No se ha realizado ningún cargo. Puedes volver a intentarlo cuando quieras: necesitas una suscripción activa para gestionar a tus clientes.",
+        "retry": "Reintentar el pago",
+        "backToPanel": "Volver al panel",
+        "terms": "La suscripción es mensual y se renueva automáticamente cada mes. La cuota depende del número de clientes (a partir de 6 clientes, 1€ al mes por cada cliente). Puedes cancelarla en cualquier momento desde Configuración > Gestión de autenticación > Gestionar suscripción."
+    },
+    "legalNotice": {
+        "title": "Aviso legal",
+        "ownerTitle": "Titular del sitio",
+        "name": "Nombre o razón social",
+        "taxId": "NIF",
+        "address": "Domicilio",
+        "email": "Correo de contacto",
+        "registry": "Datos registrales",
+        "professionalInfo": "Información profesional",
+        "purposeTitle": "Objeto del sitio",
+        "purposeText": "EzFood es una herramienta para que los nutricionistas gestionen a sus clientes, sus dietas y su planificación.",
+        "privacyText": "Para saber cómo se tratan tus datos personales, consulta la política de privacidad.",
+        "privacyLink": "Política de privacidad"
     }
 }

@@ -469,6 +469,12 @@ type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
 
 type FunctionOverrides = {
+    // Only in the local database for now (by hand, not generated yet): GDPR art. 15/20 export of the signed in
+    // user's own data as one JSON document. REMOVE this entry once types.ts is regenerated with the function
+    user_export_data: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+    }
     // nutrition-proton 20261205130100_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
     // recipe in one transaction. p_id null creates a draft; p_ingredients is the full list of lines
     // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }] plus three optional keys per line

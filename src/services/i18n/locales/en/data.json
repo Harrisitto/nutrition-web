@@ -274,7 +274,9 @@
                     "tooManyInvitations": "You have sent too many invitations in the last 7 days. Please try again later.",
                     "noSubscription": "You need an active subscription to invite clients.",
                     "notNutritionist": "Only nutritionist accounts can invite clients."
-                }
+                },
+                "responsibilityNotice": "Only invite people who have asked for your services. When they accept, you will see their health data (measurements, diet and planning). You are responsible for using it only to advise them and for keeping it confidential.",
+                "removeClientConfirm": "Remove {{name}}? They will stop being your client and you will lose access to their data."
             },
             "recipes": {
                 "title": "Recipes Configuration",
@@ -291,7 +293,32 @@
                 "signOutWarning": "Sign out safely from your account in this device",
                 "regionSettings": "Region Settings",
                 "chooseLanguage": "Choose Language",
-                "manageSubscription": "Manage Subscription"
+                "manageSubscription": "Manage Subscription",
+                "privacyPolicy": "Privacy policy",
+                "privacyPolicyHint": "See how EzFood processes your data and which rights you have.",
+                "dataRights": {
+                    "title": "Your data",
+                    "description": "You can download a copy of your data or delete your account.",
+                    "download": "Download my data",
+                    "downloading": "Downloading...",
+                    "delete": "Delete account",
+                    "dialogTitle": "Delete account",
+                    "dialogIntro": "This action is permanent and cannot be undone.",
+                    "effects": {
+                        "subscription": "Your subscription will be cancelled.",
+                        "deleted": "The appointments, notes, races, diets and documents you created for your clients will be deleted.",
+                        "kept": "Your clients will keep their account, measurements and planning.",
+                        "recipes": "Your recipes will be kept.",
+                        "invoices": "Invoices are kept in Stripe because the law requires it."
+                    },
+                    "beforeYouGo": "Before deleting your account, download your data: the download does not include your clients' data. Also check whether you must keep clinical records of your clients.",
+                    "confirmLabel": "To confirm, type your email ({{email}})",
+                    "cancel": "Cancel",
+                    "confirm": "Delete my account permanently",
+                    "deleting": "Deleting...",
+                    "support": "Prefer us to handle it for you? Write to us at",
+                    "failed": "We could not delete your account. Your subscription may already have been cancelled. Try again or write to us."
+                }
             },
             "raceIngredients": {
                 "title": "My race ingredients",
@@ -617,7 +644,8 @@
                 "elevation_gain": "Elev. gain (m)",
                 "elevation_loss": "Elev. loss (m)",
                 "aprox_time_start": "Approx. time"
-            }
+            },
+            "aiNotice": "The image is sent to Google AI (Gemini) to read the profile. Do not upload images with people or personal data, and review the result because it may contain errors."
         },
         "chart": {
             "empty": "The profile will appear here once the race has segments with altitude.",
@@ -985,7 +1013,8 @@
                 "noRatings": "No ratings",
                 "seen": "{{count}} have seen it"
             }
-        }
+        },
+        "aiNotice": "Texts are sent to Google Gemini. Review the result before saving it."
     },
     "diets": {
         "title": "Diets",
@@ -1055,5 +1084,31 @@
             "save": "Save"
         },
         "markSeen": "Mark as seen"
+    },
+    "payment": {
+        "title": "Subscription required",
+        "blocked": "You have {{clients}} clients and the free plan covers up to {{free}}. Activate the subscription to keep managing them: from 6 clients all of them are paid, at 1€ per month each.",
+        "required": "You need an active subscription to access the dashboard and manage your clients.",
+        "activate": "Activate subscription",
+        "loading": "Loading checkout...",
+        "cancelledTitle": "Payment cancelled",
+        "cancelledText": "You have not been charged. You can try again whenever you like: you need an active subscription to manage your clients.",
+        "retry": "Retry payment",
+        "backToPanel": "Back to the dashboard",
+        "terms": "The subscription is monthly and renews automatically each month. The fee depends on the number of clients (from 6 clients, 1€ per client per month). You can cancel at any time from Settings > Auth Management > Manage Subscription."
+    },
+    "legalNotice": {
+        "title": "Legal notice",
+        "ownerTitle": "Site owner",
+        "name": "Name or company name",
+        "taxId": "Tax ID",
+        "address": "Address",
+        "email": "Contact email",
+        "registry": "Registry data",
+        "professionalInfo": "Professional information",
+        "purposeTitle": "Purpose of the site",
+        "purposeText": "EzFood is a tool for nutritionists to manage their clients, their diets and their planning.",
+        "privacyText": "To learn how your personal data is processed, see the privacy policy.",
+        "privacyLink": "Privacy policy"
     }
 }

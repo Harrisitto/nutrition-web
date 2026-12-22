@@ -64,6 +64,7 @@ export const ProfileImageUpload = () => {
       <p className="text-xs text-text-muted">
         {t("data:races.profile.imageDescription")}
       </p>
+      <p className="text-xs text-amber-800">{t("data:races.profile.aiNotice")}</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           type="file"
