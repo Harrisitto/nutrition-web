@@ -44,6 +44,17 @@ export const useCloneSelection = (cells: CloneCell[]) => {
   const toggleFixed = (id: string) =>
     setSelection((prev) => (prev.has(id) ? new Map(prev).set(id, !prev.get(id)) : prev));
 
+  /** Candado de una comida, un día o todas: lo pone a las que se mantienen; si ya lo llevaban todas, lo quita */
+  const toggleGroupFixed = (ids: string[]) =>
+    setSelection((prev) => {
+      const kept = ids.filter((id) => prev.has(id));
+      if (!kept.length) return prev;
+      const isAllFixed = kept.every((id) => prev.get(id));
+      const next = new Map(prev);
+      kept.forEach((id) => next.set(id, !isAllFixed));
+      return next;
+    });
+
   const kept: KeptMeal[] = cells.flatMap((cell) => {
     const isFixed = selection.get(cell.id);
     return isFixed === undefined
@@ -57,6 +68,7 @@ export const useCloneSelection = (cells: CloneCell[]) => {
     toggleCell,
     toggleGroup,
     toggleFixed,
+    toggleGroupFixed,
     kept,
   };
 };

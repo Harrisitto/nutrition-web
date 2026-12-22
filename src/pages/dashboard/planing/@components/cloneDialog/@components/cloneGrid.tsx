@@ -114,19 +114,50 @@ const CloneGrid = ({
 
   const rows = mealSlots.filter((slot) => cells.some((cell) => cell.mealId === slot.id));
 
+  /**
+   * Cabecera de una comida, un día o «Todas»: pulsarla mantiene o suelta sus recetas. Con alguna mantenida, al lado
+   * sale su candado, que se pone o se quita a todas las mantenidas del grupo. Sin ninguna, su hueco queda reservado,
+   * para que el texto no se mueva
+   */
   const renderGroup = (label: string, group: CloneCell[], align = "text-center") => {
     const ids = group.map((cell) => cell.id);
-    const keptCount = ids.filter(selection.isKept).length;
+    const keptIds = ids.filter(selection.isKept);
+    const isGroupFixed = keptIds.length > 0 && keptIds.every(selection.isFixed);
+    const LockIcon = isGroupFixed ? Lock : LockOpen;
+    const lockLabel = t(
+      `data:dashboardTable.cloneDialog.${isGroupFixed ? "unlockGroup" : "lockGroup"}`,
+      { name: label },
+    );
     return (
-      <button
-        type="button"
-        disabled={!ids.length}
-        aria-pressed={keptCount === 0 ? false : keptCount === ids.length ? true : "mixed"}
-        onClick={() => selection.toggleGroup(ids)}
-        className={`${groupButtonStyle} ${align} disabled:opacity-50 disabled:hover:bg-transparent`}
-      >
-        {label}
-      </button>
+      <div className="flex items-center gap-0.5">
+        <button
+          type="button"
+          disabled={!ids.length}
+          aria-pressed={
+            keptIds.length === 0 ? false : keptIds.length === ids.length ? true : "mixed"
+          }
+          onClick={() => selection.toggleGroup(ids)}
+          className={`${groupButtonStyle} min-w-0 flex-1 ${align} disabled:opacity-50 disabled:hover:bg-transparent`}
+        >
+          {label}
+        </button>
+        {keptIds.length > 0 ? (
+          <button
+            type="button"
+            aria-pressed={isGroupFixed}
+            aria-label={lockLabel}
+            title={lockLabel}
+            onClick={() => selection.toggleGroupFixed(ids)}
+            className={`shrink-0 rounded-md p-1 transition-colors hover:bg-nutrition-green/10 ${
+              isGroupFixed ? "text-dark-green" : "text-text-muted opacity-60"
+            }`}
+          >
+            <LockIcon className="size-3.5" aria-hidden />
+          </button>
+        ) : (
+          <span className="size-[22px] shrink-0" aria-hidden />
+        )}
+      </div>
     );
   };
 
@@ -138,7 +169,8 @@ const CloneGrid = ({
         <table className="h-px w-full table-fixed border-separate border-spacing-1">
           <thead>
             <tr>
-              <th className="w-24">
+              {/* Ancho para el nombre de la comida y su candado */}
+              <th className="w-28">
                 {renderGroup(t("data:dashboardTable.cloneDialog.all"), cells, "text-left")}
               </th>
               {days.map((day) => {
