@@ -276,7 +276,7 @@
                     "notNutritionist": "Solo las cuentas de nutricionista pueden invitar clientes."
                 },
                 "responsibilityNotice": "Invita solo a personas que te hayan pedido tus servicios. Cuando acepten, verás sus datos de salud (mediciones, dieta y planificación). Eres responsable de usarlos únicamente para asesorarles y de mantenerlos confidenciales.",
-                "removeClientConfirm": "¿Eliminar a {{name}}? Dejará de ser tu cliente y perderás el acceso a sus datos."
+                "removeClientConfirm": "¿Eliminar a {{name}}? Dejará de ser tu cliente y perderás el acceso a sus datos. Si quieres conservar una copia, cancela y descarga antes sus datos con «Descargar datos del cliente»."
             },
             "recipes": {
                 "title": "Configuracion de recetas",
@@ -306,18 +306,36 @@
                     "dialogIntro": "Esta acción es permanente y no se puede deshacer.",
                     "effects": {
                         "subscription": "Tu suscripción se cancelará.",
-                        "deleted": "Se eliminarán las citas, notas, carreras, dietas y documentos que hayas creado para tus clientes.",
-                        "kept": "Tus clientes conservarán su cuenta, sus mediciones y su planificación.",
                         "recipes": "Tus recetas se conservarán.",
                         "invoices": "Las facturas se conservan en Stripe porque la ley lo exige."
                     },
-                    "beforeYouGo": "Antes de eliminar tu cuenta, descarga tus datos: la descarga no incluye los datos de tus clientes. Comprueba además si estás obligado a conservar historias clínicas o registros de tus clientes.",
+                    "beforeYouGo": "Antes de eliminar tu cuenta, descarga tus datos.",
                     "confirmLabel": "Para confirmar, escribe tu correo ({{email}})",
                     "cancel": "Cancelar",
                     "confirm": "Eliminar mi cuenta definitivamente",
                     "deleting": "Eliminando...",
                     "support": "¿Prefieres que lo gestionemos por ti? Escríbenos a",
-                    "failed": "No se ha podido eliminar tu cuenta. Es posible que la suscripción ya se haya cancelado. Vuelve a intentarlo o escríbenos."
+                    "failed": "No se ha podido eliminar tu cuenta. Es posible que la suscripción ya se haya cancelado. Vuelve a intentarlo o escríbenos.",
+                    "clients": {
+                        "title": "Datos de tus clientes",
+                        "effects": "Se eliminarán sus citas, puntos, notas, temas, carreras, documentos, dietas y días predefinidos. Sus mediciones y su planificación se quedan en la cuenta de cada cliente.",
+                        "legal": "Puede que la ley te obligue a conservar parte de estos registros: descárgalos antes de eliminar tu cuenta.",
+                        "healthNotice": "Los archivos contienen datos de salud: guárdalos en un lugar seguro.",
+                        "download": "Descargar los datos de todos mis clientes",
+                        "downloading": "Descargando...",
+                        "progress": "Descargando datos: {{done}} de {{total}}",
+                        "files": "Descargando archivos adjuntos...",
+                        "finished": "Descarga terminada.",
+                        "failuresTitle": "No se han podido descargar los datos de estos clientes:",
+                        "reasons": {
+                            "withdrawn": "ha retirado su consentimiento para tratar sus datos de salud",
+                            "error": "error al descargar",
+                            "files_one": "no se ha podido descargar 1 archivo adjunto",
+                            "files_many": "no se han podido descargar {{count}} archivos adjuntos",
+                            "files_other": "no se han podido descargar {{count}} archivos adjuntos"
+                        },
+                        "understand": "Entiendo que no podré recuperar estos datos"
+                    }
                 }
             },
             "raceIngredients": {
@@ -1119,5 +1137,25 @@
         "email": "Correo electrónico",
         "phone": "Teléfono",
         "manage": "Gestionar clientes"
+    },
+    "clientExport": {
+        "button": "Descargar datos del cliente",
+        "downloading": "Descargando...",
+        "healthNotice": "El archivo contiene datos de salud: guárdalo en un lugar seguro y no lo compartas.",
+        "success": "Datos del cliente descargados.",
+        "withdrawn": "{{name}} ha retirado su consentimiento para tratar sus datos de salud y no se pueden descargar.",
+        "someFilesFailed_one": "Se han descargado los datos, pero no se ha podido descargar 1 archivo adjunto.",
+        "someFilesFailed_many": "Se han descargado los datos, pero no se han podido descargar {{count}} archivos adjuntos.",
+        "someFilesFailed_other": "Se han descargado los datos, pero no se han podido descargar {{count}} archivos adjuntos."
+    },
+    "processingAgreement": {
+        "title": "Contrato de encargo de tratamiento",
+        "intro": "Para seguir usando EzFood necesitamos que leas y aceptes el contrato de encargo de tratamiento de datos (art. 28 del RGPD), porque tratamos los datos de tus clientes por tu cuenta.",
+        "region": "Texto del contrato de encargo de tratamiento",
+        "loading": "Cargando el texto del contrato...",
+        "accept": "He leído y acepto el contrato",
+        "continue": "Aceptar y continuar",
+        "accepting": "Guardando...",
+        "leave": "Si no lo aceptas, puedes descargar tus datos, eliminar tu cuenta o cerrar sesión."
     }
 }

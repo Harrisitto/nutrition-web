@@ -12,6 +12,7 @@ import { APP_ROUTES, getTrailingRoute } from "@src/hooks/navigation/routes";
 import { lazy, useMemo, type ReactNode } from "react";
 import { useFetchUnseenUpdates } from "@src/services/tanstack/data/updates";
 import { useAppSelector } from "@src/store/store";
+import { PROCESSING_AGREEMENT_VERSION } from "./@components/processingAgreement/agreement";
 
 const PageFormPreset = lazy(() => import("./preset/index"));
 const PageFormMeasure = lazy(() => import("./measures/index"));
@@ -31,6 +32,11 @@ const ScreenNoClients = lazy(
 
 const ScreenPaymentRequired = lazy(
   () => import("./@components/paymentScreen/index"),
+);
+
+// Contrato de encargo de tratamiento (RGPD art. 28): INACTIVO mientras PROCESSING_AGREEMENT_VERSION sea null
+const ScreenProcessingAgreement = lazy(
+  () => import("./@components/processingAgreement/index"),
 );
 
 const ScreenCancelPayment = lazy(() => import("./@components/cancelPayment/index"));
@@ -86,6 +92,15 @@ export default function PageDashboard() {
 
   if (!nutriInfoQuery.data) {
     return <ScreenNoClients />;
+  }
+
+  // Nutritionists who have not accepted the data processing agreement (new sign-ups right after creating their
+  // profile, current ones on their next visit). Inactive while the version is null (see agreement.ts)
+  if (
+    PROCESSING_AGREEMENT_VERSION !== null &&
+    nutriInfoQuery.data.processing_agreement_pending === true
+  ) {
+    return <ScreenProcessingAgreement />;
   }
 
   // The paywall comes before the "no clients yet" screen: gating on the client

@@ -6,6 +6,8 @@ import {
   useSignOut,
 } from "@src/services/tanstack/auth/mutate";
 import { useGetAuthSession } from "@src/services/tanstack/auth/get";
+import { useFetchNutritionistUsers } from "@src/services/tanstack/user/profile";
+import { useExportAllClients } from "@src/services/tanstack/user/clientExport";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { supabase } from "@src/services/supabase/client";
 import { legalOwner } from "@src/pages/legalNotice/owner";
@@ -102,6 +104,65 @@ export const DownloadData = () => {
 };
 
 /**
+ * Section "Datos de tus clientes" of the delete dialog: what is deleted and a button that exports every client
+ * (see useExportAllClients). The state lives in the dialog so that it can block the deletion while it runs.
+ */
+type BulkExport = ReturnType<typeof useExportAllClients>;
+
+const ClientsData = ({
+  clients,
+  bulk,
+  disabled,
+}: {
+  clients: { id: string; name: string }[];
+  bulk: BulkExport;
+  disabled: boolean;
+}) => {
+  const { t } = useTranslation();
+  const prefix = "data:configuration.sections.authManagement.dataRights.clients";
+  const { run, isRunning, progress, phase, failures, finished } = bulk;
+
+  return (
+    <section aria-labelledby="delete-account-clients" className="mt-4 rounded-lg border border-slate-200 p-3">
+      <h3 id="delete-account-clients" className="text-sm font-semibold text-text-title">
+        {t(`${prefix}.title`)}
+      </h3>
+      <p className="mt-1 text-sm text-text-body">{t(`${prefix}.effects`)}</p>
+      <p className="mt-1 text-sm text-text-body">{t(`${prefix}.legal`)}</p>
+      <p className="mt-1 text-xs text-text-muted">{t(`${prefix}.healthNotice`)}</p>
+      <button
+        type="button"
+        onClick={() => void run(clients)}
+        disabled={isRunning || disabled}
+        className={`${secondaryButtonClass} mt-3`}
+      >
+        {isRunning ? t(`${prefix}.downloading`) : t(`${prefix}.download`)}
+      </button>
+      <div aria-live="polite" role="status" className="mt-2 text-sm text-text-body">
+        {isRunning && progress && phase === "data" && (
+          <p>{t(`${prefix}.progress`, { done: progress.done, total: progress.total })}</p>
+        )}
+        {isRunning && phase === "files" && <p>{t(`${prefix}.files`)}</p>}
+        {finished && !isRunning && failures.length === 0 && <p>{t(`${prefix}.finished`)}</p>}
+        {finished && !isRunning && failures.length > 0 && (
+          <div>
+            <p className="font-medium text-red-700">{t(`${prefix}.failuresTitle`)}</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {failures.map((failure) => (
+                <li key={`${failure.id}-${failure.reason}`}>
+                  {failure.name}:{" "}
+                  {t(`${prefix}.reasons.${failure.reason}`, { count: failure.failedFiles ?? 0 })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/**
  * GDPR art. 17: deletes the account. Nothing is requested until the user has typed their own email in
  * the confirmation dialog.
  */
@@ -112,6 +173,19 @@ export const DeleteAccount = () => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [typedEmail, setTypedEmail] = useState("");
+  const [understood, setUnderstood] = useState(false);
+  const clientsQuery = useFetchNutritionistUsers();
+  const bulk = useExportAllClients();
+
+  // The list has `placeholderData: []`: until the first fetch ends it is not known whether there are clients
+  const clientsLoading = clientsQuery.isPending || clientsQuery.isPlaceholderData;
+  const clients = clientsQuery.isPlaceholderData ? [] : (clientsQuery.data ?? []);
+  const hasClients = clients.length > 0;
+  // Deleting without having downloaded is allowed, but only after acknowledging it. A partial export (some
+  // client failed) does not lift it: only a last export that finished with no failures does. If the list could
+  // not be loaded it is not known whether there are clients: the acknowledgement is asked too
+  const exportedAll = bulk.finished && bulk.failures.length === 0;
+  const needsAck = (hasClients || clientsQuery.isError) && !exportedAll;
 
   const email = session?.user?.email ?? "";
   const confirmed =
@@ -128,6 +202,7 @@ export const DeleteAccount = () => {
   const close = () => {
     setOpen(false);
     setTypedEmail("");
+    setUnderstood(false);
     reset();
   };
 
@@ -148,9 +223,9 @@ export const DeleteAccount = () => {
         // Escape must not close it while the request is running
         onCancel={(e) => {
           e.preventDefault();
-          if (!isPending) close();
+          if (!isPending && !bulk.isRunning) close();
         }}
-        className="m-auto w-[min(92vw,32rem)] rounded-xl p-6 text-left shadow-xl backdrop:bg-black/50"
+        className="m-auto max-h-[90vh] w-[min(92vw,32rem)] overflow-y-auto rounded-xl p-6 text-left shadow-xl backdrop:bg-black/50"
       >
         <h2
           id="delete-account-title"
@@ -162,13 +237,30 @@ export const DeleteAccount = () => {
           {t(`${prefix}.dialogIntro`)}
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-text-body">
-          {["subscription", "deleted", "kept", "recipes", "invoices"].map(
+          {["subscription", "recipes", "invoices"].map(
             (key) => (
               <li key={key}>{t(`${prefix}.effects.${key}`)}</li>
             ),
           )}
         </ul>
         <p className="mt-3 text-sm text-text-body">{t(`${prefix}.beforeYouGo`)}</p>
+
+        {hasClients && (
+          <ClientsData clients={clients} bulk={bulk} disabled={isPending} />
+        )}
+
+        {needsAck && (
+          <label className="mt-4 flex items-start gap-2 text-sm text-text-title">
+            <input
+              type="checkbox"
+              checked={understood}
+              onChange={(e) => setUnderstood(e.target.checked)}
+              disabled={isPending || bulk.isRunning}
+              className="mt-0.5"
+            />
+            <span>{t(`${prefix}.clients.understand`)}</span>
+          </label>
+        )}
 
         <label className="mt-4 block text-sm font-medium text-text-title">
           {t(`${prefix}.confirmLabel`, { email })}
@@ -199,7 +291,7 @@ export const DeleteAccount = () => {
           <button
             type="button"
             onClick={close}
-            disabled={isPending}
+            disabled={isPending || bulk.isRunning}
             className={secondaryButtonClass}
           >
             {t(`${prefix}.cancel`)}
@@ -207,7 +299,13 @@ export const DeleteAccount = () => {
           <button
             type="button"
             onClick={() => mutate()}
-            disabled={!confirmed || isPending}
+            disabled={
+              !confirmed ||
+              isPending ||
+              bulk.isRunning ||
+              clientsLoading ||
+              (needsAck && !understood)
+            }
             className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors"
           >
             {isPending ? t(`${prefix}.deleting`) : t(`${prefix}.confirm`)}

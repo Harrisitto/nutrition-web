@@ -1,0 +1,5 @@
+Botón "Descargar datos del cliente". Recibe el id y el nombre del cliente y usa `useExportClient` (`services/tanstack/user/clientExport.ts`): llama a la RPC `nutri_clients_export` y descarga el JSON `ezfood-cliente-<nombre>-<fecha>.json` y, uno a uno, los ficheros de Storage que lista (GPX, imágenes de carreras, documentos). Si algún fichero falla (p. ej. 404) el resto se descarga y se avisa con el número de fallos. Si el cliente ha retirado su consentimiento de datos de salud (42501 con `reason: health_consent_withdrawn`) se muestra un mensaje específico.
+
+Se usa en la cabecera de la planificación del cliente (`planing/@components/header/actions.tsx`) y en la lista de clientes de `configuration/inviteClient`. Debajo del botón se recuerda que el fichero contiene datos de salud y hay que guardarlo de forma segura. Textos en `data:clientExport.*`.
+
+La RPC `nutri_clients_export` está pendiente de migración en `../supabase` (tipada a mano en `services/supabase/database.ts`); hasta que exista, el botón falla con el error genérico.

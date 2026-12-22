@@ -276,7 +276,7 @@
                     "notNutritionist": "Only nutritionist accounts can invite clients."
                 },
                 "responsibilityNotice": "Only invite people who have asked for your services. When they accept, you will see their health data (measurements, diet and planning). You are responsible for using it only to advise them and for keeping it confidential.",
-                "removeClientConfirm": "Remove {{name}}? They will stop being your client and you will lose access to their data."
+                "removeClientConfirm": "Remove {{name}}? They will stop being your client and you will lose access to their data. If you want to keep a copy, cancel and download their data first with “Download client data”."
             },
             "recipes": {
                 "title": "Recipes Configuration",
@@ -306,18 +306,35 @@
                     "dialogIntro": "This action is permanent and cannot be undone.",
                     "effects": {
                         "subscription": "Your subscription will be cancelled.",
-                        "deleted": "The appointments, notes, races, diets and documents you created for your clients will be deleted.",
-                        "kept": "Your clients will keep their account, measurements and planning.",
                         "recipes": "Your recipes will be kept.",
                         "invoices": "Invoices are kept in Stripe because the law requires it."
                     },
-                    "beforeYouGo": "Before deleting your account, download your data: the download does not include your clients' data. Also check whether you must keep clinical records of your clients.",
+                    "beforeYouGo": "Before deleting your account, download your data.",
                     "confirmLabel": "To confirm, type your email ({{email}})",
                     "cancel": "Cancel",
                     "confirm": "Delete my account permanently",
                     "deleting": "Deleting...",
                     "support": "Prefer us to handle it for you? Write to us at",
-                    "failed": "We could not delete your account. Your subscription may already have been cancelled. Try again or write to us."
+                    "failed": "We could not delete your account. Your subscription may already have been cancelled. Try again or write to us.",
+                    "clients": {
+                        "title": "Your clients' data",
+                        "effects": "Their appointments, points, notes, topics, races, documents, diets and predefined days will be deleted. Their measurements and planning stay in each client's account.",
+                        "legal": "The law may oblige you to keep part of these records: download them before deleting your account.",
+                        "healthNotice": "The files contain health data: keep them in a safe place.",
+                        "download": "Download the data of all my clients",
+                        "downloading": "Downloading...",
+                        "progress": "Downloading data: {{done}} of {{total}}",
+                        "files": "Downloading attached files...",
+                        "finished": "Download finished.",
+                        "failuresTitle": "The data of these clients could not be downloaded:",
+                        "reasons": {
+                            "withdrawn": "withdrew their consent to the processing of their health data",
+                            "error": "download error",
+                            "files_one": "1 attached file could not be downloaded",
+                            "files_other": "{{count}} attached files could not be downloaded"
+                        },
+                        "understand": "I understand that I will not be able to recover this data"
+                    }
                 }
             },
             "raceIngredients": {
@@ -1119,5 +1136,24 @@
         "email": "Email",
         "phone": "Phone",
         "manage": "Manage clients"
+    },
+    "clientExport": {
+        "button": "Download client data",
+        "downloading": "Downloading...",
+        "healthNotice": "The file contains health data: keep it in a safe place and do not share it.",
+        "success": "Client data downloaded.",
+        "withdrawn": "{{name}} has withdrawn their consent to the processing of their health data and it cannot be downloaded.",
+        "someFilesFailed_one": "The data was downloaded, but 1 attached file could not be downloaded.",
+        "someFilesFailed_other": "The data was downloaded, but {{count}} attached files could not be downloaded."
+    },
+    "processingAgreement": {
+        "title": "Data processing agreement",
+        "intro": "To keep using EzFood you need to read and accept the data processing agreement (GDPR art. 28), because we process your clients' data on your behalf.",
+        "region": "Text of the data processing agreement",
+        "loading": "Loading the agreement text...",
+        "accept": "I have read and accept the agreement",
+        "continue": "Accept and continue",
+        "accepting": "Saving...",
+        "leave": "If you do not accept it, you can download your data, delete your account or sign out."
     }
 }

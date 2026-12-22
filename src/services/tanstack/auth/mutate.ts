@@ -7,6 +7,7 @@ import { supportedLngs } from "@src/services/i18n/config";
 import type { SupportedLanguage } from "@src/services/i18n/config";
 import type { ViewInsert } from "@src/services/supabase/database";
 import { supabase } from "@src/services/supabase/client";
+import { saveJsonAsFile } from "@src/helpers/files";
 import { useAppDispatch } from "@src/store/store";
 import { setSelectedUserId } from "@src/store/slices/config/store";
 import useAppNavigation from "@src/hooks/navigation";
@@ -184,11 +185,36 @@ export const useSignOut = () => {
   return mutation
 }
 
+/**
+ * Data processing agreement (GDPR art. 28): accepts the given version with the RPC and replaces the cached
+ * auth profile with the returned nutri_profile row (processing_agreement_pending goes to false).
+ * The RPC is a pending migration in ../supabase.
+ */
+export const useAcceptProcessingAgreement = () => {
+  const { addMutationError } = useNotification();
+
+  return useMutation({
+    mutationFn: async (version: number) => {
+      const { data, error } = await supabase.rpc("nutri_profile_accept_processing_agreement", {
+        p_version: version,
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (profile) => {
+      queryClient.setQueryData(queryKeys().auth.profile, profile)
+    },
+    onError: (error) => {
+      addMutationError(error);
+    },
+  })
+}
+
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
 /**
  * Right of access and portability (GDPR arts. 15 and 20): downloads the user's own data, as returned by
- * the `user_export_data` function, in a JSON file. It does not include the data of the nutritionist's clients.
+ * the `user_export_data` function, in a JSON file. The data of the nutritionist's clients is downloaded separately (useExportClient).
  */
 export const useExportData = () => {
   const { addMutationError } = useNotification();
@@ -197,18 +223,7 @@ export const useExportData = () => {
     mutationFn: async () => {
       const { data, error } = await supabase.rpc("user_export_data")
       if (error) throw error
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
-      const url = URL.createObjectURL(blob)
-      try {
-        const link = document.createElement("a")
-        link.href = url
-        link.download = `ezfood-datos-${todayIso()}.json`
-        document.body.appendChild(link)
-        link.click()
-        link.remove()
-      } finally {
-        URL.revokeObjectURL(url)
-      }
+      saveJsonAsFile(data, `ezfood-datos-${todayIso()}.json`)
     },
     onError: (error) => {
       addMutationError(error);

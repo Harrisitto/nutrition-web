@@ -14,6 +14,7 @@ import {
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useFetchSubscriptionStatus } from "@src/pages/dashboard/@queries/subscriptionStatus";
 import { SubscriptionTerms } from "@src/pages/dashboard/@components/paymentScreen/subscriptionTerms";
+import { DownloadClientData } from "@src/pages/dashboard/@components/downloadClientData";
 import { useRedirectToCheckout } from "@src/pages/dashboard/@components/paymentScreen/@queries/redirectCheckout";
 
 const InviteClient = () => {
@@ -209,6 +210,9 @@ const ManageClients = () => {
             <span className="rounded-full border border-nutrition-green/25 bg-white px-3 py-1 text-xs font-semibold text-dark-green">
               {client.name}
             </span>
+          </div>
+          <div className="mt-3">
+            <DownloadClientData clientId={client.id} name={client.name} />
           </div>
           <button
             className="mt-3 inline-flex items-center justify-center rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"

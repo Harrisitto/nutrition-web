@@ -7,6 +7,7 @@ import {
   NavigateUserPreset,
 } from "./@components/header/navigate";
 import { Navigation, UserName } from "./@components/header/titles";
+import { DownloadClient } from "./@components/header/actions";
 import {
   Email,
   LastSeen,
@@ -42,6 +43,7 @@ const PagePlaningForm = () => {
             <Weight />
             <Goal />
             <Diet />
+            <DownloadClient />
           </div>
           <div className="flex flex-row flex-wrap gap-2">
             <ChartsAppointmentProgress />

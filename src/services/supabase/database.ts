@@ -44,6 +44,16 @@ type NutriClientsRow = {
     is_health_data_hidden?: boolean
 }
 
+type NutriProfileRow = {
+    id: string; name: string; created_at: string; updated_at: string; language_code: string
+    // Pending migration in ../supabase (read-only columns, data processing agreement, GDPR art. 28).
+    // Optional because they do not exist until it is applied: never name them in a select, they
+    // arrive with select(). Remove the `?` when the types are regenerated.
+    processing_agreement_accepted_at?: string | null
+    processing_agreement_version?: number | null
+    processing_agreement_pending?: boolean
+}
+
 // Columns the nutritionist can change (GRANT UPDATE ... ON public.nutri_clients)
 type NutriClientsUpdate = Partial<Pick<Views['nutri_clients']['Row'],
     'name' | 'goal' | 'birth_date' | 'gender' | 'email' | 'phone' | 'prefered_language' | 'diet_id'>>
@@ -60,7 +70,7 @@ type ViewOverrides = {
             // Insert/Update follow the GRANTs of each view (id and nutri_id default to auth.uid())
             // Only Row: Insert/Update come from the generated types (language_code is writable there)
             nutri_profile: {
-                Row: { id: string; name: string; created_at: string; updated_at: string; language_code: string }
+                Row: NutriProfileRow
             }
             nutri_videos: {
                 Row: { id: number; nutri_id: string; url: string; name: string; description: string; updated_at: string }
@@ -473,6 +483,20 @@ type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
 
 type FunctionOverrides = {
+    // Pending migration in ../supabase (not written or applied yet): REMOVE these two entries when types.ts is
+    // regenerated. nutri_clients_export: everything the accepted nutritionist holds about one client, one key
+    // per table plus `files` (GPX, race images, documents to download from Storage). 42501 if the caller is not
+    // the client's accepted nutritionist; 42501 with reason `health_consent_withdrawn` if the client withdrew
+    // the health-data consent
+    nutri_clients_export: {
+        Args: { p_client_id: string }
+        Returns: Json
+    }
+    // Pending migration: accepts the given version of the data processing agreement; returns the nutri_profile row
+    nutri_profile_accept_processing_agreement: {
+        Args: { p_version: number }
+        Returns: NutriProfileRow
+    }
     // Only in the local database for now (by hand, not generated yet): GDPR art. 15/20 export of the signed in
     // user's own data as one JSON document. REMOVE this entry once types.ts is regenerated with the function
     user_export_data: {
