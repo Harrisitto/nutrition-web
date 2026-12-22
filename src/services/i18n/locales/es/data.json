@@ -10,7 +10,7 @@
         "energyBalanceHeader": "Balance energetico",
         "intakeKcalRow": "Kcal ingeridas",
         "burntKcalRow": "Kcal gastadas",
-        "energyBalanceResume": "Suma semanal",
+        "energyBalanceRow": "Balance diario",
         "weekBalance": "Balance semanal",
         "dayTotals": {
             "label": "Totales del día",

@@ -159,7 +159,8 @@ las mismas teclas de guardar/cerrar que la navegación de la tabla
 ## Layout
 
 La primera columna es `sticky left-0` para mantener la etiqueta visible al
-hacer scroll horizontal (`overflow-x-auto` en el contenedor). Las 7 columnas
+hacer scroll horizontal (`overflow-x-auto` en el contenedor). Lleva el fondo de la tabla para que los días pasen por
+debajo sin pisar los nombres de las filas. Las 7 columnas
 de día se reparten el espacio restante a partes iguales (`w-[14.28%]`). Las
 filas de cabecera de sección ocupan todo el ancho con `colSpan`.
 

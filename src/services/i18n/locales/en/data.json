@@ -10,7 +10,7 @@
         "energyBalanceHeader": "Energy Balance",
         "intakeKcalRow": "Intake kcal",
         "burntKcalRow": "Burnt kcal",
-        "energyBalanceResume": "Week sum",
+        "energyBalanceRow": "Daily balance",
         "weekBalance": "Week Balance",
         "dayTotals": {
             "label": "Daily totals",

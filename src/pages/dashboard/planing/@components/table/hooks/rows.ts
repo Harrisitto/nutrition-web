@@ -200,7 +200,7 @@ const useTableRows = () => {
       ),
       balanceRow: kcalRow(
         "DISPLAY_ENERGY_BALANCE",
-        "data:dashboardTable.energyBalanceResume",
+        "data:dashboardTable.energyBalanceRow",
         (day) => day.final_kcal_balance,
       ),
     };

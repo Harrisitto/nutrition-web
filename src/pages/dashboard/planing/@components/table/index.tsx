@@ -330,8 +330,9 @@ export const WeeklyMeals = () => {
 
                           // 1. La primera columna (index === 0) se ajusta al mínimo necesario sin romper línea.
                           // 2. Las 7 columnas restantes se dividen el espacio restante a partes iguales (100% / 7 = 14.28%).
+                          // Con fondo: al desplazar la tabla en horizontal, los días pasan por debajo sin taparla
                           const cellStyle = isStickyLabel
-                            ? `sticky left-0 z-10 w-px whitespace-nowrap`
+                            ? `sticky left-0 z-10 w-px whitespace-nowrap bg-white-green`
                             : // max-w-0: el contenido no cuenta para el ancho de la columna (table-layout auto)
                               "w-[14.28%] max-w-0 px-1.5 py-2 align-middle";
 
