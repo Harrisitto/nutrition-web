@@ -167,6 +167,23 @@ La cabecera de cada día ([cells/presetDay.tsx](@components/cells/presetDay.tsx)
 fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
 cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro.
 
+## Barra de totales del día
+
+[@components/dayTotalsBar.tsx](@components/dayTotalsBar.tsx) va debajo de la tabla y se queda pegada al borde de abajo
+de la pantalla mientras se ve la tabla. Por cada día enseña las kcal ingeridas, el balance (ingeridas menos gastadas)
+con una flecha y los g/kg de hidratos, proteína y grasa. En la primera columna va la media de los días con comidas. Son
+los mismos números que las filas de balance energético y macros por kg: salen de la misma RPC
+(`user_planning_days_macros`, en [hooks/dayTotals.ts](hooks/dayTotals.ts)), así que se actualizan con lo que invalide
+esas filas. Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno, así
+que un día sin comidas tendría de balance todo el gasto: sale vacío ("Sin comidas") y no cuenta en la media.
+
+- El balance va en color neutro: si un déficit está bien o mal depende del objetivo del deportista.
+- Va fuera del contenedor con scroll horizontal, porque dentro `sticky` se pegaría a él y no a la pantalla. Copia el
+  ancho de cada columna de la tabla (medido en su primera fila con celdas, con `ResizeObserver` y en cada render) y su
+  desplazamiento horizontal; la columna de la media queda fija a la izquierda, como la de etiquetas.
+- En una columna estrecha el balance baja a otra línea.
+- Se oculta desde Configuración → Teclado, sección "Barra fija" (`showRowsInTable.dayTotals`).
+
 ## Fila de documento
 
 La última fila (`INPUT_DOCUMENT`) adjunta al día uno de los documentos del

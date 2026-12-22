@@ -81,6 +81,8 @@ export const TABLE_ROW_SECTIONS = {
   training: ["trainingKcal", "trainingHc", "races"],
   energyBalance: ["intakeKcal", "burntKcal", "energyBalance"],
   dailyMacros: ["carbsPerKg", "proteinPerKg", "fatPerKg"],
+  // No es una sección de la tabla: la barra fija con los totales de cada día, debajo de ella
+  summaryBar: ["dayTotals"],
   comments: ["comments", "events", "links", "documents"],
 } as const;
 

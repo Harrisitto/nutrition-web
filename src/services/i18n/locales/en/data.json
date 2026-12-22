@@ -12,6 +12,17 @@
         "burntKcalRow": "Burnt kcal",
         "energyBalanceResume": "Week sum",
         "weekBalance": "Week Balance",
+        "dayTotals": {
+            "label": "Daily totals",
+            "average": "Average",
+            "averageHint": "Average of the days with meals",
+            "perKg": "g/kg",
+            "carbs": "C",
+            "protein": "P",
+            "fat": "F",
+            "empty": "No meals",
+            "balanceHint": "Balance: intake kcal minus burnt kcal (basal metabolism times activity factor, plus training)"
+        },
         "search": "Search",
         "selectRecipe": "Choose recipe",
         "noFixedRecipe": "No fixed recipe",

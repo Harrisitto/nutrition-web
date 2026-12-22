@@ -18,6 +18,7 @@ import useKeyboardNavigation from "./hooks/navigation";
 import { useCloneDay, useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
 import ClipboardBadge from "./@components/clipboardBadge";
+import DayTotalsBar from "./@components/dayTotalsBar";
 import type { CellDragData } from "./@components/cells/draggableCell";
 import { dragId, MarkedCellsContext } from "./hooks/markedCellsContext";
 import { features } from "./features";
@@ -92,6 +93,7 @@ export const WeeklyMeals = () => {
   const hasMountedRef = useRef(false);
   // Contenedor con scroll horizontal: ClipboardBadge se recoloca al desplazarlo
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
@@ -298,7 +300,10 @@ export const WeeklyMeals = () => {
               ref={scrollRef}
               className="overflow-x-auto rounded-2xl bg-white-green shadow-md"
             >
-              <table className="w-full min-w-[920px] border-separate border-spacing-0 text-sm">
+              <table
+                ref={tableRef}
+                className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
+              >
                 <tbody>
                   {table.getRowModel().rows.map((row) => {
                     if (row.original.isFullWidth) {
@@ -342,6 +347,7 @@ export const WeeklyMeals = () => {
                 </tbody>
               </table>
             </div>
+            <DayTotalsBar dayDates={dayDates} scrollRef={scrollRef} tableRef={tableRef} />
           </div>
         </DndContext>
         {dayClone && (

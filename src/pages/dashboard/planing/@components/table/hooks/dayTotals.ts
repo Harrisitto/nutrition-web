@@ -1,0 +1,55 @@
+import { useMemo } from "react";
+import type FromDate from "@src/helpers/dates";
+import { useFetchMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
+
+export interface DayTotals {
+  /** Kcal ingeridas: comidas más los HC de entreno y de carrera */
+  kcal: number;
+  /** Ingeridas menos gastadas (basal por factor de actividad, más el entreno) */
+  balance: number;
+  /** g/kg del día */
+  hc: number;
+  prot: number;
+  fat: number;
+}
+
+const KEYS = ["kcal", "balance", "hc", "prot", "fat"] as const;
+
+/**
+ * Totales de cada día de la semana para la barra fija, con los mismos números que las filas de balance energético
+ * y macros por kg (RPC user_planning_days_macros). Un día sin comidas queda vacío (null): su balance sería solo el
+ * gasto, sin nada planificado. La media es la de los días con comidas.
+ */
+const useDayTotals = (dayDates: FromDate[]) => {
+  const dayMacros = useFetchMacrosForDateRange();
+  const meals = useFetchPlaningMealsForDate();
+
+  return useMemo(() => {
+    const withMeals = new Set(meals.data?.map((meal) => meal.date) ?? []);
+    const byDate = new Map(dayMacros.data?.map((day) => [day.date, day]) ?? []);
+
+    const days: (DayTotals | null)[] = dayDates.map((date) => {
+      const day = byDate.get(date.save());
+      if (!day || !withMeals.has(date.save())) return null;
+      return {
+        kcal: Number(day.total_intake_kcal ?? 0),
+        balance: Number(day.final_kcal_balance ?? 0),
+        hc: Number(day.total_eating_hc_per_kg ?? 0),
+        prot: Number(day.total_eating_prot_per_kg ?? 0),
+        fat: Number(day.total_eating_fat_per_kg ?? 0),
+      };
+    });
+
+    const filled = days.filter((day): day is DayTotals => day !== null);
+    const average: DayTotals | null = filled.length
+      ? (Object.fromEntries(
+          KEYS.map((key) => [key, filled.reduce((acc, day) => acc + day[key], 0) / filled.length]),
+        ) as unknown as DayTotals)
+      : null;
+
+    return { days, average };
+  }, [dayDates, dayMacros.data, meals.data]);
+};
+
+export default useDayTotals;

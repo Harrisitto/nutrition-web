@@ -12,6 +12,17 @@
         "burntKcalRow": "Kcal gastadas",
         "energyBalanceResume": "Suma semanal",
         "weekBalance": "Balance semanal",
+        "dayTotals": {
+            "label": "Totales del día",
+            "average": "Media",
+            "averageHint": "Media de los días con comidas",
+            "perKg": "g/kg",
+            "carbs": "H",
+            "protein": "P",
+            "fat": "G",
+            "empty": "Sin comidas",
+            "balanceHint": "Balance: kcal ingeridas menos gastadas (metabolismo basal por factor de actividad, más el entreno)"
+        },
         "search": "Buscar",
         "selectRecipe": "Elegir receta",
         "noFixedRecipe": "Sin receta fija",
