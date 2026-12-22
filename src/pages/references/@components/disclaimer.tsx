@@ -40,8 +40,7 @@ export const DisclaimerEs = () => <Disclaimer fileName="recipeIngredientsEs" />;
 export const DisclaimerDefault = () => {
     const language = useLanguageCode();
 
-    //if (language === "es") return <DisclaimerEs />;
-    if (language === "en") return <DisclaimerEn />;
+    if (language === "es") return <DisclaimerEs />;
     return <DisclaimerEn />;
 }
 

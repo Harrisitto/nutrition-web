@@ -1,55 +1,91 @@
-Última actualización: 17/02/2026
+Última actualización: 23/12/2026
 
-Bienvenido a Nutrition App. Estamos comprometidos a proteger tu información personal y tu derecho a la privacidad. Esta Política de Privacidad explica cómo recopilamos, usamos y protegemos tu información cuando utilizas nuestra aplicación móvil.
-Al descargar o usar la Aplicación, aceptas la recopilación y el uso de información de acuerdo con esta política.
+Esta política explica qué datos personales trata EzFood, para qué y qué derechos tienes. Se aplica a la web para nutricionistas (ezfood.fit) y a la aplicación móvil para clientes.
 
-Recopilamos información mínima para brindarte el mejor servicio posible:
+1. RESPONSABLE Y CONTACTO
 
-- Información de la Cuenta: Cuando creas una cuenta, recopilamos únicamente tu **dirección de correo electrónico**. Esto es necesario para identificarte y vincularte con tu nutricionista.
-- Información del Perfil: Puedes elegir proporcionar información adicional como tu peso, altura, registros alimentarios...
-- Comunicaciones: Si te pones en contacto con nosotros para soporte, es posible que recibamos tu dirección de correo electrónico y el contenido de tu mensaje.
+El responsable del tratamiento es el titular de EzFood. Para cualquier consulta sobre tus datos o para ejercer tus derechos, escribe a joseptomasjuan@gmail.com.
 
-Para mejorar el rendimiento de la aplicación y la experiencia del usuario, ciertos datos (como la configuración y preferencias de la aplicación) se guardan en caché localmente en tu dispositivo. Esta información nunca sale de tu teléfono a menos que la sincronices activamente.
+2. QUÉ DATOS TRATAMOS
 
-Utilizamos la información que recopilamos para:
-- Crear y gestionar tu cuenta.
-- Permitirte registrar tus comidas y realizar un seguimiento nutricional.
-- Permitir que tu **nutricionista asignado** vea tu progreso y te brinde orientación profesional.
-- Comunicarnos contigo sobre actualizaciones de la aplicación o responder a tus solicitudes de soporte.
-- Mejorar y optimizar la funcionalidad de la Aplicación.
+Si eres nutricionista:
+- Cuenta: correo electrónico, nombre e idioma.
+- Contenido que creas: recetas, dietas, vídeos, documentos, citas, notas y planificaciones.
+- Suscripción: el número de clientes que gestionas y el estado de tu suscripción. Los datos de pago y facturación los introduces en Stripe; EzFood no guarda tu tarjeta.
 
-No utilizamos tus datos para la toma de decisiones automatizada ni para la elaboración de perfiles.
+Si eres cliente:
+- Cuenta: correo electrónico, nombre e idioma y, si los facilitas, teléfono, sexo y fecha de nacimiento.
+- Datos de salud y alimentación: peso, altura y otras medidas, objetivos, dieta, comidas planificadas, preferencias alimentarias, entrenamientos y carreras.
 
-La característica única de Nutrition App es la colaboración entre tú y tu nutricionista profesional.
-- Acceso a los Datos: Tu nutricionista tiene su propia cuenta dedicada. Pueden acceder a la base de datos para ver la información que has ingresado (como tus registros de alimentos y métricas opcionales).
-- Propósito: Este acceso está estrictamente limitado a brindarte asesoramiento dietético personalizado y monitorear tu progreso.
-- Confidencialidad: Tu nutricionista está sujeto a obligaciones de confidencialidad profesional con respecto a tus datos.
+Si nos escribes, recibimos tu correo electrónico y el contenido del mensaje.
 
-- Ubicación de la Base de Datos: La información de tu cuenta y cualquier dato que ingreses se almacenan de forma segura en servidores alojados por Supabase en Francia (Europa). Esto garantiza que tus datos estén protegidos bajo las estrictas leyes europeas de protección de datos (GDPR).
-- Medidas de Seguridad: Utilizamos protocolos de cifrado y seguridad estándar de la industria para proteger tus datos durante la transmisión y el almacenamiento.
-- Caché Local: Los datos almacenados temporalmente en la caché de tu teléfono se borran automáticamente en un plazo de 15 a 30 minutos.
+3. PARA QUÉ LOS USAMOS Y CON QUÉ BASE LEGAL
 
-No compartimos, vendemos, alquilamos ni intercambiamos tu información personal con terceros.
-La única excepción es cuando la ley nos obliga a hacerlo (por ejemplo, en respuesta a una orden judicial o proceso legal).
+- Crear y gestionar tu cuenta y prestarte el servicio: ejecución del contrato.
+- Cobrar la suscripción del nutricionista: ejecución del contrato. Conservar las facturas: obligación legal.
+- Tratar los datos de salud del cliente y mostrarlos a su nutricionista: consentimiento explícito del cliente, que puede retirar en cualquier momento. Retirarlo no afecta a lo tratado antes.
+- Responder a tus consultas: interés legítimo en atenderte.
 
-Creemos en tu derecho a controlar tus datos.
-- Eliminación de Cuenta: Si eliges eliminar tu cuenta:
-    - Tus datos se eliminan inmediata y permanentemente de nuestra base de datos (Supabase).
-    - Los datos en caché que permanecen en tu teléfono se borrarán automáticamente en un plazo de 15 a 30 minutos.
-- Inactividad: No conservamos tus datos por más tiempo del necesario. Los datos se mantienen solo mientras tu cuenta esté activa.
+No usamos tus datos para publicidad ni los vendemos. No tomamos decisiones basadas únicamente en tratamientos automatizados que te afecten de forma significativa. La web puede proponer comidas de forma automática al nutricionista, que decide si las usa.
 
-Dependiendo de tu ubicación, tienes derechos específicos con respecto a tu información personal:
-- Derecho de Acceso: Puedes solicitar una copia de los datos que tenemos sobre ti.
-- Derecho de Rectificación: Puedes corregir cualquier información inexacta. (También puedes actualizar tus métricas opcionales directamente en la aplicación).
-- Derecho de Supresión (Derecho al Olvido): Puedes solicitar que eliminemos tus datos. (También puedes hacerlo inmediatamente eliminando tu cuenta).
-- Derecho a la Portabilidad de Datos: Puedes solicitar una copia de tus datos en un formato estructurado, de uso común y lectura mecánica.
+4. QUIÉN PUEDE VER LOS DATOS DE UN CLIENTE
 
-Para ejercer cualquiera de estos derechos, contáctanos en la dirección de correo electrónico que se indica a continuación.
+El nutricionista cuya invitación has aceptado puede ver y editar tu perfil, tus medidas, tu planificación, tus citas y tus carreras para darte asesoramiento. Puedes dejar a tu nutricionista cuando quieras.
 
-Nuestra Aplicación no está dirigida a personas menores de 13 años. No recopilamos conscientemente información personal de niños. Si nos enteramos de que un niño nos ha proporcionado información personal, tomaremos medidas para eliminar dicha información de inmediato.
+5. PROVEEDORES QUE INTERVIENEN
 
-Podemos actualizar esta Política de Privacidad de vez en cuando para reflejar cambios en nuestras prácticas o por razones legales. Te notificaremos cualquier cambio material publicando la nueva política en esta página y actualizando la fecha de "Última actualización" en la parte superior.
+- Supabase: base de datos, archivos e inicio de sesión. La base de datos está alojada en Francia.
+- Stripe: pago y facturación de la suscripción del nutricionista.
+- Google (Gemini): inteligencia artificial. Recibe los textos de recetas y otros contenidos que se traducen o clasifican y las imágenes de perfiles de carrera que se suben para leerlas. No se le envían tu perfil ni tus medidas. Evita subir imágenes en las que aparezcan personas o datos personales.
+- GitHub Pages: aloja la web y recibe la dirección IP de quien la visita.
+- Expo: distribuye las actualizaciones de la aplicación móvil y recibe la dirección IP del dispositivo.
+- YouTube (Google): las miniaturas de los vídeos se cargan desde sus servidores, que reciben la dirección IP.
 
-Si tienes alguna pregunta, inquietud o solicitud con respecto a esta Política de Privacidad o tus datos, contáctanos:
+Algunos de estos proveedores son empresas de Estados Unidos y pueden tratar datos fuera del Espacio Económico Europeo.
 
-- Correo Electrónico: joseptomasjuan@gmail.com
+Si el nutricionista pulsa el botón de WhatsApp de un cliente, se abre WhatsApp con el teléfono de ese cliente. También podemos comunicar datos cuando la ley nos obligue.
+
+6. ALMACENAMIENTO EN TU DISPOSITIVO
+
+La web no usa cookies de publicidad ni de analítica. Guarda en el almacenamiento local del navegador solo lo necesario para funcionar:
+- La sesión iniciada (sb-...-auth-token), que se borra al cerrar sesión.
+- El idioma elegido (lng).
+- Tus preferencias de la tabla y del teclado (persist:config).
+
+La aplicación móvil guarda en el dispositivo:
+- La sesión y tus preferencias.
+- Una copia temporal de tus datos, incluidos los de salud, para funcionar más rápido. Caduca a las 24 horas.
+- Los resultados de las calculadoras y cuestionarios y las recetas que creas en el móvil. Se quedan solo en el dispositivo y no se borran al cerrar sesión, así que protege tu móvil con un código o con tu huella.
+
+La aplicación móvil puede pedirte permiso para usar la cámara y añadir fotos, para guardar imágenes en tu galería y para guardar en tus contactos el teléfono de tu nutricionista. No lee ni envía tus contactos. Puedes retirar estos permisos en los ajustes del móvil.
+
+7. CUÁNTO TIEMPO LOS CONSERVAMOS
+
+Conservamos los datos mientras tu cuenta esté activa. Al eliminarla:
+- Se borran tu cuenta, tu perfil y los datos y archivos asociados.
+- Si eres nutricionista, se cancela la suscripción y se borran también las citas, notas, carreras, dietas y documentos que creaste para tus clientes. Tus clientes conservan su cuenta, sus medidas y su planificación.
+- Las recetas que creaste se conservan. Las aprobadas para el catálogo siguen disponibles para el resto de usuarios.
+- Las facturas se conservan en Stripe durante los plazos que exige la ley.
+- Los datos borrados pueden permanecer un tiempo en copias de seguridad, hasta que estas caducan.
+
+8. TUS DERECHOS
+
+Puedes pedir el acceso a tus datos, su rectificación, su supresión, la limitación del tratamiento y su portabilidad, oponerte al tratamiento y retirar tu consentimiento. Los nutricionistas pueden descargar sus datos y eliminar su cuenta desde Configuración, en la gestión de la cuenta. Los clientes pueden hacerlo en Ajustes, si su versión de la aplicación lo incluye.
+
+Si eres cliente y retiras el consentimiento para tratar tus datos de salud, tu cuenta queda bloqueada hasta que lo des de nuevo. Retirarlo no borra tus datos, y tu nutricionista puede seguir viéndolos mientras estéis vinculados: para evitarlo, deja a tu nutricionista o elimina tu cuenta.
+
+También puedes ejercer cualquier derecho escribiendo a joseptomasjuan@gmail.com.
+
+Si crees que no hemos tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es) o ante la autoridad de control de tu país.
+
+9. SEGURIDAD
+
+Los datos viajan cifrados y el acceso a la base de datos está restringido mediante permisos.
+
+10. EDAD MÍNIMA
+
+EzFood no está dirigido a menores de 14 años. Si sabemos que un menor de esa edad ha creado una cuenta sin autorización de sus padres o tutores, la eliminaremos.
+
+11. CAMBIOS
+
+Publicaremos aquí cualquier cambio y actualizaremos la fecha del principio. Si el cambio es importante, te avisaremos.
