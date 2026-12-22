@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
@@ -40,44 +40,50 @@ const MACROS = [
 
 interface TotalsCellProps {
   totals: DayTotals | null;
-  /** g/kg al final de los macros: solo en la columna de la media, para no repetirlo en cada día */
-  showUnit?: boolean;
+  /** Encima de las cifras: el rótulo de la columna de la media */
+  caption?: ReactNode;
 }
 
-const TotalsCell = ({ totals, showUnit = false }: TotalsCellProps) => {
+// Cifras de los días un punto más grandes que el rótulo, con interlineado justo para no hacer más alta la barra
+const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
   const { t } = useTranslation();
   if (!totals) {
-    return <span className="px-2 text-[11px] text-white-green/40">{t("data:dashboardTable.dayTotals.empty")}</span>;
+    return (
+      <div className="flex min-w-0 flex-1 flex-col px-2">
+        {caption}
+        <span className="text-xs text-white-green/40">{t("data:dashboardTable.dayTotals.empty")}</span>
+      </div>
+    );
   }
   const balance = Math.round(totals.balance);
+  const perKg = t("data:dashboardTable.dayTotals.perKg");
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-2">
+      {caption}
       {/* En una columna estrecha el balance baja a otra línea en vez de pisar el día de al lado */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-1">
-        <span className="whitespace-nowrap">
-          <strong className="text-sm tabular-nums">{Math.round(totals.kcal)}</strong>{" "}
-          <span className="text-[9px] uppercase text-white-green/60">{t("data:macronutrients.kcal")}</span>
+        <span className="whitespace-nowrap leading-5">
+          <strong className="text-base leading-5 tabular-nums">{Math.round(totals.kcal)}</strong>{" "}
+          <span className="text-[10px] uppercase text-white-green/60">{t("data:macronutrients.kcal")}</span>
         </span>
         {/* Balance en color neutro: si un déficit está bien o mal depende del objetivo del deportista */}
         <span
           title={t("data:dashboardTable.dayTotals.balanceHint")}
-          className="flex cursor-help items-center gap-0.5 text-xs font-semibold tabular-nums text-white-green/90"
+          className="flex cursor-help items-center gap-0.5 text-sm font-semibold leading-5 tabular-nums text-white-green/90"
         >
-          {balance > 0 && <ArrowUp className="size-3" aria-hidden />}
-          {balance < 0 && <ArrowDown className="size-3" aria-hidden />}
+          {balance > 0 && <ArrowUp className="size-3.5" aria-hidden />}
+          {balance < 0 && <ArrowDown className="size-3.5" aria-hidden />}
           {Math.abs(balance)}
         </span>
       </div>
-      <div className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] tabular-nums">
+      {/* Los g/kg no se escriben: salen al pasar el ratón */}
+      <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs leading-4 tabular-nums">
         {MACROS.map(({ key, letter, name, color }) => (
-          <span key={key} title={t(name)} className="whitespace-nowrap">
+          <span key={key} title={`${t(name)} (${perKg})`} className="whitespace-nowrap">
             <span className={`font-semibold ${color}`}>{t(letter)}</span> {totals[key].toFixed(1)}
           </span>
         ))}
-        {showUnit && (
-          <span className="text-[9px] text-white-green/50">{t("data:dashboardTable.dayTotals.perKg")}</span>
-        )}
       </div>
     </div>
   );
@@ -178,13 +184,17 @@ const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
             >
               <ChevronDown className="size-4" aria-hidden />
             </button>
-            <span
-              title={t("data:dashboardTable.dayTotals.averageHint")}
-              className="shrink-0 cursor-help text-[9px] font-semibold uppercase tracking-wide text-white-green/60"
-            >
-              {t("data:dashboardTable.dayTotals.average")}
-            </span>
-            <TotalsCell totals={average} showUnit />
+            <TotalsCell
+              totals={average}
+              caption={
+                <span
+                  title={t("data:dashboardTable.dayTotals.averageHint")}
+                  className="cursor-help self-start text-[9px] font-semibold uppercase leading-3 tracking-wide text-white-green/60"
+                >
+                  {t("data:dashboardTable.dayTotals.average")}
+                </span>
+              }
+            />
           </div>
           {dayDates.map((date, i) => (
             <div key={date.save()} className="flex h-full items-center border-l border-white-green/10">
