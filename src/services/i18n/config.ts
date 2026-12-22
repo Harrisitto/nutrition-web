@@ -58,4 +58,13 @@ i18next
         }
     });
 
+// Idioma del documento (WCAG 3.1.1): lectores de pantalla y traductores lo leen de <html lang>
+const syncHtmlLang = (lng?: string) => {
+    const code = (lng ?? i18next.resolvedLanguage ?? i18next.language ?? "es").slice(0, 2);
+    document.documentElement.lang = code;
+};
+i18next.on("initialized", () => syncHtmlLang(i18next.language));
+i18next.on("languageChanged", syncHtmlLang);
+syncHtmlLang(i18next.language || undefined);
+
 export default i18next;

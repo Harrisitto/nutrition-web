@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
     Bar,
     BarChart,
@@ -13,6 +14,7 @@ export const Chart = ({
 }: {
     data: number[];
 }) => {
+    const { t } = useTranslation();
     const normalizedData = data.map((value, index) => ({
         hour: `${index + 1}H`,
         carbs: value || 0,
@@ -29,7 +31,11 @@ export const Chart = ({
     }
 
     return (
-        <div className="h-44 w-full rounded-lg border border-nutrition-green/20 bg-white-green/30 p-2">
+        <div
+            role="img"
+            aria-label={t("system:a11y.charts.trainingHc")}
+            className="h-44 w-full rounded-lg border border-nutrition-green/20 bg-white-green/30 p-2"
+        >
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={normalizedData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(47, 59, 26, 0.2)" />

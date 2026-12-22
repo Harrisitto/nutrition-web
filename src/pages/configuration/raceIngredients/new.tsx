@@ -116,9 +116,9 @@ export const AddIngredientForm = () => {
           />
         </div>
       </label>
-      {imageError && <p className="text-sm text-red-500">{imageError}</p>}
+      {imageError && <p className="text-sm text-red-700">{imageError}</p>}
       {error && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-red-700">
           {error instanceof RaceIngredientImageError
             ? t("data:configuration.sections.raceIngredients.imageUploadError")
             : t("data:configuration.sections.raceIngredients.saveError")}

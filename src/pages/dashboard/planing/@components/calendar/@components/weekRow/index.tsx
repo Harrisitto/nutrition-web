@@ -4,6 +4,7 @@ import {
   DragOverlay,
   type DragStartEvent,
   type DragEndEvent,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -38,6 +39,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
         distance: 2,
       },
     }),
+    useSensor(KeyboardSensor),
   );
 
   const handleDragStart = (event: DragStartEvent) => {

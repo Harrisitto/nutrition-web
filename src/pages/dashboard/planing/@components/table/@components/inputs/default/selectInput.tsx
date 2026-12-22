@@ -193,6 +193,8 @@ export function SelectEditor<T>({
           ref={listRef}
           tabIndex={searchable ? -1 : 0}
           autoFocus={!searchable}
+          role="listbox"
+          aria-label={title}
           onScroll={handleScroll}
           className="relative max-h-60 overflow-y-auto rounded-lg outline-none"
         >
@@ -210,6 +212,8 @@ export function SelectEditor<T>({
               return (
                 <div
                   key={getOptionId(option)}
+                  role="option"
+                  aria-selected={isSelected}
                   onClick={() => {
                     setSelectedValue(option);
                     handleSave(option);

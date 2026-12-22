@@ -52,7 +52,7 @@ export const KmItemList = <T extends { km: number }>({
                 <Trash2 size={16} />
               </button>
             </div>
-            {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+            {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
           </li>
         );
       })}

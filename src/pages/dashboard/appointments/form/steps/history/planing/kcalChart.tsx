@@ -57,7 +57,11 @@ export const KcalChart = ({
       </header>
 
       <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <div className="relative h-40 w-40 shrink-0">
+        <div
+          role="group"
+          aria-label={t("system:a11y.charts.kcalHistory")}
+          className="relative h-40 w-40 shrink-0"
+        >
           {total.value > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>

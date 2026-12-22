@@ -65,7 +65,7 @@ export const NoteItem = ({ note }: { note: Note }) => {
       <form onSubmit={onSave} className={`flex flex-col gap-3 ${listItemStyle()}`}>
         <NoteFieldsInputs value={fields} onChange={setFields} />
         {saveNote.isError && (
-          <p className="text-sm text-red-500" role="alert">
+          <p className="text-sm text-red-700" role="alert">
             {t("data:notes.error")}
           </p>
         )}
@@ -183,12 +183,12 @@ export const NoteItem = ({ note }: { note: Note }) => {
         {note.note}
       </p>
       {completeNote.isError && (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:notes.statusError")}
         </p>
       )}
       {deleteNote.isError && (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:notes.deleteError")}
         </p>
       )}

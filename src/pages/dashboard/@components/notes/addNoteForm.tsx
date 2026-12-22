@@ -35,7 +35,7 @@ const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
     <form onSubmit={onAdd} className="flex flex-col gap-3">
       <NoteFieldsInputs label={t("data:notes.new")} value={fields} onChange={setFields} />
       {saveNote.isError && (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:notes.error")}
         </p>
       )}

@@ -10,7 +10,11 @@ export const RecipePieChart = ({ recipeId }: { recipeId: number }) => {
     return null;
   }
   return (
-    <div className="relative flex h-64 w-64 flex-col items-center">
+    <div
+      role="group"
+      aria-label={t("system:a11y.charts.recipeMacros")}
+      className="relative flex h-64 w-64 flex-col items-center"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <PieChart margin={{ top: 24, right: 24, bottom: 24, left: 24 }}>
           <Pie

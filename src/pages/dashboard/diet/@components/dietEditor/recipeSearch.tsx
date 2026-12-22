@@ -56,7 +56,7 @@ export const RecipeSearch = ({ clientId, showOwn, acceptsRemoval }: Props) => {
       <p className="text-xs text-text-muted">{t("data:diets.editor.dragHint")}</p>
 
       {acceptsRemoval && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-red-50/90 text-sm font-medium text-red-500">
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl bg-red-50/90 text-sm font-medium text-red-700">
           <Trash2 size={22} />
           {t("data:diets.editor.dropToRemove")}
         </div>

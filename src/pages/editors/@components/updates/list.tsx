@@ -57,7 +57,16 @@ export const UpdatesList = ({
                       {new Date(update.publishedAt).toLocaleDateString(i18n.language)}
                     </td>
                     <td className="px-3 py-2 font-medium text-text-title">
-                      {update.changes[0]?.text.es?.title ?? "-"}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelect(update.id);
+                        }}
+                        className="text-left hover:underline"
+                      >
+                        {update.changes[0]?.text.es?.title ?? "-"}
+                      </button>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{update.changes.length}</td>
                     <td className="px-3 py-2 text-right tabular-nums">

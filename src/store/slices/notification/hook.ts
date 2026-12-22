@@ -8,7 +8,7 @@ const useAddNotification = () => {
     return useCallback((notification: Omit<Notification, "id">) => {
         const debounceId = Math.round(Date.now() / 1000);
         const id = `${debounceId}-${notification.type}`;
-        const duration = notification.duration || 3000; // Default duration 3 seconds
+        const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {
             dispatch(remove({ id }));
@@ -33,7 +33,7 @@ export const useNotification = () => {
     const addNotification = useCallback((notification: Omit<Notification, "id">) => {
         const debounceId = Math.round(Date.now() / 1000);
         const id = `${debounceId}-${notification.type}`;
-        const duration = notification.duration || 3000; // Default duration 3 seconds
+        const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {
             dispatch(remove({ id }));

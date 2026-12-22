@@ -172,7 +172,7 @@ export const ListPointsFrom = ({ themeId }: { themeId: number }) => {
     return (
       <>
         {title}
-        <div className="text-red-500">
+        <div className="text-red-700">
           <AlertCircle className="inline-block mr-2" size={32} />
           {t("data:configuration.sections.appointmentThemes.forms.point.error")}
         </div>

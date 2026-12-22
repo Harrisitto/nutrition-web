@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { WeekRowVisual } from "./visualWeek";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import FromDate from "@src/helpers/dates";
@@ -10,6 +11,7 @@ interface DraggableWeekRowProps {
 }
 
 export const DraggableWeekRow = ({ days }: DraggableWeekRowProps) => {
+  const { t } = useTranslation();
   // Generamos una ID única e inmutable para esta fila (la fecha del lunes)
   const initialDate = new FromDate(days[0]);
   const weekId = useMemo(() => initialDate.save(), [days]);
@@ -56,9 +58,10 @@ export const DraggableWeekRow = ({ days }: DraggableWeekRowProps) => {
         {...attributes}
         {...listeners}
         className="cursor-grab text-dark-green/30 transition-colors hover:text-dark-green active:cursor-grabbing"
-        title="Arrastra para clonar esta semana"
+        title={t("system:a11y.dragWeek")}
+        aria-label={t("system:a11y.dragWeek")}
       >
-        <GripVertical className="h-4 w-4" />
+        <GripVertical aria-hidden="true" className="h-4 w-4" />
       </button>
 
       {/* Renderizado de la semana visual con los estados de DnD */}

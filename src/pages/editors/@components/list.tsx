@@ -109,7 +109,18 @@ export const RecipesList = ({
                   className="cursor-pointer border-t border-nutrition-green/10 transition-colors hover:bg-white-green/50"
                 >
                   <td className="px-3 py-2 tabular-nums text-text-muted">{recipe.id}</td>
-                  <td className="px-3 py-2 font-medium text-text-title">{recipe.name}</td>
+                  <td className="px-3 py-2 font-medium text-text-title">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectRecipe(recipe.id);
+                      }}
+                      className="text-left hover:underline"
+                    >
+                      {recipe.name}
+                    </button>
+                  </td>
                   <td className="px-3 py-2 text-right">
                     <span className={statusBadgeStyle[recipe.status]}>
                       {t(`data:databaseEditors.recipes.status.${recipe.status}`)}

@@ -109,5 +109,5 @@ const assignStyles = {
 
     hint: "text-xs text-text-muted",
 
-    error: "text-xs text-red-500",
+    error: "text-xs text-red-700",
 } as const;

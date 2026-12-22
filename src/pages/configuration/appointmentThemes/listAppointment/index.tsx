@@ -77,7 +77,7 @@ export const ListAppointmentThemes = ({
         return <>
             {title}
             <div className="flex justify-center items-center h-full">
-                <div className="text-red-500 text-lg font-semibold">{t("data:configuration.sections.appointmentThemes.errorLoading")}</div>
+                <div className="text-red-700 text-lg font-semibold">{t("data:configuration.sections.appointmentThemes.errorLoading")}</div>
             </div>
         </>;
     }

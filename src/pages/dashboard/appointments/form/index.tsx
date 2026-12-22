@@ -117,7 +117,7 @@ const FormAppointment = () => {
     return (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 animate-fade-in">
         <BackButton label={t("data:appointments.form.backToList")} onBack={goToList} />
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:appointments.form.errors.load")}
         </p>
       </div>

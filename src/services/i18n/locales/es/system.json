@@ -40,7 +40,7 @@
     },
     "privacyPolicy": {
         "title": "Politica de privacidad",
-        "description": "Esta Politica de privacidad describe como recopilamos, usamos y protegemos tu informacion personal cuando usas nuestro sitio web.",
+        "description": "Esta política de privacidad describe cómo recopilamos, usamos y protegemos tu información personal en la web y en la aplicación móvil de EzFood.",
         "offTitle": "Atribucion de Open Food Facts",
         "offData": "Los datos de productos alimentarios proceden de <offLink/>, una base de datos colaborativa disponible bajo la <odblLink/>. Los contenidos individuales estan disponibles bajo la <dbclLink/>.",
         "offImages": "Las imagenes de productos proceden de Open Food Facts y tienen licencia <ccLink/>. Se muestran con la marca \"Open Food Facts · CC BY-SA\" y no se modifican.",
@@ -51,6 +51,56 @@
             "odbl": "Open Database License (ODbL) 1.0",
             "dbcl": "Database Contents License (DbCL) 1.0",
             "cc": "CC BY-SA 4.0"
+        }
+    },
+    "a11y": {
+        "skipToContent": "Saltar al contenido",
+        "mainNav": "Navegación principal",
+        "searchClients": "Buscar cliente",
+        "syncClients": "Sincronizar clientes",
+        "closeNotification": "Cerrar notificación",
+        "notificationSuccess": "Operación completada",
+        "notificationError": "Ha ocurrido un error",
+        "toggleExplanation": "Mostrar u ocultar la explicación",
+        "selectOption": "Seleccionar opción",
+        "closeDialog": "Cerrar (Esc)",
+        "back": "Volver",
+        "dragWeek": "Arrastra para clonar esta semana",
+        "routeTitles": {
+            "home": "Inicio",
+            "info": "Información",
+            "signUp": "Acceso",
+            "privacyPolicy": "Política de privacidad",
+            "references": "Referencias",
+            "editors": "Editores de la base de datos",
+            "planning": "Planificación",
+            "cancelPayment": "Pago cancelado",
+            "config": "Configuración",
+            "inviteClient": "Invitar a un cliente",
+            "recipes": "Recetas",
+            "keyboard": "Teclado",
+            "authManagement": "Cuenta",
+            "raceIngredients": "Ingredientes de carrera",
+            "appointmentThemes": "Temas de consulta",
+            "presets": "Presets",
+            "videos": "Mis vídeos",
+            "documents": "Documentos",
+            "updates": "Novedades",
+            "measures": "Medidas",
+            "appointment": "Consulta",
+            "appointments": "Consultas",
+            "calendar": "Calendario",
+            "races": "Carreras",
+            "diets": "Dietas",
+            "notFound": "Página no encontrada"
+        },
+        "charts": {
+            "recipeMacros": "Gráfico circular de los macronutrientes de la receta",
+            "presetKcal": "Gráfico circular de las kcal por comida",
+            "presetMacros": "Gráfico de barras de los macronutrientes del preset",
+            "trainingHc": "Gráfico de barras de los hidratos de carbono por hora de entrenamiento",
+            "kcalHistory": "Gráfico circular del origen de las kcal",
+            "measures": "Gráfico de líneas de la evolución de las medidas"
         }
     }
 }

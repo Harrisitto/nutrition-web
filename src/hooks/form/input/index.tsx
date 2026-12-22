@@ -1,5 +1,5 @@
 import { Info, Lock } from "lucide-react";
-import { memo, useState } from "react";
+import { memo, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Form } from "../class";
 import useFormInputHandler from "./fieldHook";
@@ -9,6 +9,8 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
   const { field } = useFormInputHandler(form, id);
   const { t } = useTranslation();
   const [showExplanation, setShowExplanation] = useState(false);
+  const errorId = useId();
+  const explanationId = useId();
 
   if(field?.isHidden) return null;
   return (
@@ -23,7 +25,16 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
     >
       <div className="flex flex-row gap-4 w-full">
         <div className="flex-1">
-          <SwitchField field={field} form={form} id={id} />
+          <SwitchField
+            field={field}
+            form={form}
+            id={id}
+            aria={
+              field?.errorMsg
+                ? { "aria-invalid": true, "aria-describedby": errorId }
+                : undefined
+            }
+          />
         </div>
         {field?.sharedRowElement ? field.sharedRowElement : null}
       </div>
@@ -32,17 +43,22 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
         {field?.isLocked && (
           <Lock
             size={20}
+            aria-hidden="true"
             className="flex-shrink-0 text-gray-600"
           />
         )}
         {field?.explanation && (
           <button
+            type="button"
             onClick={() => setShowExplanation(!showExplanation)}
             className="p-1 rounded hover:bg-gray-100 transition-colors flex-shrink-0"
-            aria-label="Toggle explanation"
+            aria-label={t("system:a11y.toggleExplanation")}
+            aria-expanded={showExplanation}
+            aria-controls={showExplanation ? explanationId : undefined}
           >
             <Info
               size={20}
+              aria-hidden="true"
               className="flex-shrink-0 text-blue-500"
             />
           </button>
@@ -50,13 +66,13 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
       </div>
 
       {field?.errorMsg ? (
-        <p className="text-sm font-medium text-red-500">
+        <p id={errorId} className="text-sm font-medium text-red-700">
           {t(field.errorMsg)}
         </p>
       ) : null}
 
       {showExplanation && field?.explanation && (
-        <p className="text-sm text-gray-700">{t(field.explanation)}</p>
+        <p id={explanationId} className="text-sm text-gray-700">{t(field.explanation)}</p>
       )}
     </div>
   );

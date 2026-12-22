@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppSelector } from "@src/store/store";
 import { useMonthsOfYear } from "@src/hooks/helpers/language";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
 
 interface SelectDateHeaderProps {
@@ -13,6 +14,7 @@ export const SelectDateHeader = ({
   viewMonth,
   viewYear,
 }: SelectDateHeaderProps) => {
+  const { t } = useTranslation();
   const d = useAppSelector((state) => state.config.selectedDay);
 
   // Obtenemos el mes y año de la fecha seleccionada inicial para el primer render
@@ -145,7 +147,7 @@ export const SelectDateHeader = ({
         <button
           type="button"
           onClick={() => navigateMonth("prev")}
-          aria-label="Mes anterior"
+          aria-label={t("data:calendar.previousMonth")}
           className="group relative flex h-7 w-7 items-center justify-center rounded-lg text-dark-green/70 transition-all hover:bg-white hover:text-dark-green hover:shadow-xs active:scale-95"
         >
           <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
@@ -156,7 +158,7 @@ export const SelectDateHeader = ({
         <button
           type="button"
           onClick={() => navigateMonth("next")}
-          aria-label="Mes siguiente"
+          aria-label={t("data:calendar.nextMonth")}
           className="group relative flex h-7 w-7 items-center justify-center rounded-lg text-dark-green/70 transition-all hover:bg-white hover:text-dark-green hover:shadow-xs active:scale-95"
         >
           <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

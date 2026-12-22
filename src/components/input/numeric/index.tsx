@@ -15,7 +15,7 @@ export const Numeric = ({
         type="number"
         value={value !== undefined ? value : ""}
         placeholder={"..."}
-        className="w-full px-3 py-1 rounded-md bg-gray-blue-50 border border-gray-blue-300 text-gray-blue-700 focus:outline-none focus:ring-2 focus:ring-gray-blue-400 focus:border-gray-blue-500"
+        className="w-full px-3 py-1 rounded-md bg-gray-blue-50 border border-gray-blue-500 text-gray-blue-700 focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-gray-blue-500"
         onChange={onChange}
         {...props}
       />

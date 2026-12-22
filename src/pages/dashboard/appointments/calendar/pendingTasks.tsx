@@ -13,7 +13,7 @@ export const PendingTasks = () => {
     <div className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold text-text-title">{t("data:calendar.pendingTasks")}</h2>
       {pendingQuery.isError ? (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:calendar.errors.load")}
         </p>
       ) : tasks.length === 0 ? (

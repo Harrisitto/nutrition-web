@@ -20,6 +20,7 @@ const PieChart = ({
     }[];
     totalKcal: number;
 }) => {
+    const { t } = useTranslation();
     const pieData = mealKcal.map((meal, index) => ({
         ...meal,
         fill: CHART_COLORS[index % CHART_COLORS.length],
@@ -32,7 +33,11 @@ const PieChart = ({
     }
 
     return (
-        <div className="h-28 w-28 shrink-0">
+        <div
+            role="img"
+            aria-label={t("system:a11y.charts.presetKcal")}
+            className="h-28 w-28 shrink-0"
+        >
             <ResponsiveContainer width="100%" height="100%">
                 <RechartsPieChart>
                     <Pie

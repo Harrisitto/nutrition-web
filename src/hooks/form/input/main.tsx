@@ -5,14 +5,22 @@ import InputComponent from "@src/components/input";
 import InputSelectRecipeType from "@src/components/shared/recipeTypes/input";
 import type { FormFieldUpdate, KeyofInputTypes } from "../types";
 
+/** Atributos ARIA que Field pasa al control de cada campo (error asociado) */
+export type FieldAriaProps = Pick<
+  React.AriaAttributes,
+  "aria-invalid" | "aria-describedby" | "aria-required"
+>;
+
 const SwitchField = ({
   field,
   form,
   id,
+  aria,
 }: {
   field: FormFieldUpdate<KeyofInputTypes> | null;
   form: Form;
   id: string;
+  aria?: FieldAriaProps;
 }) => {
   const { t } = useTranslation();
   switch (field?.type) {
@@ -23,6 +31,7 @@ const SwitchField = ({
       return (
         <InputComponent.Text.SingleLine
           label={t(thisField.inputProps?.label ?? "")}
+          {...aria}
           value={thisField.currentValue}
           onChange={(newValue) => {
             form.requestUpdate(id, newValue.target.value);
@@ -35,6 +44,7 @@ const SwitchField = ({
       return (
         <InputComponent.Text.MultiLine
           label={t(thisField.inputProps?.label ?? "")}
+          {...aria}
           value={thisField.currentValue}
           onChange={(newValue) => {
             form.requestUpdate(id, newValue.target.value);
@@ -47,6 +57,7 @@ const SwitchField = ({
       return (
         <InputComponent.Select.One
           label={thisField.inputProps?.label ?? ""}
+          {...aria}
           value={thisField.currentValue}
           options={thisField.inputProps?.options ?? []}
           onChange={(newValue) => {
@@ -74,6 +85,7 @@ const SwitchField = ({
       return (
         <InputComponent.Numeric
           label={thisField.inputProps?.label ?? ""}
+          {...aria}
           value={thisField.currentValue === null ? "" : thisField.currentValue}
           onChange={(newValue) => {
             const parsedValue = parseFloat(newValue.target.value);
@@ -91,6 +103,7 @@ const SwitchField = ({
       return (
         <InputComponent.Date.SingleDate
           label={thisField.inputProps?.label ?? ""}
+          {...aria}
           value={thisField.currentValue}
           onChange={(newValue) => {
             form.requestUpdate(id, newValue);
@@ -103,6 +116,7 @@ const SwitchField = ({
       return (
         <InputComponent.Date.SingleTime
           label={thisField.inputProps?.label ?? ""}
+          {...aria}
           value={thisField.currentValue}
           onChange={(newValue) => {
             form.requestUpdate(id, newValue);
@@ -115,6 +129,7 @@ const SwitchField = ({
       return (
         <InputComponent.Date.RangeDate
           label={thisField.inputProps?.label ?? ""}
+          {...aria}
           value={thisField.currentValue}
           onChange={(startDate, endDate) => {
             form.requestUpdate(id, { startDate, endDate });
@@ -127,6 +142,7 @@ const SwitchField = ({
       return (
         <InputComponent.File
           label={t(thisField.inputProps?.label ?? "")}
+          {...aria}
           hint={thisField.inputProps?.hint}
           accept={thisField.inputProps?.accept}
           value={thisField.currentValue ?? null}

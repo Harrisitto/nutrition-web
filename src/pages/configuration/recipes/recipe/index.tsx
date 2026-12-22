@@ -50,8 +50,9 @@ export const ViewRecipe = ({
         type="button"
         className="mb-2 inline-flex items-center rounded-lg p-2 text-nutrition-green transition-colors hover:bg-white-green/60"
         onClick={goBack}
+        aria-label={t("system:a11y.back")}
       >
-        <ChevronLeft />
+        <ChevronLeft aria-hidden="true" />
       </button>
       <div className="flex flex-col gap-6 rounded-2xl border border-nutrition-green/20 bg-gradient-to-br from-white to-white-green/70 p-5 shadow-md sm:flex-row">
         <img

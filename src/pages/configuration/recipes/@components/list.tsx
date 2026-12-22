@@ -58,7 +58,16 @@ export const List = ({
               <div className="flex min-w-0 flex-col gap-3">
                 <div className="min-w-0">
                   <h3 className="max-h-12 overflow-hidden text-base font-semibold uppercase leading-snug text-text-title break-words">
-                    {recipe.name}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectRecipe(recipe.id);
+                      }}
+                      className="text-left uppercase"
+                    >
+                      {recipe.name}
+                    </button>
                   </h3>
                 </div>
                 <div className="flex flex-col w-full items-center justify-center overflow-hidden">

@@ -112,7 +112,7 @@ const DraftIngredientRow = ({
         <button
           type="button"
           onClick={onRestore}
-          title={t("data:dashboardTable.ingredients.restore")}
+          title={t("data:dashboardTable.ingredients.restore")} aria-label={t("data:dashboardTable.ingredients.restore")}
           className="shrink-0 rounded-md p-1 text-dark-green transition-colors hover:bg-nutrition-green/10"
         >
           <RotateCcw className="size-4" aria-hidden />
@@ -121,7 +121,7 @@ const DraftIngredientRow = ({
         <button
           type="button"
           onClick={onRemove}
-          title={t("data:dashboardTable.ingredients.remove")}
+          title={t("data:dashboardTable.ingredients.remove")} aria-label={t("data:dashboardTable.ingredients.remove")}
           className="shrink-0 rounded-md p-1 text-nutrition-red transition-colors hover:bg-nutrition-red/10"
         >
           <Trash2 className="size-4" aria-hidden />
