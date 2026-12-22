@@ -22,6 +22,17 @@ const selectUser = () => {
   ` as const;
 }
 
+// The client list only needs the name, the id and the last planned day (sidebar, titles, diet and
+// invitations screens): the rest of the health and contact data is fetched per client by useFetchSingleUser
+const selectUserList = () => {
+  return `id, name,
+    user_planning_days(
+      date,
+      user_planning_meals!inner(meal_id)
+    )
+  ` as const;
+}
+
 export const useFetchSingleUser = ({
     userId
 }: {
@@ -61,7 +72,7 @@ export const useFetchNutritionistUsers = () => {
                 const { data, error } = await supabase
                     // nutri_clients already returns only this nutritionist's accepted clients
                     .from('nutri_clients')
-                    .select(selectUser())
+                    .select(selectUserList())
                     .order('date', { referencedTable: 'user_planning_days', ascending: false })
                     .limit(1, { referencedTable: 'user_planning_days' })
                 if (error) throw error

@@ -196,7 +196,6 @@ export class Form {
     */ 
     reset() { 
         this.initialValues.forEach((initialValue, id) => { 
-            console.log(`Resetting field ${id} to initial value:`, initialValue);
             this.updateField(id, { currentValue: initialValue as ValueOfInputTypes }); // reset to initial value
             this.notifyControllers(id); // notify controllers of reset change
             this.updateDerivedState(); // update derived state after reset
