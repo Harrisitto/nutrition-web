@@ -56,8 +56,8 @@
             "all": "Todas",
             "lock": "Poner candado: el cliente no podrá cambiarla",
             "unlock": "Quitar candado: el cliente podrá cambiarla",
-            "lockGroup": "Poner candado a todas las que mantienes ({{name}})",
-            "unlockGroup": "Quitar el candado a todas las que mantienes ({{name}})",
+            "lockGroup": "Mantener todas las de {{name}} con candado",
+            "unlockGroup": "Soltar todas las de {{name}}",
             "summary": "Mantienes {{kept}} de {{total}} recetas, {{fixed}} con candado",
             "confirm": "Clonar"
         },

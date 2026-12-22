@@ -12,11 +12,11 @@ teclado). La usan [calendar](../calendar/README.md) y [table](../table/README.md
   ([emptySource.tsx](@components/emptySource.tsx)). Cerrar no clona nada. Si la clonación falla, sale el aviso y la
   ventana sigue abierta con lo marcado.
 - **[@components/cloneGrid.tsx](@components/cloneGrid.tsx)**: días en columnas y comidas en filas, en el orden de la
-  tabla de planificación. Pulsar una celda mantiene o suelta su receta; pulsar una comida, un día o "Todas", las de su
-  grupo. El candado solo existe en las que se mantienen y se cambia en cada celda o, para todo un grupo, en el de su
-  cabecera: al lado de cada comida, cada día y "Todas" sale uno en cuanto el grupo tiene alguna receta mantenida.
-  Está cerrado si todas las mantenidas del grupo lo llevan; pulsarlo se lo pone a todas, o se lo quita si ya lo
-  llevaban (`toggleGroupFixed`). Sin ninguna mantenida su hueco queda reservado, para que la cabecera no se mueva. Las comidas libres o vacías salen apagadas y
+  tabla de planificación. Pulsar una celda mantiene o suelta su receta, con el candado que tenga en origen, y el
+  candado de la celda se cambia solo en las que se mantienen. La cabecera de cada comida, cada día y "Todas" es un
+  solo botón, con su candado siempre delante del nombre: pulsarlo mantiene todas las recetas del grupo con candado, y
+  si ya lo estaban, las suelta (`toggleGroupLocked`). Se ve cerrado solo cuando todas las del grupo se mantienen con
+  candado. Mantener un grupo sin candado se hace celda a celda. Las comidas libres o vacías salen apagadas y
   las filas sin ninguna receta no salen. Con el ratón encima sale la misma ficha de cantidades que en la tabla, con
   el nombre de la receta arriba: en la celda puede salir cortado.
 - **[hooks/cloneSelection.ts](hooks/cloneSelection.ts)**: la selección. Empieza con las que llevan candado en el origen.

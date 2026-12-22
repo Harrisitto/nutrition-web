@@ -56,8 +56,8 @@
             "all": "All",
             "lock": "Lock: the client won't be able to change it",
             "unlock": "Unlock: the client will be able to change it",
-            "lockGroup": "Lock all the kept ones ({{name}})",
-            "unlockGroup": "Unlock all the kept ones ({{name}})",
+            "lockGroup": "Keep all of {{name}} locked",
+            "unlockGroup": "Release all of {{name}}",
             "summary": "Keeping {{kept}} of {{total}} recipes, {{fixed}} locked",
             "confirm": "Clone"
         },

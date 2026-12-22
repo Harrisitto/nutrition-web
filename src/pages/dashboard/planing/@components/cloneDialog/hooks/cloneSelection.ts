@@ -32,26 +32,18 @@ export const useCloneSelection = (cells: CloneCell[]) => {
       return next;
     });
 
-  /** Marca todas; si ya lo estaban, las desmarca */
-  const toggleGroup = (ids: string[]) =>
-    setSelection((prev) => {
-      const next = new Map(prev);
-      if (ids.every((id) => prev.has(id))) ids.forEach((id) => next.delete(id));
-      else ids.filter((id) => !prev.has(id)).forEach((id) => next.set(id, originalLock(id)));
-      return next;
-    });
-
   const toggleFixed = (id: string) =>
     setSelection((prev) => (prev.has(id) ? new Map(prev).set(id, !prev.get(id)) : prev));
 
-  /** Candado de una comida, un día o todas: lo pone a las que se mantienen; si ya lo llevaban todas, lo quita */
-  const toggleGroupFixed = (ids: string[]) =>
+  /**
+   * Una comida, un día o todas: las mantiene todas con candado; si ya lo estaban, las suelta. Mantener una sin
+   * candado se hace en su celda
+   */
+  const toggleGroupLocked = (ids: string[]) =>
     setSelection((prev) => {
-      const kept = ids.filter((id) => prev.has(id));
-      if (!kept.length) return prev;
-      const isAllFixed = kept.every((id) => prev.get(id));
       const next = new Map(prev);
-      kept.forEach((id) => next.set(id, !isAllFixed));
+      if (ids.every((id) => prev.get(id) === true)) ids.forEach((id) => next.delete(id));
+      else ids.forEach((id) => next.set(id, true));
       return next;
     });
 
@@ -66,9 +58,8 @@ export const useCloneSelection = (cells: CloneCell[]) => {
     isKept: (id: string) => selection.has(id),
     isFixed: (id: string) => selection.get(id) ?? false,
     toggleCell,
-    toggleGroup,
     toggleFixed,
-    toggleGroupFixed,
+    toggleGroupLocked,
     kept,
   };
 };
