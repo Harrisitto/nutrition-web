@@ -6,6 +6,11 @@ export interface ConfigState {
   sidebarOpen: boolean;
   /** Barra de totales del día con el resumen detallado: dura la sesión (no se persiste) */
   dayTotalsExpanded: boolean;
+  /**
+   * Bloques de la cabecera de la planificación desplegados: los datos del cliente y el formulario de nota nueva. Salen
+   * plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
+   */
+  planingHeaderExpanded: { clientData: boolean; newNote: boolean };
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -184,6 +189,7 @@ const initialState: ConfigState = {
    */
   sidebarOpen: false,
   dayTotalsExpanded: false,
+  planingHeaderExpanded: { clientData: false, newNote: false },
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },
@@ -280,6 +286,12 @@ const configSlice = createSlice({
     setDayTotalsExpanded: (state, action: PayloadAction<boolean>) => {
       state.dayTotalsExpanded = action.payload;
     },
+    setPlaningHeaderExpanded: (
+      state,
+      action: PayloadAction<Partial<ConfigState["planingHeaderExpanded"]>>,
+    ) => {
+      state.planingHeaderExpanded = { ...state.planingHeaderExpanded, ...action.payload };
+    },
   },
 });
 
@@ -294,5 +306,6 @@ export const {
   setRowVisibility,
   setDefaults,
   setDayTotalsExpanded,
+  setPlaningHeaderExpanded,
 } = configSlice.actions;
 export default configSlice.reducer;

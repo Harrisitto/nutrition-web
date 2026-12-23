@@ -176,9 +176,10 @@ comidas, ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones deb
   los g/kg de hidratos, proteína y grasa (H, P, G; los g/kg salen al pasar el ratón), sin el nombre ni la fecha del día:
   cada uno va bajo su columna. En la primera columna, la media de los días con comidas, con el rótulo "Media" encima.
   Las cifras de los días van con el interlineado justo para que la barra no sea más alta que la columna de la media.
-- **Detalle**: el botón de las flechas, a la izquierda, despliega una línea por dato: kcal ingeridas, kcal gastadas,
-  balance y cada macro en g/kg y en gramos, con su nombre y la media en la primera columna. Desplegada dura la sesión
-  (`config.dayTotalsExpanded`, sin persistir).
+- **Detalle**: el botón de las flechas, a la izquierda (o "Detalle" en la botonera), despliega una línea por dato:
+  kcal gastadas, kcal ingeridas, balance y cada macro en g/kg y en gramos. En la primera columna van el nombre de cada
+  línea y la media; en las de los días, un símbolo pequeño (llama, cubiertos, balanza y las letras H, P y G) que dice
+  lo que es al pasar el ratón. Desplegada dura la sesión (`config.dayTotalsExpanded`, sin persistir).
 - Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno. Un día sin
   comidas tendría de balance todo el gasto: en el resumen sale "Sin comidas" y en el detalle solo sus gastadas. No
   cuenta en la media, tampoco en la de las gastadas, para que el balance medio sea la resta de las otras dos.
@@ -187,10 +188,9 @@ comidas, ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones deb
   ancho de cada columna de la tabla (medido en su primera fila con celdas, con `ResizeObserver` y en cada render) y su
   desplazamiento horizontal; la columna de la media queda fija a la izquierda, como la de etiquetas.
 - En una columna estrecha el balance baja a otra línea.
-- Se muestra u oculta con el botón "Totales del día" ([@components/dayTotalsToggle.tsx](@components/dayTotalsToggle.tsx)),
-  en la columna de nombres de la fila "Generar", que no tenía otra función: está en la tabla y no se mueve con la
-  barra. Cambia el mismo ajuste que Configuración → Teclado, "Barra fija" (`showRowsInTable.dayTotals`), así que se
-  guarda. Si se oculta la fila "Generar", queda la configuración.
+- Se muestra u oculta con el botón "Totales del día" de la botonera de encima de la tabla
+  ([../toolbar](../toolbar/README.md)). Cambia el mismo ajuste que Configuración → Teclado, "Barra fija"
+  (`showRowsInTable.dayTotals`), así que se guarda.
 
 ## Fila de documento
 

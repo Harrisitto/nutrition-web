@@ -13,12 +13,13 @@
             "average": "Average",
             "averageHint": "Average of the days with meals",
             "perKg": "g/kg",
-            "toggle": "Show or hide the daily totals bar",
             "expand": "Show the detailed summary",
             "shrink": "Back to the summary",
             "rows": {
                 "intake": "Intake",
                 "burnt": "Burnt",
+                "burntHint": "Burnt kcal: basal metabolism times activity factor, plus training",
+                "intakeHint": "Intake kcal: meals, plus training and race carbs",
                 "balance": "Balance",
                 "carbs": "Carbs",
                 "protein": "Protein",
@@ -195,7 +196,7 @@
             "goal": "Goal",
             "lastSeenLabel": "Last seen",
             "lastSeen": "{{days}} days ago",
-            "neverSeen": "Last seen never"
+            "neverSeen": "Never"
         },
         "documentRow": {
             "header": "Document",
@@ -814,6 +815,23 @@
         "statusDone": "Completed task"
     },
     "planing": {
+        "toolbar": {
+            "label": "Planning tools",
+            "dayTotalsHint": "Show or hide the daily totals bar",
+            "detail": "Detail",
+            "detailHint": "Show the totals bar with the detailed summary",
+            "autoAdjust": "Auto adjust",
+            "trainingKcal": "Training kcal",
+            "trainingCarbs": "Training carbs",
+            "rows": "Visible rows",
+            "rowsHint": "Show or hide meals and rows of the table",
+            "meals": "Meals",
+            "moreOptions": "Order and more options in Settings"
+        },
+        "header": {
+            "clientData": "Client data",
+            "foldNote": "Fold the note"
+        },
         "autoAdjustMeals": {
             "title": "Automatic meal adjustment",
             "description": "Recalculates the day's meals when you change the training.",

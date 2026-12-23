@@ -1,5 +1,4 @@
-import FromDate from "@src/helpers/dates";
-import { useFetchUserWeightForDateRange } from "@src/services/tanstack/user/info";
+import { useThisWeekWeight } from "./hooks";
 import {
   useFetchSingleUser,
   useUpdateClientGoal,
@@ -139,11 +138,7 @@ export const Age = () => {
 };
 
 export const Weight = () => {
-  const date = new FromDate();
-  const weight = useFetchUserWeightForDateRange({
-    startDate: date.thisMonday(),
-    endDate: date.thisSunday(),
-  });
+  const weight = useThisWeekWeight();
   const { t } = useTranslation();
 
   if (!weight.data) return null;

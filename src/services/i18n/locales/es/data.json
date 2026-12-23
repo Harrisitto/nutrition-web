@@ -13,12 +13,13 @@
             "average": "Media",
             "averageHint": "Media de los días con comidas",
             "perKg": "g/kg",
-            "toggle": "Mostrar u ocultar la barra de totales del día",
             "expand": "Ver el resumen detallado",
             "shrink": "Volver al resumen",
             "rows": {
                 "intake": "Ingeridas",
                 "burnt": "Gastadas",
+                "burntHint": "Kcal gastadas: metabolismo basal por factor de actividad, más el entreno",
+                "intakeHint": "Kcal ingeridas: comidas, más los HC de entreno y de carrera",
                 "balance": "Balance",
                 "carbs": "Hidratos",
                 "protein": "Proteína",
@@ -194,8 +195,9 @@
             "age": "Edad",
             "weight": "Peso",
             "goal": "Objetivo",
-            "lastSeen": "Visto por ultima vez hace {{days}} dias",
-            "neverSeen": "Visto por ultima vez: nunca"
+            "lastSeenLabel": "Última visita",
+            "lastSeen": "Hace {{days}} días",
+            "neverSeen": "Nunca"
         },
         "documentRow": {
             "header": "Documento",
@@ -814,6 +816,23 @@
         "statusDone": "Tarea completada"
     },
     "planing": {
+        "toolbar": {
+            "label": "Herramientas de la planificación",
+            "dayTotalsHint": "Mostrar u ocultar la barra de totales del día",
+            "detail": "Detalle",
+            "detailHint": "Ver la barra de totales con el resumen detallado",
+            "autoAdjust": "Ajuste automático",
+            "trainingKcal": "Kcal de entreno",
+            "trainingCarbs": "HC de entreno",
+            "rows": "Filas visibles",
+            "rowsHint": "Mostrar u ocultar comidas y filas de la tabla",
+            "meals": "Comidas",
+            "moreOptions": "Orden y más opciones en Configuración"
+        },
+        "header": {
+            "clientData": "Datos del cliente",
+            "foldNote": "Plegar la nota"
+        },
         "autoAdjustMeals": {
             "title": "Ajuste automático de comidas",
             "description": "Recalcula las comidas del día cuando cambias el entrenamiento.",

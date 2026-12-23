@@ -7,23 +7,15 @@ import {
   NavigateUserPreset,
 } from "./@components/header/navigate";
 import { Navigation, UserName } from "./@components/header/titles";
-import {
-  Email,
-  LastSeen,
-  Phone,
-  Weight,
-  Goal,
-  Diet,
-} from "./@components/header/fields";
+import { ClientDataSection, NewNoteSection } from "./@components/header/collapsible";
 import { WeeklyMeals } from "./@components/table";
-import ChartsAppointmentProgress from "./@components/appointmentProgress";
-import { AddNoteForm } from "../@components/notes/addNoteForm";
-import { AutoAdjustMeals } from "./@components/macrosAdjustmentSettings";
+import { PlaningToolbar } from "./@components/toolbar";
 
 const PagePlaningForm = () => {
   return (
     <div>
-      <div className="flex flex-row items-center gap-2 m-4 justify-between">
+      {/* items-start: con los datos y la nota plegados, la columna de la izquierda es más baja que el calendario */}
+      <div className="flex flex-row items-start gap-2 m-4 justify-between">
         <div className="flex flex-1 flex-col gap-2 justify-start">
           <UserName />
           <div className="my-2 h-px w-full bg-nutrition-green/20" />
@@ -35,27 +27,15 @@ const PagePlaningForm = () => {
             <NavigateClientDiet />
             <NavigateAppointments />
           </div>
-          <div className="flex flex-row flex-wrap justify-between gap-2">
-            <LastSeen />
-            <Email />
-            <Phone />
-            <Weight />
-            <Goal />
-            <Diet />
-          </div>
-          <div className="flex flex-row flex-wrap gap-2">
-            <ChartsAppointmentProgress />
-          </div>
-          {/* Nota suelta del cliente: sin consulta */}
-          <AddNoteForm appointmentId={null} />
+          <ClientDataSection />
+          <NewNoteSection />
         </div>
         <div className="flex flex-0 flex-col gap-2 justify-start">
           <SelectDateCalendar />
-          <AutoAdjustMeals />
         </div>
       </div>
 
-      <div className="my-4" />
+      <PlaningToolbar />
       <WeeklyMeals />
     </div>
   );

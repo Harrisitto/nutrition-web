@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Flame, Scale, Utensils, type LucideIcon } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setDayTotalsExpanded } from "@src/store/slices/config/store";
@@ -111,7 +111,8 @@ const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
 // ---------- Detalle: una línea por dato, con el nombre y la media en la primera columna ----------
 
 type DetailKey = "intake" | "burnt" | "balance" | MacroKey;
-const DETAIL_ROWS: DetailKey[] = ["intake", "burnt", "balance", "hc", "prot", "fat"];
+// Primero las gastadas: el punto de partida del día, frente al que se leen las ingeridas y el balance
+const DETAIL_ROWS: DetailKey[] = ["burnt", "intake", "balance", "hc", "prot", "fat"];
 const detailLine = "flex h-6 items-center whitespace-nowrap";
 const macroOf = (row: DetailKey) => MACROS.find((macro) => macro.key === row);
 
@@ -133,6 +134,33 @@ const DetailValue = ({ row, entry }: { row: DetailKey; entry: DayTotalsEntry | n
   );
 };
 
+// Símbolo de cada línea en las columnas de los días (en la de la media van los nombres). Su significado sale al pasar
+// el ratón. Los macros llevan su letra, como en el resumen
+const SYMBOLS: Record<"intake" | "burnt" | "balance", { icon: LucideIcon; hint: string }> = {
+  burnt: { icon: Flame, hint: "data:dashboardTable.dayTotals.rows.burntHint" },
+  intake: { icon: Utensils, hint: "data:dashboardTable.dayTotals.rows.intakeHint" },
+  balance: { icon: Scale, hint: "data:dashboardTable.dayTotals.balanceHint" },
+};
+
+const DetailSymbol = ({ row }: { row: DetailKey }) => {
+  const { t } = useTranslation();
+  const macro = macroOf(row);
+  if (macro) {
+    const hint = `${t(macro.name)} (${t("data:dashboardTable.dayTotals.rows.macroUnits")})`;
+    return (
+      <span role="img" aria-label={hint} title={hint} className={`w-3 shrink-0 cursor-help text-center text-xs font-semibold ${macro.color}`}>
+        {t(macro.letter)}
+      </span>
+    );
+  }
+  const { icon: Icon, hint } = SYMBOLS[row as keyof typeof SYMBOLS];
+  return (
+    <span role="img" aria-label={t(hint)} title={t(hint)} className="flex w-3 shrink-0 cursor-help justify-center text-white-green/60">
+      <Icon className="size-3" aria-hidden />
+    </span>
+  );
+};
+
 // Línea vacía con la altura de la del rótulo "Media" y el botón, para que las líneas de los días queden a su altura
 const captionSpacer = <span className="h-6 shrink-0" aria-hidden />;
 
@@ -140,7 +168,8 @@ const DetailDay = ({ entry }: { entry: DayTotalsEntry | null }) => (
   <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-2">
     {captionSpacer}
     {DETAIL_ROWS.map((row) => (
-      <div key={row} className={detailLine}>
+      <div key={row} className={`${detailLine} gap-1.5`}>
+        <DetailSymbol row={row} />
         <DetailValue row={row} entry={entry} />
       </div>
     ))}
@@ -192,10 +221,10 @@ interface DayTotalsBarProps {
 
 /**
  * Barra pegada al borde de abajo de la pantalla mientras se ve la tabla, con las kcal ingeridas, el balance y los
- * g/kg de cada día, y su media. El botón de la izquierda la despliega en un resumen detallado (ingeridas, gastadas,
+ * g/kg de cada día, y su media. El botón de la izquierda la despliega en un resumen detallado (gastadas, ingeridas,
  * balance y cada macro en g/kg y en gramos). Va fuera del contenedor con scroll horizontal (dentro, `sticky` se
  * pegaría a él y no a la pantalla): copia el ancho de las columnas de la tabla y sigue su scroll. Se muestra u oculta
- * con DayTotalsToggle, en la fila "Generar".
+ * desde la botonera de la planificación (PlaningToolbar), que también abre el detalle.
  */
 const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
   const { t } = useTranslation();

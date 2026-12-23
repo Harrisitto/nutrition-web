@@ -12,11 +12,13 @@ import { NoteFieldsInputs } from "./noteFields";
 type AddNoteFormProps = {
   // null: nota del cliente sin consulta (desde el dashboard)
   appointmentId: number | null;
+  /** Tras guardar la nota (la cabecera de la planificación pliega el formulario) */
+  onSaved?: () => void;
 };
 
 const EMPTY_NOTE: NoteFields = { note: "", priority: 0, scheduled_date: null, status: "note" };
 
-const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
+const NoteForm = ({ appointmentId, onSaved }: AddNoteFormProps) => {
   const { t } = useTranslation();
   const [fields, setFields] = useState<NoteFields>(EMPTY_NOTE);
   const saveNote = useMutateNutritionistNote();
@@ -27,7 +29,12 @@ const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
     if (!canAdd) return;
     saveNote.mutate(
       { ...fields, id: null, note: fields.note.trim(), appointment_id: appointmentId },
-      { onSuccess: () => setFields(EMPTY_NOTE) },
+      {
+        onSuccess: () => {
+          setFields(EMPTY_NOTE);
+          onSaved?.();
+        },
+      },
     );
   };
 
