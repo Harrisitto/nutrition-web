@@ -4275,7 +4275,6 @@ export type Database = {
       }
       user_planning_meal_changes: {
         Row: {
-          action: string | null
           client_id: string | null
           created_at: string | null
           date: string | null
@@ -4283,6 +4282,9 @@ export type Database = {
           macros_after: Database["public"]["CompositeTypes"]["macros"] | null
           macros_before: Database["public"]["CompositeTypes"]["macros"] | null
           meal_id: number | null
+          reason: string | null
+          reason_id: number | null
+          reason_name: Json | null
           target: Database["public"]["CompositeTypes"]["macros"] | null
           type_id: number | null
           user_id: string | null
