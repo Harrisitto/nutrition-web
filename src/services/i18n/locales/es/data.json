@@ -7,17 +7,24 @@
         "racesCell": "Carreras del {{day}}: {{kcal}} kcal",
         "racesCellEmpty": "Carreras del {{day}}: ninguna",
         "trainingKcalHeader": "Kcal de entrenamiento",
-        "energyBalanceHeader": "Balance energetico",
-        "intakeKcalRow": "Kcal ingeridas",
-        "burntKcalRow": "Kcal gastadas",
-        "energyBalanceRow": "Balance diario",
         "weekBalance": "Balance semanal",
         "dayTotals": {
             "label": "Totales del día",
             "average": "Media",
             "averageHint": "Media de los días con comidas",
             "perKg": "g/kg",
-            "collapse": "Plegar los totales del día",
+            "toggle": "Mostrar u ocultar la barra de totales del día",
+            "expand": "Ver el resumen detallado",
+            "shrink": "Volver al resumen",
+            "rows": {
+                "intake": "Ingeridas",
+                "burnt": "Gastadas",
+                "balance": "Balance",
+                "carbs": "Hidratos",
+                "protein": "Proteína",
+                "fat": "Grasa",
+                "macroUnits": "g/kg · g"
+            },
             "carbs": "H",
             "protein": "P",
             "fat": "G",
@@ -86,13 +93,6 @@
             "fixedHint": "El cliente no puede cambiarla. Pulsa para quitar el candado",
             "added": "Añadido",
             "pieceUnit": "ud."
-        },
-        "dailyMacros": {
-            "header": "Macronutrientes diarios",
-            "carbsPerkg": "Carbohidratos/kg",
-            "proteinPerkg": "Proteina/kg",
-            "fatsPerkg": "Grasas/kg",
-            "weeklyAvg": "Promedio semanal"
         },
         "daysOfWeek": {
             "0": "Lunes",

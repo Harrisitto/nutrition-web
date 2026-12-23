@@ -6,20 +6,31 @@ import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 export interface DayTotals {
   /** Kcal ingeridas: comidas más los HC de entreno y de carrera */
   kcal: number;
-  /** Ingeridas menos gastadas (basal por factor de actividad, más el entreno) */
+  /** Kcal gastadas: basal por factor de actividad, más el entreno */
+  burnt: number;
+  /** Ingeridas menos gastadas */
   balance: number;
   /** g/kg del día */
   hc: number;
   prot: number;
   fat: number;
+  /** Gramos del día */
+  hcGrams: number;
+  protGrams: number;
+  fatGrams: number;
 }
 
-const KEYS = ["kcal", "balance", "hc", "prot", "fat"] as const;
+export interface DayTotalsEntry {
+  /** Sin comidas, solo cuentan las gastadas: el resto, y el balance, serían solo el gasto sin nada planificado */
+  hasMeals: boolean;
+  totals: DayTotals;
+}
+
+const KEYS = ["kcal", "burnt", "balance", "hc", "prot", "fat", "hcGrams", "protGrams", "fatGrams"] as const;
 
 /**
- * Totales de cada día de la semana para la barra fija, con los mismos números que las filas de balance energético
- * y macros por kg (RPC user_planning_days_macros). Un día sin comidas queda vacío (null): su balance sería solo el
- * gasto, sin nada planificado. La media es la de los días con comidas.
+ * Totales de cada día de la semana para la barra fija (RPC user_planning_days_macros). Un día sin datos es null. La
+ * media es la de los días con comidas, también la de las gastadas, para que su balance sea la resta de las otras dos.
  */
 const useDayTotals = (dayDates: FromDate[]) => {
   const dayMacros = useFetchMacrosForDateRange();
@@ -29,19 +40,26 @@ const useDayTotals = (dayDates: FromDate[]) => {
     const withMeals = new Set(meals.data?.map((meal) => meal.date) ?? []);
     const byDate = new Map(dayMacros.data?.map((day) => [day.date, day]) ?? []);
 
-    const days: (DayTotals | null)[] = dayDates.map((date) => {
+    const days: (DayTotalsEntry | null)[] = dayDates.map((date) => {
       const day = byDate.get(date.save());
-      if (!day || !withMeals.has(date.save())) return null;
+      if (!day) return null;
       return {
-        kcal: Number(day.total_intake_kcal ?? 0),
-        balance: Number(day.final_kcal_balance ?? 0),
-        hc: Number(day.total_eating_hc_per_kg ?? 0),
-        prot: Number(day.total_eating_prot_per_kg ?? 0),
-        fat: Number(day.total_eating_fat_per_kg ?? 0),
+        hasMeals: withMeals.has(date.save()),
+        totals: {
+          kcal: Number(day.total_intake_kcal ?? 0),
+          burnt: Number(day.total_burnt_kcal ?? 0),
+          balance: Number(day.final_kcal_balance ?? 0),
+          hc: Number(day.total_eating_hc_per_kg ?? 0),
+          prot: Number(day.total_eating_prot_per_kg ?? 0),
+          fat: Number(day.total_eating_fat_per_kg ?? 0),
+          hcGrams: Number(day.total_eating_hc ?? 0),
+          protGrams: Number(day.total_eating_prot ?? 0),
+          fatGrams: Number(day.total_eating_fat ?? 0),
+        },
       };
     });
 
-    const filled = days.filter((day): day is DayTotals => day !== null);
+    const filled = days.flatMap((day) => (day?.hasMeals ? [day.totals] : []));
     const average: DayTotals | null = filled.length
       ? (Object.fromEntries(
           KEYS.map((key) => [key, filled.reduce((acc, day) => acc + day[key], 0) / filled.length]),

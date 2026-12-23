@@ -7,5 +7,5 @@ Cada atajo se puede reasignar pulsando una nueva tecla sobre el campo correspond
 Debajo de los atajos hay tres formularios para la tabla de planificación:
 
 - **Comidas** (`displaymealsForm.tsx`): visibilidad y orden de cada tipo de comida (`showMealsInTable`).
-- **Filas** (`displayRowsForm.tsx`): visibilidad de cada fila fija, agrupadas por sección (`showRowsInTable` / `TABLE_ROW_SECTIONS`). Si se ocultan todas las filas de una sección, la tabla oculta también su título. La sección "Barra fija" (`summaryBar`) no es de la tabla: oculta la barra de totales del día que va debajo de ella.
+- **Filas** (`displayRowsForm.tsx`): visibilidad de cada fila fija, agrupadas por sección (`showRowsInTable` / `TABLE_ROW_SECTIONS`). Si se ocultan todas las filas de una sección, la tabla oculta también su título. La sección "Barra fija" (`summaryBar`) no es de la tabla: oculta la barra de totales del día que va debajo de ella (es el mismo ajuste que el botón "Totales del día" de la tabla).
 - **Valores por defecto** (`defaultsForm.tsx`): con qué valor se abren los selectores de la tabla (`config.defaults`). `displayDefaultNutritionistRecipes`: el selector de recetas se abre con las recetas propias del nutricionista y del cliente en vez de las de la base de datos.

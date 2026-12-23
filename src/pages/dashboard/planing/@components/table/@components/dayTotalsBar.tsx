@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
-import { setDayTotalsCollapsed } from "@src/store/slices/config/store";
-import useDayTotals, { type DayTotals } from "../hooks/dayTotals";
+import { setDayTotalsExpanded } from "@src/store/slices/config/store";
+import useDayTotals, { type DayTotals, type DayTotalsEntry } from "../hooks/dayTotals";
 
 interface BarLayout {
   /** Ancho de la tabla, también la parte oculta por el scroll horizontal */
@@ -31,12 +31,44 @@ const sameLayout = (a: BarLayout | null, b: BarLayout | null) =>
     a.columns.length === b.columns.length &&
     a.columns.every((width, i) => Math.abs(width - b.columns[i]) < 0.5));
 
-// Una letra por macro, para que los tres quepan en una línea en la columna de un día; el nombre, al pasar el ratón
-const MACROS = [
-  { key: "hc", letter: "data:dashboardTable.dayTotals.carbs", name: "data:macronutrients.carbs", color: "text-amber-300" },
-  { key: "prot", letter: "data:dashboardTable.dayTotals.protein", name: "data:macronutrients.protein", color: "text-rose-300" },
-  { key: "fat", letter: "data:dashboardTable.dayTotals.fat", name: "data:macronutrients.fats", color: "text-yellow-200" },
-] as const;
+type MacroKey = "hc" | "prot" | "fat";
+
+// Una letra por macro en el resumen, para que los tres quepan en una línea en la columna de un día
+const MACROS: { key: MacroKey; grams: keyof DayTotals; letter: string; name: string; color: string }[] = [
+  { key: "hc", grams: "hcGrams", letter: "data:dashboardTable.dayTotals.carbs", name: "data:dashboardTable.dayTotals.rows.carbs", color: "text-amber-300" },
+  { key: "prot", grams: "protGrams", letter: "data:dashboardTable.dayTotals.protein", name: "data:dashboardTable.dayTotals.rows.protein", color: "text-rose-300" },
+  { key: "fat", grams: "fatGrams", letter: "data:dashboardTable.dayTotals.fat", name: "data:dashboardTable.dayTotals.rows.fat", color: "text-yellow-200" },
+];
+
+/** Balance en color neutro: si un déficit está bien o mal depende del objetivo del deportista */
+const Balance = ({ value }: { value: number }) => {
+  const { t } = useTranslation();
+  const balance = Math.round(value);
+  return (
+    <span
+      title={t("data:dashboardTable.dayTotals.balanceHint")}
+      className="flex cursor-help items-center gap-0.5 text-sm font-semibold leading-5 tabular-nums text-white-green/90"
+    >
+      {balance > 0 && <ArrowUp className="size-3.5" aria-hidden />}
+      {balance < 0 && <ArrowDown className="size-3.5" aria-hidden />}
+      {Math.abs(balance)}
+    </span>
+  );
+};
+
+const Kcal = ({ value }: { value: number }) => {
+  const { t } = useTranslation();
+  return (
+    <span className="whitespace-nowrap leading-5">
+      <strong className="text-base leading-5 tabular-nums">{Math.round(value)}</strong>{" "}
+      <span className="text-[10px] uppercase text-white-green/60">{t("data:macronutrients.kcal")}</span>
+    </span>
+  );
+};
+
+const Dash = () => <span className="text-white-green/30">—</span>;
+
+// ---------- Resumen: kcal y balance arriba, g/kg de cada macro debajo ----------
 
 interface TotalsCellProps {
   totals: DayTotals | null;
@@ -44,7 +76,6 @@ interface TotalsCellProps {
   caption?: ReactNode;
 }
 
-// Cifras de los días un punto más grandes que el rótulo, con interlineado justo para no hacer más alta la barra
 const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
   const { t } = useTranslation();
   if (!totals) {
@@ -55,7 +86,6 @@ const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
       </div>
     );
   }
-  const balance = Math.round(totals.balance);
   const perKg = t("data:dashboardTable.dayTotals.perKg");
 
   return (
@@ -63,19 +93,8 @@ const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
       {caption}
       {/* En una columna estrecha el balance baja a otra línea en vez de pisar el día de al lado */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-1">
-        <span className="whitespace-nowrap leading-5">
-          <strong className="text-base leading-5 tabular-nums">{Math.round(totals.kcal)}</strong>{" "}
-          <span className="text-[10px] uppercase text-white-green/60">{t("data:macronutrients.kcal")}</span>
-        </span>
-        {/* Balance en color neutro: si un déficit está bien o mal depende del objetivo del deportista */}
-        <span
-          title={t("data:dashboardTable.dayTotals.balanceHint")}
-          className="flex cursor-help items-center gap-0.5 text-sm font-semibold leading-5 tabular-nums text-white-green/90"
-        >
-          {balance > 0 && <ArrowUp className="size-3.5" aria-hidden />}
-          {balance < 0 && <ArrowDown className="size-3.5" aria-hidden />}
-          {Math.abs(balance)}
-        </span>
+        <Kcal value={totals.kcal} />
+        <Balance value={totals.balance} />
       </div>
       {/* Los g/kg no se escriben: salen al pasar el ratón */}
       <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs leading-4 tabular-nums">
@@ -89,6 +108,81 @@ const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
   );
 };
 
+// ---------- Detalle: una línea por dato, con el nombre y la media en la primera columna ----------
+
+type DetailKey = "intake" | "burnt" | "balance" | MacroKey;
+const DETAIL_ROWS: DetailKey[] = ["intake", "burnt", "balance", "hc", "prot", "fat"];
+const detailLine = "flex h-6 items-center whitespace-nowrap";
+const macroOf = (row: DetailKey) => MACROS.find((macro) => macro.key === row);
+
+/** El valor de una línea del detalle. Un día sin comidas solo tiene gastadas */
+const DetailValue = ({ row, entry }: { row: DetailKey; entry: DayTotalsEntry | null }) => {
+  const { t } = useTranslation();
+  if (!entry || (row !== "burnt" && !entry.hasMeals)) return <Dash />;
+  const { totals } = entry;
+  if (row === "intake") return <Kcal value={totals.kcal} />;
+  if (row === "burnt") return <Kcal value={totals.burnt} />;
+  if (row === "balance") return <Balance value={totals.balance} />;
+  const macro = macroOf(row);
+  if (!macro) return null;
+  return (
+    <span title={`${t(macro.name)} (${t("data:dashboardTable.dayTotals.rows.macroUnits")})`} className="text-[13px] tabular-nums">
+      <strong>{totals[macro.key].toFixed(1)}</strong>
+      <span className="text-white-green/60"> · {Math.round(totals[macro.grams])} g</span>
+    </span>
+  );
+};
+
+// Línea vacía con la altura de la del rótulo "Media" y el botón, para que las líneas de los días queden a su altura
+const captionSpacer = <span className="h-6 shrink-0" aria-hidden />;
+
+const DetailDay = ({ entry }: { entry: DayTotalsEntry | null }) => (
+  <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-2">
+    {captionSpacer}
+    {DETAIL_ROWS.map((row) => (
+      <div key={row} className={detailLine}>
+        <DetailValue row={row} entry={entry} />
+      </div>
+    ))}
+  </div>
+);
+
+interface DetailAverageProps {
+  average: DayTotals | null;
+  caption: ReactNode;
+  /** El botón de volver al resumen: en la línea del rótulo, para dejar todo el ancho a los nombres */
+  button: ReactNode;
+}
+
+const DetailAverage = ({ average, caption, button }: DetailAverageProps) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden pl-1.5 pr-2">
+      <div className="flex h-6 shrink-0 items-center justify-between">
+        {button}
+        {/* Fuera de un contenedor flex: el self-start del rótulo no lo sube al borde de arriba */}
+        <span className="leading-3">{caption}</span>
+      </div>
+      {DETAIL_ROWS.map((row) => {
+        const macro = macroOf(row);
+        return (
+          <div key={row} className={`${detailLine} justify-between gap-2`}>
+            <span
+              title={macro ? `${t(macro.name)} (${t("data:dashboardTable.dayTotals.rows.macroUnits")})` : undefined}
+              className={`truncate pl-1 text-[11px] ${macro ? macro.color : "text-white-green/70"}`}
+            >
+              {t(macro ? macro.name : `data:dashboardTable.dayTotals.rows.${row}`)}
+            </span>
+            <DetailValue row={row} entry={average && { hasMeals: true, totals: average }} />
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ---------- Barra ----------
+
 interface DayTotalsBarProps {
   dayDates: FromDate[];
   /** Contenedor con el scroll horizontal de la tabla: la barra lo sigue */
@@ -98,14 +192,16 @@ interface DayTotalsBarProps {
 
 /**
  * Barra pegada al borde de abajo de la pantalla mientras se ve la tabla, con las kcal ingeridas, el balance y los
- * g/kg de cada día, y su media. Va fuera del contenedor con scroll horizontal (dentro, `sticky` se pegaría a él y
- * no a la pantalla): copia el ancho de las columnas de la tabla y sigue su scroll. Plegada queda solo un botón.
+ * g/kg de cada día, y su media. El botón de la izquierda la despliega en un resumen detallado (ingeridas, gastadas,
+ * balance y cada macro en g/kg y en gramos). Va fuera del contenedor con scroll horizontal (dentro, `sticky` se
+ * pegaría a él y no a la pantalla): copia el ancho de las columnas de la tabla y sigue su scroll. Se muestra u oculta
+ * con DayTotalsToggle, en la fila "Generar".
  */
 const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const isVisible = useAppSelector((state) => state.config.showRowsInTable.dayTotals);
-  const isCollapsed = useAppSelector((state) => state.config.dayTotalsCollapsed);
+  const isExpanded = useAppSelector((state) => state.config.dayTotalsExpanded);
   const { days, average } = useDayTotals(dayDates);
   const barRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<BarLayout | null>(null);
@@ -127,7 +223,7 @@ const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
     return () => observer.disconnect();
   }, [tableRef]);
 
-  // Mismo desplazamiento horizontal que la tabla, también al desplegarla
+  // Mismo desplazamiento horizontal que la tabla, también al volver a mostrarla
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
@@ -137,25 +233,31 @@ const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
     sync();
     scroller.addEventListener("scroll", sync, { passive: true });
     return () => scroller.removeEventListener("scroll", sync);
-  }, [scrollRef, layout, isVisible, isCollapsed]);
+  }, [scrollRef, layout, isVisible, isExpanded]);
 
   if (!isVisible || !layout) return null;
 
-  if (isCollapsed) {
-    return (
-      <div className="sticky bottom-2 z-20 mt-2 flex">
-        <button
-          type="button"
-          onClick={() => dispatch(setDayTotalsCollapsed(false))}
-          aria-expanded={false}
-          className="flex items-center gap-1.5 rounded-full bg-dark-green px-3 py-1.5 text-xs font-semibold text-white-green shadow-lg transition-colors hover:bg-fade-dark-green"
-        >
-          <ChevronUp className="size-3.5" aria-hidden />
-          {t("data:dashboardTable.dayTotals.label")}
-        </button>
-      </div>
-    );
-  }
+  const caption = (
+    <span
+      title={t("data:dashboardTable.dayTotals.averageHint")}
+      className="h-3 cursor-help self-start text-[9px] font-semibold uppercase leading-3 tracking-wide text-white-green/60"
+    >
+      {t("data:dashboardTable.dayTotals.average")}
+    </span>
+  );
+  const align = isExpanded ? "items-start" : "items-center";
+  const expandButton = (
+    <button
+      type="button"
+      onClick={() => dispatch(setDayTotalsExpanded(!isExpanded))}
+      aria-expanded={isExpanded}
+      aria-label={t(`data:dashboardTable.dayTotals.${isExpanded ? "shrink" : "expand"}`)}
+      title={t(`data:dashboardTable.dayTotals.${isExpanded ? "shrink" : "expand"}`)}
+      className="shrink-0 rounded p-1 text-white-green/70 transition-colors hover:bg-white-green/10 hover:text-white-green"
+    >
+      <ChevronsUpDown className="size-4" aria-hidden />
+    </button>
+  );
 
   return (
     <div className="sticky bottom-2 z-20 mt-2">
@@ -166,41 +268,35 @@ const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
         className="overflow-hidden rounded-2xl bg-dark-green py-1.5 text-white-green shadow-lg"
       >
         <div
-          className="grid items-center"
+          className="grid"
           style={{
             width: layout.width,
             gridTemplateColumns: layout.columns.map((width) => `${width}px`).join(" "),
           }}
         >
           {/* Fija a la izquierda, como la columna de etiquetas de la tabla */}
-          <div className="sticky left-0 z-10 flex h-full items-center gap-1 bg-dark-green pl-1.5">
-            <button
-              type="button"
-              onClick={() => dispatch(setDayTotalsCollapsed(true))}
-              aria-expanded
-              aria-label={t("data:dashboardTable.dayTotals.collapse")}
-              title={t("data:dashboardTable.dayTotals.collapse")}
-              className="shrink-0 rounded p-1 text-white-green/70 transition-colors hover:bg-white-green/10 hover:text-white-green"
-            >
-              <ChevronDown className="size-4" aria-hidden />
-            </button>
-            <TotalsCell
-              totals={average}
-              caption={
-                <span
-                  title={t("data:dashboardTable.dayTotals.averageHint")}
-                  className="cursor-help self-start text-[9px] font-semibold uppercase leading-3 tracking-wide text-white-green/60"
-                >
-                  {t("data:dashboardTable.dayTotals.average")}
-                </span>
-              }
-            />
+          <div className={`sticky left-0 z-10 flex h-full gap-1 bg-dark-green ${isExpanded ? "" : "pl-1.5"} ${align}`}>
+            {isExpanded ? (
+              <DetailAverage average={average} caption={caption} button={expandButton} />
+            ) : (
+              <>
+                {expandButton}
+                <TotalsCell totals={average} caption={caption} />
+              </>
+            )}
           </div>
-          {dayDates.map((date, i) => (
-            <div key={date.save()} className="flex h-full items-center border-l border-white-green/10">
-              <TotalsCell totals={days[i] ?? null} />
-            </div>
-          ))}
+          {dayDates.map((date, i) => {
+            const entry = days[i] ?? null;
+            return (
+              <div key={date.save()} className={`flex h-full border-l border-white-green/10 ${align}`}>
+                {isExpanded ? (
+                  <DetailDay entry={entry} />
+                ) : (
+                  <TotalsCell totals={entry?.hasMeals ? entry.totals : null} />
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

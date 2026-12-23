@@ -2,8 +2,8 @@
 
 Tabla semanal (7 columnas de día + 1 columna de etiqueta) que muestra y edita
 la planificación nutricional del usuario: presets del día, comidas, horas de
-entrenamiento, kcal de entrenamiento, carreras, kcal ingeridas y gastadas, balance energético, macros por kg y
-comentarios/eventos/enlace y el documento adjunto del día. Se monta desde [index.tsx](index.tsx) como
+entrenamiento, kcal de entrenamiento, carreras y comentarios/eventos/enlace y el documento adjunto del día. Debajo,
+la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta desde [index.tsx](index.tsx) como
 `WeeklyMeals`.
 
 ## Piezas principales
@@ -13,20 +13,16 @@ comentarios/eventos/enlace y el documento adjunto del día. Se monta desde [inde
   y renderiza el `<table>`.
 - **[hooks/rows.ts](hooks/rows.ts)** — construye el array de `RowInfo` (una
   entrada por fila) a partir de varias queries de TanStack Query (planning,
-  meals, meals del usuario, carreras de la semana y macros diarios). Cada bloque de datos (comidas,
-  entrenamiento, balance energético, macros, comentarios/eventos) se monta
+  meals, meals del usuario, macros de cada comida y carreras de la semana). Cada bloque de datos (comidas,
+  entrenamiento, comentarios/eventos) se monta
   en su propio `useMemo` y luego se concatenan, intercalando filas de
   cabecera (`isFullWidth: true`) entre secciones.
   Las filas fijas se filtran según `state.config.showRowsInTable` (Redux,
   persistido; se edita en Configuración → Teclado). Las claves y su sección
   están en `TABLE_ROW_SECTIONS` del slice `config`. Si una sección se queda
   sin filas visibles, su cabecera tampoco se muestra.
-  Las kcal ingeridas (`total_intake_kcal`), las gastadas (`total_burnt_kcal`),
-  el balance energético y los macros por kg **no se calculan en el cliente**:
-  salen de la RPC `calculate_macros_for_date_range` (`useFetchMacrosForDateRange`
-  en `services/tanstack/user/macros.ts`). Cualquier mutación que cambie comidas,
-  ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones debe llamar
-  a `invalidateMacros(userId)`.
+  Las secciones de balance energético y macronutrientes diarios se quitaron el 23/12/2026: lo que enseñaban está en
+  la barra de totales del día.
 - **[hooks/columns.tsx](hooks/columns.tsx)** — define las columnas de
   `react-table`: una columna fija de etiqueta (`rowLabel`) y una por cada día
   de la semana. La celda de cada columna de día decide qué componente de
@@ -141,7 +137,7 @@ refetch no dispara el scroll — solo un cambio real de fila lo hace.
 | `INPUT_RACES` | `CellRace` | — (`onAction`: navega a `APP_ROUTES.RACES`) |
 | `INPUT_COMMENTS`, `INPUT_EVENTS` | `CellText` | `TextInput` |
 | `INPUT_CUSTOM_URL` | `CellText` (solo `https://`) | `TextInput` con `validate` |
-| resto (`DISPLAY_*`) | `CellDisplay` | — (solo lectura) |
+| resto | `CellDisplay` | — (solo lectura) |
 
 Las columnas de día usan siempre el mismo `columnDef.cell`
 ([cells/dayCell.tsx](@components/cells/dayCell.tsx)) y el contenido sale de
@@ -171,24 +167,30 @@ cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo
 ## Barra de totales del día
 
 [@components/dayTotalsBar.tsx](@components/dayTotalsBar.tsx) va debajo de la tabla y se queda pegada al borde de abajo
-de la pantalla mientras se ve la tabla. Por cada día enseña las kcal ingeridas, el balance (ingeridas menos gastadas)
-con una flecha y los g/kg de hidratos, proteína y grasa, sin el nombre ni la fecha del día (cada uno va bajo su columna).
-En la primera columna va la media de los días con comidas, con el rótulo "Media" encima. Los g/kg no se escriben:
-salen al pasar el ratón por cada macro. Las cifras de los días van con el interlineado justo para que la barra no sea
-más alta que la columna de la media. Son
-los mismos números que las filas de balance energético y macros por kg: salen de la misma RPC
-(`user_planning_days_macros`, en [hooks/dayTotals.ts](hooks/dayTotals.ts)), así que se actualizan con lo que invalide
-esas filas. Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno, así
-que un día sin comidas tendría de balance todo el gasto: sale vacío ("Sin comidas") y no cuenta en la media.
+de la pantalla mientras se ve la tabla. Sustituye a las antiguas filas de balance energético y macros por kg. Los
+números **no se calculan en el cliente**: salen de la RPC `user_planning_days_macros` (`useFetchMacrosForDateRange` en
+`services/tanstack/user/macros.ts`, leída en [hooks/dayTotals.ts](hooks/dayTotals.ts)). Cualquier mutación que cambie
+comidas, ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones debe llamar a `invalidateMacros(userId)`.
 
+- **Resumen** (por defecto): por cada día, las kcal ingeridas, el balance (ingeridas menos gastadas) con una flecha y
+  los g/kg de hidratos, proteína y grasa (H, P, G; los g/kg salen al pasar el ratón), sin el nombre ni la fecha del día:
+  cada uno va bajo su columna. En la primera columna, la media de los días con comidas, con el rótulo "Media" encima.
+  Las cifras de los días van con el interlineado justo para que la barra no sea más alta que la columna de la media.
+- **Detalle**: el botón de las flechas, a la izquierda, despliega una línea por dato: kcal ingeridas, kcal gastadas,
+  balance y cada macro en g/kg y en gramos, con su nombre y la media en la primera columna. Desplegada dura la sesión
+  (`config.dayTotalsExpanded`, sin persistir).
+- Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno. Un día sin
+  comidas tendría de balance todo el gasto: en el resumen sale "Sin comidas" y en el detalle solo sus gastadas. No
+  cuenta en la media, tampoco en la de las gastadas, para que el balance medio sea la resta de las otras dos.
 - El balance va en color neutro: si un déficit está bien o mal depende del objetivo del deportista.
 - Va fuera del contenedor con scroll horizontal, porque dentro `sticky` se pegaría a él y no a la pantalla. Copia el
   ancho de cada columna de la tabla (medido en su primera fila con celdas, con `ResizeObserver` y en cada render) y su
   desplazamiento horizontal; la columna de la media queda fija a la izquierda, como la de etiquetas.
 - En una columna estrecha el balance baja a otra línea.
-- El botón de la flecha, a la izquierda, la pliega: queda solo un botón "Totales del día" para volver a abrirla. Plegada
-  dura la sesión (`config.dayTotalsCollapsed`, sin persistir); al recargar vuelve a salir abierta.
-- Se oculta desde Configuración → Teclado, sección "Barra fija" (`showRowsInTable.dayTotals`).
+- Se muestra u oculta con el botón "Totales del día" ([@components/dayTotalsToggle.tsx](@components/dayTotalsToggle.tsx)),
+  en la columna de nombres de la fila "Generar", que no tenía otra función: está en la tabla y no se mueve con la
+  barra. Cambia el mismo ajuste que Configuración → Teclado, "Barra fija" (`showRowsInTable.dayTotals`), así que se
+  guarda. Si se oculta la fila "Generar", queda la configuración.
 
 ## Fila de documento
 

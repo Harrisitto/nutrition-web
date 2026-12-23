@@ -7,17 +7,24 @@
         "racesCell": "Races on {{day}}: {{kcal}} kcal",
         "racesCellEmpty": "Races on {{day}}: none",
         "trainingKcalHeader": "Training Kcal",
-        "energyBalanceHeader": "Energy Balance",
-        "intakeKcalRow": "Intake kcal",
-        "burntKcalRow": "Burnt kcal",
-        "energyBalanceRow": "Daily balance",
         "weekBalance": "Week Balance",
         "dayTotals": {
             "label": "Daily totals",
             "average": "Average",
             "averageHint": "Average of the days with meals",
             "perKg": "g/kg",
-            "collapse": "Collapse daily totals",
+            "toggle": "Show or hide the daily totals bar",
+            "expand": "Show the detailed summary",
+            "shrink": "Back to the summary",
+            "rows": {
+                "intake": "Intake",
+                "burnt": "Burnt",
+                "balance": "Balance",
+                "carbs": "Carbs",
+                "protein": "Protein",
+                "fat": "Fat",
+                "macroUnits": "g/kg · g"
+            },
             "carbs": "C",
             "protein": "P",
             "fat": "F",
@@ -86,13 +93,6 @@
             "fixedHint": "The client can't change it. Click to remove the lock",
             "added": "Added",
             "pieceUnit": "pc"
-        },
-        "dailyMacros": {
-            "header": "Daily Macronutrients",
-            "carbsPerkg": "Carbs/kg",
-            "proteinPerkg": "Protein/kg",
-            "fatsPerkg": "Fats/kg",
-            "weeklyAvg": "Weekly Average"
         },
         "daysOfWeek": {
             "0": "Monday",

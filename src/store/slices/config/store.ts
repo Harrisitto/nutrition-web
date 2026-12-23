@@ -4,8 +4,8 @@ import FromDate from "@src/helpers/dates";
 
 export interface ConfigState {
   sidebarOpen: boolean;
-  /** Barra de totales del día plegada: dura la sesión (no se persiste); para quitarla del todo, showRowsInTable */
-  dayTotalsCollapsed: boolean;
+  /** Barra de totales del día con el resumen detallado: dura la sesión (no se persiste) */
+  dayTotalsExpanded: boolean;
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -81,9 +81,8 @@ export const mergeDefaults = (saved: unknown): DefaultsState => {
 export const TABLE_ROW_SECTIONS = {
   tools: ["presets", "autoGenerate"],
   training: ["trainingKcal", "trainingHc", "races"],
-  energyBalance: ["intakeKcal", "burntKcal", "energyBalance"],
-  dailyMacros: ["carbsPerKg", "proteinPerKg", "fatPerKg"],
-  // No es una sección de la tabla: la barra fija con los totales de cada día, debajo de ella
+  // No es una sección de la tabla: la barra fija con los totales de cada día, debajo de ella. Sustituye a las
+  // secciones de balance energético y macronutrientes diarios
   summaryBar: ["dayTotals"],
   comments: ["comments", "events", "links", "documents"],
 } as const;
@@ -184,7 +183,7 @@ const initialState: ConfigState = {
    * SIDEBAR
    */
   sidebarOpen: false,
-  dayTotalsCollapsed: false,
+  dayTotalsExpanded: false,
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },
@@ -278,8 +277,8 @@ const configSlice = createSlice({
     setDefaults: (state, action: PayloadAction<Partial<DefaultsState>>) => {
       state.defaults = { ...state.defaults, ...action.payload };
     },
-    setDayTotalsCollapsed: (state, action: PayloadAction<boolean>) => {
-      state.dayTotalsCollapsed = action.payload;
+    setDayTotalsExpanded: (state, action: PayloadAction<boolean>) => {
+      state.dayTotalsExpanded = action.payload;
     },
   },
 });
@@ -294,6 +293,6 @@ export const {
   setAutoAdjustMeals,
   setRowVisibility,
   setDefaults,
-  setDayTotalsCollapsed,
+  setDayTotalsExpanded,
 } = configSlice.actions;
 export default configSlice.reducer;
