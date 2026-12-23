@@ -181,7 +181,8 @@ const MealTypeEditor = ({
   if (recipeTypeId !== null) {
     // Las líneas de la receta solo siguen si el guardado no la cambia: mismo tipo y misma
     // elección (sin receta fija, o la misma receta). Si cambia, la base de datos copia la
-    // nueva con las cantidades del tipo. Los adicionales se quedan siempre
+    // nueva escalada al objetivo de la comida (al del tipo, si cambia el tipo). Los adicionales
+    // se quedan siempre
     const keepsRecipe = (recipeId: number | null) =>
       !!currentMeal &&
       currentMeal.type_id === recipeTypeId &&
@@ -195,10 +196,16 @@ const MealTypeEditor = ({
     // Avisa de que la receta (elegida o la que elija la base de datos) se copia al guardar
     const recipeChangesFor = (recipeId: number | null) => !keepsRecipe(recipeId);
 
+    // El objetivo guardado solo vale con el tipo que ya tiene la comida: con otro, la base de
+    // datos lo sustituye por el del tipo nuevo
+    const targetMacros =
+      currentMeal?.type_id === recipeTypeId ? currentMeal.target_macros : null;
+
     return (
       <RecipeSelectEditor
         typeId={recipeTypeId}
         mealId={mealId}
+        targetMacros={targetMacros}
         initialIngredientsFor={ingredientsFor}
         recipeChangesFor={recipeChangesFor}
         onSave={(recipeId) => saveMeal(recipeTypeId, recipeId).finally(onClose)}

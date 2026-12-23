@@ -1,5 +1,8 @@
 import type { Database as GeneratedDatabase, Json } from './types'
 
+// public.macros of a planned meal (user_planning_meals.target_macros): when there is a target, it has the three
+export type TargetMacros = { carbs: number; protein: number; fat: number }
+
 // jsonb columns of nutri_race_plans, ordered by km (the same fields save_race_plan takes)
 export type RacePlanStep = {
     km_start: number
@@ -247,6 +250,9 @@ type ViewOverrides = {
                 Row: {
                     client_id: string; date: string; meal_id: number; type_id: number
                     recipe_id: number | null; is_fixed_recipe: boolean; recipe_comment: string | null
+                    // Macros the recipe is scaled to: the prescribed ones, else those of the type. Read only.
+                    // null = type without macros
+                    target_macros: TargetMacros | null
                 }
             }
             // amount in unit_id of that ingredient (catalog_ingredient_units). recipe_id (read-only): line of the

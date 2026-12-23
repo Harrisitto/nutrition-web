@@ -223,7 +223,7 @@ export const useMutatePlaningMeals = ({
 
       return data;
     },
-    // 23514: receta fijada que no llega a las macros del tipo; 42501/55000: sin permiso o sin suscripción
+    // 23514: receta fijada que no llega a las macros objetivo de la comida; 42501/55000: sin permiso o sin suscripción
     onError: addMutationError,
     onSuccess: (data) => {
       invalidateMacros(userId);

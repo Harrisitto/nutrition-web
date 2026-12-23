@@ -181,7 +181,7 @@ La receta de una comida está en sus filas de `user_planning_meal_ingredients` (
 `services/tanstack/data/ingredients.ts`), que apuntan a la comida por `(client_id, date, meal_id)`:
 
 - `recipe_id` con valor: línea de la receta, copiada por la base de datos con las cantidades del
-  tipo (congeladas). Solo se cambia su cantidad o unidad; se quita poniéndola a 0 (se queda y no
+  objetivo de la comida (congeladas). Solo se cambia su cantidad o unidad; se quita poniéndola a 0 (se queda y no
   suma). No se insertan ni se borran (42501).
 - `recipe_id` NULL: ingrediente adicional (cantidad > 0). Un adicional puede repetir un ingrediente
   de la receta, así que los filtros de update/delete llevan siempre `recipe_id`.
@@ -191,6 +191,11 @@ más los adicionales). PostgREST no embebe la receta desde la comida: `useFetchP
 la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_recipes`) y la deja en
 `recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
+
+El objetivo de la comida es `user_planning_meals.target_macros` (solo lectura): las macros que ha
+pautado el nutricionista (cambiar las cantidades de las líneas de la receta las cambia) o, si no, las del
+tipo; null en un tipo sin macros. Al cambiar de tipo pasa a ser el del tipo nuevo. Se refiere solo a la
+receta: los adicionales van aparte.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
 de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo
@@ -218,12 +223,15 @@ si se les pone una receta hay que quitarlos a mano.
   Si cambia, avisa de que la receta nueva se copia al guardar (sus líneas se ajustan reabriendo la comida).
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
-  que llegan al tipo; con `p_meal_id` = la comida que se edita, primero las de la dieta del cliente para
+  que llegan; con `p_meal_id` = la comida que se edita, primero las de la dieta del cliente para
   esa comida, marcadas "Dieta" (`in_diet`); cursor (in_diet, score, id); en las propias la marca sale de
-  las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente que se pueden escalar al tipo
+  las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente
   (RPC `get_custom_recipes_for_type` con `p_type_id` = el de la comida,
-  `useFetchCustomRecipesForType`, paginadas por id): las dos listas ofrecen solo recetas que llegan a las macros del tipo,
-  y sus cantidades salen de `user_recipe_type_ingredients`. Solo se pide la lista visible. Se abre
+  `useFetchCustomRecipesForType`, paginadas por id). Si se elige el mismo tipo que ya tiene la comida y
+  esta tiene objetivo (`target_macros`), la lista de la base de datos va con `p_macros` y las cantidades
+  salen de la RPC `preview_recipes_for_macros`; con otro tipo, sin comida guardada o sin objetivo, todo va
+  por el tipo (`user_recipe_type_ingredients`). La lista de propias se filtra siempre por el tipo; la que no
+  llega al objetivo se muestra con sus cantidades de partida. Solo se pide la lista visible. Se abre
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
