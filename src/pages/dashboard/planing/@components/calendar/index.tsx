@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppSelector } from "@src/store/store";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
@@ -6,104 +6,107 @@ import { SelectDateHeader } from "./@components/selectDate";
 import { CalendarView } from "./@components/weekRow";
 import FromDate from "@src/helpers/dates";
 
-const RANGE_WEEKS = 6; // Número de semanas a mostrar en el calendario
+// Semanas a la vista: la anterior a la seleccionada, la seleccionada y las dos siguientes
+const RANGE_WEEKS = 4;
+const WEEKS_BEFORE = 1;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const addDays = (date: Date, days: number) => {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+};
+
+// Lunes de la semana de una fecha, a las 00:00
+const mondayOf = (date: Date) => {
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  return addDays(day, -((day.getDay() + 6) % 7));
+};
+
+// Semanas entre dos lunes; redondeado por los cambios de hora
+const weeksBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / (7 * DAY_MS));
+
+/** Leyenda de los colores, sin texto: cada punto dice lo que es al pasar el ratón */
+const CalendarLegend = () => {
+  const { t } = useTranslation();
+  const items = [
+    { label: "data:dashboardTable.calendar.selectedWeek", mark: "h-2 w-3 rounded-xs bg-nutrition-green/35" },
+    { label: "data:dashboardTable.calendar.event", mark: "size-2 rounded-full bg-orange-500" },
+    { label: "data:dashboardTable.calendar.planing", mark: "size-2 rounded-full bg-cyan-500" },
+    { label: "data:dashboardTable.calendar.training", mark: "size-2 rounded-full bg-violet-500" },
+  ];
+  return (
+    <div className="flex items-center gap-1">
+      {items.map(({ label, mark }) => (
+        <span
+          key={label}
+          role="img"
+          aria-label={t(label)}
+          title={t(label)}
+          className="flex size-4 cursor-help items-center justify-center"
+        >
+          <span className={mark} />
+        </span>
+      ))}
+    </div>
+  );
+};
 
 export const SelectDateCalendar = () => {
-  const { t } = useTranslation();
   const selectedDayStr = useAppSelector((state) => state.config.selectedDay);
   const weekdays = useDaysOfWeek();
 
-  const selectedDate = useMemo(
-    () => new FromDate(selectedDayStr),
-    [selectedDayStr],
+  const selectedMonday = useMemo(() => mondayOf(new FromDate(selectedDayStr)), [selectedDayStr]);
+
+  // Lunes de la primera fila. Pulsar otra semana de las que se ven no lo mueve, para que el calendario no se desplace
+  // bajo el ratón; solo se recoloca si la semana seleccionada cambia y queda fuera
+  const [firstMonday, setFirstMonday] = useState(() => addDays(selectedMonday, -7 * WEEKS_BEFORE));
+
+  useEffect(() => {
+    setFirstMonday((prev) => {
+      const offset = weeksBetween(prev, selectedMonday);
+      return offset >= 0 && offset < RANGE_WEEKS ? prev : addDays(selectedMonday, -7 * WEEKS_BEFORE);
+    });
+  }, [selectedMonday]);
+
+  const calendarGrid = useMemo(
+    () =>
+      Array.from({ length: RANGE_WEEKS }, (_, week) =>
+        Array.from({ length: 7 }, (_, day) => addDays(firstMonday, week * 7 + day)),
+      ),
+    [firstMonday],
   );
 
-  const [viewDate, setViewDate] = useState(
-    () => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
-  );
-
-  const calendarGrid = useMemo(() => {
-    const year = viewDate.getFullYear();
-    const month = viewDate.getMonth();
-
-    const firstDayOfMonth = new Date(year, month, 1);
-    let dayOfWeek = firstDayOfMonth.getDay() - 1;
-    if (dayOfWeek === -1) dayOfWeek = 6;
-
-    const startDate = new Date(firstDayOfMonth);
-    startDate.setDate(startDate.getDate() - dayOfWeek);
-
-    const days: Date[][] = [];
-    const current = new Date(startDate);
-
-    let i = 0;
-    let j = 0;
-
-    while (i < RANGE_WEEKS) {
-      while (j < 7) {
-        days[i] = days[i] || [];
-        days[i][j] = new Date(current);
-        current.setDate(current.getDate() + 1);
-        j++;
-      }
-      j = 0;
-      i++;
-    }
-
-    return days;
-  }, [viewDate]);
+  // El mes y el año de la cabecera son los del jueves de la segunda fila (al entrar, la semana seleccionada)
+  const anchor = addDays(firstMonday, 7 * WEEKS_BEFORE + 3);
 
   return (
-    <div className="mt-3 w-fit max-w-full flex-none rounded-2xl border border-nutrition-green/20 bg-white p-4 shadow-sm">
-      {/* Header Navegación con Selects Interactivos */}
-      <div className="mb-3 flex flex-col items-center justify-between px-1">
+    <div className="mt-3 w-fit max-w-full flex-none rounded-2xl border border-nutrition-green/20 bg-white px-4 py-3 shadow-sm">
+      <div className="flex flex-col items-center justify-between px-1">
         <SelectDateHeader
-          viewMonth={(num) => {
-            setViewDate(
-              (prev) => new Date(prev.getFullYear(), num, prev.getDay()),
-            );
-          }}
-          viewYear={(num) => {
-            setViewDate(
-              (prev) => new Date(num, prev.getMonth(), prev.getDay()),
-            );
-          }}
+          month={anchor.getMonth()}
+          year={anchor.getFullYear()}
+          legend={<CalendarLegend />}
+          onShiftWeeks={(weeks) => setFirstMonday((prev) => addDays(prev, 7 * weeks))}
+          onSelectYear={(year) =>
+            setFirstMonday((prev) => {
+              const moved = new Date(prev);
+              moved.setFullYear(prev.getFullYear() + year - anchor.getFullYear());
+              return mondayOf(moved);
+            })
+          }
         />
         {/* Días de la semana */}
-        <div className="m-3 w-full" />
-        <div className="mb-1 grid grid-cols-7 text-center">
+        <div className="mb-1 mt-3 grid grid-cols-7 text-center">
           {weekdays.map((day) => (
-            <span
-              key={day}
-              className="w-9 text-xs font-semibold text-dark-green/60"
-            >
+            <span key={day} className="w-9 text-xs font-semibold text-dark-green/60">
               {day.slice(0, 3)}
             </span>
           ))}
         </div>
         {/* Grid del Calendario */}
         <CalendarView weeksGrid={calendarGrid} />
-
-        {/* Leyenda: w-0 para no ensanchar la tarjeta (w-fit) y min-w-full para ocupar el ancho
-            del calendario; asi hace wrap en vez de estirarla */}
-        <div className="flex w-0 min-w-full flex-wrap items-center gap-3 border-t border-nutrition-green/10 pt-3 text-xs text-dark-green/75">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-3 rounded-xs bg-nutrition-green/35" />
-            {t("data:dashboardTable.calendar.selectedWeek")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-            {t("data:dashboardTable.calendar.event")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500" />
-            {t("data:dashboardTable.calendar.planing")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-            {t("data:dashboardTable.calendar.training")}
-          </span>
-        </div>
       </div>
     </div>
   );

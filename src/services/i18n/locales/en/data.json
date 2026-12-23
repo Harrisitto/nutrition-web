@@ -19,6 +19,10 @@
                 "intake": "Intake",
                 "burnt": "Burnt",
                 "burntHint": "Burnt kcal: basal metabolism times activity factor, plus training",
+                "burntBase": "Basal × activity",
+                "burntBaseHint": "Basal metabolism times the client's activity factor",
+                "burntTraining": "Training",
+                "burntTrainingHint": "Kcal burnt in training («Training kcal» row)",
                 "intakeHint": "Intake kcal: meals, plus training and race carbs",
                 "balance": "Balance",
                 "carbs": "Carbs",
@@ -158,7 +162,9 @@
             "training": "Training",
             "planing": "Planing",
             "event": "Event",
-            "selectedWeek": "Selected Week"
+            "selectedWeek": "Selected Week",
+            "prevWeek": "Previous week",
+            "nextWeek": "Next week"
         },
         "navigation": {
             "header": "Navigate to",
@@ -818,8 +824,6 @@
         "toolbar": {
             "label": "Planning tools",
             "dayTotalsHint": "Show or hide the daily totals bar",
-            "detail": "Detail",
-            "detailHint": "Show the totals bar with the detailed summary",
             "autoAdjust": "Auto adjust",
             "trainingKcal": "Training kcal",
             "trainingCarbs": "Training carbs",

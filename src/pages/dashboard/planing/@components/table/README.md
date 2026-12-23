@@ -176,10 +176,11 @@ comidas, ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones deb
   los g/kg de hidratos, proteína y grasa (H, P, G; los g/kg salen al pasar el ratón), sin el nombre ni la fecha del día:
   cada uno va bajo su columna. En la primera columna, la media de los días con comidas, con el rótulo "Media" encima.
   Las cifras de los días van con el interlineado justo para que la barra no sea más alta que la columna de la media.
-- **Detalle**: el botón de las flechas, a la izquierda (o "Detalle" en la botonera), despliega una línea por dato:
-  kcal gastadas, kcal ingeridas, balance y cada macro en g/kg y en gramos. En la primera columna van el nombre de cada
-  línea y la media; en las de los días, un símbolo pequeño (llama, cubiertos, balanza y las letras H, P y G) que dice
-  lo que es al pasar el ratón. Desplegada dura la sesión (`config.dayTotalsExpanded`, sin persistir).
+- **Detalle**: el botón de las flechas, a la izquierda de la barra (solo ahí), despliega una línea por dato: kcal
+  gastadas, desglosadas debajo, en pequeño, en el basal por el factor de actividad (`bmr_kcal` de la RPC) y el entreno
+  (`total_burning_training_kcal`); kcal ingeridas, balance y cada macro en g/kg y en gramos. En la primera columna van
+  el nombre de cada línea y la media; en las de los días, un símbolo pequeño (llama, pulso, pesa, cubiertos, balanza y
+  las letras H, P y G) que dice lo que es al pasar el ratón. Desplegada dura la sesión (`config.dayTotalsExpanded`, sin persistir).
 - Las gastadas son el metabolismo basal por el factor de actividad del cliente más las kcal de entreno. Un día sin
   comidas tendría de balance todo el gasto: en el resumen sale "Sin comidas" y en el detalle solo sus gastadas. No
   cuenta en la media, tampoco en la de las gastadas, para que el balance medio sea la resta de las otras dos.

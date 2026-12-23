@@ -6,9 +6,9 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 
 | Grupo | Botones | Estado |
 |---|---|---|
-| Totales del día | "Totales del día" muestra u oculta la barra fija; "Detalle" la despliega (se desactiva con la barra oculta) | `showRowsInTable.dayTotals` (se guarda); `dayTotalsExpanded` (sesión) |
-| Ajuste automático | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | `autoAdjustMeals` (se guarda) |
-| Filas visibles | Desplegable ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con las comidas y las filas fijas de la tabla, y un enlace a Configuración → Teclado, donde además se ordenan las comidas | `showMealsInTable`, `showRowsInTable` (se guardan) |
+| Totales del día (izquierda) | Muestra u oculta la barra fija. Su detalle se abre solo desde la propia barra (⇕) | `showRowsInTable.dayTotals` (se guarda) |
+| Filas visibles (izquierda, junto al anterior) | Desplegable ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con las comidas y las filas fijas de la tabla, y un enlace a Configuración → Teclado, donde además se ordenan las comidas | `showMealsInTable`, `showRowsInTable` (se guardan) |
+| Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | `autoAdjustMeals` (se guarda) |
 
 - Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).
 - La navegación de la tabla escucha el teclado en `window`: la botonera corta Enter, espacio y Escape para que no abran

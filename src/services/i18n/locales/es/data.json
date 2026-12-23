@@ -19,6 +19,10 @@
                 "intake": "Ingeridas",
                 "burnt": "Gastadas",
                 "burntHint": "Kcal gastadas: metabolismo basal por factor de actividad, más el entreno",
+                "burntBase": "Basal × actividad",
+                "burntBaseHint": "Metabolismo basal por el factor de actividad del cliente",
+                "burntTraining": "Entreno",
+                "burntTrainingHint": "Kcal gastadas en el entreno (fila «Kcal de entrenamiento»)",
                 "intakeHint": "Kcal ingeridas: comidas, más los HC de entreno y de carrera",
                 "balance": "Balance",
                 "carbs": "Hidratos",
@@ -159,6 +163,8 @@
             "planing": "Planificacion",
             "event": "Evento",
             "selectedWeek": "Semana seleccionada",
+            "prevWeek": "Semana anterior",
+            "nextWeek": "Semana siguiente",
             "info": "Ver informacion de la app"
         },
         "navigation": {
@@ -819,8 +825,6 @@
         "toolbar": {
             "label": "Herramientas de la planificación",
             "dayTotalsHint": "Mostrar u ocultar la barra de totales del día",
-            "detail": "Detalle",
-            "detailHint": "Ver la barra de totales con el resumen detallado",
             "autoAdjust": "Ajuste automático",
             "trainingKcal": "Kcal de entreno",
             "trainingCarbs": "HC de entreno",

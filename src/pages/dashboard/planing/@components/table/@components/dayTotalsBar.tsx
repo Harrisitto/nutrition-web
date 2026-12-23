@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Flame, Scale, Utensils, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Dumbbell, Flame, HeartPulse, Scale, Utensils, type LucideIcon } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setDayTotalsExpanded } from "@src/store/slices/config/store";
@@ -56,11 +56,12 @@ const Balance = ({ value }: { value: number }) => {
   );
 };
 
-const Kcal = ({ value }: { value: number }) => {
+/** sub: una parte de otra cifra (el basal y el entreno dentro de las gastadas), en pequeño */
+const Kcal = ({ value, sub = false }: { value: number; sub?: boolean }) => {
   const { t } = useTranslation();
   return (
-    <span className="whitespace-nowrap leading-5">
-      <strong className="text-base leading-5 tabular-nums">{Math.round(value)}</strong>{" "}
+    <span className={`whitespace-nowrap leading-5 ${sub ? "text-white-green/80" : ""}`}>
+      <strong className={`${sub ? "text-[13px] font-semibold" : "text-base"} leading-5 tabular-nums`}>{Math.round(value)}</strong>{" "}
       <span className="text-[10px] uppercase text-white-green/60">{t("data:macronutrients.kcal")}</span>
     </span>
   );
@@ -110,19 +111,25 @@ const TotalsCell = ({ totals, caption }: TotalsCellProps) => {
 
 // ---------- Detalle: una línea por dato, con el nombre y la media en la primera columna ----------
 
-type DetailKey = "intake" | "burnt" | "balance" | MacroKey;
-// Primero las gastadas: el punto de partida del día, frente al que se leen las ingeridas y el balance
-const DETAIL_ROWS: DetailKey[] = ["burnt", "intake", "balance", "hc", "prot", "fat"];
+type BurntKey = "burnt" | "burntBase" | "burntTraining";
+type DetailKey = BurntKey | "intake" | "balance" | MacroKey;
+// Primero las gastadas, desglosadas en el basal por el factor de actividad y el entreno: el punto de partida del día,
+// frente al que se leen las ingeridas y el balance
+const DETAIL_ROWS: DetailKey[] = ["burnt", "burntBase", "burntTraining", "intake", "balance", "hc", "prot", "fat"];
+const BURNT_ROWS: DetailKey[] = ["burnt", "burntBase", "burntTraining"];
+const isBurntPart = (row: DetailKey) => row === "burntBase" || row === "burntTraining";
 const detailLine = "flex h-6 items-center whitespace-nowrap";
 const macroOf = (row: DetailKey) => MACROS.find((macro) => macro.key === row);
 
 /** El valor de una línea del detalle. Un día sin comidas solo tiene gastadas */
 const DetailValue = ({ row, entry }: { row: DetailKey; entry: DayTotalsEntry | null }) => {
   const { t } = useTranslation();
-  if (!entry || (row !== "burnt" && !entry.hasMeals)) return <Dash />;
+  if (!entry || (!BURNT_ROWS.includes(row) && !entry.hasMeals)) return <Dash />;
   const { totals } = entry;
   if (row === "intake") return <Kcal value={totals.kcal} />;
   if (row === "burnt") return <Kcal value={totals.burnt} />;
+  if (row === "burntBase") return <Kcal value={totals.burntBase} sub />;
+  if (row === "burntTraining") return <Kcal value={totals.burntTraining} sub />;
   if (row === "balance") return <Balance value={totals.balance} />;
   const macro = macroOf(row);
   if (!macro) return null;
@@ -136,8 +143,10 @@ const DetailValue = ({ row, entry }: { row: DetailKey; entry: DayTotalsEntry | n
 
 // Símbolo de cada línea en las columnas de los días (en la de la media van los nombres). Su significado sale al pasar
 // el ratón. Los macros llevan su letra, como en el resumen
-const SYMBOLS: Record<"intake" | "burnt" | "balance", { icon: LucideIcon; hint: string }> = {
+const SYMBOLS: Record<BurntKey | "intake" | "balance", { icon: LucideIcon; hint: string }> = {
   burnt: { icon: Flame, hint: "data:dashboardTable.dayTotals.rows.burntHint" },
+  burntBase: { icon: HeartPulse, hint: "data:dashboardTable.dayTotals.rows.burntBaseHint" },
+  burntTraining: { icon: Dumbbell, hint: "data:dashboardTable.dayTotals.rows.burntTrainingHint" },
   intake: { icon: Utensils, hint: "data:dashboardTable.dayTotals.rows.intakeHint" },
   balance: { icon: Scale, hint: "data:dashboardTable.dayTotals.balanceHint" },
 };
@@ -196,9 +205,10 @@ const DetailAverage = ({ average, caption, button }: DetailAverageProps) => {
         const macro = macroOf(row);
         return (
           <div key={row} className={`${detailLine} justify-between gap-2`}>
+            {/* Las partes de las gastadas, sangradas y en pequeño bajo su total */}
             <span
               title={macro ? `${t(macro.name)} (${t("data:dashboardTable.dayTotals.rows.macroUnits")})` : undefined}
-              className={`truncate pl-1 text-[11px] ${macro ? macro.color : "text-white-green/70"}`}
+              className={`truncate ${isBurntPart(row) ? "pl-3 text-[10px]" : "pl-1 text-[11px]"} ${macro ? macro.color : "text-white-green/70"}`}
             >
               {t(macro ? macro.name : `data:dashboardTable.dayTotals.rows.${row}`)}
             </span>
@@ -221,10 +231,10 @@ interface DayTotalsBarProps {
 
 /**
  * Barra pegada al borde de abajo de la pantalla mientras se ve la tabla, con las kcal ingeridas, el balance y los
- * g/kg de cada día, y su media. El botón de la izquierda la despliega en un resumen detallado (gastadas, ingeridas,
- * balance y cada macro en g/kg y en gramos). Va fuera del contenedor con scroll horizontal (dentro, `sticky` se
+ * g/kg de cada día, y su media. El botón de la izquierda la despliega en un resumen detallado (gastadas, con el basal y
+ * el entreno por separado, ingeridas, balance y cada macro en g/kg y en gramos). Va fuera del contenedor con scroll horizontal (dentro, `sticky` se
  * pegaría a él y no a la pantalla): copia el ancho de las columnas de la tabla y sigue su scroll. Se muestra u oculta
- * desde la botonera de la planificación (PlaningToolbar), que también abre el detalle.
+ * desde la botonera de la planificación (PlaningToolbar); el detalle solo se abre desde aquí.
  */
 const DayTotalsBar = ({ dayDates, scrollRef, tableRef }: DayTotalsBarProps) => {
   const { t } = useTranslation();

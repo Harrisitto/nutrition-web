@@ -8,6 +8,10 @@ export interface DayTotals {
   kcal: number;
   /** Kcal gastadas: basal por factor de actividad, más el entreno */
   burnt: number;
+  /** Metabolismo basal por el factor de actividad del cliente (bmr_kcal de la RPC) */
+  burntBase: number;
+  /** Kcal gastadas en el entreno (las de la fila "Kcal de entrenamiento") */
+  burntTraining: number;
   /** Ingeridas menos gastadas */
   balance: number;
   /** g/kg del día */
@@ -26,7 +30,7 @@ export interface DayTotalsEntry {
   totals: DayTotals;
 }
 
-const KEYS = ["kcal", "burnt", "balance", "hc", "prot", "fat", "hcGrams", "protGrams", "fatGrams"] as const;
+const KEYS = ["kcal", "burnt", "burntBase", "burntTraining", "balance", "hc", "prot", "fat", "hcGrams", "protGrams", "fatGrams"] as const;
 
 /**
  * Totales de cada día de la semana para la barra fija (RPC user_planning_days_macros). Un día sin datos es null. La
@@ -48,6 +52,8 @@ const useDayTotals = (dayDates: FromDate[]) => {
         totals: {
           kcal: Number(day.total_intake_kcal ?? 0),
           burnt: Number(day.total_burnt_kcal ?? 0),
+          burntBase: Number(day.bmr_kcal ?? 0),
+          burntTraining: Number(day.total_burning_training_kcal ?? 0),
           balance: Number(day.final_kcal_balance ?? 0),
           hc: Number(day.total_eating_hc_per_kg ?? 0),
           prot: Number(day.total_eating_prot_per_kg ?? 0),

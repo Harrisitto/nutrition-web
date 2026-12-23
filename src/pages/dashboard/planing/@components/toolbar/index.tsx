@@ -1,12 +1,8 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, PanelBottom, WandSparkles } from "lucide-react";
+import { PanelBottom, WandSparkles } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
-import {
-  setAutoAdjustMeals,
-  setDayTotalsExpanded,
-  setRowVisibility,
-} from "@src/store/slices/config/store";
+import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
 import RowsMenu from "./@components/rowsMenu";
 import { toolbarButtonStyle } from "./styles";
 
@@ -15,16 +11,14 @@ interface ToggleButtonProps {
   onToggle: () => void;
   title: string;
   icon?: ReactNode;
-  disabled?: boolean;
   children: ReactNode;
 }
 
-const ToggleButton = ({ pressed, onToggle, title, icon, disabled, children }: ToggleButtonProps) => (
+const ToggleButton = ({ pressed, onToggle, title, icon, children }: ToggleButtonProps) => (
   <button
     type="button"
     aria-pressed={pressed}
     title={title}
-    disabled={disabled}
     onClick={onToggle}
     className={toolbarButtonStyle(pressed)}
   >
@@ -32,8 +26,6 @@ const ToggleButton = ({ pressed, onToggle, title, icon, disabled, children }: To
     {children}
   </button>
 );
-
-const Divider = () => <span className="hidden h-6 w-px bg-nutrition-green/15 sm:block" aria-hidden />;
 
 type AutoAdjustOption = "onTrainingKcalChange" | "onTrainingCarbsChange";
 
@@ -43,15 +35,14 @@ const AUTO_ADJUST: { option: AutoAdjustOption; label: string }[] = [
 ];
 
 /**
- * Botonera entre la cabecera y la tabla de la planificación: la barra de totales del día (mostrarla y su detalle), el
- * ajuste automático de comidas y las filas visibles. Todo son preferencias del nutricionista; las de la barra y las filas
- * se guardan, el detalle dura la sesión.
+ * Botonera entre la cabecera y la tabla de la planificación. A la izquierda, lo que se ve en la tabla: la barra de
+ * totales del día y las filas visibles; a la derecha, el ajuste automático de comidas. Todo son preferencias guardadas
+ * del nutricionista. El detalle de la barra se abre desde la propia barra.
  */
 export const PlaningToolbar = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const showTotals = useAppSelector((state) => state.config.showRowsInTable.dayTotals);
-  const totalsExpanded = useAppSelector((state) => state.config.dayTotalsExpanded);
   const autoAdjustMeals = useAppSelector((state) => state.config.autoAdjustMeals);
 
   // La navegación de la tabla escucha el teclado en window: Enter o espacio sobre un botón de aquí no deben abrir
@@ -75,20 +66,10 @@ export const PlaningToolbar = () => {
         >
           {t("data:dashboardTable.dayTotals.label")}
         </ToggleButton>
-        <ToggleButton
-          pressed={showTotals && totalsExpanded}
-          disabled={!showTotals}
-          onToggle={() => dispatch(setDayTotalsExpanded(!totalsExpanded))}
-          title={t("data:planing.toolbar.detailHint")}
-          icon={<ChevronsUpDown className="size-4" aria-hidden />}
-        >
-          {t("data:planing.toolbar.detail")}
-        </ToggleButton>
+        <RowsMenu />
       </div>
 
-      <Divider />
-
-      <div className="flex items-center gap-1.5" title={t("data:planing.autoAdjustMeals.description")}>
+      <div className="ml-auto flex items-center gap-1.5" title={t("data:planing.autoAdjustMeals.description")}>
         <span className="flex items-center gap-1 text-xs font-semibold text-dark-green/70">
           <WandSparkles className="size-3.5 text-nutrition-green" aria-hidden />
           {t("data:planing.toolbar.autoAdjust")}
@@ -104,10 +85,6 @@ export const PlaningToolbar = () => {
           </ToggleButton>
         ))}
       </div>
-
-      <Divider />
-
-      <RowsMenu />
     </section>
   );
 };
