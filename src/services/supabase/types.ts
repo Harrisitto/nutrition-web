@@ -2329,6 +2329,9 @@ export type Database = {
           gender: string | null
           goal: string | null
           health_consent_at: string | null
+          health_consent_pending: boolean | null
+          health_consent_version: number | null
+          health_consent_withdrawn_at: string | null
           id: string | null
           invitation_code: string | null
           last_seen: string | null
@@ -3033,6 +3036,7 @@ export type Database = {
           gender: string | null
           goal: string | null
           id: string | null
+          is_health_data_hidden: boolean | null
           last_seen: string | null
           name: string | null
           nutri_id: string | null
@@ -3053,13 +3057,6 @@ export type Database = {
             columns: ["nutri_id"]
             isOneToOne: false
             referencedRelation: "nutri_profile"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "clients_diet_id_fkey"
-            columns: ["diet_id"]
-            isOneToOne: false
-            referencedRelation: "nutri_diets"
             referencedColumns: ["id"]
           },
         ]
@@ -3380,6 +3377,9 @@ export type Database = {
           id: string | null
           language_code: string | null
           name: string | null
+          processing_agreement_accepted_at: string | null
+          processing_agreement_pending: boolean | null
+          processing_agreement_version: number | null
           updated_at: string | null
         }
         Insert: {
@@ -3387,6 +3387,9 @@ export type Database = {
           id?: string | null
           language_code?: never
           name?: string | null
+          processing_agreement_accepted_at?: never
+          processing_agreement_pending?: never
+          processing_agreement_version?: never
           updated_at?: string | null
         }
         Update: {
@@ -3394,6 +3397,9 @@ export type Database = {
           id?: string | null
           language_code?: never
           name?: string | null
+          processing_agreement_accepted_at?: never
+          processing_agreement_pending?: never
+          processing_agreement_version?: never
           updated_at?: string | null
         }
         Relationships: []
@@ -5376,6 +5382,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      account_files: {
+        Args: { p_user_id: string }
+        Returns: {
+          bucket_id: string
+          name: string
+        }[]
+      }
       assign_appointment_theme: {
         Args: { p_start_date: string; p_theme_id: number; p_user_id: string }
         Returns: number
@@ -5458,6 +5471,36 @@ export type Database = {
       check_date_range: {
         Args: { p_end_date: string; p_start_date: string }
         Returns: undefined
+      }
+      client_profile_set_health_consent: {
+        Args: { p_accepted: boolean; p_version: number }
+        Returns: {
+          birth_date: string | null
+          created_at: string | null
+          diet_id: number | null
+          email: string | null
+          gender: string | null
+          goal: string | null
+          health_consent_at: string | null
+          health_consent_pending: boolean | null
+          health_consent_version: number | null
+          health_consent_withdrawn_at: string | null
+          id: string | null
+          invitation_code: string | null
+          last_seen: string | null
+          name: string | null
+          nutri_id: string | null
+          nutri_name: string | null
+          phone: string | null
+          prefered_language: string | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "client_profile"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       clone_day_planing: {
         Args: { p_from: string; p_to: string; p_user_id: string }
@@ -5637,6 +5680,10 @@ export type Database = {
         Args: { p_document_id: string }
         Returns: boolean
       }
+      label_scan_reserve: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: boolean
+      }
       leave_nutritionist: {
         Args: never
         Returns: {
@@ -5673,9 +5720,29 @@ export type Database = {
         Args: { p_client_id: string; p_start_date: string; p_theme_id: number }
         Returns: number
       }
+      nutri_clients_export: { Args: { p_client_id: string }; Returns: Json }
       nutri_has_active_subscription: {
         Args: { p_nutri_id: string }
         Returns: boolean
+      }
+      nutri_profile_accept_processing_agreement: {
+        Args: { p_version: number }
+        Returns: {
+          created_at: string | null
+          id: string | null
+          language_code: string | null
+          name: string | null
+          processing_agreement_accepted_at: string | null
+          processing_agreement_pending: boolean | null
+          processing_agreement_version: number | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nutri_profile"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       nutri_stripe_customer_id: {
         Args: { p_nutri_id: string }
@@ -5992,6 +6059,7 @@ export type Database = {
         }
         Returns: number
       }
+      user_export_data: { Args: never; Returns: Json }
       user_measurements_upsert: {
         Args: {
           p_client_id: string
@@ -7833,6 +7901,24 @@ export type Database = {
   }
   public_users: {
     Tables: {
+      all_health_consent_versions: {
+        Row: {
+          created_at: string
+          required_from: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          required_from?: string | null
+          version: number
+        }
+        Update: {
+          created_at?: string
+          required_from?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       all_measures: {
         Row: {
           allow_client: boolean
@@ -7860,6 +7946,24 @@ export type Database = {
         }
         Relationships: []
       }
+      all_processing_agreement_versions: {
+        Row: {
+          created_at: string
+          required_from: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          required_from?: string | null
+          version: number
+        }
+        Update: {
+          created_at?: string
+          required_from?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       all_updates: {
         Row: {
           id: number
@@ -7874,6 +7978,45 @@ export type Database = {
           published_at?: string
         }
         Relationships: []
+      }
+      client_health_consents: {
+        Row: {
+          action: string
+          client_id: string
+          created_at: string
+          id: number
+          version: number | null
+        }
+        Insert: {
+          action: string
+          client_id: string
+          created_at?: string
+          id?: never
+          version?: number | null
+        }
+        Update: {
+          action?: string
+          client_id?: string
+          created_at?: string
+          id?: never
+          version?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_health_consents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_health_consents_version_fkey"
+            columns: ["version"]
+            isOneToOne: false
+            referencedRelation: "all_health_consent_versions"
+            referencedColumns: ["version"]
+          },
+        ]
       }
       client_invitation: {
         Row: {
@@ -8021,6 +8164,8 @@ export type Database = {
           gender: string
           goal: string
           health_consent_at: string | null
+          health_consent_version: number | null
+          health_consent_withdrawn_at: string | null
           id: string
           invitation_code: string
           last_seen: string | null
@@ -8037,6 +8182,8 @@ export type Database = {
           gender?: string
           goal?: string
           health_consent_at?: string | null
+          health_consent_version?: number | null
+          health_consent_withdrawn_at?: string | null
           id?: string
           invitation_code?: string
           last_seen?: string | null
@@ -8053,6 +8200,8 @@ export type Database = {
           gender?: string
           goal?: string
           health_consent_at?: string | null
+          health_consent_version?: number | null
+          health_consent_withdrawn_at?: string | null
           id?: string
           invitation_code?: string
           last_seen?: string | null
@@ -8061,7 +8210,15 @@ export type Database = {
           region_id?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "clients_health_consent_version_fkey"
+            columns: ["health_consent_version"]
+            isOneToOne: false
+            referencedRelation: "all_health_consent_versions"
+            referencedColumns: ["version"]
+          },
+        ]
       }
       database_editors: {
         Row: {
@@ -8083,6 +8240,57 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      label_scans: {
+        Row: {
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nutri_processing_agreements: {
+        Row: {
+          accepted_at: string
+          nutri_id: string
+          version: number
+        }
+        Insert: {
+          accepted_at?: string
+          nutri_id: string
+          version: number
+        }
+        Update: {
+          accepted_at?: string
+          nutri_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutri_processing_agreements_nutri_id_fkey"
+            columns: ["nutri_id"]
+            isOneToOne: false
+            referencedRelation: "nutritionist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutri_processing_agreements_version_fkey"
+            columns: ["version"]
+            isOneToOne: false
+            referencedRelation: "all_processing_agreement_versions"
+            referencedColumns: ["version"]
+          },
+        ]
       }
       nutri_updates: {
         Row: {
@@ -8306,6 +8514,10 @@ export type Database = {
       }
       shared_is_free_tier: {
         Args: { p_new_clients: number; p_nutri_id: string }
+        Returns: boolean
+      }
+      shared_is_nutri_linked: {
+        Args: { p_client_id: string; p_nutri_id: string }
         Returns: boolean
       }
       shared_is_nutri_of: {
