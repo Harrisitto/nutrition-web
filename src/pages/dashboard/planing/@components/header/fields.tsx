@@ -1,4 +1,4 @@
-import { useThisWeekWeight } from "./hooks";
+import { useBasalTexts, useThisWeekWeight } from "./hooks";
 import {
   useFetchSingleUser,
   useUpdateClientGoal,
@@ -15,13 +15,16 @@ import { ClientDietSelect } from "@src/components/shared/diet/clientDietSelect";
 
 const InfoRow = ({
   label,
+  title,
   children,
 }: {
   label: string;
+  /** Lo que explica el dato al pasar el ratón */
+  title?: string;
   children: ReactNode;
 }) => {
   return (
-    <div className={metricStyles.row}>
+    <div className={metricStyles.row} title={title}>
       <span className={metricStyles.label}>{label}</span>
       <span className={metricStyles.value}>{children}</span>
     </div>
@@ -146,6 +149,24 @@ export const Weight = () => {
     <InfoRow
       label={t("data:dashboardTable.userInfo.weight")}
     >{`${weight.data} kg`}</InfoRow>
+  );
+};
+
+/** Metabolismo basal sin el factor de actividad y el factor, de la semana actual como el peso */
+export const BasalAndFactor = () => {
+  const texts = useBasalTexts();
+  const { t } = useTranslation();
+
+  if (!texts) return null;
+  return (
+    <>
+      <InfoRow label={t("data:dashboardTable.userInfo.basal")} title={texts.basalHint}>
+        {texts.basal}
+      </InfoRow>
+      <InfoRow label={t("data:dashboardTable.userInfo.activityFactor")} title={texts.factorHint}>
+        {texts.factor}
+      </InfoRow>
+    </>
   );
 };
 

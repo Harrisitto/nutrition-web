@@ -7,25 +7,26 @@ import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setPlaningHeaderExpanded } from "@src/store/slices/config/store";
 import { AddNoteForm } from "../../../@components/notes/addNoteForm";
 import ChartsAppointmentProgress from "../appointmentProgress";
-import { Diet, Email, Goal, LastSeen, Phone, Weight } from "./fields";
-import { useThisWeekWeight } from "./hooks";
+import { BasalAndFactor, Diet, Email, Goal, LastSeen, Phone, Weight } from "./fields";
+import { useBasalTexts, useThisWeekWeight } from "./hooks";
 
 // Los dos bloques de la cabecera salen plegados al entrar, para que la tabla quede cerca del calendario. Si se abren,
 // siguen abiertos aunque se cambie de cliente, hasta recargar (config.planingHeaderExpanded, sin persistir)
 
-const SummaryItem = ({ label, children }: { label: string; children: ReactNode }) => (
-  <span className="flex min-w-0 items-baseline gap-1.5">
+const SummaryItem = ({ label, title, children }: { label: string; title?: string; children: ReactNode }) => (
+  <span className="flex min-w-0 items-baseline gap-1.5" title={title}>
     <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-text-muted">{label}</span>
     <span className="truncate text-xs font-semibold text-text-body">{children}</span>
   </span>
 );
 
-/** Plegados, solo el peso, el objetivo y la dieta: lo que se mira al planificar (los g/kg salen del peso) */
+/** Plegados, solo lo que se mira al planificar: el peso (de él salen los g/kg), el basal, el factor, el objetivo y la dieta */
 const ClientSummary = () => {
   const { t } = useTranslation();
   const client = useFetchSingleUser().data;
   const weight = useThisWeekWeight().data;
   const diets = useFetchDiets().data;
+  const basal = useBasalTexts();
   if (!client) return null;
 
   const diet = client.diet_id
@@ -35,6 +36,12 @@ const ClientSummary = () => {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-5 gap-y-1">
       <SummaryItem label={t("data:dashboardTable.userInfo.weight")}>{weight ? `${weight} kg` : "—"}</SummaryItem>
+      <SummaryItem label={t("data:dashboardTable.userInfo.basal")} title={basal?.basalHint}>
+        {basal?.basal ?? "—"}
+      </SummaryItem>
+      <SummaryItem label={t("data:dashboardTable.userInfo.activityFactor")} title={basal?.factorHint}>
+        {basal?.factor ?? "—"}
+      </SummaryItem>
       <SummaryItem label={t("data:dashboardTable.userInfo.goal")}>
         <span title={client.goal ?? undefined}>{client.goal?.trim() || "—"}</span>
       </SummaryItem>
@@ -71,6 +78,7 @@ export const ClientDataSection = () => {
             <Email />
             <Phone />
             <Weight />
+            <BasalAndFactor />
             <Goal />
             <Diet />
           </div>

@@ -202,7 +202,13 @@
             "goal": "Goal",
             "lastSeenLabel": "Last seen",
             "lastSeen": "{{days}} days ago",
-            "neverSeen": "Never"
+            "neverSeen": "Never",
+            "basal": "Basal",
+            "basalHint": "Basal metabolic rate this week (Mifflin-St Jeor), without the activity factor",
+            "activityFactor": "Activity factor",
+            "activityFactorHint": "Activity factor this week, from the client's measurements. Basal × factor is what they burn without training",
+            "activityFactorDefaultHint": "No activity factor measurement: {{value}} is used by default",
+            "defaultValue": "default"
         },
         "documentRow": {
             "header": "Document",

@@ -109,6 +109,15 @@ export const queryKeys = ({
       startDate.save(),
       endDate.save(),
     ],
+    // Un objeto, no una lista: las mutaciones de mediciones no lo tocan al insertar en las listas de measuresBase
+    bmrBreakdown: (startDate: FromDate, endDate: FromDate) => [
+      "user",
+      "measuresBase",
+      userId,
+      "bmrBreakdown",
+      startDate.save(),
+      endDate.save(),
+    ],
     weightForDateRange: (startDate: FromDate, endDate: FromDate) => [
       "user",
       "measuresBase",

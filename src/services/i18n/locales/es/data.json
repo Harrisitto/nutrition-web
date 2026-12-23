@@ -203,7 +203,13 @@
             "goal": "Objetivo",
             "lastSeenLabel": "Última visita",
             "lastSeen": "Hace {{days}} días",
-            "neverSeen": "Nunca"
+            "neverSeen": "Nunca",
+            "basal": "Basal",
+            "basalHint": "Metabolismo basal de esta semana (Mifflin-St Jeor), sin el factor de actividad",
+            "activityFactor": "Factor de actividad",
+            "activityFactorHint": "Factor de actividad de esta semana, según sus mediciones. Basal × factor son las kcal que gasta sin el entreno",
+            "activityFactorDefaultHint": "No tiene ninguna medición del factor de actividad: se usa {{value}} por defecto",
+            "defaultValue": "por defecto"
         },
         "documentRow": {
             "header": "Documento",
