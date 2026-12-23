@@ -14,11 +14,13 @@ type AddNoteFormProps = {
   appointmentId: number | null;
   /** Tras guardar la nota (la cabecera de la planificación pliega el formulario) */
   onSaved?: () => void;
+  /** Sin la etiqueta «Nueva nota» cuando ya la dice el botón que abre el formulario. Por defecto, sí */
+  showLabel?: boolean;
 };
 
 const EMPTY_NOTE: NoteFields = { note: "", priority: 0, scheduled_date: null, status: "note" };
 
-const NoteForm = ({ appointmentId, onSaved }: AddNoteFormProps) => {
+const NoteForm = ({ appointmentId, onSaved, showLabel = true }: AddNoteFormProps) => {
   const { t } = useTranslation();
   const [fields, setFields] = useState<NoteFields>(EMPTY_NOTE);
   const saveNote = useMutateNutritionistNote();
@@ -40,7 +42,11 @@ const NoteForm = ({ appointmentId, onSaved }: AddNoteFormProps) => {
 
   return (
     <form onSubmit={onAdd} className="flex flex-col gap-3">
-      <NoteFieldsInputs label={t("data:notes.new")} value={fields} onChange={setFields} />
+      <NoteFieldsInputs
+        label={showLabel ? t("data:notes.new") : undefined}
+        value={fields}
+        onChange={setFields}
+      />
       {saveNote.isError && (
         <p className="text-sm text-red-500" role="alert">
           {t("data:notes.error")}

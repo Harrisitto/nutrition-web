@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useFetchDiets } from "@src/services/tanstack/data/diets";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
@@ -83,38 +83,29 @@ export const ClientDataSection = () => {
   );
 };
 
-/** Nota suelta del cliente, sin consulta. Plegada sigue montada: lo escrito no se pierde al plegarla */
+/** Nota suelta del cliente, sin consulta. Se abre y se pliega con el mismo botón, como los datos del cliente.
+ * Plegada sigue montada: lo escrito no se pierde al plegarla */
 export const NewNoteSection = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const isOpen = useAppSelector((state) => state.config.planingHeaderExpanded.newNote);
   const setOpen = (newNote: boolean) => dispatch(setPlaningHeaderExpanded({ newNote }));
+  const Chevron = isOpen ? ChevronDown : ChevronRight;
 
   return (
-    <section>
-      {!isOpen && (
-        <button
-          type="button"
-          aria-expanded={false}
-          onClick={() => setOpen(true)}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-dark-green transition-colors hover:bg-dark-green/10"
-        >
-          <Plus className="size-4" aria-hidden />
-          {t("data:notes.new")}
-        </button>
-      )}
-      <div className={isOpen ? "relative" : "hidden"}>
-        <button
-          type="button"
-          aria-expanded
-          aria-label={t("data:planing.header.foldNote")}
-          title={t("data:planing.header.foldNote")}
-          onClick={() => setOpen(false)}
-          className="absolute right-0 top-0 rounded p-1 text-dark-green/60 transition-colors hover:bg-dark-green/10 hover:text-dark-green"
-        >
-          <ChevronDown className="size-4 rotate-180" aria-hidden />
-        </button>
-        <AddNoteForm appointmentId={null} onSaved={() => setOpen(false)} />
+    <section className="flex flex-col gap-2">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => setOpen(!isOpen)}
+        className="flex w-fit items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-dark-green transition-colors hover:bg-dark-green/10"
+      >
+        <Chevron className="size-4" aria-hidden />
+        {t("data:notes.new")}
+      </button>
+      <div className={isOpen ? undefined : "hidden"}>
+        {/* El botón ya dice «Nueva nota»: sin repetirlo encima del texto */}
+        <AddNoteForm appointmentId={null} showLabel={false} onSaved={() => setOpen(false)} />
       </div>
     </section>
   );

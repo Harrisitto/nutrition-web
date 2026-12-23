@@ -18,6 +18,6 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 
 La cabecera de encima ([../header/collapsible.tsx](../header/collapsible.tsx)) sale plegada para que la tabla quede
 cerca del calendario: los datos del cliente enseñan solo una línea con el peso, el objetivo y la dieta asignada, y la
-nota nueva es un botón. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
+nota nueva es un botón. Los dos se abren y se pliegan con el mismo botón, que no se mueve. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
 (`config.planingHeaderExpanded`, sin persistir). La nota se pliega al guardarla; plegada sigue montada, así que lo
 escrito no se pierde.

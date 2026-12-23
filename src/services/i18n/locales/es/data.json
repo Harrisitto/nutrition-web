@@ -834,8 +834,7 @@
             "moreOptions": "Orden y más opciones en Configuración"
         },
         "header": {
-            "clientData": "Datos del cliente",
-            "foldNote": "Plegar la nota"
+            "clientData": "Datos del cliente"
         },
         "autoAdjustMeals": {
             "title": "Ajuste automático de comidas",

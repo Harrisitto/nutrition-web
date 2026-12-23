@@ -833,8 +833,7 @@
             "moreOptions": "Order and more options in Settings"
         },
         "header": {
-            "clientData": "Client data",
-            "foldNote": "Fold the note"
+            "clientData": "Client data"
         },
         "autoAdjustMeals": {
             "title": "Automatic meal adjustment",
