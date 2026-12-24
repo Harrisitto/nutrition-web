@@ -192,11 +192,11 @@ la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_r
 `recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
 
-Lo pautado en la comida son `kcal`, `carbs`, `protein` y `fat` de `user_planning_meals`: la última pauta de su
-historial, solo para la receta (los adicionales van aparte); null, sin pauta. Planificar un tipo escribe sus macros
-(`target` en `useMutatePlaningMeals`) y cambiar las cantidades de las líneas de la receta pauta lo que suman. El tipo no
+Lo pautado en la comida son `kcal`, `carbs`, `protein` y `fat` de `user_planning_meals`: los del último cambio
+del nutricionista, solo para la receta (los adicionales van aparte); null, sin pauta. Planificar un tipo escribe sus macros
+(`target` en `useMutatePlaningMeals`); cambiar la receta o sus líneas pauta lo que suman. Lo que cambia el cliente no la mueve. El tipo no
 se guarda: `type` (`meal_type(...)`) es el que más se acerca a esas macros, lo busca la base de datos en cada lectura
-y es null si ninguno está a menos del 10 % de sus kcal, o sin pauta. Entonces la celda enseña solo la receta, y el editor
+y es null si ninguno tiene cada macro a menos del 10 % (mínimo 2 g), o sin pauta. Entonces la celda enseña solo la receta, y el editor
 ofrece «Macros de la comida» para elegir receta sin cambiarlas. No se lee `type_id`.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes

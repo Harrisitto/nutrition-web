@@ -4275,6 +4275,7 @@ export type Database = {
       }
       user_planning_meal_changes: {
         Row: {
+          by_nutritionist: boolean | null
           client_id: string | null
           created_at: string | null
           date: string | null
