@@ -167,7 +167,7 @@
             "nextWeek": "Next week"
         },
         "navigation": {
-            "header": "Navigate to",
+            "backToPlaning": "Back to planning",
             "presets": "Presets",
             "measures": "Measures",
             "appointments": "Appointments",

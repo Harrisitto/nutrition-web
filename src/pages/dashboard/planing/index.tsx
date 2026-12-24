@@ -6,7 +6,7 @@ import {
   NavigateMeasures,
   NavigateUserPreset,
 } from "./@components/header/navigate";
-import { Navigation, UserName } from "./@components/header/titles";
+import { UserName } from "./@components/header/titles";
 import { ClientDataSection, NewNoteSection } from "./@components/header/collapsible";
 import { WeeklyMeals } from "./@components/table";
 import { PlaningToolbar } from "./@components/toolbar";
@@ -20,7 +20,6 @@ const PagePlaningForm = () => {
           <UserName />
           <div className="my-2 h-px w-full bg-nutrition-green/20" />
           <div className="flex flex-row gap-2">
-            <Navigation />
             <NavigateUserPreset />
             <NavigateMeasures />
             <NavigateClientRecipes />

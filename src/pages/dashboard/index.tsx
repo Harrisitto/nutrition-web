@@ -1,4 +1,5 @@
 import AppDashboard from "./@components/sideBar";
+import { ClientTab } from "./@components/clientTab";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
 import { useAdoptProfileLanguage } from "@src/services/tanstack/auth/mutate";
@@ -117,15 +118,15 @@ export default function PageDashboard() {
           <Route path={"/"} element={<PagePlaningForm />} />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_PRESET)}
-            element={<PageFormPreset />}
+            element={<ClientTab><PageFormPreset /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_MEASURE)}
-            element={<PageFormMeasure />}
+            element={<ClientTab><PageFormMeasure /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_RECIPES)}
-            element={<PageClientRecipes />}
+            element={<ClientTab><PageClientRecipes /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.DIETS)}
@@ -133,7 +134,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_DIET)}
-            element={<PageClientDiet />}
+            element={<ClientTab><PageClientDiet /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.RACES)}
@@ -145,7 +146,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.APPOINTMENTS)}
-            element={<PageAppointments />}
+            element={<ClientTab><PageAppointments /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_APPOINTMENT)}

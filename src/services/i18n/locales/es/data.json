@@ -168,7 +168,7 @@
             "info": "Ver informacion de la app"
         },
         "navigation": {
-            "header": "Ir a",
+            "backToPlaning": "Volver a la planificación",
             "presets": "Preajustes",
             "measures": "Medidas",
             "appointments": "Consultas",
