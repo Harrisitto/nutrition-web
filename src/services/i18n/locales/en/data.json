@@ -857,7 +857,7 @@
     },
     "databaseEditors": {
         "title": "Database editors",
-        "description": "Catalog recipes: editor drafts, publication requests from nutritionists and published recipes.",
+        "description": "Catalog recipes (editor drafts, publication requests from nutritionists and published recipes), meal types and app updates.",
         "back": "Back to dashboard",
         "recipes": {
             "search": "Search recipe by name...",
@@ -995,7 +995,73 @@
         },
         "sections": {
             "recipes": "Recipes",
+            "types": "Types",
             "updates": "Updates"
+        },
+        "types": {
+            "search": "Search type by name or comment...",
+            "empty": "No types",
+            "loadError": "Types could not be loaded.",
+            "backToList": "Back to the list",
+            "new": "New type",
+            "count_one": "{{count}} type",
+            "count_other": "{{count}} types",
+            "allStatuses": "All statuses",
+            "id": "Id",
+            "name": "Name",
+            "carbs": "Carbs",
+            "protein": "Protein",
+            "fat": "Fat",
+            "kcal": "Kcal",
+            "statusColumn": "Status",
+            "statusFilter": {
+                "published": "Published",
+                "draft": "Drafts",
+                "retired": "Retired"
+            },
+            "status": {
+                "published": "Published",
+                "draft": "Draft",
+                "retired": "Retired"
+            },
+            "suffix": {
+                "draft": "(draft)",
+                "retired": "(retired)"
+            },
+            "editor": {
+                "newTitle": "New type",
+                "name": "Name",
+                "comment": "Comment (optional)",
+                "sameName": "Use the same name in all languages",
+                "carbs": "Carbs (g)",
+                "protein": "Protein (g)",
+                "fat": "Fat (g)",
+                "kcal": "Kcal (calculated)",
+                "macrosInvalid": "Carbs, protein and fat must be whole numbers between 0 and 1000, with at least one greater than 0.",
+                "missingName": "Name missing in: {{languages}}.",
+                "missingComment": "The comment is optional, but if written it must be completed in all languages. Missing in: {{languages}}.",
+                "sameMacros": "It has the same macros as {{type}}, already published. Meals will always show the older of the two.",
+                "save": "Save",
+                "saving": "Saving...",
+                "saved": "Type saved",
+                "publish": "Publish",
+                "retire": "Retire",
+                "publishedOk": "Type published",
+                "retiredOk": "Type retired",
+                "publishConfirm": "Nutritionists will be able to choose it and already planned meals with similar macros will show this name. Publish it?",
+                "retireConfirm": "It will no longer be offered when planning or generating days. Already planned meals keep their macros, but {{consequence}}. Predefined days that use it keep using it. Retire it?",
+                "retireShows": "those matching this type will show {{type}}",
+                "retireNone": "those matching this type will be left without a type name",
+                "saveMacrosConfirm": "Changing the macros of a published type recalculates the amounts of every recipe for this type, and may change the name shown by already planned meals. Save anyway?",
+                "translate": {
+                    "button": "Generate translations",
+                    "translating": "Translating...",
+                    "help": "Some languages are missing. \"Generate translations\" fills only the empty ones; review and save.",
+                    "noSource": "Write the name in some language to be able to generate translations.",
+                    "done": "{{count}} translations filled in (not saved).",
+                    "none": "No translation was filled in."
+                }
+            }
         },
         "updates": {
             "new": "New update",

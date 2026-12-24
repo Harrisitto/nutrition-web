@@ -858,7 +858,7 @@
     },
     "databaseEditors": {
         "title": "Editores de la base de datos",
-        "description": "Recetas del catálogo: borradores de los editores, peticiones de publicación de los nutricionistas y recetas publicadas.",
+        "description": "Recetas del catálogo (borradores de los editores, peticiones de publicación de los nutricionistas y recetas publicadas), tipos de comida y novedades de la app.",
         "back": "Volver al dashboard",
         "recipes": {
             "search": "Buscar receta por nombre...",
@@ -996,7 +996,73 @@
         },
         "sections": {
             "recipes": "Recetas",
+            "types": "Tipos",
             "updates": "Novedades"
+        },
+        "types": {
+            "search": "Buscar tipo por nombre o comentario...",
+            "empty": "No hay tipos",
+            "loadError": "No se han podido cargar los tipos.",
+            "backToList": "Volver a la lista",
+            "new": "Nuevo tipo",
+            "count_one": "{{count}} tipo",
+            "count_other": "{{count}} tipos",
+            "allStatuses": "Todos los estados",
+            "id": "Id",
+            "name": "Nombre",
+            "carbs": "Hidratos",
+            "protein": "Proteína",
+            "fat": "Grasa",
+            "kcal": "Kcal",
+            "statusColumn": "Estado",
+            "statusFilter": {
+                "published": "Publicados",
+                "draft": "Borradores",
+                "retired": "Retirados"
+            },
+            "status": {
+                "published": "Publicado",
+                "draft": "Borrador",
+                "retired": "Retirado"
+            },
+            "suffix": {
+                "draft": "(borrador)",
+                "retired": "(retirado)"
+            },
+            "editor": {
+                "newTitle": "Nuevo tipo",
+                "name": "Nombre",
+                "comment": "Comentario (opcional)",
+                "sameName": "Usar el mismo nombre en todos los idiomas",
+                "carbs": "Hidratos (g)",
+                "protein": "Proteína (g)",
+                "fat": "Grasa (g)",
+                "kcal": "Kcal (calculadas)",
+                "macrosInvalid": "Hidratos, proteína y grasa tienen que ser números enteros entre 0 y 1000, con al menos uno mayor que 0.",
+                "missingName": "Falta el nombre en: {{languages}}.",
+                "missingComment": "El comentario es opcional, pero si se escribe hay que completarlo en todos los idiomas. Falta en: {{languages}}.",
+                "sameMacros": "Tiene los mismos macros que {{type}}, ya publicado. Las comidas mostrarán siempre el más antiguo de los dos.",
+                "save": "Guardar",
+                "saving": "Guardando...",
+                "saved": "Tipo guardado",
+                "publish": "Publicar",
+                "retire": "Retirar",
+                "publishedOk": "Tipo publicado",
+                "retiredOk": "Tipo retirado",
+                "publishConfirm": "Los nutricionistas podrán elegirlo y las comidas ya planificadas con macros parecidos pasarán a mostrar este nombre. ¿Publicarlo?",
+                "retireConfirm": "Dejará de ofrecerse al planificar y al generar días. Las comidas ya planificadas conservan sus macros, pero {{consequence}}. Los días predefinidos que lo usan lo siguen usando. ¿Retirarlo?",
+                "retireShows": "las que coinciden con este tipo pasarán a mostrar {{type}}",
+                "retireNone": "las que coinciden con este tipo se quedarán sin nombre de tipo",
+                "saveMacrosConfirm": "Al cambiar los macros de un tipo publicado se vuelven a calcular las cantidades de todas las recetas para este tipo, y puede cambiar el nombre que muestran las comidas ya planificadas. ¿Guardar igualmente?",
+                "translate": {
+                    "button": "Generar traducciones",
+                    "translating": "Traduciendo...",
+                    "help": "Faltan idiomas. «Generar traducciones» rellena solo los vacíos; revísalo y guarda.",
+                    "noSource": "Escribe el nombre en algún idioma para poder generar traducciones.",
+                    "done": "Se han rellenado {{count}} traducciones (sin guardar).",
+                    "none": "No se ha rellenado ninguna traducción."
+                }
+            }
         },
         "updates": {
             "new": "Nueva novedad",

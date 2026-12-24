@@ -73,6 +73,7 @@ export const RecipesList = ({
           {types?.map((type) => (
             <option key={type.id} value={type.id}>
               {type.name}
+              {(type.status === "draft" || type.status === "retired") && ` ${t(`data:databaseEditors.types.suffix.${type.status}`)}`}
             </option>
           ))}
         </select>
