@@ -1,0 +1,67 @@
+VERSIÓN DE PRUEBA (24/12/2026)
+
+Este texto es un borrador que todavía no ha revisado un abogado. Se usa durante la fase de pruebas de EzFood. Cuando haya un texto definitivo, te pediremos que lo leas y lo aceptes de nuevo.
+
+Es el contrato de encargo de tratamiento que exige el artículo 28 del Reglamento General de Protección de Datos (RGPD) cuando EzFood trata datos de clientes por cuenta del nutricionista.
+
+1. PARTES
+
+- Responsable del tratamiento: el nutricionista titular de la cuenta que acepta este contrato.
+- Encargado del tratamiento: el titular de EzFood, identificado en el aviso legal de la web. Contacto: joseptomas@ezfood.fit.
+
+2. OBJETO Y DURACIÓN
+
+EzFood trata datos personales de los clientes del nutricionista solo para prestarle la herramienta de planificación nutricional. El contrato dura mientras el nutricionista tenga cuenta en EzFood.
+
+3. DATOS Y PERSONAS AFECTADAS
+
+- Personas: clientes que han aceptado la invitación del nutricionista.
+- Datos identificativos y de contacto: nombre, correo electrónico, teléfono, sexo, fecha de nacimiento e idioma.
+- Datos de salud y alimentación: medidas, objetivos, dieta, planificación de comidas, entrenamientos, carreras, citas y notas.
+- Operaciones: recogida, almacenamiento, consulta, modificación, comunicación al cliente y al nutricionista, exportación y borrado.
+
+4. OBLIGACIONES DE EZFOOD
+
+EzFood se compromete a:
+
+1. Tratar los datos solo siguiendo las instrucciones documentadas del nutricionista, que son este contrato y el uso que haga de la herramienta, salvo que la ley le obligue a otra cosa. En ese caso le informará antes, si la ley lo permite.
+2. Avisar al nutricionista si considera que una instrucción infringe la normativa.
+3. Garantizar que las personas autorizadas a tratar los datos se han comprometido a mantener la confidencialidad.
+4. Aplicar medidas de seguridad adecuadas al riesgo, como el cifrado en tránsito y la restricción de acceso mediante permisos (art. 32).
+5. Ayudar al nutricionista a responder a las solicitudes de derechos de sus clientes.
+6. Ayudarle con la seguridad, las brechas y las evaluaciones de impacto, según la información de que disponga (arts. 32 a 36).
+7. Avisarle sin dilación indebida de cualquier brecha de seguridad que afecte a los datos de sus clientes, con la información disponible.
+8. Poner a su disposición la información necesaria para demostrar que cumple este contrato, y permitir auditorías razonables y colaborar en ellas.
+
+5. OTROS ENCARGADOS
+
+El nutricionista autoriza con carácter general a EzFood a contratar a otros proveedores. Hoy son estos:
+
+- Supabase: base de datos, archivos e inicio de sesión. Trata todos los datos del apartado 3.
+- Google (Gemini): leer imágenes y traducir o clasificar textos. Trata los datos que contengan las imágenes o los textos enviados.
+- Expo: actualizaciones de la app. Trata la dirección IP.
+
+EzFood avisará antes de añadir o sustituir un proveedor, para que el nutricionista pueda oponerse. Les exigirá por contrato las mismas obligaciones de protección de datos y responderá ante el nutricionista si no las cumplen.
+
+6. TRANSFERENCIAS INTERNACIONALES
+
+EzFood solo permitirá tratar los datos fuera del Espacio Económico Europeo con una de las garantías previstas en los artículos 44 a 49 del RGPD.
+
+7. OBLIGACIONES DEL NUTRICIONISTA
+
+El nutricionista se compromete a:
+
+1. Tener una base legal para tratar los datos de sus clientes e informarles de ello.
+2. Invitar solo a personas que hayan pedido sus servicios.
+3. Usar los datos solo para asesorarles y mantenerlos confidenciales.
+4. Proteger el acceso a su cuenta y a los archivos que descargue.
+5. Conservar por su cuenta la documentación que la ley le obligue a guardar.
+6. Atender las solicitudes de derechos de sus clientes.
+
+8. FIN DEL CONTRATO
+
+Antes de eliminar su cuenta, el nutricionista puede descargar los datos de cada cliente. Al eliminarla, EzFood borra las citas, notas, carreras, dietas y documentos que creó para ellos, salvo lo que la ley obligue a conservar. Los datos pueden seguir un tiempo en copias de seguridad, hasta que estas caducan.
+
+9. ACEPTACIÓN Y CAMBIOS
+
+El contrato se acepta por medios electrónicos en la web. EzFood guarda la versión aceptada, la fecha y la cuenta. Si cambia de forma importante, pedirá aceptarlo de nuevo.

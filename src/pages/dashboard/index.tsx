@@ -34,7 +34,7 @@ const ScreenPaymentRequired = lazy(
   () => import("./@components/paymentScreen/index"),
 );
 
-// Contrato de encargo de tratamiento (RGPD art. 28): INACTIVO mientras PROCESSING_AGREEMENT_VERSION sea null
+// Contrato de encargo de tratamiento (RGPD art. 28): la version 1 es un texto de prueba; null lo oculta
 const ScreenProcessingAgreement = lazy(
   () => import("./@components/processingAgreement/index"),
 );
@@ -95,7 +95,7 @@ export default function PageDashboard() {
   }
 
   // Nutritionists who have not accepted the data processing agreement (new sign-ups right after creating their
-  // profile, current ones on their next visit). Inactive while the version is null (see agreement.ts)
+  // profile, current ones on their next visit). Hidden while the version is null (see agreement.ts)
   if (
     PROCESSING_AGREEMENT_VERSION !== null &&
     nutriInfoQuery.data.processing_agreement_pending === true
