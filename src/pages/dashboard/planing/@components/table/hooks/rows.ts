@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { targetKcal } from "@src/helpers/macros";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import {
@@ -57,10 +58,10 @@ const useTableRows = () => {
 
       const date = scheduledMeal.date ?? "";
       const name = String(scheduledMeal.recipe_type?.name ?? "");
-      // Mientras llegan las macros de la base de datos, las del tipo
+      // Mientras llegan las macros de la base de datos, las pautadas
       const kcal =
         mealKcal.get(`${date}-${scheduledMeal.meal_id}`) ??
-        Number(scheduledMeal.recipe_type?.kcal ?? 0);
+        targetKcal(scheduledMeal.target_macros);
 
       let entry = userMealsMap.get(scheduledMeal.meal_id);
 
@@ -75,7 +76,7 @@ const useTableRows = () => {
       }
 
       entry.namesMap.set(date, name);
-      // Sin filas de receta la comida es libre: macros del tipo más los adicionales
+      // Sin filas de receta la comida es libre: macros pautadas más los adicionales
       entry.recipes.set(date, {
         // Receta que no se puede ver: el nombre del tipo, como la tabla de la app
         name: scheduledMeal.recipe

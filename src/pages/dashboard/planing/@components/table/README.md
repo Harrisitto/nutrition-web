@@ -192,10 +192,10 @@ la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_r
 `recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
 
-El objetivo de la comida es `user_planning_meals.target_macros` (solo lectura): las macros que ha
-pautado el nutricionista (cambiar las cantidades de las líneas de la receta las cambia) o, si no, las del
-tipo; null en un tipo sin macros. Al cambiar de tipo pasa a ser el del tipo nuevo. Se refiere solo a la
-receta: los adicionales van aparte.
+El objetivo de la comida es `user_planning_meals.target_macros` (solo lectura): la última pauta de su historial.
+Planificar un tipo pauta sus macros, y cambiar las cantidades de las líneas de la receta, lo que suman; null en un
+tipo sin macros. Se refiere solo a la receta: los adicionales van aparte. `type_id` (y `recipe_type`) lo calcula la
+base de datos: el tipo con las macros más cercanas al objetivo, así que puede cambiar al ajustar las cantidades.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
 de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo

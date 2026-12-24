@@ -250,8 +250,8 @@ type ViewOverrides = {
                 Row: {
                     client_id: string; date: string; meal_id: number; type_id: number
                     recipe_id: number | null; is_fixed_recipe: boolean; recipe_comment: string | null
-                    // Macros the recipe is scaled to: the prescribed ones, else those of the type. Read only.
-                    // null = type without macros
+                    // Macros the recipe is scaled to: the last prescribed ones (planning a type prescribes its macros).
+                    // Read only. null = type without macros. type_id is the type closest to them
                     target_macros: TargetMacros | null
                 }
             }

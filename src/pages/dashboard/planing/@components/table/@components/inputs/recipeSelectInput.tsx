@@ -57,7 +57,7 @@ interface RecipeSelectEditorProps {
   typeId: number;
   /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
   mealId: number;
-  /** Objetivo de la comida (target_macros); null = las recetas se escalan al tipo */
+  /** Objetivo de la comida (target_macros); null = se planifica `typeId`: las recetas se escalan a sus macros */
   targetMacros: TargetMacros | null;
   /** Ingredientes con los que empieza el editor para esa receta (null = sin receta fija) */
   initialIngredientsFor?: (recipeId: number | null) => DraftMealIngredient[];
@@ -99,7 +99,7 @@ const RecipeSelectEditor = ({
   const showCustom = isCustomRecipeType || showCustomSetting;
 
   // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
-  // pueden escalar: las del catálogo, al objetivo de la comida (o a su tipo, si no lo tiene); las
+  // pueden escalar: las del catálogo, al objetivo de la comida (o al tipo que se planifica); las
   // propias, filtradas por el tipo (su RPC no recibe macros). Salvo en «Receta propia»: todas las propias
   // (typeId null)
   const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, macros: targetMacros, enabled: !showCustom });

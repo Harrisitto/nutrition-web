@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ModalShell from "./default/portal";
 import type FromDate from "@src/helpers/dates";
+import { targetKcal } from "@src/helpers/macros";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
@@ -165,7 +166,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
                       </span>
                       <span className="text-xs text-text-body">
                         {current?.recipe_type
-                          ? `${current.recipe_type.name} · ${current.recipe_type.kcal} kcal`
+                          ? `${current.recipe_type.name} · ${Math.round(targetKcal(current.target_macros))} kcal`
                           : "-"}
                       </span>
                     </label>

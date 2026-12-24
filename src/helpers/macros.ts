@@ -1,3 +1,4 @@
+import type { TargetMacros } from "@src/services/supabase/database";
 import { KCAL_PER_HC_GRAM } from "./nutrition";
 
 export type MacroKey = "hc" | "prot" | "fat";
@@ -77,3 +78,7 @@ export class Macros {
     );
   }
 }
+
+/** Kcal (4/9/4) del objetivo de una comida planificada; sin objetivo, 0 */
+export const targetKcal = (target: TargetMacros | null) =>
+  target ? new Macros(target.protein, target.fat, target.carbs).kcal : 0;
