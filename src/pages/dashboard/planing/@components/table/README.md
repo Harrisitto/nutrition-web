@@ -196,7 +196,7 @@ Lo pautado en la comida son `kcal`, `carbs`, `protein` y `fat` de `user_planning
 historial, solo para la receta (los adicionales van aparte); null, sin pauta. Planificar un tipo escribe sus macros
 (`target` en `useMutatePlaningMeals`) y cambiar las cantidades de las líneas de la receta pauta lo que suman. El tipo no
 se guarda: `type` (`meal_type(...)`) es el que más se acerca a esas macros, lo busca la base de datos en cada lectura
-y es null si ninguno está a menos del 20 % de sus kcal, o sin pauta. Entonces la celda enseña solo la receta, y el editor
+y es null si ninguno está a menos del 10 % de sus kcal, o sin pauta. Entonces la celda enseña solo la receta, y el editor
 ofrece «Macros de la comida» para elegir receta sin cambiarlas. No se lee `type_id`.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
