@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import SelectEditor from "./default/selectInput";
+import { typeTarget } from "@src/helpers/macros";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
 import { useDeletePlaningMeal, useMutatePlaningMeals } from "../../../../../../../services/tanstack/user/meals";
 import { useDeletePlaning, useMutatePlaning } from "../../../../../../../services/tanstack/user/planing";
@@ -70,7 +71,7 @@ const PresetDayEditor = ({ onClose, date }: PresetDayEditorProps) => {
     Promise.all([
       upsertMeals.mutateAsync(selectedPreset.meals.map((meal) => ({
         meal_id: meal.meal.id,
-        type_id: meal.type.id,
+        target: typeTarget(meal.type),
       }))),
       upsertPlaning.mutateAsync({
         date,

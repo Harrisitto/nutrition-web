@@ -150,6 +150,7 @@
             "restore": "Put back",
             "recipeChangeHint": "The new recipe is copied when saving: to adjust its amounts, open the meal again."
         },
+        "currentMacros": "Meal macros",
         "recipeComment": {
             "label": "Comment about the recipe",
             "placeholder": "E.g. lactose-free, small portion..."

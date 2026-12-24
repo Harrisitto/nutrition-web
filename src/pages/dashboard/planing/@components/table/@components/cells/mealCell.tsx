@@ -51,17 +51,17 @@ const CellMeal = ({
   const unitLabel = useUnitLabel();
   // Misma query semanal para todas las celdas: una sola petición por semana
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
+  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija. Sin comida, undefined
+  const recipe = rowInfo.getRecipe(date.save());
   // Solo los adicionales (recipe_id NULL): las líneas de la receta se ven en el editor
-  const extraIngredients = cellValue
+  const extraIngredients = recipe
     ? filterMealIngredients(weekIngredients, {
         date: date.save(),
         mealId: rowInfo.mealId,
       }).filter((el) => el.recipe_id === null)
     : [];
-  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija
-  const recipe = cellValue ? rowInfo.getRecipe(date.save()) : undefined;
   const recipeName = recipe?.name;
-  const recipeComment = cellValue
+  const recipeComment = recipe
     ? rowInfo.getRecipeComment(date.save())
     : undefined;
   const ingredientLines = extraIngredients.map(
@@ -73,7 +73,7 @@ const CellMeal = ({
     .filter(Boolean)
     .join("\n");
   const isFixedRecipe = !!recipe?.isFixed;
-  const colorClass = cellValue
+  const colorClass = recipe
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
 
@@ -82,7 +82,7 @@ const CellMeal = ({
       {/* Arrastrar la comida sobre otra celda la copia allí (ver hooks/copyMeal.ts) */}
       <DraggableCell
         data={{ kind: "meal", date: date.save(), mealId: rowInfo.mealId }}
-        canDrag={!!cellValue}
+        canDrag={!!recipe}
       >
         {({ isDragging }) => {
           // Detalle visible con hover o con la celda seleccionada, nunca mientras se arrastra:
@@ -104,7 +104,8 @@ const CellMeal = ({
                   isHighlighted ? highlightRingStyle : ""
                 } ${isExpanded ? expandedRevealStyle : ""}`}
               >
-                {cellValue ? String(cellValue) : "-"}
+                {/* cellValue: el tipo más cercano a la pauta. Si ninguno lo está, la receta */}
+                {cellValue || recipeName || "-"}
                 {isFixedRecipe && (
                   <Lock
                     className="ml-1 inline size-3 shrink-0 align-[-2px]"
@@ -121,7 +122,7 @@ const CellMeal = ({
                     +{extraIngredients.length}
                   </span>
                 )}
-                {!!recipeName && (
+                {!!cellValue && !!recipeName && (
                   <span
                     className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
                   >

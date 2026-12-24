@@ -79,6 +79,16 @@ export class Macros {
   }
 }
 
-/** Kcal (4/9/4) del objetivo de una comida planificada; sin objetivo, 0 */
-export const targetKcal = (target: TargetMacros | null) =>
-  target ? new Macros(target.protein, target.fat, target.carbs).kcal : 0;
+/** Macros que se pautan al planificar un tipo; sin macros («Receta propia»), null */
+export const typeTarget = (type: { hc?: number; prot?: number; fat?: number }): TargetMacros | null =>
+  type.hc || type.prot || type.fat
+    ? { carbs: type.hc ?? 0, protein: type.prot ?? 0, fat: type.fat ?? 0 }
+    : null;
+
+/** Macros pautadas de una comida guardada; sin pauta, null */
+export const mealTarget = (
+  meal: { carbs: number | null; protein: number | null; fat: number | null } | undefined,
+): TargetMacros | null =>
+  !meal || meal.carbs === null || meal.protein === null || meal.fat === null
+    ? null
+    : { carbs: meal.carbs, protein: meal.protein, fat: meal.fat };

@@ -150,6 +150,7 @@
             "restore": "Volver a poner",
             "recipeChangeHint": "La receta nueva se copia al guardar: para ajustar sus cantidades, vuelve a abrir la comida."
         },
+        "currentMacros": "Macros de la comida",
         "recipeComment": {
             "label": "Comentario sobre la receta",
             "placeholder": "Ej.: sin lactosa, ración pequeña..."

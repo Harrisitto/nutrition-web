@@ -17,9 +17,13 @@ import {
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor from "./recipeSelectInput";
 import { optionActionButtonStyle } from "../../styles";
+import { mealTarget, typeTarget } from "@src/helpers/macros";
+import { CUSTOM_RECIPE_TYPE_ID } from "@src/services/tanstack/user/customRecipes";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 
 const CLEAR_MEAL_ID = -1;
+// Las macros de la comida, cuando ningún tipo se les acerca
+const CURRENT_TARGET_ID = -2;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
 
 interface MealTypeOption {
@@ -50,8 +54,8 @@ const MealTypeEditor = ({
   onClose,
 }: MealTypeEditorProps) => {
   const { t } = useTranslation();
-  // Tipo cuyo listado de recetas se está mostrando (null = listado de tipos)
-  const [recipeTypeId, setRecipeTypeId] = useState<number | null>(null);
+  // Opción cuyo listado de recetas se está mostrando (null = listado de tipos)
+  const [recipeOption, setRecipeOption] = useState<MealTypeOption | null>(null);
 
   // Tipos ordenados por cuantas veces se han puesto al cliente en el ultimo mes, paginados
   const clientId = useAppSelector((state) => state.config.selectedUserId);
@@ -83,6 +87,12 @@ const MealTypeEditor = ({
   const currentMeal = weekMeals?.find(
     (m) => m.date === date.save() && m.meal_id === mealId,
   );
+  // Lo pautado en la comida, y la opción que le corresponde: su tipo más cercano, «Receta propia» sin pauta, o
+  // sus propias macros si ningún tipo se acerca
+  const currentTarget = useMemo(() => mealTarget(currentMeal), [currentMeal]);
+  const currentOptionId =
+    currentMeal &&
+    (currentMeal.type?.id ?? (currentTarget ? CURRENT_TARGET_ID : CUSTOM_RECIPE_TYPE_ID));
   const [recipeComment, setRecipeComment] = useState(
     () => currentMeal?.recipe_comment ?? "",
   );
@@ -116,8 +126,18 @@ const MealTypeEditor = ({
       name: t("system:messages.clear"),
       isClear: true,
     };
-    return [clearOption, ...rawOptions];
-  }, [rawOptions, t]);
+    if (currentOptionId !== CURRENT_TARGET_ID || !currentTarget) return [clearOption, ...rawOptions];
+    // Sin un tipo cercano, para elegir receta sin cambiar las macros de la comida
+    const currentOption: MealTypeOption = {
+      id: CURRENT_TARGET_ID,
+      name: t("data:dashboardTable.currentMacros"),
+      kcal: Math.round(Number(currentMeal?.kcal ?? 0)),
+      hc: Math.round(currentTarget.carbs),
+      prot: Math.round(currentTarget.protein),
+      fat: Math.round(currentTarget.fat),
+    };
+    return [clearOption, currentOption, ...rawOptions];
+  }, [rawOptions, currentOptionId, currentTarget, currentMeal?.kcal, t]);
 
   const initialValue = useMemo(
     () => options.find((opt) => opt.id === selectedTypeId),
@@ -125,14 +145,15 @@ const MealTypeEditor = ({
   );
 
   const saveMeal = (
-    typeId: number,
+    option: MealTypeOption,
     recipeId: number | null,
     isFixed = recipeId !== null,
     comment = recipeComment,
   ) =>
     insertMeal.mutateAsync([{
       meal_id: mealId,
-      type_id: typeId,
+      // La opción que ya tiene la comida no cambia su pauta (puede llevar cantidades ajustadas)
+      target: option.id === currentOptionId ? undefined : typeTarget(option),
       // Con receta elegida queda fija; sin ella deja de serlo
       recipe_id: recipeId,
       is_fixed_recipe: isFixed,
@@ -146,7 +167,7 @@ const MealTypeEditor = ({
    * reemplazan y las líneas de la receta que siguen se actualizan.
    */
   const saveMealWithIngredients = async (
-    typeId: number,
+    option: MealTypeOption,
     // null: sin receta fija, saveMeal la guarda con is_fixed_recipe = false
     recipeId: number | null,
     ingredients: DraftMealIngredient[],
@@ -156,7 +177,7 @@ const MealTypeEditor = ({
     // Si algo falla el editor sigue abierto con el borrador, para reintentar (el error lo
     // notifica el onError de la mutación)
     try {
-      await saveMeal(typeId, recipeId, isFixed, comment);
+      await saveMeal(option, recipeId, isFixed, comment);
     } catch {
       return;
     }
@@ -175,17 +196,18 @@ const MealTypeEditor = ({
       return;
     }
 
-    saveMeal(selected.id, null).finally(onClose);
+    saveMeal(selected, null).finally(onClose);
   };
 
-  if (recipeTypeId !== null) {
-    // Las líneas de la receta solo siguen si el guardado no la cambia: mismo tipo y misma
+  if (recipeOption !== null) {
+    const isCurrent = recipeOption.id === currentOptionId;
+    // Las líneas de la receta solo siguen si el guardado no la cambia: mismas macros y misma
     // elección (sin receta fija, o la misma receta). Si cambia, la base de datos copia la
-    // nueva escalada al objetivo de la comida (al del tipo, si cambia el tipo). Los adicionales
+    // nueva escalada a la pauta de la comida (a las macros del tipo, si se elige otro). Los adicionales
     // se quedan siempre
     const keepsRecipe = (recipeId: number | null) =>
       !!currentMeal &&
-      currentMeal.type_id === recipeTypeId &&
+      isCurrent &&
       (recipeId === null
         ? !currentMeal.is_fixed_recipe
         : currentMeal.recipe_id === recipeId);
@@ -196,21 +218,17 @@ const MealTypeEditor = ({
     // Avisa de que la receta (elegida o la que elija la base de datos) se copia al guardar
     const recipeChangesFor = (recipeId: number | null) => !keepsRecipe(recipeId);
 
-    // El objetivo guardado solo vale con el tipo que ya tiene la comida: con otro, la base de
-    // datos lo sustituye por el del tipo nuevo
-    const targetMacros =
-      currentMeal?.type_id === recipeTypeId ? currentMeal.target_macros : null;
-
     return (
       <RecipeSelectEditor
-        typeId={recipeTypeId}
+        typeId={recipeOption.id === CURRENT_TARGET_ID ? null : recipeOption.id}
         mealId={mealId}
-        targetMacros={targetMacros}
+        // Lo pautado solo vale con la opción que ya tiene la comida; otra pauta las macros de su tipo
+        targetMacros={isCurrent ? currentTarget : null}
         initialIngredientsFor={ingredientsFor}
         recipeChangesFor={recipeChangesFor}
-        onSave={(recipeId) => saveMeal(recipeTypeId, recipeId).finally(onClose)}
+        onSave={(recipeId) => saveMeal(recipeOption, recipeId).finally(onClose)}
         onSaveWithIngredients={(recipeId, ingredients) =>
-          saveMealWithIngredients(recipeTypeId, recipeId, ingredients)
+          saveMealWithIngredients(recipeOption, recipeId, ingredients)
         }
         onClose={onClose}
       />
@@ -327,7 +345,7 @@ const MealTypeEditor = ({
                 onClick={(e) => {
                   // Sin esto el click tambien selecciona el tipo y cierra
                   e.stopPropagation();
-                  setRecipeTypeId(opt.id);
+                  setRecipeOption(opt);
                 }}
                 className={optionActionButtonStyle}
               >

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { targetKcal } from "@src/helpers/macros";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import {
@@ -57,11 +56,12 @@ const useTableRows = () => {
     userMeals.data?.forEach((scheduledMeal) => {
 
       const date = scheduledMeal.date ?? "";
-      const name = String(scheduledMeal.recipe_type?.name ?? "");
+      // El tipo más cercano a las macros pautadas; vacío si ninguno lo está (la celda enseña solo la receta)
+      const name = scheduledMeal.type?.name ?? "";
       // Mientras llegan las macros de la base de datos, las pautadas
       const kcal =
         mealKcal.get(`${date}-${scheduledMeal.meal_id}`) ??
-        targetKcal(scheduledMeal.target_macros);
+        Number(scheduledMeal.kcal ?? 0);
 
       let entry = userMealsMap.get(scheduledMeal.meal_id);
 
@@ -78,10 +78,10 @@ const useTableRows = () => {
       entry.namesMap.set(date, name);
       // Sin filas de receta la comida es libre: macros pautadas más los adicionales
       entry.recipes.set(date, {
-        // Receta que no se puede ver: el nombre del tipo, como la tabla de la app
-        name: scheduledMeal.recipe
-          ? scheduledMeal.recipe.name || name
-          : t("data:dashboardTable.freeMeal"),
+        // Receta que no se puede ver: el nombre del tipo, si lo hay
+        name:
+          (scheduledMeal.recipe && (scheduledMeal.recipe.name || name)) ||
+          t("data:dashboardTable.freeMeal"),
         isFixed: scheduledMeal.is_fixed_recipe,
       });
       if (scheduledMeal.recipe_comment) {

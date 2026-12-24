@@ -186,16 +186,18 @@ La receta de una comida está en sus filas de `user_planning_meal_ingredients` (
 - `recipe_id` NULL: ingrediente adicional (cantidad > 0). Un adicional puede repetir un ingrediente
   de la receta, así que los filtros de update/delete llevan siempre `recipe_id`.
 
-`user_planning_meals.recipe_id` se calcula de esas filas (NULL = "Comida libre": macros del tipo
+`user_planning_meals.recipe_id` se calcula de esas filas (NULL = "Comida libre": macros pautadas
 más los adicionales). PostgREST no embebe la receta desde la comida: `useFetchPlaningMealsForDate`
 la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_recipes`) y la deja en
 `recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
 
-El objetivo de la comida es `user_planning_meals.target_macros` (solo lectura): la última pauta de su historial.
-Planificar un tipo pauta sus macros, y cambiar las cantidades de las líneas de la receta, lo que suman; null en un
-tipo sin macros. Se refiere solo a la receta: los adicionales van aparte. `type_id` (y `recipe_type`) lo calcula la
-base de datos: el tipo con las macros más cercanas al objetivo, así que puede cambiar al ajustar las cantidades.
+Lo pautado en la comida son `kcal`, `carbs`, `protein` y `fat` de `user_planning_meals`: la última pauta de su
+historial, solo para la receta (los adicionales van aparte); null, sin pauta. Planificar un tipo escribe sus macros
+(`target` en `useMutatePlaningMeals`) y cambiar las cantidades de las líneas de la receta pauta lo que suman. El tipo no
+se guarda: `type` (`meal_type(...)`) es el que más se acerca a esas macros, lo busca la base de datos en cada lectura
+y es null si ninguno está a menos del 20 % de sus kcal, o sin pauta. Entonces la celda enseña solo la receta, y el editor
+ofrece «Macros de la comida» para elegir receta sin cambiarlas. No se lee `type_id`.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
 de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo
@@ -228,7 +230,7 @@ si se les pone una receta hay que quitarlos a mano.
   las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente
   (RPC `get_custom_recipes_for_type` con `p_type_id` = el de la comida,
   `useFetchCustomRecipesForType`, paginadas por id). Si se elige el mismo tipo que ya tiene la comida y
-  esta tiene objetivo (`target_macros`), la lista de la base de datos va con `p_macros` y las cantidades
+  esta tiene pauta, la lista de la base de datos va con `p_macros` y las cantidades
   salen de la RPC `preview_recipes_for_macros`; con otro tipo, sin comida guardada o sin objetivo, todo va
   por el tipo (`user_recipe_type_ingredients`). La lista de propias se filtra siempre por el tipo; la que no
   llega al objetivo se muestra con sus cantidades de partida. Solo se pide la lista visible. Se abre

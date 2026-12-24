@@ -142,7 +142,8 @@ export const useFetchTopRecipesForUser = ({
     search = '',
     enabled = true,
 }: {
-    typeId?: number;
+    /** null: solo por `macros` */
+    typeId?: number | null;
     mealId?: number;
     macros?: TargetMacros | null;
     search?: string;
@@ -160,7 +161,7 @@ export const useFetchTopRecipesForUser = ({
         queryFn: async ({ pageParam }) => {
             const { data, error } = await supabase.rpc("scored_search_recipes_for_type", {
                 p_client_id: userId!,
-                p_type_id: typeId!,
+                p_type_id: typeId ?? undefined,
                 p_macros: macros ?? undefined,
                 p_lang: langCode,
                 p_search: search || undefined,
@@ -233,7 +234,8 @@ export const useFetchRecipesIngredientsForType = ({
     source,
     enabled = true,
 }: {
-    typeId: number;
+    /** null: solo por `macros` */
+    typeId: number | null;
     macros?: TargetMacros | null;
     recipeIdPages: number[][];
     source: "catalog" | "custom";
@@ -259,6 +261,8 @@ export const useFetchRecipesIngredientsForType = ({
             }
             return data.map((row) => ({ ...row, ingredient: { name: row.name } }));
         }
+
+        if (typeId === null) return [];
 
         const { data, error } = await supabase
             .from("user_recipe_type_ingredients")

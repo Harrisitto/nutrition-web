@@ -4394,7 +4394,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
-          target_macros: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }
         ComputedFields: never
@@ -4405,7 +4408,10 @@ export type Database = {
           meal_id?: number | null
           recipe_comment?: string | null
           recipe_id?: number | null
-          target_macros?: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs?: number | null
+          fat?: number | null
+          kcal?: number | null
+          protein?: number | null
           type_id?: number | null
         }
         Update: {
@@ -4415,7 +4421,10 @@ export type Database = {
           meal_id?: number | null
           recipe_comment?: string | null
           recipe_id?: number | null
-          target_macros?: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs?: number | null
+          fat?: number | null
+          kcal?: number | null
+          protein?: number | null
           type_id?: number | null
         }
         Relationships: [
@@ -4689,6 +4698,16 @@ export type Database = {
           to: "all_users"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      meal_type: {
+        Args: { "": Database["public"]["Views"]["user_planning_meals"]["Row"] }
+        Returns: Database["public"]["Tables"]["recipe_type"]["Row"][]
+        SetofOptions: {
+          from: "user_planning_meals"
+          to: "recipe_type"
+          isOneToOne: true
+          isSetofReturn: true
         }
       }
       assign_appointment_theme: {
@@ -5480,7 +5499,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
-          target_macros: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }[]
         SetofOptions: {
@@ -5522,7 +5544,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
-          target_macros: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }
         SetofOptions: {
@@ -5541,7 +5566,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
-          target_macros: Database["public"]["CompositeTypes"]["macros"] | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }[]
         SetofOptions: {
