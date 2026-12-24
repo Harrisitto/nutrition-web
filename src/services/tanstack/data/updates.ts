@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
 import { supabase } from "../../supabase/client";
 import { queryKeys } from "../keys";
-import { useGetAuthSession } from "../auth/get";
+import { useGetAuthInfo, useGetAuthSession } from "../auth/get";
 import { queryClient } from "../queryClient";
 import { useNotification } from "@src/store/slices/notification/hook";
 
@@ -40,6 +40,7 @@ export const useFetchUpdatesByDateRange = ({
 // Novedades que el nutricionista aun no ha visto (sin feedback o con seen = false), con sus cambios
 export const useFetchUnseenUpdates = () => {
   const userId = useGetAuthSession().data?.userId;
+  const createdAt = useGetAuthInfo().data?.created_at;
 
   return useQuery({
     queryKey: queryKeys({ userId }).data.unseenUpdates,
@@ -55,6 +56,14 @@ export const useFetchUnseenUpdates = () => {
 
       return data;
     },
+    // Un nutricionista nuevo no ve en la pantalla las publicadas antes de crear su cuenta (siguen en la lista de novedades)
+    select: (updates) =>
+      updates.filter(
+        ({ published_at }) =>
+          !createdAt ||
+          !published_at ||
+          new Date(published_at).getTime() >= new Date(createdAt).getTime()
+      ),
   });
 };
 
@@ -87,17 +96,17 @@ export const useSaveUpdateFeedback = () => {
   });
 };
 
-// Marca una novedad como vista sin tocar su nota ni su comentario (el trigger solo escribe lo que cambia)
+// Marca varias novedades como vistas de una vez, sin tocar su nota ni su comentario (el trigger solo escribe lo que cambia)
 export const useMarkUpdateSeen = () => {
   const userId = useGetAuthSession().data?.userId;
   const { addMutationError } = useNotification();
 
   return useMutation({
-    mutationFn: async (updateId: number) => {
+    mutationFn: async (updateIds: number[]) => {
       const { error } = await supabase
         .from("nutri_updates")
         .update({ seen: true })
-        .eq("update_id", updateId);
+        .in("update_id", updateIds);
 
       if (error) throw error;
     },
