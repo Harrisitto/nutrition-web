@@ -1,0 +1,67 @@
+TRIAL VERSION (24/12/2026)
+
+This text is a draft that has not been reviewed by a lawyer yet. It is used during the EzFood trial period. When there is a final text, we will ask you to read and accept it again.
+
+It is the data processing agreement required by Article 28 of the General Data Protection Regulation (GDPR) when EzFood processes client data on behalf of the nutritionist.
+
+1. PARTIES
+
+- Controller: the nutritionist who owns the account that accepts this agreement.
+- Processor: the owner of EzFood, identified in the legal notice of the website. Contact: joseptomas@ezfood.fit.
+
+2. PURPOSE AND DURATION
+
+EzFood processes personal data of the nutritionist's clients only to provide the nutrition planning tool. The agreement lasts for as long as the nutritionist has an EzFood account.
+
+3. DATA AND PEOPLE CONCERNED
+
+- People: clients who have accepted the nutritionist's invitation.
+- Identification and contact data: name, email, phone, sex, date of birth and language.
+- Health and food data: measurements, goals, diet, meal planning, training, races, appointments and notes.
+- Operations: collection, storage, consultation, modification, disclosure to the client and the nutritionist, export and deletion.
+
+4. OBLIGATIONS OF EZFOOD
+
+EzFood undertakes to:
+
+1. Process the data only on the documented instructions of the nutritionist, which are this agreement and the use made of the tool, unless the law requires otherwise. In that case it will inform the nutritionist beforehand, if the law allows it.
+2. Tell the nutritionist if it considers that an instruction infringes the regulations.
+3. Ensure that the people authorised to process the data have committed to confidentiality.
+4. Apply security measures appropriate to the risk, such as encryption in transit and access restricted by permissions (Art. 32).
+5. Help the nutritionist respond to requests from clients to exercise their rights.
+6. Help with security, breaches and impact assessments, according to the information available to it (Arts. 32 to 36).
+7. Notify the nutritionist without undue delay of any security breach affecting their clients' data, with the information available.
+8. Make available the information needed to demonstrate compliance with this agreement, and allow and contribute to reasonable audits.
+
+5. OTHER PROCESSORS
+
+The nutritionist gives EzFood general authorisation to engage other providers. Today they are:
+
+- Supabase: database, files and sign-in. Processes all the data in section 3.
+- Google (Gemini): reading images and translating or classifying texts. Processes the data contained in the images or texts sent.
+- Expo: app updates. Processes the IP address.
+
+EzFood will give notice before adding or replacing a provider, so that the nutritionist can object. It will require the same data protection obligations from them by contract and will be liable to the nutritionist if they fail to meet them.
+
+6. INTERNATIONAL TRANSFERS
+
+EzFood will only allow data to be processed outside the European Economic Area with one of the safeguards set out in Articles 44 to 49 of the GDPR.
+
+7. OBLIGATIONS OF THE NUTRITIONIST
+
+The nutritionist undertakes to:
+
+1. Have a legal basis for processing their clients' data and inform them about it.
+2. Invite only people who have asked for their services.
+3. Use the data only to advise them and keep it confidential.
+4. Protect access to their account and to the files they download.
+5. Keep on their own the records that the law requires them to keep.
+6. Deal with their clients' requests to exercise their rights.
+
+8. END OF THE AGREEMENT
+
+Before deleting their account, the nutritionist can download the data of each client. When it is deleted, EzFood erases the appointments, notes, races, diets and documents they created for them, except what the law requires to be kept. The data may remain in backups for some time, until these expire.
+
+9. ACCEPTANCE AND CHANGES
+
+The agreement is accepted electronically on the website. EzFood keeps the accepted version, the date and the account. If it changes significantly, it will ask for acceptance again.
