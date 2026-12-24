@@ -8,6 +8,7 @@ import {
 } from "./@components/header/navigate";
 import { UserName } from "./@components/header/titles";
 import { ClientDataSection, NewNoteSection } from "./@components/header/collapsible";
+import { stopTableKeys } from "./@components/header/keyboard";
 import { WeeklyMeals } from "./@components/table";
 import { PlaningToolbar } from "./@components/toolbar";
 
@@ -16,7 +17,7 @@ const PagePlaningForm = () => {
     <div>
       {/* items-start: con los datos y la nota plegados, la columna de la izquierda es más baja que el calendario */}
       <div className="flex flex-row items-start gap-2 m-4 justify-between">
-        <div className="flex flex-1 flex-col gap-2 justify-start">
+        <div className="flex flex-1 flex-col gap-2 justify-start" onKeyDown={stopTableKeys}>
           <UserName />
           <div className="my-2 h-px w-full bg-nutrition-green/20" />
           <div className="flex flex-row gap-2">
