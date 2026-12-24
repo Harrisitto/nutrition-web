@@ -1146,7 +1146,10 @@
         "withdrawn": "{{name}} ha retirado su consentimiento para tratar sus datos de salud y no se pueden descargar.",
         "someFilesFailed_one": "Se han descargado los datos, pero no se ha podido descargar 1 archivo adjunto.",
         "someFilesFailed_many": "Se han descargado los datos, pero no se han podido descargar {{count}} archivos adjuntos.",
-        "someFilesFailed_other": "Se han descargado los datos, pero no se han podido descargar {{count}} archivos adjuntos."
+        "someFilesFailed_other": "Se han descargado los datos, pero no se han podido descargar {{count}} archivos adjuntos.",
+        "tooLarge": "Hay demasiados archivos para descargarlos de una vez. Descarga los datos de los clientes uno a uno desde la lista de clientes.",
+        "tooLargeSingle": "Los archivos de este cliente ocupan demasiado para descargarlos de una vez.",
+        "tooLargeOwn": "Tus archivos ocupan demasiado para descargarlos de una vez."
     },
     "processingAgreement": {
         "title": "Contrato de encargo de tratamiento",

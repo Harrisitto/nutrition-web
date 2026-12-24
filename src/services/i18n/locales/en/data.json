@@ -1144,7 +1144,10 @@
         "success": "Client data downloaded.",
         "withdrawn": "{{name}} has withdrawn their consent to the processing of their health data and it cannot be downloaded.",
         "someFilesFailed_one": "The data was downloaded, but 1 attached file could not be downloaded.",
-        "someFilesFailed_other": "The data was downloaded, but {{count}} attached files could not be downloaded."
+        "someFilesFailed_other": "The data was downloaded, but {{count}} attached files could not be downloaded.",
+        "tooLarge": "There are too many files to download them at once. Download the clients' data one by one from the client list.",
+        "tooLargeSingle": "This client's files are too large to download at once.",
+        "tooLargeOwn": "Your files are too large to download at once."
     },
     "processingAgreement": {
         "title": "Data processing agreement",

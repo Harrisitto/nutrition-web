@@ -7,7 +7,8 @@ import { supportedLngs } from "@src/services/i18n/config";
 import type { SupportedLanguage } from "@src/services/i18n/config";
 import type { ViewInsert } from "@src/services/supabase/database";
 import { supabase } from "@src/services/supabase/client";
-import { saveJsonAsFile } from "@src/helpers/files";
+import { fetchExportZip, isTooLargeError } from "@src/services/supabase/exportZip";
+import { saveBlobAsFile } from "@src/helpers/files";
 import { useAppDispatch } from "@src/store/store";
 import { setSelectedUserId } from "@src/store/slices/config/store";
 import useAppNavigation from "@src/hooks/navigation";
@@ -213,20 +214,24 @@ export const useAcceptProcessingAgreement = () => {
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
 /**
- * Right of access and portability (GDPR arts. 15 and 20): downloads the user's own data, as returned by
- * the `user_export_data` function, in a JSON file. The data of the nutritionist's clients is downloaded separately (useExportClient).
+ * Right of access and portability (GDPR arts. 15 and 20): downloads the user's own data and files in a zip
+ * built by the `export-zipped-data` function. The data of the nutritionist's clients is downloaded separately (useExportClient).
  */
 export const useExportData = () => {
-  const { addMutationError } = useNotification();
+  const { add, addMutationError } = useNotification();
 
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("user_export_data")
-      if (error) throw error
-      saveJsonAsFile(data, `ezfood-datos-${todayIso()}.json`)
+      // A `no_incluidos.json` in the zip is not reported: some listed paths may legitimately not exist
+      const { blob } = await fetchExportZip({})
+      saveBlobAsFile(blob, `ezfood-datos-${todayIso()}.zip`)
     },
     onError: (error) => {
-      addMutationError(error);
+      if (isTooLargeError(error)) {
+        add({ type: "error", message: "data:clientExport.tooLargeOwn", duration: 10000 });
+      } else {
+        addMutationError(error);
+      }
     },
   })
 }

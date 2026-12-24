@@ -84,7 +84,7 @@ export const ManageSubscription = () => {
   );
 };
 
-/** GDPR arts. 15 and 20: downloads the user's own data as JSON */
+/** GDPR arts. 15 and 20: downloads the user's own data and files as a zip */
 export const DownloadData = () => {
   const { t } = useTranslation();
   const { mutate, isPending } = useExportData();
@@ -120,7 +120,7 @@ const ClientsData = ({
 }) => {
   const { t } = useTranslation();
   const prefix = "data:configuration.sections.authManagement.dataRights.clients";
-  const { run, isRunning, progress, phase, failures, finished } = bulk;
+  const { run, isRunning, progress, phase, failures, finished, tooLarge } = bulk;
 
   return (
     <section aria-labelledby="delete-account-clients" className="mt-4 rounded-lg border border-slate-200 p-3">
@@ -144,7 +144,11 @@ const ClientsData = ({
         )}
         {isRunning && phase === "files" && <p>{t(`${prefix}.files`)}</p>}
         {finished && !isRunning && failures.length === 0 && <p>{t(`${prefix}.finished`)}</p>}
-        {finished && !isRunning && failures.length > 0 && (
+        {/* Aquí y no como notificación, que quedaría oculta tras el diálogo modal */}
+        {finished && !isRunning && tooLarge && (
+          <p className="font-medium text-red-700">{t("data:clientExport.tooLarge")}</p>
+        )}
+        {finished && !isRunning && !tooLarge && failures.length > 0 && (
           <div>
             <p className="font-medium text-red-700">{t(`${prefix}.failuresTitle`)}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">

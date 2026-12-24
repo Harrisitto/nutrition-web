@@ -35,7 +35,3 @@ export const saveBlobAsFile = (blob: Blob, fileName: string) => {
         URL.revokeObjectURL(url);
     }
 };
-
-/** Descarga un objeto como JSON con sangría */
-export const saveJsonAsFile = (data: unknown, fileName: string) =>
-    saveBlobAsFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), fileName);
