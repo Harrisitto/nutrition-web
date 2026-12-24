@@ -1,5 +1,5 @@
 import { useFetchTxt } from "@src/hooks/helpers/text";
-import { useTranslation } from "react-i18next";
+import { useLanguageCode } from "@src/hooks/helpers/language";
 
 const FetchText = ({ fileName }: { fileName: string }) => {
   const text = useFetchTxt({
@@ -18,9 +18,9 @@ const LangES = () => <FetchText fileName="langEs" />;
 const LangEN = () => <FetchText fileName="langEn" />;
 
 export const LangDefault = () => {
-  const { i18n } = useTranslation();
+  // i18n.language can be a regional variant ("es-ES"), so compare the base language
+  const language = useLanguageCode();
 
-  if (i18n.language === "es") return <LangES />;
-  if (i18n.language === "en") return <LangEN />;
+  if (language === "es") return <LangES />;
   return <LangEN />;
 };

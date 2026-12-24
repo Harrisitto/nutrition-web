@@ -55,7 +55,7 @@ const PageAppointmentsCalendar = () => {
       </header>
 
       {(appointmentsQuery.isError || notesQuery.isError) && (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t("data:calendar.errors.load")}
         </p>
       )}

@@ -82,7 +82,7 @@ const MealRecipe = ({ mealId, row, onRemove }: { mealId: number; row: DietRecipe
         // Sin esto el PointerSensor empezaria a arrastrar al pulsar la X
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onRemove}
-        title={t("data:diets.editor.remove")}
+        title={t("data:diets.editor.remove")} aria-label={t("data:diets.editor.remove")}
         className="shrink-0 rounded p-0.5 text-text-muted transition hover:bg-red-50 hover:text-red-500"
       >
         <X size={14} />

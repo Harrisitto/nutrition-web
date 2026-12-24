@@ -12,9 +12,23 @@ import { useCallback } from 'react'
 type UserWithInfo = ViewRow<'nutri_clients'>
 
 const selectUser = () => {
+  // The `*` also brings `is_health_data_hidden` (the client withdrew their health-data consent: see
+  // dashboard/@components/healthDataGate). Do NOT name that column here or in any filter: it does not
+  // exist until the migration in ../supabase is applied, and naming it would make the whole query fail
   // Last day of the client's planning that has meals: every meal hangs from its day
   // (user_planning_meals -> user_planning_days), and !inner leaves out days without meals
   return `*,
+    user_planning_days(
+      date,
+      user_planning_meals!inner(meal_id)
+    )
+  ` as const;
+}
+
+// The client list only needs the name, the id and the last planned day (sidebar, titles, diet and
+// invitations screens): the rest of the health and contact data is fetched per client by useFetchSingleUser
+const selectUserList = () => {
+  return `id, name,
     user_planning_days(
       date,
       user_planning_meals!inner(meal_id)
@@ -61,7 +75,7 @@ export const useFetchNutritionistUsers = () => {
                 const { data, error } = await supabase
                     // nutri_clients already returns only this nutritionist's accepted clients
                     .from('nutri_clients')
-                    .select(selectUser())
+                    .select(selectUserList())
                     .order('date', { referencedTable: 'user_planning_days', ascending: false })
                     .limit(1, { referencedTable: 'user_planning_days' })
                 if (error) throw error
@@ -141,7 +155,7 @@ export const useUpdateClientGoal = () => {
             }
         )
     },
-    onError: () => addMutationError(),
+    onError: addMutationError,
   })
 }
 

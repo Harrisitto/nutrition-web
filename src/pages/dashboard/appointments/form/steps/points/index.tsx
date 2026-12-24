@@ -48,7 +48,7 @@ export const StepPoints = ({ appointmentId }: { appointmentId: number }) => {
   // Sin las tematicas el formulario diria que no hay ninguna asignada
   if (isLoadError) {
     return (
-      <p className="text-sm text-red-500" role="alert">
+      <p className="text-sm text-red-700" role="alert">
         {t("data:appointments.form.errors.load")}
       </p>
     );
@@ -176,7 +176,7 @@ export const StepPoints = ({ appointmentId }: { appointmentId: number }) => {
       </div>
 
       {error && (
-        <p className="text-sm text-red-500" role="alert">
+        <p className="text-sm text-red-700" role="alert">
           {t(isNoSubscriptionError(error) ? "system:messages.noSubscription" : "data:appointments.form.errors.points")}
         </p>
       )}

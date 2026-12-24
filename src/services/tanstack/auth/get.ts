@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { hashKey, useQuery } from "@tanstack/react-query"
 import { queryKeys } from "../keys"
 import { supabase } from "@src/services/supabase/client"
 import { queryClient } from "../queryClient"
@@ -40,9 +40,12 @@ const startAuthListener = () => {
       // re-renders, so the observers still hold the old userId and `enabled`.
       // Invalidating would refetch them with the anon key and get a 401
       // (has_active_subscription and recipe_editors are not granted to anon).
-      queryClient.removeQueries({ queryKey: queryKeys().auth.profileBase })
-      queryClient.removeQueries({ queryKey: queryKeys().auth.subscriptionBase })
-      queryClient.removeQueries({ queryKey: queryKeys().auth.databaseEditorBase })
+      // Everything but the session goes, so no client health data stays in memory
+      // for whoever uses this browser next (clients, planning, diets, measurements...).
+      const sessionHash = hashKey(queryKeys().auth.session)
+      queryClient.removeQueries({
+        predicate: (query) => query.queryHash !== sessionHash,
+      })
     } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
       queryClient.invalidateQueries({ queryKey: queryKeys().auth.profileBase })
       queryClient.invalidateQueries({ queryKey: queryKeys().auth.subscriptionBase })

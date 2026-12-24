@@ -459,6 +459,9 @@ const EditorForm = ({
           </p>
         )}
         {pendingTranslation && (
+          <p className="text-xs text-text-muted">{t("data:databaseEditors.aiNotice")}</p>
+        )}
+        {pendingTranslation && (
           <p className="text-sm text-text-muted">
             {canTranslate ? t("data:databaseEditors.editor.translate.help") : t("data:databaseEditors.editor.translate.noSource")}
           </p>

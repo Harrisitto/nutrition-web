@@ -1,3 +1,21 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Foco visible en botones, enlaces y controles (WCAG 2.4.7) */
+:focus-visible {
+  outline: 2px solid #455e19;
+  outline-offset: 2px;
+}
+
+/* Quien pide menos movimiento no recibe animaciones ni transiciones (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

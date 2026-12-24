@@ -13,6 +13,8 @@ import {
 } from "@src/services/tanstack/user/profile";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useFetchSubscriptionStatus } from "@src/pages/dashboard/@queries/subscriptionStatus";
+import { SubscriptionTerms } from "@src/pages/dashboard/@components/paymentScreen/subscriptionTerms";
+import { DownloadClientData } from "@src/pages/dashboard/@components/downloadClientData";
 import { useRedirectToCheckout } from "@src/pages/dashboard/@components/paymentScreen/@queries/redirectCheckout";
 
 const InviteClient = () => {
@@ -93,6 +95,9 @@ const InviteClient = () => {
             {error}
           </p>
         )}
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          {t("data:configuration.sections.invitations.responsibilityNotice")}
+        </p>
         <button
           type="submit"
           className="mt-3 inline-flex items-center justify-center rounded-lg bg-nutrition-green px-4 py-2 text-sm font-semibold text-white-green transition-colors hover:bg-dark-green disabled:cursor-not-allowed disabled:opacity-60"
@@ -206,9 +211,24 @@ const ManageClients = () => {
               {client.name}
             </span>
           </div>
+          <div className="mt-3">
+            <DownloadClientData clientId={client.id} name={client.name} />
+          </div>
           <button
             className="mt-3 inline-flex items-center justify-center rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
-            onClick={() => remove.mutate(client.id)}
+            onClick={() => {
+              // The nutritionist loses access to the client's health data: never on a single click
+              if (
+                window.confirm(
+                  t(
+                    "data:configuration.sections.invitations.removeClientConfirm",
+                    { name: client.name },
+                  ),
+                )
+              ) {
+                remove.mutate(client.id);
+              }
+            }}
             disabled={remove.isPending}
           >
             {t("data:configuration.sections.invitations.removeClient")}
@@ -257,6 +277,7 @@ const FreePlanBanner = () => {
               ? t("data:configuration.sections.invitations.loadingCheckout")
               : t("data:configuration.sections.invitations.activateSubscription")}
           </button>
+          <SubscriptionTerms />
         </>
       )}
     </div>

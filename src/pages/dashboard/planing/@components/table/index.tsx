@@ -199,12 +199,6 @@ export const WeeklyMeals = () => {
   useEffect(() => {
     if (!dragging) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      console.log("[DEBUG drag] keydown", {
-        key: e.key,
-        markCellKey,
-        over: overRef.current,
-        dragging,
-      });
       // repeat: mantener la tecla pulsada no la marca otra vez
       if (toCommandKey(e.key) !== markCellKey) return;
       // Durante el arrastre la tecla es solo para marcar: ni hace scroll (espacio) ni llega a la
@@ -239,11 +233,6 @@ export const WeeklyMeals = () => {
     ({ active, over }: DragEndEvent) => {
       const from = active.data.current as CellDragData | undefined;
       const drop = over?.data.current as CellDragData | undefined;
-      console.log("[DEBUG drag] end", {
-        active: active.id,
-        over: over?.id,
-        marked: [...markedRef.current.keys()],
-      });
       // Las marcadas más la de soltar (sin repetir)
       const targets = new Map(markedRef.current);
       if (drop && over?.id !== active.id) targets.set(dragId(drop), drop);
@@ -271,15 +260,9 @@ export const WeeklyMeals = () => {
           sensors={sensors}
           collisionDetection={pointerWithin}
           onDragStart={({ active }) => {
-            console.log("[DEBUG drag] start", active.id, active.data.current);
             setDragging(active.data.current as CellDragData);
           }}
-          onDragOver={({ over, collisions }) => {
-            console.log(
-              "[DEBUG drag] over",
-              over?.id,
-              collisions?.map((c) => c.id),
-            );
+          onDragOver={({ over }) => {
             overRef.current =
               (over?.data.current as CellDragData | undefined) ?? null;
           }}

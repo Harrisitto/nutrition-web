@@ -8,13 +8,16 @@ export interface FileInputProps {
   onChange: (file: File | null) => void;
   accept?: string; // atributo accept del <input>, p.ej. "application/pdf,image/*"
   hint?: string;   // texto ya traducido bajo el input (tipos permitidos, tamaño máximo...)
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
+  "aria-describedby"?: string;
+  "aria-required"?: React.AriaAttributes["aria-required"];
 }
 
 /**
  * Selector de un único fichero. Es controlado a medias: el navegador no deja escribir
  * en un <input type="file">, así que solo se puede vaciar cuando value pasa a null.
  */
-export const FileInput = ({ label, value, onChange, accept, hint }: FileInputProps) => {
+export const FileInput = ({ label, value, onChange, accept, hint, ...aria }: FileInputProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Tras un reset del formulario (value = null) vacía también el <input> nativo
@@ -29,6 +32,7 @@ export const FileInput = ({ label, value, onChange, accept, hint }: FileInputPro
         ref={inputRef}
         type="file"
         accept={accept}
+        {...aria}
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
         className={fileInputStyle}
       />

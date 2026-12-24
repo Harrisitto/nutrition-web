@@ -42,7 +42,7 @@ export const PendingRequests = ({ dietId, clientId }: { dietId: number; clientId
               <button
                 type="button"
                 onClick={() => approve.mutate({ ...key, revisedAt: new Date().toISOString() })}
-                title={t("data:diets.pending.approve")}
+                title={t("data:diets.pending.approve")} aria-label={t("data:diets.pending.approve")}
                 className={iconButtonStyle}
               >
                 <Check size={16} />
@@ -50,7 +50,7 @@ export const PendingRequests = ({ dietId, clientId }: { dietId: number; clientId
               <button
                 type="button"
                 onClick={() => reject.mutate(key)}
-                title={t("data:diets.pending.reject")}
+                title={t("data:diets.pending.reject")} aria-label={t("data:diets.pending.reject")}
                 className={deleteButtonStyle}
               >
                 <X size={16} />

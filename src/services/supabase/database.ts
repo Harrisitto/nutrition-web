@@ -38,6 +38,20 @@ type NutriClientsRow = {
     updated_at: string
     // 20261203150000_client_diets.sql: one diet at a time; null = none
     diet_id: number | null
+    // Pending migration in ../supabase. Optional because the column does not exist until it is applied (never
+    // name it in a select or a filter: read it only through `*`). Remove the `?` when the types are regenerated.
+    // true = the client withdrew their health-data consent: goal/gender come as '', birth_date/diet_id as null
+    is_health_data_hidden?: boolean
+}
+
+type NutriProfileRow = {
+    id: string; name: string; created_at: string; updated_at: string; language_code: string
+    // Pending migration in ../supabase (read-only columns, data processing agreement, GDPR art. 28).
+    // Optional because they do not exist until it is applied: never name them in a select, they
+    // arrive with select(). Remove the `?` when the types are regenerated.
+    processing_agreement_accepted_at?: string | null
+    processing_agreement_version?: number | null
+    processing_agreement_pending?: boolean
 }
 
 // Columns the nutritionist can change (GRANT UPDATE ... ON public.nutri_clients)
@@ -57,7 +71,7 @@ type ViewOverrides = {
             // language_code is computed from user_settings, so gen types marks it never; the INSTEAD OF
             // UPDATE trigger writes it (GRANT UPDATE(language_code))
             nutri_profile: {
-                Row: { id: string; name: string; created_at: string; updated_at: string; language_code: string }
+                Row: NutriProfileRow
                 Insert: { id?: string; name?: string }
                 Update: { name?: string; language_code?: string }
             }
@@ -155,6 +169,7 @@ type ViewOverrides = {
                 Row: {
                     id: number; user_id: string; name: LocalizedText; description: LocalizedText | null
                     url: string | null; is_global: boolean; revised_at: string | null; approved_at: string | null
+                    status: ContentStatus
                 }
                 Insert: {
                     user_id?: string; name: LocalizedText; description?: LocalizedText | null
@@ -228,6 +243,7 @@ type ViewOverrides = {
                 Row: {
                     client_id: string; date: string; training_hc: number[]; training_kcal: number
                     comment: string; event: string; custom_url: string | null; document_id: string | null
+                    training_kcal_from_garmin: boolean; training_devices: string[]
                 }
             }
             user_planning_meals: {
@@ -423,6 +439,7 @@ type ViewOverrides = {
                     // null = editors' draft; otherwise the nutritionist who asked to publish it
                     user_id: string | null
                     revised_at: string | null
+                    status: ContentStatus
                 }
                 Insert: never
                 // revised_at with a date publishes it (23514 lists what is missing: a type, the photo, a group)
@@ -465,7 +482,30 @@ type ViewOverrides = {
 // (string & (string | null) is string), so these functions replace the generated ones
 type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 
+/** public_content.content_status (not an exposed enum, so views and the RPC come typed as a literal union) */
+export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
+
 type FunctionOverrides = {
+    // Pending migration in ../supabase (not written or applied yet): REMOVE these two entries when types.ts is
+    // regenerated. nutri_clients_export: everything the accepted nutritionist holds about one client, one key
+    // per table plus `files` (GPX, race images, documents to download from Storage). 42501 if the caller is not
+    // the client's accepted nutritionist; 42501 with reason `health_consent_withdrawn` if the client withdrew
+    // the health-data consent
+    nutri_clients_export: {
+        Args: { p_client_id: string }
+        Returns: Json
+    }
+    // Pending migration: accepts the given version of the data processing agreement; returns the nutri_profile row
+    nutri_profile_accept_processing_agreement: {
+        Args: { p_version: number }
+        Returns: NutriProfileRow
+    }
+    // Only in the local database for now (by hand, not generated yet): GDPR art. 15/20 export of the signed in
+    // user's own data as one JSON document. REMOVE this entry once types.ts is regenerated with the function
+    user_export_data: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+    }
     // nutrition-proton 20261205130100_save_catalog_recipe.sql (by hand, not generated yet): editors save a catalog
     // recipe in one transaction. p_id null creates a draft; p_ingredients is the full list of lines
     // [{ ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams }] plus three optional keys per line

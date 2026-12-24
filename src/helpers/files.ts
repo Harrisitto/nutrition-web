@@ -20,3 +20,18 @@ export const fileToBase64 = (file: File) =>
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(file);
     });
+
+/** Descarga un blob como fichero en el navegador (enlace temporal con `download`) */
+export const saveBlobAsFile = (blob: Blob, fileName: string) => {
+    const url = URL.createObjectURL(blob);
+    try {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+};

@@ -100,7 +100,7 @@ export const DayDetail = ({
           {t("data:calendar.scheduledNotes")}
         </h3>
         {scheduledQuery.isError ? (
-          <p className="text-sm text-red-500" role="alert">
+          <p className="text-sm text-red-700" role="alert">
             {t("data:calendar.errors.load")}
           </p>
         ) : scheduledNotes.length === 0 ? (

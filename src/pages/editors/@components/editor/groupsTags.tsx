@@ -105,6 +105,7 @@ export const GroupsTags = ({
           {guess.isPending ? t("data:databaseEditors.editor.suggesting") : t("data:databaseEditors.editor.suggest")}
         </button>
         {!source && <span className="text-xs text-text-muted">{t("data:databaseEditors.editor.suggestNoName")}</span>}
+        <span className="basis-full text-xs text-text-muted">{t("data:databaseEditors.aiNotice")}</span>
         {result && !guess.isPending && (
           <span role="status" className="text-sm text-text-muted">
             {result.groups || result.tags

@@ -1,7 +1,13 @@
 import { useMemo } from "react";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
-import { MealRowInfo, RowInfo, TrainingHcRowInfo, type MealRecipeInfo } from "../types";
+import {
+  MealRowInfo,
+  RowInfo,
+  TrainingHcRowInfo,
+  TrainingKcalRowInfo,
+  type MealRecipeInfo,
+} from "../types";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useTranslation } from "react-i18next";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
@@ -121,11 +127,14 @@ const useTableRows = () => {
   }, [planingQuery.data]);
 
   const createTrainingKcal = useMemo(() => {
-    return new RowInfo({
-      id: "INPUT_TRAINING_KCAL",
-      isEditable: "numeric",
-      isFullWidth: false,
-    })
+    return new TrainingKcalRowInfo(
+      new Map(
+        planingQuery.data?.map((day) => [
+          day.date,
+          { kcal: day.training_kcal_calculated },
+        ]) ?? [],
+      ),
+    )
       .addLabel(t("data:dashboardTable.trainingKcalHeader"))
       .addMap(
         planingQuery.data?.map((planing) => [

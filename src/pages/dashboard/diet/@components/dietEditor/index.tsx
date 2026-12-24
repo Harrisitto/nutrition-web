@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
@@ -46,7 +47,10 @@ export const DietEditor = ({ dietId, clientId, searchClientId }: Props) => {
   const deleteRow = useDeleteDietRecipe();
   const [dragging, setDragging] = useState<DragData | null>(null);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor),
+  );
 
   const rowsByMeal = useMemo(() => {
     const map = new Map<number, DietRecipe[]>();

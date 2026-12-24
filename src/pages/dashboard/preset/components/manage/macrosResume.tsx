@@ -42,7 +42,11 @@ const MacrosBarChart = ({
   }
 
   return (
-    <div className="h-44 w-full">
+    <div
+      role="img"
+      aria-label={t("system:a11y.charts.presetMacros")}
+      className="h-44 w-full"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <RechartsBarChart
           data={chartData}

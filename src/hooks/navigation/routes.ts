@@ -4,6 +4,7 @@ export const APP_ROUTES = {
   INFO: "/info",
   SIGN_UP: "/sign-up",
   PRIVACY_POLICY: "/privacy-policy",
+  LEGAL_NOTICE: "/legal-notice",
   REFERENCES: "/references",
 
   //Database editor routes

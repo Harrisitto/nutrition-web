@@ -5,6 +5,7 @@ import { Button } from "./@components/buttons";
 import { PhoneMockup } from "@src/pages/info/@components/phoneMockup";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
 import useAppNavigation from "@src/hooks/navigation";
+import { isLegalOwnerComplete } from "@src/pages/legalNotice/owner";
 import { useGetAuthSession } from "@src/services/tanstack/auth/get";
 
 const PageInfo = () => {
@@ -44,7 +45,9 @@ const PageInfo = () => {
       {/* --- NAVBAR --- */}
       <nav className="sticky top-0 z-50 bg-white-green/90 backdrop-blur-md border-b border-gray-blue-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <div
+          <button
+            type="button"
+            aria-label={t("home:nav.brand")}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="flex items-center space-x-2 cursor-pointer"
           >
@@ -54,7 +57,7 @@ const PageInfo = () => {
             <span className="text-2xl font-extrabold text-text-title tracking-tight">
               {t("home:nav.brand")}
             </span>
-          </div>
+          </button>
 
           {/* Navegación compatible con HashRouter */}
           <div className="hidden md:flex items-center space-x-4">
@@ -247,6 +250,9 @@ const PageInfo = () => {
                 <p className="text-gray-blue-300 text-xs pt-1 leading-relaxed">
                   {t("home:pricing.auto_adjust")}
                 </p>
+                <p className="text-gray-blue-300 text-xs leading-relaxed">
+                  {t("home:pricing.billing")}
+                </p>
               </div>
 
               <ul className="space-y-3 text-sm mb-8">
@@ -340,6 +346,19 @@ const PageInfo = () => {
                   {t("home:footer.references")}
                 </button>
               </li>
+              {/* Only once the owner has filled in their data (see legalNotice/owner.ts) */}
+              {isLegalOwnerComplete && (
+                <li>
+                  <button
+                    onClick={() => {
+                      navigateTo(APP_ROUTES.LEGAL_NOTICE);
+                    }}
+                    className="hover:text-nutrition-green transition-colors"
+                  >
+                    {t("home:footer.legal_notice")}
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         </div>

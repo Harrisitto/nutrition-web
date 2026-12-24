@@ -7,6 +7,7 @@
         "racesCell": "Races on {{day}}: {{kcal}} kcal",
         "racesCellEmpty": "Races on {{day}}: none",
         "trainingKcalHeader": "Training Kcal",
+        "calculatedKcal": "Calc.: {{kcal}} kcal",
         "weekBalance": "Week Balance",
         "dayTotals": {
             "label": "Daily totals",
@@ -347,7 +348,7 @@
                 "message": "Message: {{message}}",
                 "sendInvitation": "Send Invitation",
                 "freePlan": "Free plan: {{clients}} of {{free}} clients.",
-                "freePlanFull": "You have reached the free plan limit. Your next client will not be able to accept your invitation until you activate the subscription: from 6 clients on, every client is paid, at €1 a month each.",
+                "freePlanFull": "You have reached the free plan limit. Your next client will not be able to accept your invitation until you activate the subscription: from 6 clients on, every client is paid, at €1 a month each, VAT included.",
                 "activateSubscription": "Activate subscription",
                 "loadingCheckout": "Loading checkout...",
                 "codePlaceholder": "Code given to you by the client",
@@ -360,7 +361,9 @@
                     "tooManyInvitations": "You have sent too many invitations in the last 7 days. Please try again later.",
                     "noSubscription": "You need an active subscription to invite clients.",
                     "notNutritionist": "Only nutritionist accounts can invite clients."
-                }
+                },
+                "responsibilityNotice": "Only invite people who have asked for your services. When they accept, you will see their health data (measurements, diet and planning). You are responsible for using it only to advise them and for keeping it confidential.",
+                "removeClientConfirm": "Remove {{name}}? They will stop being your client and you will lose access to their data. If you want to keep a copy, cancel and download their data first with “Download client data”."
             },
             "recipes": {
                 "title": "Recipes Configuration",
@@ -377,7 +380,49 @@
                 "signOutWarning": "Sign out safely from your account in this device",
                 "regionSettings": "Region Settings",
                 "chooseLanguage": "Choose Language",
-                "manageSubscription": "Manage Subscription"
+                "manageSubscription": "Manage Subscription",
+                "privacyPolicy": "Privacy policy",
+                "privacyPolicyHint": "See how EzFood processes your data and which rights you have.",
+                "dataRights": {
+                    "title": "Your data",
+                    "description": "You can download a copy of your data or delete your account.",
+                    "download": "Download my data",
+                    "downloading": "Downloading...",
+                    "delete": "Delete account",
+                    "dialogTitle": "Delete account",
+                    "dialogIntro": "This action is permanent and cannot be undone.",
+                    "effects": {
+                        "subscription": "Your subscription will be cancelled.",
+                        "recipes": "Your recipes will be kept.",
+                        "invoices": "Invoices are kept in Stripe because the law requires it."
+                    },
+                    "beforeYouGo": "Before deleting your account, download your data.",
+                    "confirmLabel": "To confirm, type your email ({{email}})",
+                    "cancel": "Cancel",
+                    "confirm": "Delete my account permanently",
+                    "deleting": "Deleting...",
+                    "support": "Prefer us to handle it for you? Write to us at",
+                    "failed": "We could not delete your account. Your subscription may already have been cancelled. Try again or write to us.",
+                    "clients": {
+                        "title": "Your clients' data",
+                        "effects": "Their appointments, points, notes, topics, races, documents, diets and predefined days will be deleted. Their measurements and planning stay in each client's account.",
+                        "legal": "The law may oblige you to keep part of these records: download them before deleting your account.",
+                        "healthNotice": "The files contain health data: keep them in a safe place.",
+                        "download": "Download the data of all my clients",
+                        "downloading": "Downloading...",
+                        "progress": "Downloading data: {{done}} of {{total}}",
+                        "files": "Downloading attached files...",
+                        "finished": "Download finished.",
+                        "failuresTitle": "The data of these clients could not be downloaded:",
+                        "reasons": {
+                            "withdrawn": "withdrew their consent to the processing of their health data",
+                            "error": "download error",
+                            "files_one": "1 attached file could not be downloaded",
+                            "files_other": "{{count}} attached files could not be downloaded"
+                        },
+                        "understand": "I understand that I will not be able to recover this data"
+                    }
+                }
             },
             "raceIngredients": {
                 "title": "My race ingredients",
@@ -703,7 +748,8 @@
                 "elevation_gain": "Elev. gain (m)",
                 "elevation_loss": "Elev. loss (m)",
                 "aprox_time_start": "Approx. time"
-            }
+            },
+            "aiNotice": "The image is sent to Google AI (Gemini) to read the profile. Do not upload images with people or personal data, and review the result because it may contain errors."
         },
         "chart": {
             "empty": "The profile will appear here once the race has segments with altitude.",
@@ -1096,7 +1142,8 @@
                 "noRatings": "No ratings",
                 "seen": "{{count}} have seen it"
             }
-        }
+        },
+        "aiNotice": "Texts are sent to Google Gemini. Review the result before saving it."
     },
     "diets": {
         "title": "Diets",
@@ -1166,5 +1213,62 @@
             "save": "Save"
         },
         "markSeen": "Mark as seen"
+    },
+    "payment": {
+        "title": "Subscription required",
+        "blocked": "You have {{clients}} clients and the free plan covers up to {{free}}. Activate the subscription to keep managing them: from 6 clients all of them are paid, at 1€ per month each, VAT included.",
+        "required": "You need an active subscription to access the dashboard and manage your clients.",
+        "activate": "Activate subscription",
+        "loading": "Loading checkout...",
+        "cancelledTitle": "Payment cancelled",
+        "cancelledText": "You have not been charged. You can try again whenever you like: you need an active subscription to manage your clients.",
+        "retry": "Retry payment",
+        "backToPanel": "Back to the dashboard",
+        "terms": "The subscription is monthly and renews automatically each month. The fee depends on the number of clients (from 6 clients, 1€ per client per month, VAT included). You can cancel at any time from Settings > Auth Management > Manage Subscription."
+    },
+    "legalNotice": {
+        "title": "Legal notice",
+        "ownerTitle": "Site owner",
+        "name": "Name or company name",
+        "taxId": "Tax ID",
+        "address": "Address",
+        "email": "Contact email",
+        "registry": "Registry data",
+        "professionalInfo": "Professional information",
+        "purposeTitle": "Purpose of the site",
+        "purposeText": "EzFood is a tool for nutritionists to manage their clients, their diets and their planning.",
+        "privacyText": "To learn how your personal data is processed, see the privacy policy.",
+        "privacyLink": "Privacy policy"
+    },
+    "healthDataGate": {
+        "title": "Health data unavailable",
+        "heading": "{{name}}",
+        "body": "{{name}} has withdrawn their consent to the processing of their health data. You cannot view or change their planning, measures, appointments, notes or races. You will see them again if they give their consent again.",
+        "contact": "Contact details",
+        "email": "Email",
+        "phone": "Phone",
+        "manage": "Manage clients"
+    },
+    "clientExport": {
+        "button": "Download client data",
+        "downloading": "Downloading...",
+        "healthNotice": "The file contains health data: keep it in a safe place and do not share it.",
+        "success": "Client data downloaded.",
+        "withdrawn": "{{name}} has withdrawn their consent to the processing of their health data and it cannot be downloaded.",
+        "someFilesFailed_one": "The data was downloaded, but 1 attached file could not be downloaded.",
+        "someFilesFailed_other": "The data was downloaded, but {{count}} attached files could not be downloaded.",
+        "tooLarge": "There are too many files to download them at once. Download the clients' data one by one from the client list.",
+        "tooLargeSingle": "This client's files are too large to download at once.",
+        "tooLargeOwn": "Your files are too large to download at once."
+    },
+    "processingAgreement": {
+        "title": "Data processing agreement",
+        "intro": "To keep using EzFood you need to read and accept the data processing agreement (GDPR art. 28), because we process your clients' data on your behalf.",
+        "region": "Text of the data processing agreement",
+        "loading": "Loading the agreement text...",
+        "accept": "I have read and accept the agreement",
+        "continue": "Accept and continue",
+        "accepting": "Saving...",
+        "leave": "If you do not accept it, you can download your data, delete your account or sign out."
     }
 }

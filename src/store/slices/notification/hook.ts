@@ -1,14 +1,14 @@
 import { useAppDispatch, useAppSelector } from "@src/store/store"
 import { add, remove, type Notification } from "./store";
 import { useCallback } from "react";
-import { checkViolationReason, isNoSubscriptionError } from "@src/services/supabase/errors";
+import { checkViolationReason, isNoSubscriptionError, isPermissionDeniedError } from "@src/services/supabase/errors";
 
 const useAddNotification = () => {
     const dispatch = useAppDispatch();
     return useCallback((notification: Omit<Notification, "id">) => {
         const debounceId = Math.round(Date.now() / 1000);
         const id = `${debounceId}-${notification.type}`;
-        const duration = notification.duration || 3000; // Default duration 3 seconds
+        const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {
             dispatch(remove({ id }));
@@ -33,7 +33,7 @@ export const useNotification = () => {
     const addNotification = useCallback((notification: Omit<Notification, "id">) => {
         const debounceId = Math.round(Date.now() / 1000);
         const id = `${debounceId}-${notification.type}`;
-        const duration = notification.duration || 3000; // Default duration 3 seconds
+        const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {
             dispatch(remove({ id }));
@@ -74,7 +74,7 @@ export const useNotification = () => {
         });
     }, [addNotification]);
 
-    // Con el error de la mutacion, el de sin suscripcion (55000) y los 23514 con `reason` conocido
+    // Con el error de la mutacion, el de sin suscripcion (55000), el de sin permiso sobre el cliente (42501) y los 23514 con `reason` conocido
     // (receta que no llega al tipo, tipo retirado...) tienen su propio mensaje
     const addMutationError = useCallback((error?: unknown) => {
         const reason = checkViolationReason(error);
@@ -83,7 +83,9 @@ export const useNotification = () => {
             duration: reason ? 6000 : undefined,
             message: isNoSubscriptionError(error)
                 ? "system:messages.noSubscription"
-                : reason
+                : isPermissionDeniedError(error)
+                  ? "system:messages.clientPermissionDenied"
+                  : reason
                   ? `system:messages.checkErrors.${reason}`
                   : "system:messages.mutationError",
         });

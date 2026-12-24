@@ -113,7 +113,7 @@ export const StepNavigation = ({
       </div>
 
       {errorKey && (
-        <p className="text-right text-sm text-red-500" role="alert">
+        <p className="text-right text-sm text-red-700" role="alert">
           {t(errorKey)}
         </p>
       )}

@@ -23,7 +23,7 @@ export default {
         'text-title': '#2b3618',
         'text-subtitle': '#455e19',
         'text-body': '#14190b',
-        'text-muted': 'rgba(43, 54, 24, 0.6)',
+        'text-muted': 'rgba(43, 54, 24, 0.7)',
         'text-light': '#eaeee5',
         // Gray-blue colors for inputs
         'gray-blue-50': '#f8f9fb',
@@ -31,7 +31,7 @@ export default {
         'gray-blue-200': '#d9e0e8',
         'gray-blue-300': '#b8c5d6',
         'gray-blue-400': '#8fa3b8',
-        'gray-blue-500': '#5a7a93',
+        'gray-blue-500': '#4f6d85',
         'gray-blue-600': '#4a6578',
         'gray-blue-700': '#3a515f',
       },

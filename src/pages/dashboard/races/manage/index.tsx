@@ -62,7 +62,7 @@ export const RaceManager = ({
     if (isError) {
       return (
         <div className="flex flex-col items-center gap-2 p-4">
-          <p className="text-sm text-red-500">{t("data:races.manage.loadError")}</p>
+          <p className="text-sm text-red-700">{t("data:races.manage.loadError")}</p>
           <button type="button" className={secondaryButtonStyle} onClick={() => refetch()}>
             <RotateCcw size={16} />
             {t("data:races.retry")}

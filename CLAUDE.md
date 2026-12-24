@@ -8,6 +8,7 @@ Web app para nutricionistas: gestionan sus clientes, planificación semanal de c
 - Tipos: `npx tsc -p tsconfig.app.json --noEmit` (nunca `tsc -p .`: el `tsconfig.json` raíz solo tiene references y no comprueba nada).
 - Lint: `npx eslint <paths>`.
 - Tipos de Supabase: `npm run supabase-types` regenera `src/services/supabase/types.ts` (no editar a mano).
+- Desarrollo: `npm run dev`. Normas generales (commits, no push sin preguntar): `~/Code/CLAUDE.md`.
 
 ## Estructura
 
@@ -66,10 +67,10 @@ supabase/              SQL de migraciones y funciones (no se ejecuta desde la we
 
 ## Supabase
 
-- La base de datos y sus reglas viven en `../nutrition-proton` (ver su CLAUDE.md). El SQL nuevo va allí, no aquí; `supabase/` de este repo solo tiene funciones.
+- La base de datos y sus reglas viven en `../supabase` (ver su CLAUDE.md). El SQL nuevo va allí, no aquí; `supabase/` de este repo solo tiene funciones.
 - Los clientes del nutricionista salen de la vista `nutri_clients` (no de `all_users`, vista de compatibilidad que se borrará). El nutricionista edita el perfil de sus clientes por esa vista, solo con suscripción activa (error 55000 si no).
 - Las vistas generan tipos con columnas nullable y sin `Update` cuando se escriben con INSTEAD OF: `src/services/supabase/database.ts` los corrige. Usa `ViewRow` / `ViewInsert` de ahí, y el cliente se tipa con ese `Database`.
-- Tipos desde la base local, mientras haya migraciones sin desplegar: `npx supabase gen types typescript --db-url postgresql://postgres:postgres@127.0.0.1:54322/postgres --schema public > src/services/supabase/types.ts`.
+- Tipos desde la base local, mientras haya migraciones sin desplegar: `npm run supabase-types:local`.
 - Los cambios de `nutri_id` (invitar, quitar o abandonar cliente) van por RPC (`invite_client`, `accept_invitation`, `remove_client`, `leave_nutritionist`), nunca por update directo.
 
 ## UI y estilos

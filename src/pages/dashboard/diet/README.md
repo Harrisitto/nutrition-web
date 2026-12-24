@@ -52,3 +52,5 @@ Las dos listas se refrescan al cambiar la dieta o sus recetas, solo las de ese c
 (`invalidateDietDependentSelectors(clientId)`). El contador de pendientes del botón «Dieta» y la marca de las
 recetas propias usan `useFetchClientDietRows` (`user/diet.ts`): solo ids, sin nombres ni fotos. «Pendiente» es
 `isPendingRequest` (`revised_at` null).
+
+Si el cliente seleccionado ha retirado su consentimiento de datos de salud (`is_health_data_hidden`), la lista de plantillas sigue disponible, pero la búsqueda de recetas no puntúa con él (la RPC fallaría con 42501) y se queda sin cliente de referencia.

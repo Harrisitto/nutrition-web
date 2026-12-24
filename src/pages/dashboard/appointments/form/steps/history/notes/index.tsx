@@ -83,7 +83,7 @@ export const HistoryNotes = ({
           {t("data:appointments.form.history.summary")}
         </h3>
         {notesQuery.isError && (
-          <p className="text-sm text-red-500" role="alert">
+          <p className="text-sm text-red-700" role="alert">
             {t("data:appointments.form.errors.load")}
           </p>
         )}

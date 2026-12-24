@@ -12,6 +12,7 @@ import "./services/i18n/config";
 import App from "./App.tsx";
 import ErrorBoundary from "./pages/error/ErrorPage.tsx";
 import { DisplayNotification } from "./components/global/Notification.tsx";
+import { RouteTitle } from "./components/global/RouteTitle.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -21,8 +22,9 @@ createRoot(document.getElementById("root")!).render(
         <DisplayNotification />
         <ErrorBoundary>
           <Router>
+              <RouteTitle />
               <App />
-              <ReactQueryDevtools initialIsOpen={true} />
+              {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={true} />}
           </Router>
         </ErrorBoundary>
       </QueryClientProvider>

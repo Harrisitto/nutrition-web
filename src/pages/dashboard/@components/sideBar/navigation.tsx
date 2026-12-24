@@ -41,8 +41,11 @@ const SidebarNavItem = ({
 
   return (
     <button
+      type="button"
       onClick={() => navigateTo(to)}
       title={!sidebarOpen ? label : undefined}
+      aria-label={label}
+      aria-current={isActive ? "page" : undefined}
       className={`
         group relative flex items-center transition-all duration-300 ease-out rounded-lg cursor-pointer overflow-hidden
         hover:scale-105 active:scale-98 my-1
@@ -55,6 +58,7 @@ const SidebarNavItem = ({
       `}
     >
       <Icon
+        aria-hidden="true"
         className={`w-4 h-4 shrink-0 transition-transform duration-300 ${
           isActive ? "scale-110" : "group-hover:scale-110"
         }`}

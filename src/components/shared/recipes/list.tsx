@@ -145,7 +145,7 @@ export const CustomRecipeList = ({
 
   if (isError) {
     return (
-      <p className="p-4 text-sm text-red-500">
+      <p className="p-4 text-sm text-red-700">
         {t("data:customRecipes.list.loadError")}
       </p>
     );

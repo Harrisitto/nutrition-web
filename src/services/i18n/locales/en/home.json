@@ -39,20 +39,22 @@
     "price_period": "/ month up to 5 clients",
     "tiers_title": "How your fee is calculated",
     "tier_1": "Free for up to 5 clients",
-    "tier_2": "From 6 clients on, €1 a month per client (6 clients, €6)",
+    "tier_2": "From 6 clients on, €1 a month per client (6 clients, €6). VAT included",
     "auto_adjust": "The fee is recalculated automatically when you add or remove clients. No plan switching, no paying again.",
     "f1": "As many clients as you need",
     "f2": "Unlimited meal plans",
     "f3": "Priority support",
     "f4": "Manage your subscription from the Stripe portal",
-    "stripe_btn": "Get Started"
+    "stripe_btn": "Get Started",
+    "billing": "The subscription is monthly, renews automatically each month and can be cancelled at any time."
   },
   "footer": {
     "desc": "EzFood empowers nutritionists by delivering meal plans directly to their patients' phones in record time.",
     "quick_links": "Quick Links",
     "important_links": "Important Links",
     "privacy_policy": "Privacy Policy",
-    "references": "References"
+    "references": "References",
+    "legal_notice": "Legal notice"
   },
   "phone": {
     "badgeSyncronized": "Syncronized",

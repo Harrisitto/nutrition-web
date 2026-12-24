@@ -55,7 +55,7 @@ export const DietList = ({ selectedId, onSelect }: Props) => {
         <button
           type="submit"
           disabled={!newName.trim() || insertDiet.isPending}
-          title={t("data:diets.list.create")}
+          title={t("data:diets.list.create")} aria-label={t("data:diets.list.create")}
           className={primaryIconButtonStyle}
         >
           <Plus size={16} />
@@ -124,10 +124,10 @@ const DietItem = ({
             onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
             className={inputStyle}
           />
-          <button type="submit" disabled={renameDiet.isPending} className={iconButtonStyle} title={t("data:diets.list.save")}>
+          <button type="submit" disabled={renameDiet.isPending} className={iconButtonStyle} title={t("data:diets.list.save")} aria-label={t("data:diets.list.save")}>
             <Check size={16} />
           </button>
-          <button type="button" onClick={() => setEditing(false)} className={iconButtonStyle} title={t("data:diets.list.cancel")}>
+          <button type="button" onClick={() => setEditing(false)} className={iconButtonStyle} title={t("data:diets.list.cancel")} aria-label={t("data:diets.list.cancel")}>
             <X size={16} />
           </button>
         </form>
@@ -156,7 +156,7 @@ const DietItem = ({
           setName(diet.name);
           setEditing(true);
         }}
-        title={t("data:diets.list.rename")}
+        title={t("data:diets.list.rename")} aria-label={t("data:diets.list.rename")}
         className={`${iconButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
       >
         <Pencil size={14} />
@@ -165,7 +165,7 @@ const DietItem = ({
         type="button"
         onClick={onDelete}
         disabled={deleteDiet.isPending}
-        title={t("data:diets.list.delete")}
+        title={t("data:diets.list.delete")} aria-label={t("data:diets.list.delete")}
         className={`${deleteButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
       >
         <Trash2 size={14} />

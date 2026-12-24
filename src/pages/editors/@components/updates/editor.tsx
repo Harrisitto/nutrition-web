@@ -264,6 +264,7 @@ const EditorForm = ({
             {translate.isPending ? <Loader size={16} className="animate-spin" /> : <Languages size={16} />}
             {translate.isPending ? t("data:databaseEditors.updates.translate.translating") : t("data:databaseEditors.updates.translate.button")}
           </button>
+          <p className="basis-full text-xs text-text-muted">{t("data:databaseEditors.aiNotice")}</p>
           {update && (
             <button type="button" onClick={handleDelete} disabled={busy} className={`${secondaryButtonStyle} gap-1 text-red-700`}>
               <Trash2 size={16} />
@@ -288,6 +289,7 @@ export const UpdateEditor = ({
   onSaved: (id: number) => void;
   goBack: () => void;
 }) => {
+  const { t } = useTranslation();
   const { data: updates, isLoading } = useEditorUpdates();
   const update = updates?.find((u) => u.id === updateId) ?? null;
 
@@ -297,8 +299,13 @@ export const UpdateEditor = ({
         <Loader className="animate-spin" />
       </div>
     ) : (
-      <button type="button" onClick={goBack} className={secondaryButtonStyle}>
-        <ChevronLeft size={16} />
+      <button
+        type="button"
+        onClick={goBack}
+        aria-label={t("system:a11y.back")}
+        className={secondaryButtonStyle}
+      >
+        <ChevronLeft size={16} aria-hidden="true" />
       </button>
     );
   }

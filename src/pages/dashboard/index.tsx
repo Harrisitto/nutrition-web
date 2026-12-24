@@ -1,5 +1,6 @@
 import AppDashboard from "./@components/sideBar";
 import { ClientTab } from "./@components/clientTab";
+import { HealthDataGate } from "./@components/healthDataGate";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
 import { useAdoptProfileLanguage } from "@src/services/tanstack/auth/mutate";
@@ -9,8 +10,10 @@ import { ManageAuthState } from "../configuration/authManagement";
 import PageInviteClient from "../configuration/inviteClient";
 import { Route, Routes } from "react-router-dom";
 import { APP_ROUTES, getTrailingRoute } from "@src/hooks/navigation/routes";
-import { lazy, useMemo } from "react";
+import { lazy, useMemo, type ReactNode } from "react";
 import { useFetchUnseenUpdates } from "@src/services/tanstack/data/updates";
+import { useAppSelector } from "@src/store/store";
+import { PROCESSING_AGREEMENT_VERSION } from "./@components/processingAgreement/agreement";
 
 const PageFormPreset = lazy(() => import("./preset/index"));
 const PageFormMeasure = lazy(() => import("./measures/index"));
@@ -32,9 +35,21 @@ const ScreenPaymentRequired = lazy(
   () => import("./@components/paymentScreen/index"),
 );
 
+// Contrato de encargo de tratamiento (RGPD art. 28): la version 1 es un texto de prueba; null lo oculta
+const ScreenProcessingAgreement = lazy(
+  () => import("./@components/processingAgreement/index"),
+);
+
 const ScreenCancelPayment = lazy(() => import("./@components/cancelPayment/index"));
 
 const ScreenUpdatesForm = lazy(() => import("./@components/updates/index"))
+
+// Rutas que trabajan sobre el cliente seleccionado: si ha retirado su consentimiento de datos de salud se
+// muestra un aviso en lugar de la pagina. La key remonta la puerta al cambiar de cliente en la barra lateral
+const ClientGate = ({ children }: { children: ReactNode }) => {
+  const selectedUserId = useAppSelector((state) => state.config.selectedUserId);
+  return <HealthDataGate key={selectedUserId ?? ""}>{children}</HealthDataGate>;
+};
 
 export default function PageDashboard() {
 
@@ -80,6 +95,15 @@ export default function PageDashboard() {
     return <ScreenNoClients />;
   }
 
+  // Nutritionists who have not accepted the data processing agreement (new sign-ups right after creating their
+  // profile, current ones on their next visit). Hidden while the version is null (see agreement.ts)
+  if (
+    PROCESSING_AGREEMENT_VERSION !== null &&
+    nutriInfoQuery.data.processing_agreement_pending === true
+  ) {
+    return <ScreenProcessingAgreement />;
+  }
+
   // The paywall comes before the "no clients yet" screen: gating on the client
   // count first let anyone with zero clients use the invite flow for free.
   if (!hasSuscriptionQuery.data) {
@@ -115,18 +139,18 @@ export default function PageDashboard() {
     <AppDashboard>
       <div className="p-4">
         <Routes>
-          <Route path={"/"} element={<PagePlaningForm />} />
+          <Route path={"/"} element={<ClientGate><PagePlaningForm /></ClientGate>} />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_PRESET)}
-            element={<ClientTab><PageFormPreset /></ClientTab>}
+            element={<ClientTab><ClientGate><PageFormPreset /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_MEASURE)}
-            element={<ClientTab><PageFormMeasure /></ClientTab>}
+            element={<ClientTab><ClientGate><PageFormMeasure /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_RECIPES)}
-            element={<ClientTab><PageClientRecipes /></ClientTab>}
+            element={<ClientTab><ClientGate><PageClientRecipes /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.DIETS)}
@@ -134,11 +158,11 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_DIET)}
-            element={<ClientTab><PageClientDiet /></ClientTab>}
+            element={<ClientTab><ClientGate><PageClientDiet /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.RACES)}
-            element={<PageNutriRaces />}
+            element={<ClientGate><PageNutriRaces /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.CONFIG_WILD)}
@@ -150,7 +174,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_APPOINTMENT)}
-            element={<PageAppointmentForm />}
+            element={<ClientGate><PageAppointmentForm /></ClientGate>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.APPOINTMENTS_CALENDAR)}

@@ -7,6 +7,12 @@ import { supportedLngs } from "@src/services/i18n/config";
 import type { SupportedLanguage } from "@src/services/i18n/config";
 import type { ViewInsert } from "@src/services/supabase/database";
 import { supabase } from "@src/services/supabase/client";
+import { fetchExportZip, isTooLargeError } from "@src/services/supabase/exportZip";
+import { saveBlobAsFile } from "@src/helpers/files";
+import { useAppDispatch } from "@src/store/store";
+import { setSelectedUserId } from "@src/store/slices/config/store";
+import useAppNavigation from "@src/hooks/navigation";
+import { APP_ROUTES } from "@src/hooks/navigation/routes";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
 import { useGetAuthInfo, useGetAuthSession } from "./get";
@@ -152,6 +158,7 @@ export const useVerifyAuth = ({
 
 export const useSignOut = () => {
   const { addMutationError } = useNotification();
+  const dispatch = useAppDispatch();
 
   const mutation = useMutation({
     mutationKey: queryKeys().auth.session,
@@ -172,7 +179,89 @@ export const useSignOut = () => {
       // Subscription state is keyed by user id, so it survives a sign out and
       // would be handed to whoever signs in next on this browser.
       queryClient.removeQueries({ queryKey: queryKeys().auth.subscriptionBase })
+      // The selected client belongs to the account that just left
+      dispatch(setSelectedUserId(null))
     },
   })
   return mutation
+}
+
+/**
+ * Data processing agreement (GDPR art. 28): accepts the given version with the RPC and replaces the cached
+ * auth profile with the returned nutri_profile row (processing_agreement_pending goes to false).
+ * The RPC is a pending migration in ../supabase.
+ */
+export const useAcceptProcessingAgreement = () => {
+  const { addMutationError } = useNotification();
+
+  return useMutation({
+    mutationFn: async (version: number) => {
+      const { data, error } = await supabase.rpc("nutri_profile_accept_processing_agreement", {
+        p_version: version,
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (profile) => {
+      queryClient.setQueryData(queryKeys().auth.profile, profile)
+    },
+    onError: (error) => {
+      addMutationError(error);
+    },
+  })
+}
+
+const todayIso = () => new Date().toISOString().slice(0, 10)
+
+/**
+ * Right of access and portability (GDPR arts. 15 and 20): downloads the user's own data and files in a zip
+ * built by the `export-zipped-data` function. The data of the nutritionist's clients is downloaded separately (useExportClient).
+ */
+export const useExportData = () => {
+  const { add, addMutationError } = useNotification();
+
+  return useMutation({
+    mutationFn: async () => {
+      // A `no_incluidos.json` in the zip is not reported: some listed paths may legitimately not exist
+      const { blob } = await fetchExportZip({})
+      saveBlobAsFile(blob, `ezfood-datos-${todayIso()}.zip`)
+    },
+    onError: (error) => {
+      if (isTooLargeError(error)) {
+        add({ type: "error", message: "data:clientExport.tooLargeOwn", duration: 10000 });
+      } else {
+        addMutationError(error);
+      }
+    },
+  })
+}
+
+/**
+ * Right to erasure (GDPR art. 17): the `delete-account` function removes the account on the server. The
+ * user no longer exists there, so the local session is closed with scope "local" (a global sign out would
+ * ask the server to revoke a session of a user that is gone) and the app goes back to the home page.
+ */
+export const useDeleteAccount = () => {
+  const dispatch = useAppDispatch();
+  const { navigateTo } = useAppNavigation();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.functions.invoke("delete-account", { body: {} })
+      if (error) throw error
+    },
+    onSuccess: async () => {
+      // The auth listener (services/tanstack/auth/get.ts) removes the cached queries on SIGNED_OUT
+      await supabase.auth.signOut({ scope: "local" })
+      queryClient.setQueryData(queryKeys().auth.session, {
+        session: null,
+        user: null,
+        userId: undefined,
+      })
+      queryClient.setQueryData(queryKeys().auth.profile, null)
+      dispatch(setSelectedUserId(null))
+      navigateTo(APP_ROUTES.HOME)
+    },
+    // The page shows its own "not deleted, you can retry" message from the mutation state
+  })
 }

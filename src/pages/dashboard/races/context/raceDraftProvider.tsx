@@ -129,7 +129,7 @@ export const RaceDraftProvider = ({
 
     return (
       <section className={`${sectionStyle} items-center text-center`}>
-        <p className="text-sm text-red-500">{t("data:races.loadError")}</p>
+        <p className="text-sm text-red-700">{t("data:races.loadError")}</p>
         <button
           type="button"
           className={secondaryButtonStyle}

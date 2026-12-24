@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight } from "lucide-react";
 
 const inputStyle =
-    "w-full min-w-0 px-3 py-2 rounded-md bg-gray-blue-50 border border-gray-blue-300 text-gray-blue-700 transition focus:outline-none focus:ring-2 focus:ring-gray-blue-400 focus:border-gray-blue-500";
+    "w-full min-w-0 px-3 py-2 rounded-md bg-gray-blue-50 border border-gray-blue-500 text-gray-blue-700 transition focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-gray-blue-500";
 
 // Etiqueta pequeña de cada extremo del rango (Fecha de inicio / Fecha de fin)
 const rangeLabelStyle = "text-[11px] font-semibold uppercase tracking-wider text-gray-blue-500";

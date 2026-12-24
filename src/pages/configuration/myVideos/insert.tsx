@@ -26,7 +26,7 @@ export const BtnInsertVideo = ({ form }: { form: Form }) => {
   return (
     <>
       {insertVideo.isError && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-red-700">
           {t("data:configuration.sections.myVideos.saveError")}
         </p>
       )}

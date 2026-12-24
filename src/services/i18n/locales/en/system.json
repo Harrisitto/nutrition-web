@@ -11,6 +11,7 @@
         "success": "Operation successful!",
         "mutationError": "An error occurred while processing your request. Please try again.",
         "noSubscription": "You need an active subscription to make changes.",
+        "clientPermissionDenied": "You don't have permission to view or change this client's data. They may have withdrawn their consent.",
         "clear": "Clear",
         "search": "Search",
         "noResults": "No results",
@@ -40,7 +41,7 @@
     },
     "privacyPolicy": {
         "title": "Privacy Policy",
-        "description": "This Privacy Policy describes how we collect, use, and protect your personal information when you use our website.",
+        "description": "This Privacy Policy describes how we collect, use, and protect your personal information on the EzFood website and mobile app.",
         "offTitle": "Open Food Facts attribution",
         "offData": "Food product data comes from <offLink/>, a collaborative database made available under the <odblLink/>. Individual contents are available under the <dbclLink/>.",
         "offImages": "Product images come from Open Food Facts and are licensed under <ccLink/>. They are shown with an \"Open Food Facts · CC BY-SA\" mark and are not modified.",
@@ -51,6 +52,56 @@
             "odbl": "Open Database License (ODbL) 1.0",
             "dbcl": "Database Contents License (DbCL) 1.0",
             "cc": "CC BY-SA 4.0"
+        }
+    },
+    "a11y": {
+        "skipToContent": "Skip to content",
+        "mainNav": "Main navigation",
+        "searchClients": "Search client",
+        "syncClients": "Sync clients",
+        "closeNotification": "Close notification",
+        "notificationSuccess": "Operation completed",
+        "notificationError": "An error occurred",
+        "toggleExplanation": "Show or hide the explanation",
+        "selectOption": "Select an option",
+        "closeDialog": "Close (Esc)",
+        "back": "Back",
+        "dragWeek": "Drag to clone this week",
+        "routeTitles": {
+            "home": "Home",
+            "info": "Information",
+            "signUp": "Sign in",
+            "privacyPolicy": "Privacy policy",
+            "references": "References",
+            "editors": "Database editors",
+            "planning": "Planning",
+            "cancelPayment": "Payment cancelled",
+            "config": "Settings",
+            "inviteClient": "Invite a client",
+            "recipes": "Recipes",
+            "keyboard": "Keyboard",
+            "authManagement": "Account",
+            "raceIngredients": "Race ingredients",
+            "appointmentThemes": "Appointment topics",
+            "presets": "Presets",
+            "videos": "My videos",
+            "documents": "Documents",
+            "updates": "Updates",
+            "measures": "Measurements",
+            "appointment": "Appointment",
+            "appointments": "Appointments",
+            "calendar": "Calendar",
+            "races": "Races",
+            "diets": "Diets",
+            "notFound": "Page not found"
+        },
+        "charts": {
+            "recipeMacros": "Pie chart of the recipe macronutrients",
+            "presetKcal": "Pie chart of kcal per meal",
+            "presetMacros": "Bar chart of the preset macronutrients",
+            "trainingHc": "Bar chart of carbohydrates per training hour",
+            "kcalHistory": "Pie chart of the kcal sources",
+            "measures": "Line chart of the measurements over time"
         }
     }
 }

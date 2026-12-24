@@ -13,7 +13,7 @@ export const DocumentList = () => {
 
   if (isError) {
     return (
-      <p className="p-4 text-sm text-red-500">
+      <p className="p-4 text-sm text-red-700">
         {t("data:configuration.sections.documents.loadError")}
       </p>
     );

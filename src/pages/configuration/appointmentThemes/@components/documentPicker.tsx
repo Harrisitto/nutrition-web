@@ -62,7 +62,7 @@ export const DocumentPicker = ({
       </label>
 
       {documentsQuery.isError && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-red-700">
           {t("data:configuration.sections.documents.loadError")}
         </p>
       )}
@@ -132,7 +132,7 @@ const NewDocumentPanel = ({
       </div>
       {documentForm.Fields}
       {uploadDocument.isError && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-red-700">
           {t("data:configuration.sections.documents.saveError")}
         </p>
       )}

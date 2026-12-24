@@ -106,14 +106,14 @@ export const StepNavigation = ({
       </div>
 
       {!nextStep && warnings.length > 0 && (
-        <ul className="flex flex-col items-end gap-0.5 text-right text-xs text-red-500">
+        <ul className="flex flex-col items-end gap-0.5 text-right text-xs text-red-700">
           {warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
         </ul>
       )}
       {error && (
-        <p className="text-right text-sm text-red-500" role="alert">
+        <p className="text-right text-sm text-red-700" role="alert">
           {t(saveErrorKey(error))}
         </p>
       )}

@@ -191,3 +191,32 @@ export class TrainingHcRowInfo extends RowInfo {
     return updatedArray.map((val) => (isNaN(val) ? 0 : val));
   }
 }
+
+/** Kcal de entreno calculadas desde Health o Strava (solo lectura) */
+export type CalculatedTraining = {
+  kcal: number | null;
+};
+
+/** Fila de las kcal de entrenamiento planificadas, con las calculadas de cada día debajo */
+export class TrainingKcalRowInfo extends RowInfo {
+  // Fecha ("YYYY-MM-DD") -> calculadas de ese día
+  private calculatedByDate: Map<string, CalculatedTraining>;
+
+  constructor(calculatedByDate: Map<string, CalculatedTraining>) {
+    super({
+      id: "INPUT_TRAINING_KCAL",
+      isEditable: "numeric",
+      isFullWidth: false,
+    });
+    this.calculatedByDate = calculatedByDate;
+  }
+
+  getCalculated(date: string) {
+    return this.calculatedByDate.get(date);
+  }
+
+  /** Si algún día de la semana tiene calculadas, todas las celdas reservan su línea para que no se descuadren */
+  hasCalculatedKcal() {
+    return Array.from(this.calculatedByDate.values()).some((day) => day.kcal !== null);
+  }
+}
