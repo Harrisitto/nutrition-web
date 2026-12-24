@@ -132,8 +132,9 @@ const useCellClipboard = ({
       if (isKey(copyCell)) {
         if (!pasteHandlers[row.getRowId()]) return;
         const value = row.map.get(date.save()) ?? "";
-        // Una comida vacía no tiene nada que copiar (como al arrastrar)
-        if (row instanceof MealRowInfo && !value) return;
+        // Un hueco sin comida no tiene nada que copiar (como al arrastrar). No se mira `value`: es el tipo, y una
+        // comida puede no tenerlo
+        if (row instanceof MealRowInfo && !row.getRecipe(date.save())) return;
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
         setCopied({ row, date, value });
         return;
