@@ -1,0 +1,1 @@
+const a=l=>l?.trim()||null,e={name:a("Josep Maria Tomas i Juan"),taxId:a("21694115D"),address:a("c/La Pau Num 9, Muro de Alcoy 03830, Espana"),email:"joseptomas@ezfood.fit"},s=e.name!==null&&e.taxId!==null&&e.address!==null;export{s as i,e as l};
