@@ -528,13 +528,13 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
-    // nutrition-proton 20261224100000_meal_recipe_preview.sql: recipe a meal of that type gets when none is chosen,
+    // nutrition-proton 20261224150000_meal_recipe_preview.sql: recipe a meal of that type gets when none is chosen,
     // without saving anything. null = no recipe fits (gen types says number)
     user_planning_meals_preview_recipe: {
         Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number }
         Returns: number | null
     }
-    // nutrition-proton 20261224110000_planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
+    // nutrition-proton pending/planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
     // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe
     // and end up not fixed. null = only the fixed ones are kept (gen types doesn't accept null)
     user_planning_days_clone: {
