@@ -35,6 +35,9 @@ const ModalShell = ({
       (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
     }
     return () => {
+      // Ya hay otra ventana con el foco (cambiar de tipo, añadir alimento): no se le quita. Tampoco en el doble
+      // montaje de StrictMode, en desarrollo
+      if (document.activeElement?.closest('[role="dialog"]')) return;
       if (opener?.isConnected) opener.focus();
     };
   }, [opener]);
