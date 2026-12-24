@@ -10,7 +10,7 @@ export interface ConfigState {
    * Bloques de la cabecera de la planificación desplegados: los datos del cliente y el formulario de nota nueva. Salen
    * plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
    */
-  planingHeaderExpanded: { clientData: boolean; newNote: boolean };
+  planingHeaderExpanded: { clientData: boolean; notes: boolean };
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -189,7 +189,7 @@ const initialState: ConfigState = {
    */
   sidebarOpen: false,
   dayTotalsExpanded: false,
-  planingHeaderExpanded: { clientData: false, newNote: false },
+  planingHeaderExpanded: { clientData: false, notes: false },
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },

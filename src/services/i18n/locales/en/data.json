@@ -839,7 +839,18 @@
             "moreOptions": "Order and more options in Settings"
         },
         "header": {
-            "clientData": "Client data"
+            "clientData": "Client data",
+            "notes": {
+                "title": "Notes",
+                "empty": "No notes",
+                "count_one": "{{count}} note",
+                "count_other": "{{count}} notes",
+                "pendingTasks_one": "{{count}} pending task",
+                "pendingTasks_other": "{{count}} pending tasks",
+                "showAll": "See all ({{count}})",
+                "showLess": "See only the latest",
+                "loadError": "The notes could not be loaded. Please try again."
+            }
         },
         "autoAdjustMeals": {
             "title": "Automatic meal adjustment",

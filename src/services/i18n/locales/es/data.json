@@ -840,7 +840,18 @@
             "moreOptions": "Orden y más opciones en Configuración"
         },
         "header": {
-            "clientData": "Datos del cliente"
+            "clientData": "Datos del cliente",
+            "notes": {
+                "title": "Notas",
+                "empty": "Sin notas",
+                "count_one": "{{count}} nota",
+                "count_other": "{{count}} notas",
+                "pendingTasks_one": "{{count}} tarea pendiente",
+                "pendingTasks_other": "{{count}} tareas pendientes",
+                "showAll": "Ver todas ({{count}})",
+                "showLess": "Ver solo las últimas",
+                "loadError": "No se han podido cargar las notas. Inténtalo de nuevo."
+            }
         },
         "autoAdjustMeals": {
             "title": "Ajuste automático de comidas",

@@ -16,12 +16,20 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 - El desplegable de filas se cierra al pulsar fuera o con Escape. Se abre hacia abajo con el alto que quede hasta el
   borde de la pantalla, o hacia arriba si abajo no hay sitio.
 
-La cabecera de encima ([../header/collapsible.tsx](../header/collapsible.tsx)) sale plegada para que la tabla quede
-cerca del calendario: los datos del cliente enseñan solo una línea con el peso, el basal, el factor de actividad, el objetivo y la dieta
-asignada, y la
-nota nueva es un botón. Los dos se abren y se pliegan con el mismo botón, que no se mueve. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
-(`config.planingHeaderExpanded`, sin persistir). La nota se pliega al guardarla; plegada sigue montada, así que lo
-escrito no se pierde.
+La cabecera de encima sale plegada para que la tabla quede cerca del calendario. Tiene dos apartados, que se abren y se
+pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
+(`config.planingHeaderExpanded`, sin persistir):
+
+- **Datos del cliente** ([../header/collapsible.tsx](../header/collapsible.tsx)): plegados enseñan solo una línea con el
+  peso, el basal, el factor de actividad, el objetivo y la dieta asignada.
+- **Notas** ([../header/notes.tsx](../header/notes.tsx)): el formulario de nota nueva y, debajo, las 3 últimas del
+  cliente, con o sin consulta, y un botón para verlas todas (`useFetchClientNotes`). Se editan, se completan y se eliminan
+  ahí mismo. Plegadas enseñan cuántas hay y cuántas tareas quedan pendientes. Solo las ve el nutricionista. Al plegar
+  no se pierde lo escrito; al cambiar de cliente sí, para no guardarlo en otro.
+
+Lo que se teclea en los campos de la cabecera no llega a la navegación de la tabla, que escucha en `window`
+([../header/keyboard.ts](../header/keyboard.ts)): si no, en una nota las flechas no moverían el cursor y Enter no
+saltaría de línea.
 
 El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso.
 `get_bmr` solo devuelve su producto (Mifflin-St Jeor por el factor), así que el factor se resuelve en la web igual
