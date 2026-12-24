@@ -61,9 +61,11 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
     if (selectedIds.size === 0) return;
     setMessage(null);
 
-    // Tipos antes de generar, para saber si la RPC llegó a cambiar algo.
-    const previousTypes = new Map(
-      dayMeals.map((meal) => [meal.meal_id, meal.type_id]),
+    // Macros pautadas antes de generar, para saber si la RPC llegó a cambiar algo.
+    const macrosKey = (meal: { carbs: number | null; protein: number | null; fat: number | null }) =>
+      `${meal.carbs}/${meal.protein}/${meal.fat}`;
+    const previousMacros = new Map(
+      dayMeals.map((meal) => [meal.meal_id, macrosKey(meal)]),
     );
 
     try {
@@ -88,7 +90,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
       }
 
       const hasChanges = result.some(
-        (meal) => previousTypes.get(meal.meal_id) !== meal.type_id,
+        (meal) => previousMacros.get(meal.meal_id) !== macrosKey(meal),
       );
       if (!hasChanges) {
         setMessage(t("data:dashboardTable.autoGenerate.noChanges"));
@@ -164,8 +166,10 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
                         {String(meal.name)}
                       </span>
                       <span className="text-xs text-text-body">
-                        {current?.recipe_type
-                          ? `${current.recipe_type.name} · ${current.recipe_type.kcal} kcal`
+                        {current
+                          ? [current.type?.name, `${Math.round(Number(current.kcal ?? 0))} kcal`]
+                              .filter(Boolean)
+                              .join(" · ")
                           : "-"}
                       </span>
                     </label>

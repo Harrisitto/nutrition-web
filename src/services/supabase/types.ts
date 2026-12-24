@@ -4273,6 +4273,25 @@ export type Database = {
           },
         ]
       }
+      user_planning_meal_changes: {
+        Row: {
+          client_id: string | null
+          created_at: string | null
+          date: string | null
+          id: number | null
+          macros_after: Database["public"]["CompositeTypes"]["macros"] | null
+          macros_before: Database["public"]["CompositeTypes"]["macros"] | null
+          meal_id: number | null
+          reason: string | null
+          reason_id: number | null
+          reason_name: Json | null
+          target: Database["public"]["CompositeTypes"]["macros"] | null
+          type_id: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       user_planning_meal_ingredients: {
         Row: {
           amount: number | null
@@ -4375,6 +4394,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }
         ComputedFields: never
@@ -4385,6 +4408,10 @@ export type Database = {
           meal_id?: number | null
           recipe_comment?: string | null
           recipe_id?: number | null
+          carbs?: number | null
+          fat?: number | null
+          kcal?: number | null
+          protein?: number | null
           type_id?: number | null
         }
         Update: {
@@ -4394,6 +4421,10 @@ export type Database = {
           meal_id?: number | null
           recipe_comment?: string | null
           recipe_id?: number | null
+          carbs?: number | null
+          fat?: number | null
+          kcal?: number | null
+          protein?: number | null
           type_id?: number | null
         }
         Relationships: [
@@ -4667,6 +4698,16 @@ export type Database = {
           to: "all_users"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      meal_type: {
+        Args: { "": Database["public"]["Views"]["user_planning_meals"]["Row"] }
+        Returns: Database["public"]["Tables"]["recipe_type"]["Row"][]
+        SetofOptions: {
+          from: "user_planning_meals"
+          to: "recipe_type"
+          isOneToOne: true
+          isSetofReturn: true
         }
       }
       assign_appointment_theme: {
@@ -5016,6 +5057,24 @@ export type Database = {
           unit_id: number
         }[]
       }
+      preview_recipes_for_macros: {
+        Args: {
+          p_client_id: string
+          p_lang: string
+          p_macros: Database["public"]["CompositeTypes"]["macros"]
+          p_recipe_ids: number[]
+        }
+        Returns: {
+          amount: number
+          comment: string
+          grams: number
+          ingredient_id: number
+          is_to_taste: boolean
+          name: string
+          recipe_id: number
+          unit_id: number
+        }[]
+      }
       race_image_race_id: { Args: { p_name: string }; Returns: number }
       recipe_fits_user: {
         Args: { p_recipe_id: number; p_user_id: string }
@@ -5087,7 +5146,10 @@ export type Database = {
         Returns: number
       }
       scale_draft_recipe_by_type: {
-        Args: { p_ingredients: Json }
+        Args: {
+          p_ingredients: Json
+          p_macros?: Database["public"]["CompositeTypes"]["macros"]
+        }
         Returns: {
           carbs: number
           fat: number
@@ -5136,6 +5198,7 @@ export type Database = {
           p_ingredients: Json
           p_lang?: string
           p_limit?: number
+          p_macros?: Database["public"]["CompositeTypes"]["macros"]
           p_search?: string
           p_step: string
           p_type_id: number
@@ -5200,6 +5263,7 @@ export type Database = {
           p_after_score?: number
           p_client_id: string
           p_lang?: string
+          p_macros?: Database["public"]["CompositeTypes"]["macros"]
           p_meal_id?: number
           p_page_size?: number
           p_search?: string
@@ -5435,6 +5499,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }[]
         SetofOptions: {
@@ -5476,6 +5544,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }
         SetofOptions: {
@@ -5494,6 +5566,10 @@ export type Database = {
           meal_id: number | null
           recipe_comment: string | null
           recipe_id: number | null
+          carbs: number | null
+          fat: number | null
+          kcal: number | null
+          protein: number | null
           type_id: number | null
         }[]
         SetofOptions: {
@@ -5536,6 +5612,11 @@ export type Database = {
       [_ in never]: never
     }
     CompositeTypes: {
+      macros: {
+        carbs: number | null
+        protein: number | null
+        fat: number | null
+      }
       race_ingredient_input: {
         ingredient_id: number | null
         km: number | null

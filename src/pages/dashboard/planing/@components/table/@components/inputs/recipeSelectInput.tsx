@@ -18,6 +18,7 @@ import { addIngredientsButtonStyle } from "../../styles";
 import { InDietBadge } from "@src/components/shared/diet/dietBadges";
 import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
+import type { TargetMacros } from "@src/services/supabase/database";
 
 const NO_RECIPE_ID = -1;
 
@@ -53,9 +54,12 @@ interface RecipeOption {
 }
 
 interface RecipeSelectEditorProps {
-  typeId: number;
+  /** Tipo que se planifica; null = solo `targetMacros` (la comida no tiene un tipo cercano) */
+  typeId: number | null;
   /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
   mealId: number;
+  /** Macros pautadas en la comida; null = se planifica `typeId`: las recetas se escalan a sus macros */
+  targetMacros: TargetMacros | null;
   /** Ingredientes con los que empieza el editor para esa receta (null = sin receta fija) */
   initialIngredientsFor?: (recipeId: number | null) => DraftMealIngredient[];
   /** Si al guardar con esa receta la base de datos copia líneas nuevas que el editor no muestra */
@@ -76,6 +80,7 @@ interface RecipeSelectEditorProps {
 const RecipeSelectEditor = ({
   typeId,
   mealId,
+  targetMacros,
   initialIngredientsFor,
   recipeChangesFor,
   onSave,
@@ -95,9 +100,10 @@ const RecipeSelectEditor = ({
   const showCustom = isCustomRecipeType || showCustomSetting;
 
   // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
-  // pueden escalar al tipo de la comida (llegan a sus macros): las cantidades que se ven y se copian
-  // son las del tipo, nunca las de partida de la receta. Salvo en «Receta propia»: todas las propias (typeId null)
-  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, enabled: !showCustom });
+  // pueden escalar: las del catálogo, al objetivo de la comida (o al tipo que se planifica); las
+  // propias, filtradas por el tipo (su RPC no recibe macros). Sin tipo cercano, o en «Receta propia»: todas las
+  // propias (typeId null)
+  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, macros: targetMacros, enabled: !showCustom });
   const customRecipesForType = useFetchCustomRecipesForType({
     typeId: isCustomRecipeType ? null : typeId,
     enabled: showCustom,
@@ -118,9 +124,10 @@ const RecipeSelectEditor = ({
       ) ?? [],
     [showCustom, customRecipesForType.data, topRecipes.data],
   );
-  // Cantidades del tipo de la comida, las que se copian al elegir la receta
+  // Cantidades del objetivo (o del tipo) de la comida, las que se copian al elegir la receta
   const ingredientsByRecipe = useFetchRecipesIngredientsForType({
     typeId,
+    macros: targetMacros,
     recipeIdPages,
     source: showCustom ? "custom" : "catalog",
   });
