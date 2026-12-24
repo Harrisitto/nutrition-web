@@ -331,6 +331,7 @@ export type Database = {
           kcal: number
           name: Json | null
           prot: number
+          status: "draft" | "in_review" | "published" | "rejected" | "retired"
         }
         ComputedFields: never
         Insert: {
@@ -341,6 +342,7 @@ export type Database = {
           kcal?: number
           name?: Json | null
           prot?: number
+          status?: "draft" | "in_review" | "published" | "rejected" | "retired"
         }
         Update: {
           comment?: Json | null
@@ -350,6 +352,7 @@ export type Database = {
           kcal?: number
           name?: Json | null
           prot?: number
+          status?: "draft" | "in_review" | "published" | "rejected" | "retired"
         }
         Relationships: []
       }
@@ -5091,6 +5094,14 @@ export type Database = {
       recipe_type_matches_macros: {
         Args: { p_fat: number; p_hc: number; p_prot: number; p_type_id: number }
         Returns: boolean
+      }
+      recipe_type_transition: {
+        Args: {
+          p_comment?: string
+          p_to: "draft" | "in_review" | "published" | "rejected" | "retired"
+          p_type_id: number
+        }
+        Returns: "draft" | "in_review" | "published" | "rejected" | "retired"
       }
       remove_client: {
         Args: { p_user_id: string }

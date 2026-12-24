@@ -144,7 +144,7 @@ export const toRpcLines = (lines: EditorLine[]): RpcLine[] | null => {
 };
 
 /** jsonb de idiomas a texto parcial; null o algo que no sea un objeto, sin idiomas */
-const toPartial = (value: Json | null | undefined): PartialTranslatedText => {
+export const toPartial = (value: Json | null | undefined): PartialTranslatedText => {
   const result: PartialTranslatedText = {};
   if (value && typeof value === "object" && !Array.isArray(value)) {
     for (const lng of CONTENT_LANGUAGES) {
@@ -385,7 +385,7 @@ export const useEditorRecipeTypes = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("recipe_type")
-        .select(`id, name: name->>${language}, kcal, hc, prot, fat`)
+        .select(`id, name: name->>${language}, kcal, hc, prot, fat, status`)
         .order("id");
       if (error) throw error;
       return data
