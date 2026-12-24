@@ -1,1 +1,0 @@
-import{r}from"./index-3WESH__C.js";const a=({relativePath:e,extension:c="txt"})=>{const[n,u]=r.useState("");return r.useEffect(()=>{let s=!1;return fetch(`/${e}.${c}`).then(t=>{const o=(t.headers.get("content-type")??"").includes("text/html");return t.ok&&!o?t.text():""}).catch(()=>"").then(t=>{s||u(t)}),()=>{s=!0}},[e,c]),n};export{a as u};
