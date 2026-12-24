@@ -16,6 +16,7 @@
             "trainingKcal": "Kcal de entrenamiento",
             "totalKcal": "Kcal totales",
             "balanceKcal": "Balance kcal",
+            "carbsPerKg": "Carbohidratos por kg",
             "fatsPerKg": "Grasas por kg",
             "proteinPerKg": "Proteina por kg",
             "macrosDistribution": "Distribucion de macros",
