@@ -455,20 +455,25 @@ export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
 
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
- * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos). Copia la misma receta con sus
- * cantidades y su candado; solo elige una si el origen no tiene
+ * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
+ * La receta se copia con sus cantidades y su candado si lo lleva o con `keepRecipe`; si no, la base de datos elige otra
+ * para los mismos macros
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const invalidate = useInvalidateCopiedMeals();
 
   return useMutation({
-    mutationFn: async (
+    mutationFn: async ({
+      copies,
+      keepRecipe,
+    }: {
       copies: {
         from: { date: string; mealId: number };
         to: { date: string; mealId: number };
-      }[],
-    ) => {
+      }[];
+      keepRecipe: boolean;
+    }) => {
       if (!userId) throw new Error("User ID is required to copy a meal");
       await runAll(
         copies.map(({ from, to }) =>
@@ -478,6 +483,7 @@ export const useCopyPlaningMeal = () => {
             p_from_meal: from.mealId,
             p_to_date: to.date,
             p_to_meal: to.mealId,
+            p_keep_recipe: keepRecipe,
           }),
         ),
       );

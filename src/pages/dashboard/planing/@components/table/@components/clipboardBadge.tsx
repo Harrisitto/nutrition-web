@@ -3,6 +3,7 @@ import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import type { CopiedCell } from "../hooks/clipboard";
+import { MealRowInfo } from "../rowInfo";
 
 interface ClipboardBadgeProps {
   copied: CopiedCell | null;
@@ -23,7 +24,8 @@ type Position = { left: number; top: number };
 /**
  * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts): día, fila y valor (`RowInfo.getDisplayText`).
  * Sigue a la celda seleccionada, pegado encima de su esquina superior izquierda, y no recibe el ratón
- * (`pointer-events-none`) para no tapar clicks. Verde si se puede pegar ahí; apagado si no. La tecla de salir lo vacía
+ * (`pointer-events-none`) para no tapar clicks. Verde si se puede pegar ahí; apagado si no. La tecla de salir lo vacía.
+ * En una comida con receta sin candado recuerda que con Mayús se pega con ella
  */
 const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: ClipboardBadgeProps) => {
   const { t } = useTranslation();
@@ -70,6 +72,9 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
   const text = [`${dayName} ${copied.date.getDate()}`, copied.row.getDisplayText(copied.date.save())]
     .filter(Boolean)
     .join(" · ");
+  // Con candado la receta se mantiene siempre
+  const meal = copied.row instanceof MealRowInfo ? copied.row.getMeal(copied.date.save()) : undefined;
+  const canKeepRecipe = canPaste && !!meal?.recipeId && !meal.isFixed;
 
   return (
     <div
@@ -83,7 +88,12 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
     >
       <ClipboardCopy className="size-2.5 shrink-0" aria-hidden />
       <span className="sr-only">{t("data:dashboardTable.actions.clipboard")}</span>
-      <span className="truncate">{text}</span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate">{text}</span>
+        {canKeepRecipe && (
+          <span className="opacity-80">{t("data:dashboardTable.actions.pasteWithRecipe")}</span>
+        )}
+      </span>
     </div>
   );
 };

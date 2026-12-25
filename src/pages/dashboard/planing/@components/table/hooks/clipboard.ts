@@ -24,7 +24,12 @@ export interface CopiedCell {
   value: string | number;
 }
 
-type PasteHandler = (from: CopiedCell, to: { row: RowInfo; date: FromDate }) => void;
+type PasteHandler = (
+  from: CopiedCell,
+  to: { row: RowInfo; date: FromDate },
+  /** Pegado con Mayús: una comida mantiene su receta aunque no lleve candado */
+  withShift: boolean,
+) => void;
 
 /**
  * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") la celda resaltada por la
@@ -58,12 +63,13 @@ const useCellClipboard = ({
   // Cómo se pega en cada fila, por su id base
   const pasteHandlers = useMemo<Partial<Record<AllIdsValues, PasteHandler>>>(
     () => ({
-      // Comida en cualquier comida: copia tipo, receta, comentario e ingredientes
-      [ALL_IDS.INPUT_MEAL]: (from, to) => {
+      // Comida en cualquier comida
+      [ALL_IDS.INPUT_MEAL]: (from, to, withShift) => {
         if (!(from.row instanceof MealRowInfo) || !(to.row instanceof MealRowInfo)) return;
         copyMeal({
           from: { date: from.date.save(), mealId: from.row.mealId },
           to: [{ date: to.date.save(), mealId: to.row.mealId }],
+          keepRecipe: withShift,
         });
       },
       // Día (fila de presets): clona todas sus comidas
@@ -140,7 +146,7 @@ const useCellClipboard = ({
         return;
       }
       // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
-      paste(copied, { row, date });
+      paste(copied, { row, date }, e.shiftKey);
     };
 
     window.addEventListener("keydown", handleKeyDown);
