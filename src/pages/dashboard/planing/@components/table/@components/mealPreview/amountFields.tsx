@@ -3,14 +3,11 @@ import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MealDraft } from "@src/helpers/mealDraft";
 import { useUnitLabel, type CustomIngredient } from "@src/services/tanstack/data/ingredients";
-import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 
 interface MealAmountFieldsProps {
   draft: MealDraft;
   onChange: (draft: MealDraft) => void;
   foodOf: (ingredientId: number) => CustomIngredient | null | undefined;
-  /** Cantidades de la receta en el objetivo de la comida */
-  mealLines: MealRecipeLine[] | undefined;
   /** «Añadir alimento», debajo de las cantidades */
   onAdd: () => void;
   /** Sin alimentos */
@@ -35,7 +32,6 @@ const MealAmountFields = ({
   draft,
   onChange,
   foodOf,
-  mealLines,
   onAdd,
   emptyText,
   focusFirst = false,
@@ -43,8 +39,6 @@ const MealAmountFields = ({
   const { t } = useTranslation();
   const unitLabel = useUnitLabel();
   const { rows } = draft;
-  // Las cantidades del tipo, si las que hay son otras
-  const reset = draft.toRecipe(mealLines, foodOf);
 
   return (
     <div className="space-y-2">
@@ -102,7 +96,7 @@ const MealAmountFields = ({
                         type="button"
                         tabIndex={-1}
                         onMouseDown={keepFocus}
-                        onClick={() => onChange(draft.restore(row, foodOf, mealLines))}
+                        onClick={() => onChange(draft.restore(row))}
                         title={t("data:dashboardTable.ingredients.restore")}
                         aria-label={`${t("data:dashboardTable.ingredients.restore")}: ${name}`}
                         className={`${rowButtonStyle} text-dark-green hover:bg-nutrition-green/10`}
@@ -140,11 +134,12 @@ const MealAmountFields = ({
           <Plus className="size-3.5" aria-hidden />
           {t("data:dashboardTable.amountsCard.addFood")}
         </button>
-        {reset && (
+        {/* Las cantidades del tipo, si las que hay son otras */}
+        {draft.differsFromRecipe && (
           <button
             type="button"
             title={t("data:dashboardTable.amountsCard.typeAmountsHint")}
-            onClick={() => onChange(reset)}
+            onClick={() => onChange(draft.applyRecipe())}
             className={linkButtonStyle}
           >
             <RotateCcw className="size-3.5" aria-hidden />

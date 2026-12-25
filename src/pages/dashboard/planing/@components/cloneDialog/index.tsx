@@ -87,7 +87,7 @@ const CloneDialog = ({ isWeek, from, to, hasRecipes, onClose }: CloneDialogProps
 
   return (
     <CloneSelectionContext.Provider
-      value={{ ...selection, isWeek, from, to, cells, isSaving, confirm, close }}
+      value={{ ...selection, isWeek, cells, isSaving, confirm, close }}
     >
       <ModalShell title={title} onClose={close} wide={isChoosing && isWeek}>
         <div ref={ref} tabIndex={-1} className="space-y-3 outline-none" onKeyDown={handleKeyDown}>

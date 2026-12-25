@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useCloneSelection } from "../context/cloneSelection";
-import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
+import { cancelButtonStyle, confirmButtonStyle } from "../../shared/styles";
 
 /** Primer paso: si se quiere mantener alguna receta. Avisa de lo que se sustituye en el destino */
 const CloneQuestion = ({ onKeepSome }: { onKeepSome: () => void }) => {
@@ -19,7 +19,7 @@ const CloneQuestion = ({ onKeepSome }: { onKeepSome: () => void }) => {
         {t(`data:dashboardTable.cloneDialog.${isWeek ? "weekWarning" : "dayWarning"}`)}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onKeepSome} disabled={isSaving} className={secondaryButtonStyle}>
+        <button type="button" onClick={onKeepSome} disabled={isSaving} className={cancelButtonStyle}>
           {t("data:dashboardTable.cloneDialog.keepSome")}
         </button>
         <button
@@ -27,7 +27,7 @@ const CloneQuestion = ({ onKeepSome }: { onKeepSome: () => void }) => {
           autoFocus
           onClick={confirm}
           disabled={isSaving}
-          className={primaryButtonStyle}
+          className={confirmButtonStyle}
         >
           {t("data:dashboardTable.cloneDialog.keepNone")}
         </button>

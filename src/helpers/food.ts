@@ -28,9 +28,12 @@ type FoodRow<U> = {
 /** Un alimento del catálogo: sus unidades y sus macros por 100 g */
 export class Food<U extends FoodUnit> {
   private readonly ingredient: FoodRow<U>;
+  readonly per100g: Macros;
 
   constructor(ingredient: FoodRow<U>) {
     this.ingredient = ingredient;
+    const { kcal, prot, hc, fat } = ingredient;
+    this.per100g = Macros.from({ kcal: kcal ?? 0, prot: prot ?? 0, hc: hc ?? 0, fat: fat ?? 0 });
   }
 
   /** La unidad `unitId`; si no la tiene, la primera (gramos si los tiene) */
@@ -64,16 +67,22 @@ export class Food<U extends FoodUnit> {
 
   /** Macros de `amount` en la unidad `unitId` */
   macros(amount: number, unitId?: number) {
-    const { kcal, prot, hc, fat } = this.ingredient;
-    return Macros.from({ kcal: kcal ?? 0, prot: prot ?? 0, hc: hc ?? 0, fat: fat ?? 0 }).scale(
-      this.grams(amount, unitId) / 100,
-    );
+    return this.per100g.scale(this.grams(amount, unitId) / 100);
   }
 }
 
-/** Macros totales de las filas de una receta, con sus cantidades */
+/**
+ * Cantidad escrita, con coma o punto; null si no vale. Con `allowZero`, el 0 vale
+ */
+export const parseAmount = (text: string, allowZero = false) => {
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(text.trim())) return null;
+  const value = Number(text.trim().replace(",", "."));
+  return value > 0 || allowZero ? value : null;
+};
+
+/** Macros totales de unas filas de alimentos (de una receta, una comida o un borrador), con sus cantidades */
 export const recipeMacros = (
-  rows: { amount: number; unit_id: number; ingredient: FoodRow<FoodUnit> | null }[],
+  rows: { amount: number; unit_id: number; ingredient: FoodRow<FoodUnit> | null | undefined }[],
 ) =>
   Macros.sum(
     rows.flatMap(({ amount, unit_id, ingredient }) =>

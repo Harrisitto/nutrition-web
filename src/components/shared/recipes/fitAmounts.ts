@@ -42,10 +42,10 @@ export const fitAmountsToMacros = (
 ): FitResult => {
   // Macros por unidad de cantidad de cada alimento (lo que aporta subir su cantidad en 1)
   const perUnit = rows.map(({ ingredient, unitId }) => new Food(ingredient).macros(1, unitId));
-  // Unidades que son una ración: el término de proximidad se mide en raciones
-  const unitsPerPortion = rows.map(({ ingredient, unitId }) => new Food(ingredient).unit(unitId)?.default_amount ?? 1);
+  // Cantidad habitual de cada alimento en su unidad: el término de proximidad se mide en múltiplos de ella
+  const usualAmounts = rows.map(({ ingredient, unitId }) => new Food(ingredient).unit(unitId)?.default_amount ?? 1);
   const minAmount = rows.map(({ ingredient, unitId }) => roundingStep(ingredient, unitId));
-  const initial = rows.map(({ amount }, i) => Math.max(amount ?? unitsPerPortion[i], minAmount[i]));
+  const initial = rows.map(({ amount }, i) => Math.max(amount ?? usualAmounts[i], minAmount[i]));
   const weight = MACRO_KEYS.map((key) => 1 / Macros.tolerance(target[key]) ** 2);
 
   const amounts = [...initial];
@@ -57,7 +57,7 @@ export const fitAmountsToMacros = (
   for (let sweep = 0; sweep < SWEEPS; sweep++) {
     let maxChange = 0;
     rows.forEach((_, i) => {
-      const proximity = PROXIMITY_WEIGHT / unitsPerPortion[i] ** 2;
+      const proximity = PROXIMITY_WEIGHT / usualAmounts[i] ** 2;
       let gradient = proximity * (amounts[i] - initial[i]);
       let curvature = proximity;
       MACRO_KEYS.forEach((key, k) => {
@@ -72,9 +72,9 @@ export const fitAmountsToMacros = (
         residual[k] += perUnit[i][key] * delta;
       });
       amounts[i] = next;
-      maxChange = Math.max(maxChange, Math.abs(delta) / unitsPerPortion[i]);
+      maxChange = Math.max(maxChange, Math.abs(delta) / usualAmounts[i]);
     });
-    // Menos de una milésima de ración en toda la pasada: ya no se mueve
+    // Menos de una milésima de la cantidad habitual en toda la pasada: ya no se mueve
     if (maxChange < 1e-3) break;
   }
 

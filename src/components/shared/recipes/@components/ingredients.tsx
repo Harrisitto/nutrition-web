@@ -11,10 +11,9 @@ import {
 import {
   draftMacros,
   normalizeSearch,
-  parseAmount,
   type DraftRecipeIngredient,
 } from "../helpers";
-import { Food } from "@src/helpers/food";
+import { Food, parseAmount } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla

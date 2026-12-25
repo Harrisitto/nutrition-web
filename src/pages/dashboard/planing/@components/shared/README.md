@@ -10,4 +10,4 @@ esas piezas.
 - **[macroChip.tsx](macroChip.tsx)**: el chip de kcal o de un macro.
 - **[hooks/hoverAnchor.ts](hooks/hoverAnchor.ts)** y **[hooks/cardPosition.ts](hooks/cardPosition.ts)**: cuándo y
   dónde sale una ficha flotante al lado de una celda.
-- **[styles.ts](styles.ts)**: botones de las ventanas de recetas y de clonar.
+- **[styles.ts](styles.ts)**: botones del pie de las ventanas y fichas (cancelar y confirmar).

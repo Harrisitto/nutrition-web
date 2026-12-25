@@ -19,6 +19,7 @@ import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectIn
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
 import MacroChip from "@src/pages/dashboard/planing/@components/shared/macroChip";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
+import { savedMealTypeId } from "../../hooks/mealGoal";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
 
@@ -86,7 +87,7 @@ const MealTypeForm = ({
   const currentTarget = useMemo(() => Macros.prescribed(currentMeal), [currentMeal]);
   const currentOptionId =
     currentMeal &&
-    (currentMeal.type?.id ?? (currentTarget ? CURRENT_TARGET_ID : customRecipeTypeId));
+    (savedMealTypeId(currentMeal, !!currentTarget, customRecipeTypeId) ?? CURRENT_TARGET_ID);
   const [recipeComment, setRecipeComment] = useState(
     () => currentMeal?.recipe_comment ?? "",
   );

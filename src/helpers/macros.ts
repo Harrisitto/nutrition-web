@@ -64,11 +64,6 @@ export class Macros {
     return this.prot + this.fat + this.hc <= 0;
   }
 
-  /** Iguales salvo los decimales que se pierden al guardar */
-  isSame(other: Macros) {
-    return MACRO_KEYS.every((key) => Math.abs(this[key] - other[key]) < 0.05);
-  }
-
   add(other: Macros): Macros {
     return new Macros(
       this.prot + other.prot,

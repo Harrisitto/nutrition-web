@@ -78,12 +78,8 @@ class FromDate extends Date {
     return (this.getDay() + 6) % 7;
   }
 
-  isSameDay(other: FromDate): boolean {
-    return this.save() === other.save();
-  }
-
   isToday(): boolean {
-    return this.isSameDay(new FromDate());
+    return this.save() === new FromDate().save();
   }
 
   /** Días de calendario hasta `other` (negativo si es anterior), sin que los cambios de hora cuenten */

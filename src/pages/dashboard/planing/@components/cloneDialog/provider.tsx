@@ -47,8 +47,9 @@ export const CloneProvider = ({ children }: { children: ReactNode }) => {
         return days.some(hasPlanningContent);
       };
       try {
-        const hasRecipes = (await readMeals(from)).some((meal) => meal.recipe);
-        if (hasRecipes || (await Promise.all(to.map(hasContent))).some(Boolean)) {
+        const [source, destinations] = await Promise.all([readMeals(from), Promise.all(to.map(hasContent))]);
+        const hasRecipes = source.some((meal) => meal.recipe);
+        if (hasRecipes || destinations.some(Boolean)) {
           setPending({ ...request, hasRecipes });
         } else {
           clone({ ...request, keep: [] });

@@ -10,10 +10,11 @@ import {
 } from "@src/services/tanstack/user/customRecipes";
 import { useFetchCustomIngredients } from "@src/services/tanstack/data/ingredients";
 import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
+import { parseAmount } from "@src/helpers/food";
 import { Macros } from "@src/helpers/macros";
 import RecipeIngredientsEditor from "./@components/ingredients";
 import { RecipeTypeFitChart } from "./@components/typeFitChart";
-import { draftMacros, parseAmount, type DraftRecipeIngredient } from "./helpers";
+import { draftMacros, type DraftRecipeIngredient } from "./helpers";
 import { fitAmountsToMacros } from "./fitAmounts";
 import { fieldIds, useCustomRecipeForm } from "./form";
 

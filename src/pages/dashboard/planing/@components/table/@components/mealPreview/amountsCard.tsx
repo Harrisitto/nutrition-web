@@ -21,8 +21,9 @@ import {
 } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "@src/pages/dashboard/planing/@components/shared/hooks/cardPosition";
-import { useMealGoal } from "../../hooks/mealGoal";
+import { savedMealTypeId, useMealGoal } from "../../hooks/mealGoal";
 import { useMealDraft } from "../../hooks/mealDraft";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import LeaveWarning from "../inputs/default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
@@ -83,13 +84,9 @@ const AmountsForm = ({
     endDate: date.thisSunday(),
   });
 
-  // Las filas de la comida; lo cambiado va encima, así que un refresco de la semana no lo pierde
-  const [draft, setDraft] = useMealDraft(ingredients.map(toDraft));
   const [isFixed, setIsFixed] = useState(wasFixed);
   const [isAdding, setIsAdding] = useState(false);
 
-  const isDirty = isFixed !== wasFixed || draft.isDirty;
-  const leave = useLeaveGuard(isDirty, onClose);
   const foods = new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient]));
   const foodOf = (id: number) => foods.get(id);
 
@@ -100,12 +97,14 @@ const AmountsForm = ({
     macros: target,
     recipeId,
   });
-  const hasHandAmounts = draft.toRecipe(mealLines, foodOf) !== null;
+  // Las filas de la comida; lo cambiado va encima, así que un refresco de la semana no lo pierde
+  const [draft, setDraft] = useMealDraft(ingredients.map(toDraft), { foodOf, mealLines });
+  const isDirty = isFixed !== wasFixed || draft.isDirty;
+  const leave = useLeaveGuard(isDirty, onClose);
 
   // Una comida sin receta cuenta sus macros pautadas, que no salen de ninguna fila
   const savedMacros = weekMacros?.find((el) => el.date === date.save() && el.meal_id === mealId);
   const macros = draft.macros(
-    foodOf,
     savedMacros &&
       Macros.from(savedMacros).subtract(
         Macros.from({
@@ -164,10 +163,14 @@ const AmountsForm = ({
         <IngredientsEditor
           mealLabel={mealLabel}
           target={target}
-          mealLines={mealLines}
-          initial={draft}
+          opened={draft}
           isSaving={isPending}
-          onDone={save}
+          onDone={(next) => {
+            // Una cantidad mal escrita en la ficha sigue sin valer: se vuelve a ella en vez de guardar
+            if (next.isValid) return save(next);
+            setDraft(next);
+            setIsAdding(false);
+          }}
           onClose={() => setIsAdding(false)}
         />
       </div>
@@ -203,7 +206,7 @@ const AmountsForm = ({
           <MealTotals
             total={macros}
             target={target}
-            showDifference={draft.isModified(mealLines, foodOf)}
+            showDifference={draft.isModified}
           />
           {linesFailed && (
             <p role="alert" className="text-xs text-red-700">
@@ -216,14 +219,13 @@ const AmountsForm = ({
             draft={draft}
             onChange={setDraft}
             foodOf={foodOf}
-            mealLines={mealLines}
             onAdd={() => setIsAdding(true)}
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 
           {/* Sin candado, si el cliente cambia la receta, la nueva se ajusta a lo que suman estos gramos */}
           {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
-          {hasHandAmounts && !isFixed && recipeId !== null && !leave.isAsking && (
+          {draft.differsFromRecipe && !isFixed && recipeId !== null && !leave.isAsking && (
             <p className="text-[11px] text-amber-700">
               {t("data:dashboardTable.recipePicker.handAmountsNote")}
             </p>
@@ -248,14 +250,14 @@ const AmountsForm = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-nutrition-green/30 px-3 py-1.5 text-xs font-semibold text-dark-green"
+              className={cancelButtonStyle}
             >
               {t("system:messages.cancel")}
             </button>
             <button
               type="submit"
               disabled={!draft.isValid || isPending}
-              className="rounded-md bg-dark-green px-3 py-1.5 text-xs font-semibold text-white-green disabled:opacity-50"
+              className={confirmButtonStyle}
             >
               {t("system:messages.save")}
             </button>
@@ -285,7 +287,7 @@ const MealAmountsCard = (props: MealAmountsCardProps) => {
     <AmountsForm
       {...props}
       // Sin pauta ni tipo es de receta propia: con su tipo (sin macros), «Cantidades del tipo» vuelve a las de partida
-      typeId={meal.type?.id ?? (targetMacros ? null : (customRecipeTypeId ?? null))}
+      typeId={savedMealTypeId(meal, !!targetMacros, customRecipeTypeId ?? null)}
       targetMacros={targetMacros}
       recipeId={meal.recipe?.id ?? null}
       wasFixed={meal.is_fixed_recipe}

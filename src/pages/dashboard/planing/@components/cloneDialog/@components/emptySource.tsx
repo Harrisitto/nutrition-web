@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useCloneSelection } from "../context/cloneSelection";
-import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
+import { cancelButtonStyle, confirmButtonStyle } from "../../shared/styles";
 
 /** El origen no tiene recetas y el destino sí tiene algo: no hay nada que elegir, solo avisar de lo que se pierde */
 const CloneEmptySource = () => {
@@ -23,11 +23,11 @@ const CloneEmptySource = () => {
           autoFocus
           onClick={close}
           disabled={isSaving}
-          className={secondaryButtonStyle}
+          className={cancelButtonStyle}
         >
           {t("system:messages.cancel")}
         </button>
-        <button type="button" onClick={confirm} disabled={isSaving} className={primaryButtonStyle}>
+        <button type="button" onClick={confirm} disabled={isSaving} className={confirmButtonStyle}>
           {t("data:dashboardTable.cloneDialog.cloneAnyway")}
         </button>
       </div>

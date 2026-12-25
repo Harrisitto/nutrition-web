@@ -7,7 +7,7 @@ import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
 import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
-import { cancelButtonStyle, confirmButtonStyle } from "../../styles";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 interface AutoGenerateEditorProps {
   date: FromDate;

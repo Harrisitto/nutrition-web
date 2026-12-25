@@ -47,9 +47,3 @@ export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 // palette's lightest tone instead, which actually contrasts against a dark
 // fill.
 export const highlightRingOnDarkStyle = "ring-2 ring-inset ring-gray-blue-200";
-
-// Botones del pie de las ventanas de la tabla
-export const cancelButtonStyle =
-  "rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green";
-export const confirmButtonStyle =
-  "rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50";

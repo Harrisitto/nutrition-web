@@ -6,7 +6,7 @@ import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import MealHoverCard from "../../shared/hoverCard";
 import { useHoverAnchor } from "../../shared/hooks/hoverAnchor";
 import { useCloneSelection } from "../context/cloneSelection";
-import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
+import { cancelButtonStyle, confirmButtonStyle } from "../../shared/styles";
 import { cloneCellStyle, emptyCellStyle, groupButtonStyle } from "../styles";
 
 const GridCell = ({ cell }: { cell: PlannedMeal }) => {
@@ -203,14 +203,14 @@ const CloneGrid = ({ days, mealSlots, freeMeals }: CloneGridProps) => {
             fixed: kept.filter((meal) => meal.is_fixed).length,
           })}
         </p>
-        <button type="button" onClick={close} disabled={isSaving} className={secondaryButtonStyle}>
+        <button type="button" onClick={close} disabled={isSaving} className={cancelButtonStyle}>
           {t("system:messages.cancel")}
         </button>
         <button
           type="button"
           onClick={confirm}
           disabled={isSaving}
-          className={primaryButtonStyle}
+          className={confirmButtonStyle}
         >
           {t("data:dashboardTable.cloneDialog.confirm")}
         </button>

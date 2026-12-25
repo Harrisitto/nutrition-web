@@ -56,7 +56,7 @@ export const useSelectionState = (cells: PlannedMeal[]) => {
 };
 
 type CloneSelection = ReturnType<typeof useSelectionState> &
-  CloneRequest & {
+  Pick<CloneRequest, "isWeek"> & {
     /** Comidas del origen con receta */
     cells: PlannedMeal[];
     isSaving: boolean;

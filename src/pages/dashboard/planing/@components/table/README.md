@@ -328,16 +328,19 @@ si se les pone una receta hay que quitarlos a mano.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
   diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
-  líneas de receta, el total suma los macros del objetivo, como la ficha de cantidades. Las cantidades de la receta
-  llegan del padre (`mealLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
+  líneas de receta, el total suma los macros del objetivo, como la ficha de cantidades. Edita un borrador
+  sobre las filas con las que se abrió (`opened`), así que «reponer» y los cambios se cuentan desde ellas; «Hecho»
+  las aplica sobre el del padre (`MealDraft.take`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
   publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, cerrar avisa, y "Volver" descarta sin preguntar.
 - Borrador de cantidades ([src/helpers/mealDraft.ts](../../../../../helpers/mealDraft.ts), `MealDraft`): el mismo
-  en la ventana de recetas, el lápiz y "Añadir alimento", que lo recibe y lo devuelve. Guarda solo lo cambiado (por
+  en la ventana de recetas, el lápiz y "Añadir alimento". Guarda solo lo cambiado (por
   fila, `recipeId`-alimento) encima de las filas de partida: las líneas que llegan o se refrescan con la ficha abierta
-  aparecen sin perder lo escrito, y cada receta conserva sus cambios al ir y volver. Lee lo escrito (coma o punto) y
-  da las filas, si valen, si hay cambios, los macros y lo que se guarda. El estado es `useMealDraft`
+  aparecen sin perder lo escrito, y cada receta conserva sus cambios al ir y volver. Lee lo escrito (coma o punto,
+  `parseAmount`) y da las filas (cada una con su `initial`, como era de partida), si valen, si hay cambios, si difiere
+  de la receta, los macros y lo que se guarda. Recibe al crearse de dónde salen los alimentos (`foodOf`) y las líneas
+  de la receta (`mealLines`). El estado es `useMealDraft`
   ([hooks/mealDraft.ts](hooks/mealDraft.ts)). Si no se pueden pedir las líneas de la receta
   (`useFetchMealRecipeLines`), la ficha y el lápiz lo dicen.
 - Salir sin guardar ([hooks/leaveGuard.ts](hooks/leaveGuard.ts) y

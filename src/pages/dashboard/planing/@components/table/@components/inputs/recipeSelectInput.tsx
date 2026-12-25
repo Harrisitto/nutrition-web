@@ -29,7 +29,7 @@ import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
-import { primaryButtonStyle, secondaryButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
@@ -124,7 +124,8 @@ const RecipeSelectEditor = ({
   const [showCustomSetting, setShowCustom] = useState(defaultShowCustom);
   // «Receta propia» (macros a cero) no tiene recetas del catálogo que escalen: solo se ofrecen las propias,
   // todas, con sus cantidades de partida
-  const isCustomRecipeType = typeId === useCustomRecipeTypeId();
+  const customRecipeTypeId = useCustomRecipeTypeId();
+  const isCustomRecipeType = typeId === customRecipeTypeId;
   const showCustom = isCustomRecipeType || showCustomSetting;
 
   const [search, setSearch] = useState("");
@@ -281,10 +282,11 @@ const RecipeSelectEditor = ({
       }));
   // Lo cambiado a mano, que se guarda con la comida: las líneas de cada receta y los adicionales, que son de la
   // comida y siguen al mirar otra
-  const [draft, setDraft] = useMealDraft([
-    ...savedLines,
-    ...savedIngredients.filter((el) => el.recipeId === null),
-  ]);
+  const foodOf = (id: number) => catalogById.get(id);
+  const [draft, setDraft] = useMealDraft(
+    [...savedLines, ...savedIngredients.filter((el) => el.recipeId === null)],
+    { foodOf, mealLines },
+  );
   const hasChanges = draft.isDirty;
   // Al cerrar se avisa si se pierde algo escrito a mano: cantidades, alimentos o comentario. Mirar otra receta no
   // cuenta, para no preguntar cada vez que se recorre la lista
@@ -293,12 +295,10 @@ const RecipeSelectEditor = ({
     setConfirmFor(null);
     leave.requestClose();
   };
-  const foodOf = (id: number) => catalogById.get(id);
-  const macros = draft.macros(foodOf, target);
+  const macros = draft.macros(target);
 
   // Los gramos cambiados a mano en las líneas pautan lo que suman: sin fijar, si el cliente cambia la receta, la nueva
   // se ajusta a esas macros. Se avisa sin bloquear
-  const hasHandAmounts = draft.toRecipe(mealLines, foodOf) !== null;
   // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
   // soltarla
   const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
@@ -349,8 +349,7 @@ const RecipeSelectEditor = ({
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
         target={target}
-        mealLines={mealLines}
-        initial={draft}
+        opened={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
         onDone={(next) => {
           setDraft(next);
@@ -456,7 +455,7 @@ const RecipeSelectEditor = ({
               <InputComponent.Toggle checked={showCustom} onChange={setShowCustom} />
             </label>
           )}
-          <button type="button" onClick={onChangeType} className={secondaryButtonStyle}>
+          <button type="button" onClick={onChangeType} className={cancelButtonStyle}>
             {t("data:dashboardTable.recipePicker.changeType")}
           </button>
         </div>
@@ -500,7 +499,7 @@ const RecipeSelectEditor = ({
                 hint={isNoRecipe ? noRecipeHint : undefined}
                 macros={!isWaitingLines && draft.rows.length > 0 ? macros : undefined}
                 target={target}
-                showDifference={draft.isModified(mealLines, foodOf)}
+                showDifference={draft.isModified}
                 showSteps={showSteps}
                 onToggleSteps={() => setShowSteps((prev) => !prev)}
               >
@@ -517,7 +516,6 @@ const RecipeSelectEditor = ({
                       draft={draft}
                       onChange={setDraft}
                       foodOf={foodOf}
-                      mealLines={mealLines}
                       onAdd={() => setIsEditingIngredients(true)}
                     />
                   </div>
@@ -542,7 +540,7 @@ const RecipeSelectEditor = ({
         </label>
 
         {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
-        {hasHandAmounts && !isConfirming && !leave.isAsking && (
+        {draft.differsFromRecipe && !isConfirming && !leave.isAsking && (
           <p className="text-right text-[11px] text-amber-700">
             {t("data:dashboardTable.recipePicker.handAmountsNote")}
           </p>
@@ -559,7 +557,7 @@ const RecipeSelectEditor = ({
               type="button"
               disabled={isSaving}
               onClick={() => save(false, true)}
-              className={secondaryButtonStyle}
+              className={cancelButtonStyle}
             >
               {t("data:dashboardTable.recipePicker.unfixConfirm.saveUnfixed")}
             </button>
@@ -569,7 +567,7 @@ const RecipeSelectEditor = ({
               autoFocus
               disabled={isSaving}
               onClick={() => save(true)}
-              className={`${primaryButtonStyle} flex items-center gap-1.5`}
+              className={`${confirmButtonStyle} flex items-center gap-1.5`}
             >
               <Lock className="size-3.5" aria-hidden />
               {t("data:dashboardTable.recipePicker.unfixConfirm.keepFixed")}
@@ -593,7 +591,7 @@ const RecipeSelectEditor = ({
                   disabled={!selected || isSaving || !draft.isValid}
                   title={t("data:dashboardTable.recipePicker.fixHint")}
                   onClick={() => save(true)}
-                  className={`${secondaryButtonStyle} flex items-center gap-1.5`}
+                  className={`${cancelButtonStyle} flex items-center gap-1.5`}
                 >
                   <Lock className="size-3.5" aria-hidden />
                   {t("data:dashboardTable.recipePicker.fix")}
@@ -605,7 +603,7 @@ const RecipeSelectEditor = ({
                 disabled={!selected || isSaving || !draft.isValid}
                 title={t("data:dashboardTable.recipePicker.suggestHint")}
                 onClick={() => save(false)}
-                className={`${primaryButtonStyle} flex flex-col items-center leading-tight`}
+                className={`${confirmButtonStyle} flex flex-col items-center leading-tight`}
               >
                 {t("system:messages.save")}
                 <span className="text-[10px] font-normal opacity-80">

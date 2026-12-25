@@ -1,3 +1,4 @@
+import { useWeekRange } from "@src/hooks/helpers/weekRange";
 import { supabase } from "@src/services/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
@@ -11,11 +12,8 @@ const useBmrQuery = <T,>(
   { startDate, endDate }: { startDate?: FromDate; endDate?: FromDate },
   select: (row: BmrRow) => T,
 ) => {
-  const selectedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const week = new FromDate(selectedDate).weekRange();
-  const start = startDate?.save() ?? week.start;
-  const end = endDate?.save() ?? week.end;
+  const { start, end } = useWeekRange(startDate, endDate);
 
   return useQuery({
     queryKey: queryKeys({
@@ -62,11 +60,8 @@ export const useFetchUserWeightForDateRange = ({
   startDate?: FromDate;
   endDate?: FromDate;
 } = {}) => {
-  const savedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const week = new FromDate(savedDate).weekRange();
-  const start = startDate?.save() ?? week.start;
-  const end = endDate?.save() ?? week.end;
+  const { start, end } = useWeekRange(startDate, endDate);
 
   const query = useQuery({
     queryKey: queryKeys({

@@ -1,3 +1,4 @@
+import { confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -33,7 +34,7 @@ const LeaveWarning = ({
           type="button"
           autoFocus
           onClick={onStay}
-          className="rounded-md bg-dark-green px-3 py-1.5 text-xs font-semibold text-white-green"
+          className={confirmButtonStyle}
         >
           {t("data:dashboardTable.unsavedChanges.stay")}
         </button>

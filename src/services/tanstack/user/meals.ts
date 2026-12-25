@@ -162,8 +162,8 @@ export const useFetchMealsKcalForDateRange = ({
 };
 
 /**
- * Las macros como las reciben las RPC de abajo. null: cantidades de partida de la receta (objetivo sin macros,
- * «Receta propia»); undefined: aún no se sabe el objetivo
+ * Las macros como las reciben las RPC de este archivo. null: sin macros («Receta propia»: cantidades de partida de la
+ * receta, o comida sin pauta); undefined: aún no se sabe el objetivo
  */
 const toRpcMacros = (macros: Macros | null | undefined) =>
   macros && (macros.isEmpty ? null : macros.toTarget());
@@ -300,7 +300,7 @@ export const useMutatePlaningMeals = ({
       // se envía: los días predefinidos no lo traen y no deben borrarlo. Las macros, igual: solo si se pautan otras
       const payload = safeMeals.map(({ recipe_id, recipe_comment, target, ...m }) => ({
         ...m,
-        ...(target !== undefined && (target?.toTarget() ?? { carbs: null, protein: null, fat: null })),
+        ...(target !== undefined && (toRpcMacros(target) ?? { carbs: null, protein: null, fat: null })),
         ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
           : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),

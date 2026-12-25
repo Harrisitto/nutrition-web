@@ -14,11 +14,10 @@ import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import { useMealDraft } from "../../hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
-import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
-import { cancelButtonStyle, confirmButtonStyle } from "../../styles";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
@@ -134,12 +133,10 @@ interface IngredientsEditorProps {
   mealLabel?: string;
   /** Objetivo de la comida (useMealGoal): se compara con el total */
   target: Macros | undefined;
-  /** Cantidades de la receta en ese objetivo: dicen si hay gramos cambiados a mano */
-  mealLines?: MealRecipeLine[];
   /** El borrador con el que se abre; las líneas de la receta solo cambian de cantidad */
-  initial: MealDraft;
+  opened: MealDraft;
   isSaving?: boolean;
-  /** "Hecho": el padre se queda con el borrador */
+  /** "Hecho": el borrador de `opened` con lo tocado aquí */
   onDone: (draft: MealDraft) => void;
   /** Cerrar sin guardar */
   onClose: () => void;
@@ -154,8 +151,7 @@ interface IngredientsEditorProps {
 const IngredientsEditor = ({
   mealLabel,
   target,
-  mealLines,
-  initial,
+  opened,
   isSaving = false,
   onDone,
   onClose,
@@ -166,7 +162,6 @@ const IngredientsEditor = ({
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const [draft, setDraft] = useMealDraft(initial.base, initial.edits);
   // Clave del último añadido, resaltado un momento
   const [newKey, setNewKey] = useState<string | null>(null);
 
@@ -183,11 +178,14 @@ const IngredientsEditor = ({
     [catalog.data],
   );
 
+  const foodOf = (id: number) => catalogById.get(id);
+  // Sobre las filas con las que se abre: «Reponer» vuelve a ellas y los cambios se cuentan desde ellas
+  const [draft, setDraft] = useMealDraft(opened.rows, { foodOf });
+
   const recipeLines = draft.rows.filter((row) => row.recipeId !== null);
   const extras = draft.rows.filter((row) => row.recipeId === null);
   // Un adicional puede repetir un ingrediente de la receta, pero no otro adicional
   const addedIds = new Set(extras.map((row) => row.ingredientId));
-  const foodOf = (id: number) => catalogById.get(id);
 
   const results = useMemo(() => {
     const query = normalizeSearch(search.trim());
@@ -199,7 +197,7 @@ const IngredientsEditor = ({
   }, [catalog.data, search]);
 
   // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
-  const leave = useLeaveGuard(!draft.sameAs(initial), onClose);
+  const leave = useLeaveGuard(draft.isDirty, onClose);
 
   // Se añade con su cantidad de partida (Food.serving) y luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
@@ -228,16 +226,15 @@ const IngredientsEditor = ({
       ingredient={catalogById.get(row.ingredientId)}
       isNew={MealDraft.key(row) === newKey}
       onChangeAmount={(text) => setDraft(draft.write(row, text))}
-      onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId, foodOf))}
+      onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId))}
       onRemove={() => setDraft(draft.remove(row))}
-      // Vuelve a la cantidad con la que se abrió
-      onRestore={() => setDraft(draft.restore(row, foodOf, undefined, initial))}
+      onRestore={() => setDraft(draft.restore(row))}
       onEnter={backToSearch}
     />
   );
 
   const handleDone = () => {
-    if (draft.isValid && !isSaving) onDone(draft);
+    if (draft.isValid && !isSaving) onDone(opened.take(draft));
   };
 
   const title = mealLabel
@@ -279,9 +276,9 @@ const IngredientsEditor = ({
               </section>
             </div>
             <MealTotals
-              total={draft.macros(foodOf, target)}
+              total={draft.macros(target)}
               target={target}
-              showDifference={draft.isModified(mealLines, foodOf)}
+              showDifference={opened.take(draft).isModified}
               framed
             />
           </div>

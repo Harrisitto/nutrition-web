@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import { useAppSelector } from "@src/store/store";
-import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/table/styles";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 const getRoundedNumber = (value: number) => {
   if (!Number.isFinite(value)) return 0;
