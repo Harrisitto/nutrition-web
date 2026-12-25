@@ -23,15 +23,17 @@ const MacroFitRow = ({
   target,
 }: {
   macro: MacroKey;
-  recipe: number;
-  target: number;
+  recipe: Macros;
+  target: Macros;
 }) => {
   const { t } = useTranslation();
-  const tolerance = Macros.tolerance(target);
-  const diff = recipe - target;
-  const fits = Math.abs(diff) <= tolerance;
+  const amount = recipe[macro];
+  const goal = target[macro];
+  const tolerance = Macros.tolerance(goal);
+  const diff = amount - goal;
+  const fits = recipe.fitsKey(macro, target);
   // Escala común a la franja y a la barra, con aire a la derecha para que nada toque el borde
-  const domain = Math.max(target + tolerance, recipe) * 1.15 || 1;
+  const domain = Math.max(goal + tolerance, amount) * 1.15 || 1;
   const pct = (value: number) => `${Math.min(Math.max(value / domain, 0), 1) * 100}%`;
 
   return (
@@ -41,7 +43,7 @@ const MacroFitRow = ({
           {t(LABEL_KEYS[macro])}
         </span>
         <span className="shrink-0 text-text-muted">
-          <span className="font-semibold text-dark-green">{round(recipe)}</span> / {round(target)} g
+          <span className="font-semibold text-dark-green">{round(amount)}</span> / {round(goal)} g
           <span
             className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
               fits ? "bg-nutrition-green/15 text-nutrition-green" : "bg-nutrition-red/10 text-nutrition-red"
@@ -54,16 +56,16 @@ const MacroFitRow = ({
       <div
         className="relative mt-1 h-3 w-full rounded-full bg-gray-blue-100"
         title={t("data:customRecipes.form.type.chart.range", {
-          min: round(Math.max(target - tolerance, 0)),
-          max: round(target + tolerance),
+          min: round(Math.max(goal - tolerance, 0)),
+          max: round(goal + tolerance),
         })}
       >
         {/* Margen en el que encaja */}
         <div
           className="absolute inset-y-0 rounded-full bg-nutrition-green/20"
           style={{
-            left: pct(target - tolerance),
-            width: `calc(${pct(target + tolerance)} - ${pct(target - tolerance)})`,
+            left: pct(goal - tolerance),
+            width: `calc(${pct(goal + tolerance)} - ${pct(goal - tolerance)})`,
           }}
         />
         {/* Receta */}
@@ -71,12 +73,12 @@ const MacroFitRow = ({
           className={`absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full transition-all ${
             fits ? "bg-nutrition-green" : "bg-nutrition-red"
           }`}
-          style={{ width: pct(recipe) }}
+          style={{ width: pct(amount) }}
         />
         {/* Objetivo del tipo */}
         <div
           className="absolute inset-y-[-2px] w-0.5 -translate-x-1/2 rounded-full bg-dark-green"
-          style={{ left: pct(target) }}
+          style={{ left: pct(goal) }}
         />
       </div>
     </li>
@@ -141,7 +143,7 @@ export const RecipeTypeFitChart = ({
 
       <ul className="space-y-2.5">
         {MACRO_KEYS.map((key) => (
-          <MacroFitRow key={key} macro={key} recipe={recipe[key]} target={target[key]} />
+          <MacroFitRow key={key} macro={key} recipe={recipe} target={target} />
         ))}
       </ul>
 

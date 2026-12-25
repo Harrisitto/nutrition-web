@@ -80,9 +80,7 @@ const CloneDialog = ({
       ),
     [weekMeals],
   );
-  const days = isWeek
-    ? Array.from({ length: 7 }, (_, index) => from.thisMonday().incrementDay(index))
-    : [from];
+  const days = isWeek ? from.weekDays() : [from];
 
   const formatDate = (date: FromDate) =>
     date.toLocaleDateString(language, { day: "numeric", month: "long" });

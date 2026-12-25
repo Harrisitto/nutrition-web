@@ -1,4 +1,5 @@
 import { useBasalTexts, useThisWeekWeight } from "./hooks";
+import FromDate from "@src/helpers/dates";
 import {
   useFetchSingleUser,
   useUpdateClientGoal,
@@ -126,8 +127,9 @@ export const Age = () => {
   const age = useMemo(() => {
     if (!infoQuery.data || !infoQuery.data?.birth_date) return null;
     const birthDate = infoQuery.data.birth_date;
-    const today = new Date();
-    const birth = new Date(birthDate);
+    const today = new FromDate();
+    // FromDate la lee en hora local: con Date, al oeste de UTC el cumpleaños caía un día antes
+    const birth = new FromDate(birthDate);
     let age = today.getFullYear() - birth.getFullYear();
     const m = today.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {

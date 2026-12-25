@@ -1,9 +1,6 @@
 import { useTranslation } from "react-i18next";
-import {
-  GRAMS_UNIT_ID,
-  MILLILITRES_UNIT_ID,
-  useUnitLabel,
-} from "@src/services/tanstack/data/ingredients";
+import { Unit } from "@src/helpers/food";
+import { useUnitLabel } from "@src/services/tanstack/data/ingredients";
 
 /**
  * Unidad que es una pieza del propio alimento: su nombre está en el del alimento (Kiwi, Huevo) o al revés (Pieza de
@@ -25,7 +22,7 @@ export const useAmountUnit = () => {
   const unitLabel = useUnitLabel();
   return (unitId: number | undefined, foodName: string) => {
     const unit = unitLabel(unitId);
-    const isPiece = unitId !== GRAMS_UNIT_ID && unitId !== MILLILITRES_UNIT_ID && isPieceOf(unit, foodName);
+    const isPiece = !Unit.isMeasure(unitId) && isPieceOf(unit, foodName);
     return isPiece
       ? { label: t("data:dashboardTable.amountsCard.pieceUnit"), fullName: unit }
       : { label: unit, fullName: undefined };

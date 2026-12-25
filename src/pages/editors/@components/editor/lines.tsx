@@ -5,7 +5,6 @@ import { deleteButtonStyle } from "@src/components/styles";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import {
-  GRAMS_UNIT_ID,
   isSelectableIngredient,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
@@ -16,6 +15,7 @@ import {
   type EditorLine,
   type EditorLineMode,
 } from "@src/services/tanstack/data/editorRecipes";
+import { Food, Unit } from "@src/helpers/food";
 import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
 import { fieldStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
 
@@ -212,14 +212,13 @@ export const EditorLines = ({
 
   const addIngredient = (ingredient: CustomIngredient) => {
     // Nueva línea en gramos (100 g), escala; la unidad se puede cambiar después
-    const unitId = ingredient.units.some((unit) => unit.unit_id === GRAMS_UNIT_ID)
-      ? GRAMS_UNIT_ID
-      : (ingredient.units[0]?.unit_id ?? GRAMS_UNIT_ID);
+    const food = new Food(ingredient);
+    const unitId = food.hasGrams ? Unit.GRAMS : (food.unit()?.unit_id ?? Unit.GRAMS);
     onChange([
       ...lines,
       {
         ingredientId: ingredient.id,
-        amount: unitId === GRAMS_UNIT_ID ? "100" : "1",
+        amount: unitId === Unit.GRAMS ? "100" : "1",
         unitId,
         mode: "scale",
         scaleFactor: 1,

@@ -18,8 +18,9 @@ Archivos:
   aunque una receta que ya lleva un alimento retirado lo sigue mostrando). La unidad sale de `catalog_ingredient_units`
   (gramos de cada unidad); un alimento nuevo entra con una ración: 1 unidad si tiene alguna que no sea
   g ni ml, si no 100 g. Es controlado: el borrador vive en `index.tsx`.
-- `helpers.ts`: tipo del borrador de alimentos, `parseAmount`, y las macros totales de una receta
-  (`recipeMacros`) o de un borrador (`draftMacros`) como `Macros`.
+- `helpers.ts`: tipo del borrador de alimentos, `parseAmount` y las macros totales de un borrador (`draftMacros`)
+  como `Macros`. Las de una receta guardada (`recipeMacros`) y lo que depende de las unidades están en
+  `src/helpers/food.ts` (`Unit`, `Food`).
 - `@components/macrosChart.tsx`: barras horizontales (HTML, con el nombre encima de cada barra) con los gramos de hc, proteína y grasa, y las
   kcal totales al lado. Se muestra en cada receta de la lista.
 - `list.tsx`: lista de recetas con buscador por nombre (sin distinguir mayúsculas ni acentos),

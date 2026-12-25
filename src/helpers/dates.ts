@@ -62,11 +62,35 @@ class FromDate extends Date {
     return newDate;
   }
 
-  thisWeek() {
-    return {
-      monday: this.thisMonday(),
-      sunday: this.thisSunday(),
-    };
+  /** Los siete días de su semana, de lunes a domingo */
+  weekDays(): FromDate[] {
+    const monday = this.thisMonday();
+    return Array.from({ length: 7 }, (_, day) => monday.incrementDay(day));
+  }
+
+  /** Lunes y domingo de su semana, como se guardan en la base de datos */
+  weekRange(): { start: string; end: string } {
+    return { start: this.thisMonday().save(), end: this.thisSunday().save() };
+  }
+
+  /** Posición en la semana que empieza en lunes (lunes = 0) */
+  get weekdayIndex(): number {
+    return (this.getDay() + 6) % 7;
+  }
+
+  isSameDay(other: FromDate): boolean {
+    return this.save() === other.save();
+  }
+
+  isToday(): boolean {
+    return this.isSameDay(new FromDate());
+  }
+
+  /** Días de calendario hasta `other` (negativo si es anterior), sin que los cambios de hora cuenten */
+  daysUntil(other: FromDate): number {
+    // En UTC todos los días duran 24 h
+    const utcDay = (date: FromDate) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    return (utcDay(other) - utcDay(this)) / 86_400_000;
   }
 }
 

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type FromDate from "@src/helpers/dates";
+import { Unit } from "@src/helpers/food";
 import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
-  roundAmount,
   useFetchMealIngredientsForDate,
 } from "@src/services/tanstack/data/ingredients";
 import { useAmountUnit } from "../../hooks/amountUnit";
@@ -70,7 +70,7 @@ const CellMeal = ({
     : undefined;
   const ingredientLines = extraIngredients.map((el) => {
     const name = el.ingredient?.name ?? "-";
-    return `${name} · ${roundAmount(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
+    return `${name} · ${Unit.round(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
   });
   const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = recipe

@@ -113,14 +113,7 @@ export const queryKeys = ({
       endDate.save(),
     ],
     // Un objeto, no una lista: las mutaciones de mediciones no lo tocan al insertar en las listas de measuresBase
-    bmrBreakdown: (startDate: FromDate, endDate: FromDate) => [
-      "user",
-      "measuresBase",
-      userId,
-      "bmrBreakdown",
-      startDate.save(),
-      endDate.save(),
-    ],
+    activityFactorRecords: ["user", "measuresBase", userId, "activityFactor"],
     weightForDateRange: (startDate: FromDate, endDate: FromDate) => [
       "user",
       "measuresBase",
@@ -196,6 +189,9 @@ export const queryKeys = ({
     recipeTypeBase: ["data", "recipeType"],
     recipeType: (id: number | null) => ["data", "recipeType", language, id],
     measures: ["data", "measures"],
+    // Ids fijos del catálogo (data/catalogIds.ts)
+    activityFactorId: ["data", "catalogIds", "activityFactor"],
+    customRecipeTypeId: ["data", "catalogIds", "customRecipeType"],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],
     // Novedades de la app publicadas entre dos fechas "YYYY-MM-DD" (nutri_updates)

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type FromDate from "@src/helpers/dates";
-import type { TargetMacros } from "@src/services/supabase/database";
+import type { Macros } from "@src/helpers/macros";
 import { useFetchRecipesIngredientsForType } from "@src/services/tanstack/data/recipes";
 import { useFetchMealRecipeLines, type MealRecipeLine } from "@src/services/tanstack/user/meals";
 
@@ -22,7 +22,7 @@ export const useTypeLines = ({
   date: FromDate;
   mealId: number;
   typeId: number | null;
-  macros: TargetMacros | null;
+  macros: Macros | null;
   rpcTypeId: number | null;
   recipeId: number | null;
 }): MealRecipeLine[] | undefined => {

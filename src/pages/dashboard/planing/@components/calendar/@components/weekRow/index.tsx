@@ -13,7 +13,7 @@ import { Copy } from "lucide-react";
 import { DraggableWeekRow } from "./draggableWeek";
 import { WeekRowVisual } from "./visualWeek";
 import { useTranslation } from "react-i18next";
-import FromDate from "@src/helpers/dates";
+import type FromDate from "@src/helpers/dates";
 import { useCloneWeek } from "@src/services/tanstack/user/clone";
 import { useNotification } from "@src/store/slices/notification/hook";
 import type { KeptMeal } from "@src/services/tanstack/user/meals";
@@ -21,12 +21,12 @@ import CloneDialog from "../../../cloneDialog";
 import { useCloneRequest } from "../../../cloneDialog/hooks/cloneRequest";
 
 interface CalendarViewProps {
-  weeksGrid: Date[][];
+  weeksGrid: FromDate[][];
 }
 
 export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
   const { t } = useTranslation();
-  const [activeDays, setActiveDays] = useState<Date[] | null>(null);
+  const [activeDays, setActiveDays] = useState<FromDate[] | null>(null);
   const { mutateAsync: cloneWeek } = useCloneWeek();
   const { add: addNotification, addMutationError } = useNotification();
 
@@ -68,7 +68,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
   );
 
   const handleDragStart = (event: DragStartEvent) => {
-    const days = event.active.data.current?.days as Date[];
+    const days = event.active.data.current?.days as FromDate[];
     if (days) setActiveDays(days);
   };
 
@@ -79,14 +79,14 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
     // Si se soltó sobre una semana distinta a la de origen
     if (over && active.id !== over.id) {
       // 1. Extraemos los datos del payload arrastrado y los días de destino
-      const sourceWeekStart = active.data.current?.days[0] as Date;
-      const targetWeekStart = over.data.current?.days[0] as Date;
+      const sourceWeekStart = active.data.current?.days[0] as FromDate;
+      const targetWeekStart = over.data.current?.days[0] as FromDate;
 
       if (sourceWeekStart && targetWeekStart) {
         // 2. La semana de destino se sustituye
         requestClone({
-          from: new FromDate(sourceWeekStart),
-          to: [new FromDate(targetWeekStart)],
+          from: sourceWeekStart,
+          to: [targetWeekStart],
         });
       }
     }
@@ -102,7 +102,7 @@ export const CalendarView = ({ weeksGrid }: CalendarViewProps) => {
         <div className="flex flex-col gap-y-1 p-4 shadow-xs">
           {weeksGrid.map((weekDays, idx) => (
             <DraggableWeekRow
-              key={weekDays[0].toISOString() || idx}
+              key={weekDays[0].save() || idx}
               days={weekDays}
             />
           ))}

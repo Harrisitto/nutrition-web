@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { MACRO_KEYS, Macros, type MacroKey } from "@src/helpers/macros";
 import { macroChipStyles } from "../../styles";
-import type { MealMacrosLineProps } from "./macrosLine";
 
 const LABELS: Record<MacroKey, string> = {
   hc: "data:macronutrients.shortCarbs",
@@ -18,7 +17,7 @@ const signed = (value: number) => {
 
 interface MealTotalsProps {
   /** Lo que suma la comida, con los cambios sin guardar */
-  total: MealMacrosLineProps["macros"];
+  total: Macros;
   /** Objetivo del tipo de la comida. Sin macros (p. ej. «Receta propia») no hay diferencia */
   target?: Macros;
   /** Con recuadro, para ir suelto al pie de una lista */
@@ -33,7 +32,7 @@ interface MealTotalsProps {
  */
 const MealTotals = ({ total, target, framed = false, showDifference = true }: MealTotalsProps) => {
   const { t } = useTranslation();
-  const hasTarget = !!target && target.prot + target.fat + target.hc > 0;
+  const hasTarget = !!target && !target.isEmpty;
   const chip = macroChipStyles.base;
   const kcal = t("data:macronutrients.kcal");
   const label = "text-[11px] text-text-muted";
@@ -69,17 +68,14 @@ const MealTotals = ({ total, target, framed = false, showDifference = true }: Me
           <span className={`${diff} text-text-body`}>
             {signed(total.kcal - target.kcal)} {kcal}
           </span>
-          {MACRO_KEYS.map((key) => {
-            const fits = Math.abs(total[key] - target[key]) <= Macros.tolerance(target[key]);
-            return (
-              <span
-                key={key}
-                className={`${diff} ${fits ? "text-nutrition-green" : "text-amber-700"}`}
-              >
-                {signed(total[key] - target[key])} g
-              </span>
-            );
-          })}
+          {MACRO_KEYS.map((key) => (
+            <span
+              key={key}
+              className={`${diff} ${total.fitsKey(key, target) ? "text-nutrition-green" : "text-amber-700"}`}
+            >
+              {signed(total[key] - target[key])} g
+            </span>
+          ))}
         </>
       )}
     </div>

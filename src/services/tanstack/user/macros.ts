@@ -19,8 +19,9 @@ export const useFetchMacrosForDateRange = ({
 } = {}) => {
   const savedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const start = (startDate ?? new FromDate(savedDate).thisMonday()).save();
-  const end = (endDate ?? new FromDate(savedDate).thisSunday()).save();
+  const week = new FromDate(savedDate).weekRange();
+  const start = startDate?.save() ?? week.start;
+  const end = endDate?.save() ?? week.end;
 
   return useQuery({
     queryKey: queryKeys({ userId }).user.macros(start, end),
@@ -85,8 +86,9 @@ export const useFetchMealMacrosForDateRange = ({
 } = {}) => {
   const savedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const start = (startDate ?? new FromDate(savedDate).thisMonday()).save();
-  const end = (endDate ?? new FromDate(savedDate).thisSunday()).save();
+  const week = new FromDate(savedDate).weekRange();
+  const start = startDate?.save() ?? week.start;
+  const end = endDate?.save() ?? week.end;
 
   return useQuery(mealMacrosOptions({ userId, start, end }));
 };

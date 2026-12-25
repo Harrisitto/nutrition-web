@@ -7,7 +7,7 @@ import FromDate from "@src/helpers/dates";
 import { useFetchPlaningMealsForDate } from "../../../../../../../services/tanstack/user/meals";
 
 interface WeekRowVisualProps {
-  days: Date[];
+  days: FromDate[];
   isDragging?: boolean;
   isOver?: boolean;
 }
@@ -21,11 +21,11 @@ export const WeekRowVisual = ({
   const selectedDayStr = useAppSelector((state) => state.config.selectedDay);
 
   const planningQuery = useFetchPlanning({
-    forDate: new FromDate(days[0]),
+    forDate: days[0],
   });
 
   const mealsQuery = useFetchPlaningMealsForDate({
-    date: new FromDate(days[0]),
+    date: days[0],
   });
 
   // Mapa de datos de planificación O(1) incluyendo flags y el título del evento
@@ -62,17 +62,8 @@ export const WeekRowVisual = ({
 
   // SET DE FECHAS SELECCIONADAS
   const selectedWeekSet = useMemo(() => {
-    const set = new Set<string>();
-    const baseDate = selectedDayStr
-      ? new FromDate(selectedDayStr)
-      : new FromDate().incrementDay(7).thisMonday();
-    const monday = new FromDate(baseDate).thisMonday();
-
-    for (let i = 0; i < 7; i++) {
-      set.add(monday.incrementDay(i).save());
-    }
-
-    return set;
+    const selected = selectedDayStr ? new FromDate(selectedDayStr) : new FromDate().incrementDay(7);
+    return new Set(selected.weekDays().map((day) => day.save()));
   }, [selectedDayStr]);
 
   const handleSelectDay = useCallback(
@@ -81,8 +72,6 @@ export const WeekRowVisual = ({
     },
     [dispatch],
   );
-
-  const todayStr = useMemo(() => new FromDate().save(), []);
 
   return (
     <div
@@ -97,8 +86,8 @@ export const WeekRowVisual = ({
       }`}
     >
       {days.map((day, index) => {
-        const dateKey = new FromDate(day).save();
-        const isToday = dateKey === todayStr;
+        const dateKey = day.save();
+        const isToday = day.isToday();
         const isSelectedWeek = selectedWeekSet.has(dateKey);
         const dayPlanning = planningMap.get(dateKey);
 

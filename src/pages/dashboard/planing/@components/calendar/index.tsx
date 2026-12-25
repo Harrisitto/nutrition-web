@@ -10,23 +10,6 @@ import FromDate from "@src/helpers/dates";
 const RANGE_WEEKS = 4;
 const WEEKS_BEFORE = 1;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const addDays = (date: Date, days: number) => {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-};
-
-// Lunes de la semana de una fecha, a las 00:00
-const mondayOf = (date: Date) => {
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  return addDays(day, -((day.getDay() + 6) % 7));
-};
-
-// Semanas entre dos lunes; redondeado por los cambios de hora
-const weeksBetween = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / (7 * DAY_MS));
-
 /** Leyenda de los colores, sin texto: cada punto dice lo que es al pasar el ratón */
 const CalendarLegend = () => {
   const { t } = useTranslation();
@@ -57,29 +40,28 @@ export const SelectDateCalendar = () => {
   const selectedDayStr = useAppSelector((state) => state.config.selectedDay);
   const weekdays = useDaysOfWeek();
 
-  const selectedMonday = useMemo(() => mondayOf(new FromDate(selectedDayStr)), [selectedDayStr]);
+  const selectedMonday = useMemo(() => new FromDate(selectedDayStr).thisMonday(), [selectedDayStr]);
 
   // Lunes de la primera fila. Pulsar otra semana de las que se ven no lo mueve, para que el calendario no se desplace
   // bajo el ratón; solo se recoloca si la semana seleccionada cambia y queda fuera
-  const [firstMonday, setFirstMonday] = useState(() => addDays(selectedMonday, -7 * WEEKS_BEFORE));
+  const [firstMonday, setFirstMonday] = useState(() => selectedMonday.incrementDay(-7 * WEEKS_BEFORE));
 
   useEffect(() => {
     setFirstMonday((prev) => {
-      const offset = weeksBetween(prev, selectedMonday);
-      return offset >= 0 && offset < RANGE_WEEKS ? prev : addDays(selectedMonday, -7 * WEEKS_BEFORE);
+      // Los dos son lunes: la división es exacta
+      const offset = prev.daysUntil(selectedMonday) / 7;
+      return offset >= 0 && offset < RANGE_WEEKS ? prev : selectedMonday.incrementDay(-7 * WEEKS_BEFORE);
     });
   }, [selectedMonday]);
 
   const calendarGrid = useMemo(
     () =>
-      Array.from({ length: RANGE_WEEKS }, (_, week) =>
-        Array.from({ length: 7 }, (_, day) => addDays(firstMonday, week * 7 + day)),
-      ),
+      Array.from({ length: RANGE_WEEKS }, (_, week) => firstMonday.incrementDay(week * 7).weekDays()),
     [firstMonday],
   );
 
   // El mes y el año de la cabecera son los del jueves de la segunda fila (al entrar, la semana seleccionada)
-  const anchor = addDays(firstMonday, 7 * WEEKS_BEFORE + 3);
+  const anchor = firstMonday.incrementDay(7 * WEEKS_BEFORE + 3);
 
   return (
     <div className="mt-3 w-fit max-w-full flex-none rounded-2xl border border-nutrition-green/20 bg-white px-4 py-3 shadow-sm">
@@ -88,12 +70,12 @@ export const SelectDateCalendar = () => {
           month={anchor.getMonth()}
           year={anchor.getFullYear()}
           legend={<CalendarLegend />}
-          onShiftWeeks={(weeks) => setFirstMonday((prev) => addDays(prev, 7 * weeks))}
+          onShiftWeeks={(weeks) => setFirstMonday((prev) => prev.incrementDay(7 * weeks))}
           onSelectYear={(year) =>
             setFirstMonday((prev) => {
-              const moved = new Date(prev);
+              const moved = new FromDate(prev);
               moved.setFullYear(prev.getFullYear() + year - anchor.getFullYear());
-              return mondayOf(moved);
+              return moved.thisMonday();
             })
           }
         />

@@ -171,7 +171,7 @@ const CloneGrid = ({
                 return (
                   <th key={date}>
                     {renderGroup(
-                      daysOfWeek[(day.getDay() + 6) % 7],
+                      daysOfWeek[day.weekdayIndex],
                       cells.filter((cell) => cell.date === date),
                     )}
                   </th>

@@ -31,36 +31,26 @@ export const useCloneWeek = () => {
     }) => {
       if (!userId) throw new Error("User ID is required to clone a week");
 
-      const fromMonday = from.thisMonday();
-      const toMonday = to.thisMonday();
-
       const { error } = await supabase.rpc("user_planning_days_clone_week", {
         p_client_id: userId,
-        p_from_monday: fromMonday.save(),
-        p_to_monday: toMonday.save(),
+        p_from_monday: from.weekRange().start,
+        p_to_monday: to.weekRange().start,
         p_keep: keep,
       });
       if (error) throw error;
     },
     onSuccess: (_data, { to }) => {
-      const toMonday = to.thisMonday();
       invalidateMacros(userId);
-      const toSunday = toMonday.thisSunday();
+      const { start, end } = to.weekRange();
       // Las comidas reemplazadas pueden haber perdido sus ingredientes adicionales
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
       queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId, language }).user.planing(
-          toMonday.save(),
-          toSunday.save(),
-        ),
+        queryKey: queryKeys({ userId, language }).user.planing(start, end),
       });
       queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId, language }).user.meals(
-          toMonday.save(),
-          toSunday.save(),
-        ),
+        queryKey: queryKeys({ userId, language }).user.meals(start, end),
       });
       refreshClientOrder();
     },

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useFetchMealRecipe } from "@src/services/tanstack/data/recipes";
 import type { Macros } from "@src/helpers/macros";
-import MealMacrosLine, { type MealMacrosLineProps } from "./macrosLine";
+import MealMacrosLine from "./macrosLine";
 import MealTotals from "./mealTotals";
 
 interface RecipeSheetProps {
@@ -12,7 +12,7 @@ interface RecipeSheetProps {
   title: string;
   /** Debajo del título: si el cliente puede cambiarla... */
   hint?: string;
-  macros?: MealMacrosLineProps["macros"];
+  macros?: Macros;
   /** Objetivo del tipo: con él, debajo de los macros puede salir la diferencia */
   target?: Macros;
   showDifference?: boolean;

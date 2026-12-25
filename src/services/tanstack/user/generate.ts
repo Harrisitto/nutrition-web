@@ -125,22 +125,16 @@ export const useGeneratePlaningDay = () => {
     // elige el trigger, así que se recargan ambas queries de la semana.
     onSuccess: (_data, { date }) => {
       invalidateMacros(userId);
-      const { monday, sunday } = date.thisWeek();
+      const { start, end } = date.weekRange();
       // Las comidas reemplazadas pueden haber perdido sus ingredientes adicionales
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
       queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId, language }).user.planing(
-          monday.save(),
-          sunday.save(),
-        ),
+        queryKey: queryKeys({ userId, language }).user.planing(start, end),
       });
       queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId, language }).user.meals(
-          monday.save(),
-          sunday.save(),
-        ),
+        queryKey: queryKeys({ userId, language }).user.meals(start, end),
       });
       refreshClientOrder();
     },

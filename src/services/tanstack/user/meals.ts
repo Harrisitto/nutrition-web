@@ -5,7 +5,8 @@ import { useAppSelector } from "@src/store/store";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
-import type { TargetMacros, ViewRow } from "@src/services/supabase/database";
+import type { ViewRow } from "@src/services/supabase/database";
+import type { Macros } from "@src/helpers/macros";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
 import { invalidateMacros, mealMacrosOptions } from "./macros";
@@ -49,7 +50,7 @@ export type PlaningMealInput = Partial<
   Pick<ViewRow<"user_planning_meals">, "date" | "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
 > & {
   /** Macros que se pautan; null: sin pauta («Receta propia»). Sin `target`, la comida se queda con las suyas */
-  target?: TargetMacros | null;
+  target?: Macros | null;
 };
 
 /**
@@ -57,8 +58,8 @@ export type PlaningMealInput = Partial<
  * calcularlo igual: si no, `setQueryData` escribe en una clave que nadie lee.
  */
 const mealsWeekRange = (date: FromDate, prevRange = 0, postRange = 0) => ({
-  monday: date.incrementDay(prevRange).thisMonday(),
-  sunday: date.incrementDay(postRange).thisSunday(),
+  start: date.incrementDay(prevRange).weekRange().start,
+  end: date.incrementDay(postRange).weekRange().end,
 });
 
 /** Una fila por (fecha, comida). */
@@ -113,14 +114,14 @@ export const useFetchPlaningMealsForDate = ({
   const safeDate = date ?? new FromDate(d);
   // Por defecto 0: con el antiguo 1, un domingo seleccionado saltaba a la
   // semana siguiente (`thisMonday()` de un domingo ya devuelve su propio lunes).
-  const { monday, sunday } = mealsWeekRange(
+  const { start, end } = mealsWeekRange(
     safeDate,
     Math.floor(prevRange ?? 0),
     Math.floor(postRange ?? 0),
   );
 
   const query = useQuery(
-    planingMealsOptions({ userId, language, start: monday.save(), end: sunday.save() }),
+    planingMealsOptions({ userId, language, start, end }),
   );
 
   const createMap = useCallback(() => {
@@ -313,11 +314,7 @@ export const useMutatePlaningMeals = ({
       // se envía: los días predefinidos no lo traen y no deben borrarlo. Las macros, igual: solo si se pautan otras
       const payload = safeMeals.map(({ recipe_id, recipe_comment, target, ...m }) => ({
         ...m,
-        ...(target !== undefined && {
-          carbs: target?.carbs ?? null,
-          protein: target?.protein ?? null,
-          fat: target?.fat ?? null,
-        }),
+        ...(target !== undefined && (target?.toTarget() ?? { carbs: null, protein: null, fat: null })),
         ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
           : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
@@ -371,12 +368,12 @@ export const useMutatePlaningMeals = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
-      const { monday, sunday } = mealsWeekRange(safeDate);
+      const { start, end } = mealsWeekRange(safeDate);
       queryClient.setQueryData(
         queryKeys({
           userId,
           language,
-        }).user.meals(monday.save(), sunday.save()),
+        }).user.meals(start, end),
        (oldData: MealType[] | undefined) => {
           if (!oldData) return oldData;
           const incoming = new Map(data.map((m) => [mealSlotId(m), m]));
@@ -432,12 +429,12 @@ export const useDeletePlaningMeal = ({
       if (!data) return;
       // La clave era (día, día) y la query guarda por (lunes, domingo): el
       // borrado nunca llegaba a tocar la caché que lee la tabla.
-      const { monday, sunday } = mealsWeekRange(safeDate);
+      const { start, end } = mealsWeekRange(safeDate);
       queryClient.setQueryData(
         queryKeys({
           userId,
           language,
-        }).user.meals(monday.save(), sunday.save()),
+        }).user.meals(start, end),
        (oldData: MealType[] | undefined) => {
           if (!oldData) return oldData;
           const deleted = new Set(data.map((m) => `${m.date}-${m.meal_id}`));

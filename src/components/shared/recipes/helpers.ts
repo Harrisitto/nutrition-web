@@ -1,9 +1,6 @@
 import { Macros } from "@src/helpers/macros";
-import {
-  mealIngredientMacros,
-  type CustomIngredient,
-} from "@src/services/tanstack/data/ingredients";
-import type { CustomRecipe } from "@src/services/tanstack/user/customRecipes";
+import { Food } from "@src/helpers/food";
+import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
 
 // La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear)
 // unitId: unidad del alimento (catalog_ingredient_units) en la que va la cantidad
@@ -22,14 +19,6 @@ export const parseAmount = (amount: string) => {
   return amount !== "" && Number.isFinite(value) && value > 0 ? value : null;
 };
 
-/** Macros totales de una receta propia: suma de sus alimentos según su cantidad */
-export const recipeMacros = (recipe: CustomRecipe) =>
-  Macros.sum(
-    recipe.ingredients.flatMap((row) =>
-      row.ingredient ? [mealIngredientMacros(row.ingredient, row.amount, row.unit_id)] : [],
-    ),
-  );
-
 /**
  * Macros totales de un borrador de alimentos. Las filas con cantidad inválida o con un alimento que
  * aún no está en el catálogo cargado no suman
@@ -43,7 +32,7 @@ export const draftMacros = (
       const ingredient = catalogById.get(row.ingredientId);
       const amount = parseAmount(row.amount);
       return ingredient && amount !== null
-        ? [mealIngredientMacros(ingredient, amount, row.unitId)]
+        ? [new Food(ingredient).macros(amount, row.unitId)]
         : [];
     }),
   );

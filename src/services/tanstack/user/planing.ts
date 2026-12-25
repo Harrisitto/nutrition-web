@@ -163,11 +163,11 @@ export const useMutatePlaning = () => {
   const queryClient = useQueryClient();
 
   const weekQueryKey = (date: FromDate) => {
-    const { monday, sunday } = date.thisWeek();
+    const { start, end } = date.weekRange();
     return queryKeys({
       userId,
       language: languageCode,
-    }).user.planing(monday.save(), sunday.save());
+    }).user.planing(start, end);
   };
 
   const mutation = useMutation({
@@ -281,12 +281,12 @@ export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
     },
     onSuccess: ({ date }) => {
       invalidateMacros(userId);
-      const { monday, sunday } = safeDate.thisWeek();
+      const { start, end } = safeDate.weekRange();
       queryClient.setQueryData<PlanningData>(
         queryKeys({
           userId,
           language: languageCode,
-        }).user.planing(monday.save(), sunday.save()),
+        }).user.planing(start, end),
         (oldData) => {
           if (!oldData) return oldData;
           return oldData.filter((day) => day.date !== date);

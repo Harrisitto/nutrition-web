@@ -20,10 +20,7 @@ import {
   useFetchCustomIngredients,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import {
-  CUSTOM_RECIPE_TYPE_ID,
-  useFetchCustomRecipesForType,
-} from "@src/services/tanstack/user/customRecipes";
+import { useFetchCustomRecipesForType } from "@src/services/tanstack/user/customRecipes";
 import { useFetchMealRecipeLines, useFetchMealRecipePreview } from "@src/services/tanstack/user/meals";
 import InputComponent from "@src/components/input";
 import { draftMacros } from "@src/components/shared/recipes/helpers";
@@ -49,7 +46,8 @@ import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import { useMealGoal } from "../../hooks/mealGoal";
 import IngredientsEditor from "./ingredientsSelectInput";
-import type { TargetMacros } from "@src/services/supabase/database";
+import type { Macros } from "@src/helpers/macros";
+import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 const NO_RECIPE_ID = -1;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
@@ -83,7 +81,7 @@ interface RecipeSelectEditorProps {
   /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
   mealId: number;
   /** Macros pautadas en la comida; null = se planifica `typeId`: las recetas se escalan a sus macros */
-  targetMacros: TargetMacros | null;
+  targetMacros: Macros | null;
   date: FromDate;
   /** Receta que ya tiene la comida con este tipo: la primera de la lista */
   current: { id: number; name: string; isFixed: boolean } | null;
@@ -140,7 +138,7 @@ const RecipeSelectEditor = ({
   const [showCustomSetting, setShowCustom] = useState(defaultShowCustom);
   // «Receta propia» (macros a cero) no tiene recetas del catálogo que escalen: solo se ofrecen las propias,
   // todas, con sus cantidades de partida
-  const isCustomRecipeType = typeId === CUSTOM_RECIPE_TYPE_ID;
+  const isCustomRecipeType = typeId === useCustomRecipeTypeId();
   const showCustom = isCustomRecipeType || showCustomSetting;
 
   const [search, setSearch] = useState("");

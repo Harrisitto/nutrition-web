@@ -3,7 +3,8 @@ import { supabase } from "@src/services/supabase/client";
 import type { ContentStatus } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
-import { CUSTOM_RECIPE_TYPE_ID } from "../user/customRecipes";
+import { customRecipeTypeIdOptions } from "./catalogIds";
+import { Macros } from "@src/helpers/macros";
 import { toPartial } from "./editorRecipes";
 import type { PartialTranslatedText, TranslatedText } from "@src/helpers/translatedText";
 
@@ -30,7 +31,7 @@ export type EditorType = TypeMacros & {
   status: EditorTypeStatus;
 };
 
-export const typeKcal = (hc: number, prot: number, fat: number) => 4 * hc + 4 * prot + 9 * fat;
+export const typeKcal = (hc: number, prot: number, fat: number) => new Macros(prot, fat, hc).kcal;
 
 /** Texto en el idioma de la interfaz, con respaldo en español */
 export const localizedText = (text: PartialTranslatedText, language: string) =>
@@ -45,12 +46,12 @@ export const closestPublishedType = (macros: TypeMacros, types: EditorType[], ex
   let bestScore = Infinity;
   for (const type of types) {
     if (type.id === exceptId || type.status !== "published" || type.hc + type.prot + type.fat <= 0) continue;
-    const fits = (["hc", "prot", "fat"] as const).every(
-      (key) => Math.abs(macros[key] - type[key]) <= Math.max(0.1 * type[key], 2),
+    if (!Macros.from(macros).fits(Macros.from(type))) continue;
+    const score = typeKcal(
+      Math.abs(macros.hc - type.hc),
+      Math.abs(macros.prot - type.prot),
+      Math.abs(macros.fat - type.fat),
     );
-    if (!fits) continue;
-    const score =
-      4 * Math.abs(macros.hc - type.hc) + 4 * Math.abs(macros.prot - type.prot) + 9 * Math.abs(macros.fat - type.fat);
     if (score < bestScore || (score === bestScore && best !== null && type.id < best.id)) {
       best = type;
       bestScore = score;
@@ -75,13 +76,14 @@ export const useEditorTypes = () =>
   useQuery({
     queryKey: queryKeys().data.editorTypes,
     queryFn: async (): Promise<EditorType[]> => {
+      const customTypeId = await queryClient.ensureQueryData(customRecipeTypeIdOptions);
       const { data, error } = await supabase
         .from("recipe_type")
         .select("id, name, comment, kcal, hc, prot, fat, status")
         .order("id");
       if (error) throw error;
       return data
-        .filter((type) => type.id !== CUSTOM_RECIPE_TYPE_ID)
+        .filter((type) => type.id !== customTypeId)
         .map((type) => ({
           ...type,
           name: toPartial(type.name),

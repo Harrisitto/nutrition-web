@@ -45,6 +45,10 @@ const updateMeasuresQueries = (
   );
 };
 
+// El peso, el basal y el factor de actividad salen de las mediciones: se vuelven a pedir
+const invalidateMeasures = (userId: string | null) =>
+  queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.measuresBase });
+
 const upsertUserMeasureInQueries = (
   oldData: UserMeasuresData,
   updateData: UserMeasure,
@@ -186,7 +190,8 @@ export const useInsertUserMeasure = () => {
     },
     onSuccess: (data) => {
       updateUserMeasure(data);
-      // El peso y el BMR salen de las mediciones
+      invalidateMeasures(userId);
+      // El peso y el BMR también cambian los macros
       invalidateMacros(userId);
     },
   });
@@ -227,6 +232,7 @@ export const useDeleteMeasures = () => {
             measure.date !== measureIds.date,
         );
       });
+      invalidateMeasures(userId);
     },
   });
 };

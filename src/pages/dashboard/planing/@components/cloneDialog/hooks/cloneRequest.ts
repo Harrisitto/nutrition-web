@@ -40,8 +40,7 @@ export const useCloneRequest = ({
           ...planingMealsOptions({
             userId,
             language,
-            start: date.thisMonday().save(),
-            end: date.thisSunday().save(),
+            ...date.weekRange(),
           }),
           // Lo que hay ahora, no lo guardado en caché: decide si se pregunta
           staleTime: 0,
@@ -54,7 +53,7 @@ export const useCloneRequest = ({
         if (!isWeek || !userId) return false;
         const days = await fetchPlanningWeek({
           userId,
-          dateRange: { start: date.thisMonday().save(), end: date.thisSunday().save() },
+          dateRange: date.weekRange(),
         });
         return days.some(hasPlanningContent);
       };

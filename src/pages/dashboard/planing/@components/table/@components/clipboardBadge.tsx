@@ -66,8 +66,7 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
 
   if (!copied) return null;
 
-  // daysOfWeek empieza en lunes; getDay() en domingo
-  const dayName = daysOfWeek[(copied.date.getDay() + 6) % 7];
+  const dayName = daysOfWeek[copied.date.weekdayIndex];
   const text = [`${dayName} ${copied.date.getDate()}`, copied.row.getDisplayText(copied.date.save())]
     .filter(Boolean)
     .join(" · ");

@@ -33,6 +33,8 @@ saltaría de línea.
 
 El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso.
 `get_bmr` solo devuelve su producto (Mifflin-St Jeor por el factor), así que el factor se resuelve en la web igual
-que en la base, con los registros de la medición 5 ([src/helpers/measures.ts](../../../../../helpers/measures.ts)),
-y el basal es el cociente; van en una sola consulta (`useFetchBmrBreakdown`). Sin ningún registro del factor, la base
-usa 1,4 y se avisa con «por defecto». Si cambia `get_bmr`, hay que cambiar ese archivo con ella.
+que en la base, con los registros de la medición ([src/helpers/measures.ts](../../../../../helpers/measures.ts); su id
+lo da `catalog_measurements_select_activity_factor`), y el basal es el cociente. `useFetchBmrBreakdown` junta las dos
+consultas: la de `get_bmr` (`useFetchBmr`, la única que la llama) y la de los registros del factor; se vuelven a pedir
+al añadir o borrar una medición. Sin ningún registro del factor, la base usa 1,4 (no lo expone, está copiado en
+`measures.ts`) y se avisa con «por defecto». Si cambia `get_bmr`, hay que cambiar ese archivo con ella.

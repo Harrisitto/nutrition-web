@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
-import { Macros } from "@src/helpers/macros";
+import { Unit } from "@src/helpers/food";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { supabase } from "@src/services/supabase/client";
 import { useNotification } from "@src/store/slices/notification/hook";
@@ -10,10 +10,6 @@ import { invalidateMacros } from "../user/macros";
 
 const INGREDIENTS_TABLE = "catalog_ingredients" as const;
 const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
-
-/** Unidades fijas de public_recipes.all_units */
-export const GRAMS_UNIT_ID = 1;
-export const MILLILITRES_UNIT_ID = 2;
 
 /*
  * Filas de una comida planificada (user_planning_meal_ingredients). Cada fila apunta a la
@@ -25,7 +21,7 @@ export const MILLILITRES_UNIT_ID = 2;
  * - `recipe_id` NULL: alimento adicional que añade el nutricionista (cantidad > 0).
  * Un adicional y una línea pueden tener el mismo ingrediente: se distinguen por recipe_id.
  * El catálogo (catalog_ingredients) da los macros por 100 g y catalog_ingredient_units los
- * gramos de cada unidad, así que los de la fila se calculan con `mealIngredientMacros`.
+ * gramos de cada unidad, así que los de la fila se calculan con `Food.macros` (helpers/food.ts).
  */
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
@@ -39,8 +35,6 @@ const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
 export type CustomIngredient = NonNullable<
   ReturnType<typeof useFetchCustomIngredients>["data"]
 >[number];
-
-export type IngredientUnit = CustomIngredient["units"][number];
 
 export type MealIngredient = NonNullable<
   ReturnType<typeof useFetchMealIngredientsForDate>["data"]
@@ -67,7 +61,7 @@ export const useFetchCustomIngredients = () => {
           // Solo las unidades con gramos sirven para calcular macros; gramos primero
           units: ingredient.units
             .filter((unit) => (unit.grams ?? 0) > 0)
-            .sort((a, b) => Number(b.unit_id === GRAMS_UNIT_ID) - Number(a.unit_id === GRAMS_UNIT_ID)),
+            .sort((a, b) => Number(b.unit_id === Unit.GRAMS) - Number(a.unit_id === Unit.GRAMS)),
         }))
         .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
     },
@@ -82,31 +76,6 @@ export const useFetchCustomIngredients = () => {
  */
 export const isSelectableIngredient = (ingredient: Pick<CustomIngredient, "status">) =>
   ingredient.status === "published";
-
-/** Lo mínimo de una unidad para pasar una cantidad a gramos */
-type UnitGrams = { unit_id: number; grams: number | null };
-
-/** Unidad `unitId` del ingrediente; sin ella, la primera (gramos si los tiene) */
-export const ingredientUnit = <U extends UnitGrams>(
-  ingredient: { units: U[] },
-  unitId?: number,
-): U | undefined =>
-  ingredient.units.find((unit) => unit.unit_id === unitId) ?? ingredient.units[0];
-
-/** Unidad con la que se añade un ingrediente: la primera que no es de peso o volumen, si no gramos */
-export const defaultIngredientUnit = (ingredient: Pick<CustomIngredient, "units">) =>
-  ingredient.units.find((unit) => unit.unit_id !== GRAMS_UNIT_ID && unit.unit_id !== MILLILITRES_UNIT_ID) ??
-  ingredientUnit(ingredient);
-
-/** Cantidad de referencia (una ración) en esa unidad: 100 g o ml, o 1 unidad */
-export const referenceAmount = (unit: Pick<IngredientUnit, "unit_id"> | undefined) =>
-  unit && unit.unit_id !== GRAMS_UNIT_ID && unit.unit_id !== MILLILITRES_UNIT_ID ? 1 : 100;
-
-/** Cantidad para enseñar: en g o ml con un decimal; en las demás unidades con dos (1,75 tazas) */
-export const roundAmount = (amount: number, unitId: number | undefined) => {
-  const factor = unitId === GRAMS_UNIT_ID || unitId === MILLILITRES_UNIT_ID ? 10 : 100;
-  return Math.round(amount * factor) / factor;
-};
 
 /** Nombres de las unidades (catalog_units) en el idioma actual, por id */
 export const useFetchUnitNames = () => {
@@ -131,59 +100,8 @@ export const useFetchUnitNames = () => {
 /** Texto de una unidad: g y ml abreviados, las demás con su nombre (useFetchUnitNames) */
 export const useUnitLabel = () => {
   const { data: names } = useFetchUnitNames();
-  return (unitId: number | undefined) =>
-    unitId === GRAMS_UNIT_ID ? "g" : unitId === MILLILITRES_UNIT_ID ? "ml" : (names?.get(unitId ?? -1) ?? "");
+  return (unitId: number | undefined) => Unit.symbol(unitId) ?? names?.get(unitId ?? -1) ?? "";
 };
-
-/** Gramos que son `amount` en la unidad `unitId` del ingrediente (0 si no tiene esa unidad) */
-export const ingredientGrams = (
-  ingredient: { units: UnitGrams[] },
-  amount: number,
-  unitId?: number,
-) => amount * (ingredientUnit(ingredient, unitId)?.grams ?? 0);
-
-/**
- * Cantidad de `grams` en la unidad `unitId`, redondeada como la base de datos (shared_unit_amount): las de contar,
- * a su fracción mínima; g y ml, de 5 en 5, de 1 en 1 o de 0,1 en 0,1. undefined si el alimento no tiene la unidad
- */
-export const unitAmount = (
-  ingredient: { units: (UnitGrams & { min_scale: number | null })[] },
-  grams: number,
-  unitId: number,
-) => {
-  const unit = ingredient.units.find((el) => el.unit_id === unitId);
-  if (!unit?.grams) return undefined;
-  if (grams <= 0) return 0;
-  const amount = grams / unit.grams;
-  const isMeasure = unitId === GRAMS_UNIT_ID || unitId === MILLILITRES_UNIT_ID;
-  const step = !isMeasure ? unit.min_scale || 1 : amount >= 25 ? 5 : amount >= 1 ? 1 : 0.1;
-  return Math.round(Math.max(step, Math.round(amount / step) * step) * 100) / 100;
-};
-
-/** Macros de un ingrediente para `amount` en la unidad `unitId` (el catálogo los da por 100 g) */
-export const mealIngredientMacros = (
-  ingredient: {
-    kcal: number | null;
-    prot: number | null;
-    hc: number | null;
-    fat: number | null;
-    units: UnitGrams[];
-  },
-  amount: number,
-  unitId?: number,
-) =>
-  Macros.from({
-    kcal: ingredient.kcal ?? 0,
-    prot: ingredient.prot ?? 0,
-    hc: ingredient.hc ?? 0,
-    fat: ingredient.fat ?? 0,
-  }).scale(ingredientGrams(ingredient, amount, unitId) / 100);
-
-/** Misma semana (lunes a domingo) que la query de comidas */
-const weekRange = (date: FromDate) => ({
-  start: date.thisMonday().save(),
-  end: date.thisSunday().save(),
-});
 
 /** Filas (receta y adicionales) de las comidas del cliente seleccionado, en la semana de `date` */
 export const useFetchMealIngredientsForDate = ({ date }: { date?: FromDate } = {}) => {
@@ -191,7 +109,7 @@ export const useFetchMealIngredientsForDate = ({ date }: { date?: FromDate } = {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const language = useLanguageCode();
 
-  const { start, end } = weekRange(date ?? new FromDate(selectedDay));
+  const { start, end } = (date ?? new FromDate(selectedDay)).weekRange();
 
   return useQuery({
     queryKey: queryKeys({ userId, language }).user.mealIngredients(start, end),

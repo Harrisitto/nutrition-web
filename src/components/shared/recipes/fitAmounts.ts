@@ -1,10 +1,6 @@
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
-import {
-  ingredientUnit,
-  mealIngredientMacros,
-  referenceAmount,
-  type CustomIngredient,
-} from "@src/services/tanstack/data/ingredients";
+import { Food, Unit } from "@src/helpers/food";
+import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
 
 /*
  * Ajusta las cantidades de unos alimentos para que sus macros encajen en un objetivo (un recipe_type).
@@ -32,8 +28,8 @@ const PROXIMITY_WEIGHT = 0.01;
  * puede planificar (min_scale) o cuartos
  */
 const roundingStep = (ingredient: CustomIngredient, unitId: number) => {
-  const unit = ingredientUnit(ingredient, unitId);
-  return referenceAmount(unit) > 1 ? 1 : (unit?.min_scale ?? 0.25);
+  const unit = new Food(ingredient).unit(unitId);
+  return Unit.portion(unit?.unit_id) > 1 ? 1 : (unit?.min_scale ?? 0.25);
 };
 
 const roundTo = (value: number, step: number) =>
@@ -50,10 +46,10 @@ export const fitAmountsToMacros = (
   target: Macros,
 ): FitResult => {
   // Macros por unidad de cantidad de cada alimento (lo que aporta subir su cantidad en 1)
-  const perUnit = rows.map(({ ingredient, unitId }) => mealIngredientMacros(ingredient, 1, unitId));
+  const perUnit = rows.map(({ ingredient, unitId }) => new Food(ingredient).macros(1, unitId));
   // Unidades que son una ración: el término de proximidad se mide en raciones
   const unitsPerPortion = rows.map(({ ingredient, unitId }) =>
-    referenceAmount(ingredientUnit(ingredient, unitId)),
+    Unit.portion(new Food(ingredient).unit(unitId)?.unit_id),
   );
   const minAmount = rows.map(({ ingredient, unitId }) => roundingStep(ingredient, unitId));
   const initial = rows.map(({ amount }, i) => Math.max(amount ?? unitsPerPortion[i], minAmount[i]));
@@ -91,7 +87,7 @@ export const fitAmountsToMacros = (
 
   const rounded = amounts.map((amount, i) => roundTo(amount, minAmount[i]));
   const macros = Macros.sum(
-    rows.map(({ ingredient, unitId }, i) => mealIngredientMacros(ingredient, rounded[i], unitId)),
+    rows.map(({ ingredient, unitId }, i) => new Food(ingredient).macros(rounded[i], unitId)),
   );
   return { amounts: rounded, macros, fits: macros.fits(target) };
 };

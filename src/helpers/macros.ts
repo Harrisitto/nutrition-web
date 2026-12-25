@@ -31,12 +31,42 @@ export class Macros {
     return new Macros(row.prot, row.fat, row.hc, row.kcal ?? undefined);
   }
 
+  /** Lo que se pauta al planificar un tipo, con sus kcal; null si no tiene macros («Receta propia») */
+  static ofType(type: { hc?: number | null; prot?: number | null; fat?: number | null; kcal?: number | null }) {
+    return type.hc || type.prot || type.fat
+      ? new Macros(type.prot ?? 0, type.fat ?? 0, type.hc ?? 0, type.kcal ?? undefined)
+      : null;
+  }
+
+  /** Las macros pautadas de una comida guardada; null si no tiene pauta */
+  static prescribed(
+    meal: { carbs: number | null; protein: number | null; fat: number | null; kcal?: number | null } | undefined,
+  ) {
+    if (!meal || meal.carbs === null || meal.protein === null || meal.fat === null) return null;
+    return new Macros(meal.protein, meal.fat, meal.carbs, meal.kcal ?? undefined);
+  }
+
   static sum(list: Macros[]) {
     return list.reduce((acc, macros) => acc.add(macros), new Macros(0, 0, 0));
   }
 
   get kcal(): number {
     return this.explicitKcal ?? this.prot * 4 + this.fat * 9 + this.hc * KCAL_PER_HC_GRAM;
+  }
+
+  /** La forma en la que se mandan a la base de datos */
+  toTarget(): TargetMacros {
+    return { carbs: this.hc, protein: this.prot, fat: this.fat };
+  }
+
+  /** Sin ningún macro: no sirve de objetivo */
+  get isEmpty() {
+    return this.prot + this.fat + this.hc <= 0;
+  }
+
+  /** Iguales salvo los decimales que se pierden al guardar */
+  isSame(other: Macros) {
+    return MACRO_KEYS.every((key) => Math.abs(this[key] - other[key]) < 0.05);
   }
 
   add(other: Macros): Macros {
@@ -70,25 +100,13 @@ export class Macros {
     return Math.max(0.1 * target, 2);
   }
 
+  /** Si el macro `key` está dentro del margen de `target` */
+  fitsKey(key: MacroKey, target: Macros) {
+    return Math.abs(this[key] - target[key]) <= Macros.tolerance(target[key]);
+  }
+
   /** Si cada macro está dentro del margen de `target`. Un objetivo sin macros no admite nada */
   fits(target: Macros): boolean {
-    if (target.prot + target.fat + target.hc <= 0) return false;
-    return MACRO_KEYS.every(
-      (key) => Math.abs(this[key] - target[key]) <= Macros.tolerance(target[key]),
-    );
+    return !target.isEmpty && MACRO_KEYS.every((key) => this.fitsKey(key, target));
   }
 }
-
-/** Macros que se pautan al planificar un tipo; sin macros («Receta propia»), null */
-export const typeTarget = (type: { hc?: number; prot?: number; fat?: number }): TargetMacros | null =>
-  type.hc || type.prot || type.fat
-    ? { carbs: type.hc ?? 0, protein: type.prot ?? 0, fat: type.fat ?? 0 }
-    : null;
-
-/** Macros pautadas de una comida guardada; sin pauta, null */
-export const mealTarget = (
-  meal: { carbs: number | null; protein: number | null; fat: number | null } | undefined,
-): TargetMacros | null =>
-  !meal || meal.carbs === null || meal.protein === null || meal.fat === null
-    ? null
-    : { carbs: meal.carbs, protein: meal.protein, fat: meal.fat };

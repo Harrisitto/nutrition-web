@@ -1,5 +1,4 @@
-// Mediciones que usa la base para el metabolismo basal (get_bmr). Mismos ids y valores por defecto que ella
-export const ACTIVITY_FACTOR_MEASURE_ID = 5;
+// El factor de actividad que usa get_bmr si el cliente no tiene ninguno: la base de datos no lo expone
 export const DEFAULT_ACTIVITY_FACTOR = 1.4;
 
 export interface DatedValue {

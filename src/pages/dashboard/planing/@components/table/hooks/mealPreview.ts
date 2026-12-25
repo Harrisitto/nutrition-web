@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import type FromDate from "@src/helpers/dates";
+import { Unit } from "@src/helpers/food";
 import {
   filterMealIngredients,
-  roundAmount,
   useFetchMealIngredientsForDate,
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
@@ -34,7 +34,7 @@ export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: numbe
 
   const toLine = (el: MealIngredient): MealPreviewLine => {
     const name = el.ingredient?.name ?? "-";
-    const amount = `${roundAmount(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
+    const amount = `${Unit.round(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
     return { id: el.ingredient_id, name, amount };
   };
 

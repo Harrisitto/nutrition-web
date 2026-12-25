@@ -1,9 +1,5 @@
+import { Food, Unit } from "@src/helpers/food";
 import {
-  ingredientGrams,
-  ingredientUnit,
-  referenceAmount,
-  roundAmount,
-  unitAmount,
   type CustomIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
@@ -15,7 +11,7 @@ export type AmountTexts = Record<string, string>;
 export const amountKey = (row: DraftMealIngredient) =>
   `${row.recipeId ?? "extra"}-${row.ingredientId}`;
 
-const initialText = (row: DraftMealIngredient) => String(roundAmount(row.amount, row.unitId));
+const initialText = (row: DraftMealIngredient) => String(Unit.round(row.amount, row.unitId));
 
 /** Cantidad escrita, con coma o punto; null si no vale. Una línea de la receta puede ir a 0 (la quita) */
 const parseText = (text: string, isRecipeLine: boolean) => {
@@ -73,7 +69,7 @@ export const withRestoredRow = (
       ? { amount: before.amount, unitId: before.unitId }
       : line && line.amount > 0
         ? { amount: line.amount, unitId: line.unitId }
-        : { amount: referenceAmount(food ? ingredientUnit(food, row.unitId) : undefined), unitId: row.unitId };
+        : { amount: Unit.portion(food ? new Food(food).unit(row.unitId)?.unit_id : undefined), unitId: row.unitId };
   return rows.map((el) => (amountKey(el) === amountKey(row) ? { ...el, ...restored } : el));
 };
 
@@ -113,8 +109,8 @@ export const toTypeAmounts = (
     if (!line) return row;
     if (line.unitId === row.unitId) return { ...row, amount: line.amount };
     const food = unitsOf(row.ingredientId);
-    const amount =
-      food && unitAmount(food, ingredientGrams(food, line.amount, line.unitId), row.unitId);
+    const converter = food && new Food(food);
+    const amount = converter?.amountFor(converter.grams(line.amount, line.unitId), row.unitId);
     return { ...row, amount: amount ?? row.amount };
   });
   // La base de datos guarda las cantidades con menos decimales que las del tipo

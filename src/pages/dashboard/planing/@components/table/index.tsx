@@ -26,6 +26,7 @@ import { sectionHeaderTdStyle } from "./styles";
 import type { RowInfo } from "./types";
 import CloneDialog from "../cloneDialog";
 import { useCloneRequest } from "../cloneDialog/hooks/cloneRequest";
+import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 interface Selection {
   row: number;
@@ -34,10 +35,11 @@ interface Selection {
 
 export const WeeklyMeals = () => {
   const { rows } = useTableRows();
+  // Se pide ya para que los editores de comida abran sin esperarlo
+  useCustomRecipeTypeId();
   const selectedDate = useAppSelector((state) => state.config.selectedDay);
   const dayDates = useMemo(() => {
-    const startMonday = new FromDate(selectedDate).thisMonday();
-    return Array.from({ length: 7 }, (_, i) => startMonday.incrementDay(i));
+    return new FromDate(selectedDate).weekDays();
   }, [selectedDate]);
 
   // Estado para controlar qué celda está en modo edición mediante su Cell ID

@@ -16,8 +16,8 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
-import { mealTarget, typeTarget } from "@src/helpers/macros";
-import { CUSTOM_RECIPE_TYPE_ID } from "@src/services/tanstack/user/customRecipes";
+import { Macros } from "@src/helpers/macros";
+import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
 
@@ -44,12 +44,17 @@ interface MealTypeEditorProps {
   onClose: () => void;
 }
 
-const MealTypeEditor = ({
+const MealTypeForm = ({
   mealId,
   date,
   startInTypes = false,
   onClose,
-}: MealTypeEditorProps) => {
+  weekMeals,
+  customRecipeTypeId,
+}: MealTypeEditorProps & {
+  weekMeals: NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>;
+  customRecipeTypeId: number;
+}) => {
   const { t } = useTranslation();
 
   // Tipos ordenados por cuantas veces se han puesto al cliente en el ultimo mes, paginados
@@ -72,16 +77,15 @@ const MealTypeEditor = ({
   const saveIngredients = useSaveMealIngredients();
 
   // Comentario sobre la receta: se conserva al pasar de un tipo a otro
-  const { data: weekMeals } = useFetchPlaningMealsForDate({ date });
-  const currentMeal = weekMeals?.find(
+  const currentMeal = weekMeals.find(
     (m) => m.date === date.save() && m.meal_id === mealId,
   );
   // Lo pautado en la comida, y la opción que le corresponde: su tipo más cercano, «Receta propia» sin pauta, o
   // sus propias macros si ningún tipo se acerca
-  const currentTarget = useMemo(() => mealTarget(currentMeal), [currentMeal]);
+  const currentTarget = useMemo(() => Macros.prescribed(currentMeal), [currentMeal]);
   const currentOptionId =
     currentMeal &&
-    (currentMeal.type?.id ?? (currentTarget ? CURRENT_TARGET_ID : CUSTOM_RECIPE_TYPE_ID));
+    (currentMeal.type?.id ?? (currentTarget ? CURRENT_TARGET_ID : customRecipeTypeId));
   const [recipeComment, setRecipeComment] = useState(
     () => currentMeal?.recipe_comment ?? "",
   );
@@ -118,8 +122,8 @@ const MealTypeEditor = ({
           id: currentOptionId,
           name: currentMeal?.type?.name ?? t("data:dashboardTable.currentMacros"),
           kcal: Math.round(Number(currentMeal?.kcal ?? 0)),
-          hc: Math.round(currentTarget.carbs),
-          prot: Math.round(currentTarget.protein),
+          hc: Math.round(currentTarget.hc),
+          prot: Math.round(currentTarget.prot),
           fat: Math.round(currentTarget.fat),
           comment: loadedCurrent?.comment,
           diet_fit: loadedCurrent?.diet_fit,
@@ -151,7 +155,7 @@ const MealTypeEditor = ({
       await insertMeal.mutateAsync([{
         meal_id: mealId,
         // La opción que ya tiene la comida no cambia su pauta (puede llevar cantidades ajustadas)
-        target: optionId === currentOptionId || !option ? undefined : typeTarget(option),
+        target: optionId === currentOptionId || !option ? undefined : Macros.ofType(option),
         recipe_id: recipeId,
         is_fixed_recipe: isFixed,
         recipe_comment: recipeComment.trim() || null,
@@ -309,6 +313,17 @@ const MealTypeEditor = ({
       }}
     />
   );
+};
+
+/**
+ * El formulario se abre en la opción que ya tiene la comida y esa elección se hace al montarlo: hasta tener las
+ * comidas de la semana y el id de «Receta propia» no se monta
+ */
+const MealTypeEditor = (props: MealTypeEditorProps) => {
+  const { data: weekMeals } = useFetchPlaningMealsForDate({ date: props.date });
+  const customRecipeTypeId = useCustomRecipeTypeId();
+  if (!weekMeals || customRecipeTypeId === undefined) return null;
+  return <MealTypeForm {...props} weekMeals={weekMeals} customRecipeTypeId={customRecipeTypeId} />;
 };
 
 export default MealTypeEditor;

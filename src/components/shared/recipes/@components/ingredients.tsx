@@ -3,10 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
 import {
-  defaultIngredientUnit,
-  mealIngredientMacros,
   isSelectableIngredient,
-  referenceAmount,
   useFetchCustomIngredients,
   useUnitLabel,
   type CustomIngredient,
@@ -17,6 +14,7 @@ import {
   parseAmount,
   type DraftRecipeIngredient,
 } from "../helpers";
+import { Food, Unit } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
@@ -93,7 +91,7 @@ const DraftRow = ({
           {ingredient?.name ?? "-"}
         </span>
         {ingredient && amount !== null && (
-          <MacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} />
+          <MacrosLine macros={new Food(ingredient).macros(amount, row.unitId)} />
         )}
       </div>
       <label className="flex shrink-0 items-center gap-1">
@@ -158,11 +156,11 @@ const RecipeIngredientsEditor = ({
 
   // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
-    const unit = defaultIngredientUnit(ingredient);
+    const unit = new Food(ingredient).defaultUnit;
     if (addedIds.has(ingredient.id) || !unit) return;
     onChange([
       ...value,
-      { ingredientId: ingredient.id, amount: String(referenceAmount(unit)), unitId: unit.unit_id },
+      { ingredientId: ingredient.id, amount: String(Unit.portion(unit.unit_id)), unitId: unit.unit_id },
     ]);
   };
 
@@ -230,8 +228,8 @@ const RecipeIngredientsEditor = ({
           )}
           {results.map((ingredient) => {
             const isAdded = addedIds.has(ingredient.id);
-            const unit = defaultIngredientUnit(ingredient);
-            const reference = referenceAmount(unit);
+            const unit = new Food(ingredient).defaultUnit;
+            const reference = Unit.portion(unit?.unit_id);
             return (
               <li key={ingredient.id}>
                 <button
@@ -247,7 +245,7 @@ const RecipeIngredientsEditor = ({
                         ({reference} {unitLabel(unit?.unit_id)})
                       </span>
                     </span>
-                    <MacrosLine macros={mealIngredientMacros(ingredient, reference, unit?.unit_id)} />
+                    <MacrosLine macros={new Food(ingredient).macros(reference, unit?.unit_id)} />
                   </div>
                   {!isAdded && <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />}
                 </button>

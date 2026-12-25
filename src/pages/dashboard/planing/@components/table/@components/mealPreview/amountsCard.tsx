@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import { Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type FromDate from "@src/helpers/dates";
-import { Macros, mealTarget } from "@src/helpers/macros";
-import type { TargetMacros } from "@src/services/supabase/database";
+import { Food } from "@src/helpers/food";
+import { Macros } from "@src/helpers/macros";
+import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import {
   filterMealIngredients,
-  mealIngredientMacros,
   useFetchMealIngredientsForDate,
   useSaveMealIngredients,
   type DraftMealIngredient,
@@ -68,9 +68,9 @@ const AmountsForm = ({
   wasFixed,
 }: MealAmountsCardProps & {
   ingredients: MealIngredient[];
-  /** Tipo más cercano a la pauta; null si ninguno lo está */
+  /** Tipo más cercano a la pauta («Receta propia» sin pauta); null si ninguno lo está */
   typeId: number | null;
-  targetMacros: TargetMacros | null;
+  targetMacros: Macros | null;
   /** null: comida sin receta, no hay nada que fijar */
   recipeId: number | null;
   wasFixed: boolean;
@@ -140,7 +140,7 @@ const AmountsForm = ({
     typeMacros,
     ...fields.flatMap(({ row, amount }) => {
       const food = foods.get(row.ingredientId);
-      return food ? [mealIngredientMacros(food, amount ?? 0, row.unitId)] : [];
+      return food ? [new Food(food).macros(amount ?? 0, row.unitId)] : [];
     }),
   ]);
 
@@ -299,13 +299,16 @@ const MealAmountsCard = (props: MealAmountsCardProps) => {
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   const { data: weekMeals } = useFetchPlaningMealsForDate({ date });
   const meal = weekMeals?.find((el) => el.date === date.save() && el.meal_id === mealId);
+  const customRecipeTypeId = useCustomRecipeTypeId();
   // Hasta tener las filas no se abre: al guardar se sustituyen todos los adicionales
   if (!weekIngredients || !meal) return null;
+  const targetMacros = Macros.prescribed(meal);
   return (
     <AmountsForm
       {...props}
-      typeId={meal.type?.id ?? null}
-      targetMacros={mealTarget(meal)}
+      // Sin pauta ni tipo es de receta propia: con su tipo, «Cantidades del tipo» tiene de dónde sacarlas
+      typeId={meal.type?.id ?? (targetMacros ? null : (customRecipeTypeId ?? null))}
+      targetMacros={targetMacros}
       recipeId={meal.recipe?.id ?? null}
       wasFixed={meal.is_fixed_recipe}
       ingredients={filterMealIngredients(weekIngredients, { date: date.save(), mealId })}

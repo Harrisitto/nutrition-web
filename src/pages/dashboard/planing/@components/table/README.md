@@ -230,9 +230,9 @@ y es null si ninguno tiene cada macro a menos del 10 % (mínimo 2 g), o sin paut
 ofrece «Macros de la comida» para elegir receta sin cambiarlas. No se lee `type_id`.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
-de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo
+de sus líneas) y deja los adicionales. El tipo "receta propia" (`custom_recipe_type_id()`, macros a cero) se usa como un tipo más: la base de datos lo
 acepta (reactivado el 2026-11-30), `scored_search_recipe_types_for_client` lo ofrece y su selector de recetas
-(`CUSTOM_RECIPE_TYPE_ID` en `customRecipes.ts`) muestra solo las recetas propias, todas, sin el interruptor del
+(`useCustomRecipeTypeId`, en `services/tanstack/data/catalogIds.ts`) muestra solo las recetas propias, todas, sin el interruptor del
 catálogo (las recetas del catálogo no valen en ese tipo). La receta se copia con sus cantidades de partida (no se
 escala); las macros de la comida son las de la receta. Las 54 comidas viejas del tipo 23 conservan sus adicionales:
 si se les pone una receta hay que quitarlos a mano.
@@ -302,7 +302,7 @@ si se les pone una receta hay que quitarlos a mano.
   guarda. Esta RPC, como la de la receta prevista, solo recibe un tipo: con una pauta que no es la de ningún tipo se
   quedan las escaladas en la unidad de la receta.
   Las cantidades en g o ml se enseñan con un decimal y en las demás unidades con dos (1,75 tazas), aquí, en la vista
-  del ratón y en la celda desplegada (`roundAmount`).
+  del ratón y en la celda desplegada (`Unit.round`, en `src/helpers/food.ts`).
 
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
@@ -321,7 +321,7 @@ si se les pone una receta hay que quitarlos a mano.
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo, cambiar y quitar). Un
   alimento nuevo entra en gramos, los de una ración de su unidad de referencia (1 aguacate son sus gramos), y en su
   unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
-  redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
+  redondeo que la base de datos (`Food.amountFor`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
   diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
@@ -343,7 +343,7 @@ si se les pone una receta hay que quitarlos a mano.
   Al guardar la comida van, en este orden: la comida con su pauta y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
-  sigue abierto. Los macros se escalan con `mealIngredientMacros`.
+  sigue abierto. Los macros se escalan con `Food.macros`.
 - Una receta sin fijar no se distingue de una elegida por la base de
   datos: al clonar un día o una semana se pregunta cuáles se mantienen, y se vuelve a elegir al generar el día y si
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple

@@ -3,13 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useAppSelector } from "@src/store/store";
 import {
-  defaultIngredientUnit,
-  GRAMS_UNIT_ID,
-  ingredientGrams,
-  ingredientUnit,
   isSelectableIngredient,
-  referenceAmount,
-  unitAmount,
   useFetchCustomIngredients,
   type CustomIngredient,
   type DraftMealIngredient,
@@ -21,19 +15,14 @@ import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import { toTypeAmounts } from "../../hooks/mealAmounts";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
-import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
+import { draftMacros, normalizeSearch, parseAmount } from "@src/components/shared/recipes/helpers";
+import { Food, Unit } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
 // Lo que dura resaltado el alimento recién añadido
 const HIGHLIGHT_MS = 1500;
-
-const normalize = (str: string) =>
-  str
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
 
 // La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear).
 // recipeId: línea de la receta de la comida; null: adicional
@@ -233,10 +222,10 @@ const IngredientsEditor = ({
   );
 
   const results = useMemo(() => {
-    const query = normalize(search.trim());
+    const query = normalizeSearch(search.trim());
     const all = (catalog.data ?? []).filter(isSelectableIngredient);
     const filtered = query
-      ? all.filter((el) => normalize(el.name ?? "").includes(query))
+      ? all.filter((el) => normalizeSearch(el.name ?? "").includes(query))
       : all;
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
@@ -275,15 +264,16 @@ const IngredientsEditor = ({
   // Se añade en gramos, los de una ración (1 unidad o 100 g o ml), y luego se ajusta en la lista. Un alimento sin
   // gramos va en su unidad de referencia
   const addIngredient = (ingredient: CustomIngredient) => {
-    const unit = defaultIngredientUnit(ingredient);
+    const food = new Food(ingredient);
+    const unit = food.defaultUnit;
     if (addedIds.has(ingredient.id) || !unit) return;
-    const reference = referenceAmount(unit);
-    const grams = ingredient.units.some((el) => el.unit_id === GRAMS_UNIT_ID)
-      ? unitAmount(ingredient, ingredientGrams(ingredient, reference, unit.unit_id), GRAMS_UNIT_ID)
+    const reference = Unit.portion(unit.unit_id);
+    const grams = food.hasGrams
+      ? food.amountFor(food.grams(reference, unit.unit_id), Unit.GRAMS)
       : undefined;
     const row: DraftRow =
       grams !== undefined && grams > 0
-        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: GRAMS_UNIT_ID }
+        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: Unit.GRAMS }
         : { recipeId: null, ingredientId: ingredient.id, amount: String(reference), unitId: unit.unit_id };
     setDraft((prev) => [...prev, row]);
     setNewKey(rowKey(row));
@@ -291,7 +281,7 @@ const IngredientsEditor = ({
 
   // Enter en el buscador: el primero de la lista que se pueda añadir
   const addFirstResult = () => {
-    const first = results.find((el) => !addedIds.has(el.id) && defaultIngredientUnit(el));
+    const first = results.find((el) => !addedIds.has(el.id) && new Food(el).defaultUnit);
     if (first) addIngredient(first);
   };
 
@@ -308,8 +298,9 @@ const IngredientsEditor = ({
     const ingredient = catalogById.get(row.ingredientId);
     const amount = rowAmount(row);
     if (!ingredient || amount === null) return changeRow(rowKey(row), { unitId });
-    const grams = row.grams ?? ingredientGrams(ingredient, amount, row.unitId);
-    const converted = unitAmount(ingredient, grams, unitId) ?? amount;
+    const food = new Food(ingredient);
+    const grams = row.grams ?? food.grams(amount, row.unitId);
+    const converted = food.amountFor(grams, unitId) ?? amount;
     changeRow(rowKey(row), { unitId, amount: String(converted), grams });
   };
 
@@ -330,7 +321,7 @@ const IngredientsEditor = ({
       grams: undefined,
       ...(saved && saved.amount > 0
         ? { amount: String(saved.amount), unitId: saved.unitId }
-        : { amount: String(referenceAmount(ingredientUnit({ units }, row.unitId))) }),
+        : { amount: String(Unit.portion(new Food({ units }).unit(row.unitId)?.unit_id)) }),
     });
   };
 
@@ -432,7 +423,7 @@ const IngredientsEditor = ({
               )}
               {results.map((ingredient) => {
                 const isAdded = addedIds.has(ingredient.id);
-                const unit = defaultIngredientUnit(ingredient);
+                const unit = new Food(ingredient).defaultUnit;
                 return (
                   <li key={ingredient.id}>
                     <button
