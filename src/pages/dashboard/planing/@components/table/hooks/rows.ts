@@ -6,14 +6,12 @@ import {
   RowInfo,
   TrainingHcRowInfo,
   TrainingKcalRowInfo,
-  type MealRecipeInfo,
-} from "../types";
+} from "../rowInfo";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useTranslation } from "react-i18next";
-import {
-  useFetchMacrosForDateRange,
-  useFetchMealMacrosForDateRange,
-} from "@src/services/tanstack/user/macros";
+import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import PlannedMeal from "@src/helpers/plannedMeal";
+import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingredients";
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { useRaceTotalsByDate } from "@src/services/tanstack/user/races";
@@ -29,8 +27,8 @@ const useTableRows = () => {
   const planingQuery = useFetchPlanning();
   const mealsQuery = useFetchMeals();
   const userMeals = useFetchPlaningMealsForDate();
-  const dayMacros = useFetchMacrosForDateRange();
   const mealMacros = useFetchMealMacrosForDateRange();
+  const { data: weekIngredients } = useFetchMealIngredientsForDate();
   const documents = useFetchMyDocuments().data;
   // HC y kcal tomados en carreras por fecha
   const { totalsByDate: raceTotalsByDate } = useRaceTotalsByDate();
@@ -39,70 +37,20 @@ const useTableRows = () => {
 
   const createMealRows = useMemo(() => {
     if (!mealsQuery.data) return [];
-    // Kcal de cada comida calculadas en la base de datos (receta y adicionales), por (fecha, comida)
-    const mealKcal = new Map(
-      mealMacros.data?.map((m) => [`${m.date}-${m.meal_id}`, Number(m.kcal ?? 0)]) ?? [],
+    const planned = PlannedMeal.fromWeek({
+      meals: userMeals.data,
+      ingredients: weekIngredients,
+      macros: mealMacros.data,
+      freeLabel: t("data:dashboardTable.freeMeal"),
+    });
+
+    return mealsQuery.data.map((slot) =>
+      new MealRowInfo(
+        slot.id,
+        new Map(planned.filter((meal) => meal.mealId === slot.id).map((meal) => [meal.date, meal])),
+      ).addLabel(String(slot.name)),
     );
-    const userMealsMap = new Map<
-      number,
-      {
-        namesMap: Map<string, string>;
-        recipes: Map<string, MealRecipeInfo>;
-        recipeComments: Map<string, string>;
-        kcalByDate: Map<string, number>;
-      }
-    >();
-
-    userMeals.data?.forEach((scheduledMeal) => {
-
-      const date = scheduledMeal.date ?? "";
-      // El tipo más cercano a las macros pautadas; vacío si ninguno lo está (la celda enseña solo la receta)
-      const name = scheduledMeal.type?.name ?? "";
-      // Mientras llegan las macros de la base de datos, las pautadas
-      const kcal =
-        mealKcal.get(`${date}-${scheduledMeal.meal_id}`) ??
-        Number(scheduledMeal.kcal ?? 0);
-
-      let entry = userMealsMap.get(scheduledMeal.meal_id);
-
-      if (!entry) {
-        entry = {
-          namesMap: new Map<string, string>(),
-          recipes: new Map<string, MealRecipeInfo>(),
-          recipeComments: new Map<string, string>(),
-          kcalByDate: new Map<string, number>(),
-        };
-        userMealsMap.set(scheduledMeal.meal_id, entry);
-      }
-
-      entry.namesMap.set(date, name);
-      // Sin filas de receta la comida es libre: macros pautadas más los adicionales
-      entry.recipes.set(date, {
-        // Receta que no se puede ver: el nombre del tipo, si lo hay
-        name:
-          (scheduledMeal.recipe && (scheduledMeal.recipe.name || name)) ||
-          t("data:dashboardTable.freeMeal"),
-        isFixed: scheduledMeal.is_fixed_recipe,
-      });
-      if (scheduledMeal.recipe_comment) {
-        entry.recipeComments.set(date, scheduledMeal.recipe_comment);
-      }
-      entry.kcalByDate.set(date, kcal);
-    });
-
-    return mealsQuery.data.map((meal) => {
-      const mealData = userMealsMap.get(meal.id);
-
-      return new MealRowInfo(
-        meal.id,
-        mealData?.kcalByDate ?? new Map(),
-        mealData?.recipes,
-        mealData?.recipeComments,
-      )
-        .addLabel(String(meal.name))
-        .addMap(mealData?.namesMap ?? new Map());
-    });
-  }, [userMeals.data, mealsQuery.data, mealMacros.data, t]);
+  }, [userMeals.data, weekIngredients, mealsQuery.data, mealMacros.data, t]);
 
   const createTrainingHcRows = useMemo(() => {
     const lengths =
@@ -168,94 +116,6 @@ const useTableRows = () => {
       });
   }, [raceTotalsByDate, t, dispatch, navigateTo]);
 
-  // Kcal y macros de cada día los calcula la RPC user_planning_days_macros
-  const macrosByDate = useMemo(
-    () => new Map(dayMacros.data?.map((day) => [day.date, day]) ?? []),
-    [dayMacros.data],
-  );
-
-  const createEnergyBalance = useMemo(() => {
-    // Solo los días con algo que sumar o restar (BMR, ingesta o gasto)
-    const days = Array.from(macrosByDate.values()).filter(
-      (day) => day.bmr_kcal || day.total_intake_kcal || day.total_burnt_kcal,
-    );
-
-    // Fila de solo lectura con el valor diario en kcal y la suma semanal
-    const kcalRow = (
-      id:
-        | "DISPLAY_INTAKE_KCAL"
-        | "DISPLAY_BURNT_KCAL"
-        | "DISPLAY_ENERGY_BALANCE",
-      label: string,
-      kcal: (day: (typeof days)[number]) => number,
-    ) => {
-      const total = days.reduce((acc, day) => acc + kcal(day), 0);
-      return new RowInfo({ id, isFullWidth: false })
-        .addLabel(t(label))
-        .addMap(days.map((day) => [day.date, `${Math.round(kcal(day))} Kcal`]))
-        .addResume(`${total.toFixed(0)} Kcal`);
-    };
-
-    return {
-      intakeRow: kcalRow(
-        "DISPLAY_INTAKE_KCAL",
-        "data:dashboardTable.intakeKcalRow",
-        (day) => day.total_intake_kcal,
-      ),
-      burntRow: kcalRow(
-        "DISPLAY_BURNT_KCAL",
-        "data:dashboardTable.burntKcalRow",
-        (day) => day.total_burnt_kcal,
-      ),
-      balanceRow: kcalRow(
-        "DISPLAY_ENERGY_BALANCE",
-        "data:dashboardTable.energyBalanceResume",
-        (day) => day.final_kcal_balance,
-      ),
-    };
-  }, [macrosByDate, t]);
-
-  const createUserMacros = useMemo(() => {
-    // Solo los días en los que se ha comido algo (comidas, entreno o carreras)
-    const days = Array.from(macrosByDate.values()).filter(
-      (day) =>
-        day.total_eating_hc_per_kg ||
-        day.total_eating_prot_per_kg ||
-        day.total_eating_fat_per_kg,
-    );
-    const daysCount = days.length || 1;
-
-    const macroRow = (
-      id: "DISPLAY_CARBS_PER_KG" | "DISPLAY_PROTEIN_PER_KG" | "DISPLAY_FAT_PER_KG",
-      label: string,
-      perKg: (day: (typeof days)[number]) => number,
-    ) => {
-      const avg = days.reduce((acc, day) => acc + perKg(day), 0) / daysCount;
-      return new RowInfo({ id, isFullWidth: false })
-        .addLabel(t(label))
-        .addMap(days.map((day) => [day.date, `${perKg(day).toFixed(1)} g/kg`]))
-        .addResume(`${avg.toFixed(1)} g/kg`);
-    };
-
-    return {
-      carbsRow: macroRow(
-        "DISPLAY_CARBS_PER_KG",
-        "data:dashboardTable.dailyMacros.carbsPerkg",
-        (day) => day.total_eating_hc_per_kg,
-      ),
-      proteinRow: macroRow(
-        "DISPLAY_PROTEIN_PER_KG",
-        "data:dashboardTable.dailyMacros.proteinPerkg",
-        (day) => day.total_eating_prot_per_kg,
-      ),
-      fatRow: macroRow(
-        "DISPLAY_FAT_PER_KG",
-        "data:dashboardTable.dailyMacros.fatsPerkg",
-        (day) => day.total_eating_fat_per_kg,
-      ),
-    };
-  }, [macrosByDate, t]);
-
   const createCommentsRow = useMemo(() => {
     return new RowInfo({
       id: "INPUT_COMMENTS",
@@ -266,7 +126,7 @@ const useTableRows = () => {
       .addMap(
         planingQuery.data?.map((planing) => [
           planing.date,
-          planing.comment ?? "", // Cambia 'comment' por el nombre exacto de la propiedad en tu backend
+          planing.comment ?? "",
         ]) ?? [],
       );
   }, [planingQuery.data, t]);
@@ -328,8 +188,6 @@ const useTableRows = () => {
   );
 
   const rows = useMemo<RowInfo[]>(() => {
-    const { carbsRow, proteinRow, fatRow } = createUserMacros;
-    const { intakeRow, burntRow, balanceRow } = createEnergyBalance;
     // Solo las filas que el nutricionista no ha ocultado en la configuración
     const visible = (
       entries: [TableRowKey, RowInfo | RowInfo[]][],
@@ -372,28 +230,6 @@ const useTableRows = () => {
       ),
       ...section(
         new RowInfo({
-          id: "HEADER_ENERGY_BALANCE",
-          isFullWidth: true,
-        }).addLabel(t("data:dashboardTable.energyBalanceHeader")),
-        visible([
-          ["intakeKcal", intakeRow],
-          ["burntKcal", burntRow],
-          ["energyBalance", balanceRow],
-        ]),
-      ),
-      ...section(
-        new RowInfo({
-          id: "HEADER_DAILY_MACROS",
-          isFullWidth: true,
-        }).addLabel(t("data:dashboardTable.dailyMacros.header")),
-        visible([
-          ["carbsPerKg", carbsRow],
-          ["proteinPerKg", proteinRow],
-          ["fatPerKg", fatRow],
-        ]),
-      ),
-      ...section(
-        new RowInfo({
           id: "HEADER_COMMENTS",
           isFullWidth: true,
         }).addLabel(t("data:dashboardTable.commentsRows.header")),
@@ -410,8 +246,6 @@ const useTableRows = () => {
     createTrainingHcRows,
     createTrainingKcal,
     createRacesRow,
-    createEnergyBalance,
-    createUserMacros,
     createCommentsRow,
     createEventsRow,
     createCustomUrlRow,

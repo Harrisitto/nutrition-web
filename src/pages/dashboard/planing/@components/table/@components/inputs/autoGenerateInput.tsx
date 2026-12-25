@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import ModalShell from "./default/portal";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
 import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 interface AutoGenerateEditorProps {
   date: FromDate;
@@ -188,7 +189,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            className={cancelButtonStyle}
           >
             {t("data:dashboardTable.autoGenerate.cancel")}
           </button>
@@ -197,7 +198,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
             autoFocus
             disabled={!isReady || selectedIds.size === 0 || generate.isPending}
             onClick={handleGenerate}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            className={confirmButtonStyle}
           >
             {generate.isPending
               ? t("data:dashboardTable.autoGenerate.generating")

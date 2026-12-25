@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type FromDate from "@src/helpers/dates";
-import { toCommandKey } from "@src/helpers/keyboard";
+import { isShortcutEvent, matchesCommand } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
@@ -10,8 +10,8 @@ import {
   TrainingHcRowInfo,
   type AllIdsValues,
   type RowInfo,
-} from "../types";
-import { useCloneDay, useCopyMeal } from "./copyMeal";
+} from "../rowInfo";
+import { useCopyMeal } from "./copyMeal";
 import { useSaveTraining } from "./training";
 
 /**
@@ -36,11 +36,14 @@ const useCellClipboard = ({
   dayDates,
   selection,
   isEditorOpen,
+  cloneDay,
 }: {
   editableRows: RowInfo[];
   dayDates: FromDate[];
   selection: { row: number; col: number };
   isEditorOpen: boolean;
+  /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
+  cloneDay: (clone: { from: string; to: string[] }) => void;
 }) => {
   const { copyCell, pasteCell, exitCell } = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation,
@@ -49,7 +52,6 @@ const useCellClipboard = ({
   const { mutateAsync: savePlaning } = useMutatePlaning();
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   const { copyMeal } = useCopyMeal();
-  const { cloneDay } = useCloneDay();
   // En estado (no en un ref) para mostrarlo en ClipboardBadge
   const [copied, setCopied] = useState<CopiedCell | null>(null);
 
@@ -104,18 +106,9 @@ const useCellClipboard = ({
     if (isEditorOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat) return;
-      // Ctrl/Cmd+C y similares siguen siendo los del navegador
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      // Escribiendo en algún campo de la página (buscadores, etc.)
-      const el = e.target as HTMLElement | null;
-      if (el?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (!isShortcutEvent(e)) return;
 
-      // Las letras sin distinguir mayúsculas: con Bloq Mayús "c" llega como "C"
-      const isKey = (command: string) =>
-        command.length === 1
-          ? e.key.toLowerCase() === command.toLowerCase()
-          : toCommandKey(e.key) === command;
+      const isKey = (command: string) => matchesCommand(e, command);
       // Con el editor cerrado, la tecla de salir vacía el portapapeles (ClipboardBadge no se puede pulsar)
       if (isKey(exitCell) && copied) {
         e.preventDefault();
@@ -134,7 +127,7 @@ const useCellClipboard = ({
         const value = row.map.get(date.save()) ?? "";
         // Un hueco sin comida no tiene nada que copiar (como al arrastrar). No se mira `value`: es el tipo, y una
         // comida puede no tenerlo
-        if (row instanceof MealRowInfo && !row.getRecipe(date.save())) return;
+        if (row instanceof MealRowInfo && !row.getMeal(date.save())) return;
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
         setCopied({ row, date, value });
         return;
@@ -146,7 +139,7 @@ const useCellClipboard = ({
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, useCopyMeal y useCloneDay ya no hacen nada
+      // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
       paste(copied, { row, date });
     };
 

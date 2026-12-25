@@ -11,7 +11,8 @@ import {
 import { useGetAuthSession } from "@src/services/tanstack/auth/get";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { RecipeMacrosChart } from "./@components/macrosChart";
-import { normalizeSearch, recipeMacros } from "./helpers";
+import { normalizeSearch } from "./helpers";
+import { recipeMacros } from "@src/helpers/food";
 
 type Owner = "client" | "mine";
 
@@ -85,7 +86,7 @@ const RecipeItem = ({
           </p>
         )}
         <div className="mt-2">
-          <RecipeMacrosChart macros={recipeMacros(recipe)} />
+          <RecipeMacrosChart macros={recipeMacros(recipe.ingredients)} />
         </div>
       </div>
       <button

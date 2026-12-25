@@ -1,4 +1,5 @@
 import AppDashboard from "./@components/sideBar";
+import { ClientTab } from "./@components/clientTab";
 import { HealthDataGate } from "./@components/healthDataGate";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
@@ -141,15 +142,15 @@ export default function PageDashboard() {
           <Route path={"/"} element={<ClientGate><PagePlaningForm /></ClientGate>} />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_PRESET)}
-            element={<ClientGate><PageFormPreset /></ClientGate>}
+            element={<ClientTab><ClientGate><PageFormPreset /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_MEASURE)}
-            element={<ClientGate><PageFormMeasure /></ClientGate>}
+            element={<ClientTab><ClientGate><PageFormMeasure /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_RECIPES)}
-            element={<ClientGate><PageClientRecipes /></ClientGate>}
+            element={<ClientTab><ClientGate><PageClientRecipes /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.DIETS)}
@@ -157,7 +158,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_CLIENT_DIET)}
-            element={<ClientGate><PageClientDiet /></ClientGate>}
+            element={<ClientTab><ClientGate><PageClientDiet /></ClientGate></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.RACES)}
@@ -169,7 +170,7 @@ export default function PageDashboard() {
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.APPOINTMENTS)}
-            element={<PageAppointments />}
+            element={<ClientTab><PageAppointments /></ClientTab>}
           />
           <Route
             path={getTrailingRoute(APP_ROUTES.FORM_APPOINTMENT)}

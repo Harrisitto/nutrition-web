@@ -8,10 +8,16 @@ const FOCUSABLE =
 const ModalShell = ({
   title,
   onClose,
+  closeOnBackdrop = true,
+  wide = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** false: el clic fuera no cierra, para no perder lo escrito */
+  closeOnBackdrop?: boolean;
+  /** Para dos columnas */
+  wide?: boolean;
   children: React.ReactNode;
 }) => {
   const { t } = useTranslation();
@@ -29,6 +35,9 @@ const ModalShell = ({
       (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
     }
     return () => {
+      // Ya hay otra ventana con el foco (cambiar de tipo, añadir alimento): no se le quita. Tampoco en el doble
+      // montaje de StrictMode, en desarrollo
+      if (document.activeElement?.closest('[role="dialog"]')) return;
       if (opener?.isConnected) opener.focus();
     };
   }, [opener]);
@@ -66,7 +75,12 @@ const ModalShell = ({
   return createPortal(
     <div
       className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/45 p-4"
-      onClick={onClose}
+      onClick={closeOnBackdrop ? onClose : undefined}
+      // El foco se queda donde estaba: si no cierra (o pide confirmación), las teclas siguen en la ventana. Ninguna
+      // ventana guarda al perder el foco, así que cuando cierra da igual
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
+      }}
     >
       <div
         ref={dialogRef}
@@ -75,7 +89,7 @@ const ModalShell = ({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-xl rounded-xl border border-nutrition-green/30 bg-white shadow-xl outline-none"
+        className={`w-full ${wide ? "max-w-5xl" : "max-w-xl"} max-h-full overflow-y-auto rounded-xl border border-nutrition-green/30 bg-white shadow-xl outline-none`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-nutrition-green/20 bg-nutrition-green/10 px-4 py-3">
@@ -84,6 +98,8 @@ const ModalShell = ({
           </h3>
           <button
             type="button"
+            // Como el clic fuera: el foco no sale del contenido, donde se atienden las teclas
+            onMouseDown={(e) => e.preventDefault()}
             onClick={onClose}
             aria-label={t("system:a11y.closeDialog")}
             className="rounded-md px-2 py-1 text-xs font-semibold text-dark-green hover:bg-nutrition-green/20"

@@ -71,9 +71,12 @@ type ViewOverrides = {
             }
             // Views of nutrition-proton/supabase/migrations/20261112120000_schema_users_views.sql.
             // Insert/Update follow the GRANTs of each view (id and nutri_id default to auth.uid())
-            // Only Row: Insert/Update come from the generated types (language_code is writable there)
+            // language_code is computed from user_settings, so gen types marks it never; the INSTEAD OF
+            // UPDATE trigger writes it (GRANT UPDATE(language_code))
             nutri_profile: {
                 Row: NutriProfileRow
+                Insert: { id?: string; name?: string }
+                Update: { name?: string; language_code?: string }
             }
             nutri_videos: {
                 Row: { id: number; nutri_id: string; url: string; name: string; description: string; updated_at: string }
@@ -203,11 +206,12 @@ type ViewOverrides = {
                 }
             }
             catalog_units: {
-                Row: { id: number; name: LocalizedText }
+                Row: { id: number; name: LocalizedText; symbol: string | null }
             }
-            // grams of 1 unit of that ingredient; min_scale = smallest fraction that can be planned
+            // grams of 1 unit of that ingredient; min_scale = smallest amount that can be planned; default_amount = the
+            // usual amount in that unit (last times it was prescribed, or catalog recipes)
             catalog_ingredient_units: {
-                Row: { ingredient_id: number; unit_id: number; grams: number | null; min_scale: number | null }
+                Row: { ingredient_id: number; unit_id: number; grams: number | null; min_scale: number; default_amount: number }
             }
             // weight_factor = cooked / raw weight
             catalog_cooking_methods: {
@@ -532,6 +536,35 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
+    // Recipe a meal with those macros gets when none is chosen, without saving anything. null = no recipe fits
+    // (gen types says number)
+    user_planning_meals_preview_recipe: {
+        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_macros: TargetMacros }
+        Returns: number | null
+    }
+    // Lines that would be saved when that recipe is put in the meal with those macros, without saving anything.
+    // p_macros NULL: the recipe's own amounts (gen types doesn't accept null)
+    user_planning_meals_recipe_lines: {
+        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_recipe_id: number; p_macros: TargetMacros | null }
+        Returns: { ingredient_id: number; unit_id: number; amount: number; cooking_method_id: number | null }[]
+    }
+    // BMR without the activity factor and the factor itself (is_default_factor: the client has no measurement of
+    // it). get_bmr is basal * activity_factor. basal is nullable, as any computed column
+    user_measurements_bmr: {
+        Args: { p_client_id: string; p_start_date: string; p_end_date: string }
+        Returns: { basal: number | null; activity_factor: number; is_default_factor: boolean }[]
+    }
+    // nutrition-proton pending/planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
+    // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe
+    // and end up not fixed
+    user_planning_days_clone: {
+        Args: { p_client_id: string; p_from: string; p_to: string; p_keep?: Json }
+        Returns: undefined
+    }
+    user_planning_days_clone_week: {
+        Args: { p_client_id: string; p_from_monday: string; p_to_monday: string; p_keep?: Json }
+        Returns: undefined
+    }
     // 20261119200000_schema_appointments.sql (by hand, not generated yet): assigns a theme from p_start_date,
     // creates the missing appointments and copies its points. Returns the nutri_client_themes id
     nutri_client_themes_assign: {
@@ -579,18 +612,16 @@ type FunctionOverrides = {
 
 type FunctionsWithOverrides = Omit<GeneratedFunctions, keyof FunctionOverrides> & FunctionOverrides
 
-// Row/Insert/Update intersect with the generated ones. Relationships written by hand replace the generated
-// ones: the generator now also emits the appointments views (pointing at all_users), and intersecting two
-// tuples breaks the embeds of nutri_clients
+// Row intersects with the generated one. Insert, Update and Relationships written by hand replace the generated
+// ones: gen types marks never the computed columns that an INSTEAD OF trigger writes (nutri_profile.language_code),
+// and an intersection can't undo that; and the generator now also emits the appointments views (pointing at
+// all_users), and intersecting two tuples breaks the embeds of nutri_clients
 type GeneratedViews = GeneratedDatabase['public']['Views']
 type OverrideViews = ViewOverrides['public']['Views']
+type ReplacedViewKeys<O> = Extract<keyof O, 'Insert' | 'Update' | 'Relationships'>
 type ViewsWithOverrides = {
     [K in keyof GeneratedViews | keyof OverrideViews]: K extends keyof OverrideViews
-        ? (K extends keyof GeneratedViews
-              ? OverrideViews[K] extends { Relationships: unknown }
-                  ? Omit<GeneratedViews[K], 'Relationships'>
-                  : GeneratedViews[K]
-              : unknown) &
+        ? (K extends keyof GeneratedViews ? Omit<GeneratedViews[K], ReplacedViewKeys<OverrideViews[K]>> : unknown) &
               OverrideViews[K]
         : K extends keyof GeneratedViews
           ? GeneratedViews[K]

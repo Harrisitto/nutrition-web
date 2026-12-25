@@ -1,33 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAppSelector } from "@src/store/store";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useMonthsOfYear } from "@src/hooks/helpers/language";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import FromDate from "@src/helpers/dates";
 
 interface SelectDateHeaderProps {
-  viewMonth: (num: number) => void;
-  viewYear: (num: number) => void;
+  /** Mes y año que se enseñan (los decide el calendario a partir de las semanas a la vista) */
+  month: number;
+  year: number;
+  /** Leyenda de colores, entre el mes y las flechas */
+  legend: ReactNode;
+  /** Las flechas mueven las semanas a la vista de una en una */
+  onShiftWeeks: (weeks: number) => void;
+  onSelectYear: (year: number) => void;
 }
 
-export const SelectDateHeader = ({
-  viewMonth,
-  viewYear,
-}: SelectDateHeaderProps) => {
+export const SelectDateHeader = ({ month, year, legend, onShiftWeeks, onSelectYear }: SelectDateHeaderProps) => {
   const { t } = useTranslation();
-  const d = useAppSelector((state) => state.config.selectedDay);
-
-  // Obtenemos el mes y año de la fecha seleccionada inicial para el primer render
-  const initialDate = useMemo(() => {
-    return new FromDate(d);
-  }, []);
-
   const currentYear = new Date().getFullYear();
   const monthsLabels = useMonthsOfYear();
-
-  // El header gestiona SU PROPIO estado de lo que muestra visualmente
-  const [displayMonth, setDisplayMonth] = useState(initialDate.getMonth());
-  const [displayYear, setDisplayYear] = useState(initialDate.getFullYear());
   const [isYearOpen, setIsYearOpen] = useState(false);
 
   const yearListRef = useRef<HTMLDivElement>(null);
@@ -40,41 +30,12 @@ export const SelectDateHeader = ({
     return years;
   }, [currentYear]);
 
-  // Cambiar de mes navegando sobre un objeto Date ficticio siempre fijado al día 15
-  // (Usar el día 15 evita errores de desbordamiento en meses de 28, 30 o 31 días)
-  const navigateMonth = useCallback(
-    (direction: "prev" | "next") => {
-      // Forzamos el día 15 para evitar desbordamientos de mes (ej. 31 de Julio)
-      const pivotDate = new Date(displayYear, displayMonth, 15);
-
-      if (direction === "prev") {
-        pivotDate.setMonth(pivotDate.getMonth() - 1);
-      } else {
-        pivotDate.setMonth(pivotDate.getMonth() + 1);
-      }
-
-      const nextMonth = pivotDate.getMonth();
-      const nextYear = pivotDate.getFullYear();
-
-      setDisplayMonth(nextMonth);
-      setDisplayYear(nextYear);
-
-      // Notificar los cambios al padre
-      if (nextYear !== displayYear) {
-        viewYear(nextYear);
-      }
-      viewMonth(nextMonth);
-    },
-    [displayMonth, displayYear, viewMonth, viewYear],
-  );
-
   const handleSelectYear = useCallback(
     (yearNum: number) => {
-      setDisplayYear(yearNum);
-      viewYear(yearNum);
+      onSelectYear(yearNum);
       setIsYearOpen(false);
     },
-    [viewYear],
+    [onSelectYear],
   );
 
   useEffect(() => {
@@ -92,7 +53,7 @@ export const SelectDateHeader = ({
     <div className="flex w-full items-center justify-between gap-2 px-1">
       {/* Texto de Mes + Selector de Año */}
       <div className="flex items-center gap-1.5 text-base font-bold capitalize text-dark-green">
-        <span>{monthsLabels[displayMonth]}</span>
+        <span>{monthsLabels[month]}</span>
 
         <div className="relative">
           <button
@@ -100,7 +61,7 @@ export const SelectDateHeader = ({
             onClick={() => setIsYearOpen((prev) => !prev)}
             className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-sm font-semibold text-dark-green transition hover:bg-light-green/20"
           >
-            {displayYear}
+            {year}
             <ChevronDown
               className={`h-3.5 w-3.5 text-dark-green/60 transition-transform ${
                 isYearOpen ? "rotate-180" : ""
@@ -111,28 +72,28 @@ export const SelectDateHeader = ({
           {isYearOpen && (
             <>
               <div
-                className="fixed inset-0 z-10"
+                className="fixed inset-0 z-40"
                 onClick={() => setIsYearOpen(false)}
               />
               <div
                 ref={yearListRef}
-                className="absolute left-0 z-20 mt-1 max-h-52 w-28 overflow-y-auto rounded-xl border border-nutrition-green/20 bg-white p-1 shadow-lg"
+                className="absolute left-0 z-50 mt-1 max-h-52 w-28 overflow-y-auto rounded-xl border border-nutrition-green/20 bg-white p-1 shadow-lg"
               >
-                {yearsOptions.map((year) => {
-                  const isSelected = displayYear === year;
+                {yearsOptions.map((option) => {
+                  const isSelected = option === year;
                   return (
                     <button
-                      key={year}
+                      key={option}
                       type="button"
                       data-selected={isSelected}
-                      onClick={() => handleSelectYear(year)}
+                      onClick={() => handleSelectYear(option)}
                       className={`flex w-full items-center justify-center rounded-lg py-1.5 text-xs transition ${
                         isSelected
                           ? "bg-nutrition-green/20 font-semibold text-dark-green"
                           : "text-dark-green/80 hover:bg-light-green/20"
                       }`}
                     >
-                      {year}
+                      {option}
                     </button>
                   );
                 })}
@@ -142,12 +103,15 @@ export const SelectDateHeader = ({
         </div>
       </div>
 
-      {/* Botones de Navegación entre Meses */}
+      {legend}
+
+      {/* Flechas: una semana atrás o adelante */}
       <div className="flex items-center gap-1 rounded-xl border border-nutrition-green/20 bg-nutrition-green/5 p-1 backdrop-blur-xs">
         <button
           type="button"
-          onClick={() => navigateMonth("prev")}
-          aria-label={t("data:calendar.previousMonth")}
+          onClick={() => onShiftWeeks(-1)}
+          aria-label={t("data:dashboardTable.calendar.prevWeek")}
+          title={t("data:dashboardTable.calendar.prevWeek")}
           className="group relative flex h-7 w-7 items-center justify-center rounded-lg text-dark-green/70 transition-all hover:bg-white hover:text-dark-green hover:shadow-xs active:scale-95"
         >
           <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
@@ -157,8 +121,9 @@ export const SelectDateHeader = ({
 
         <button
           type="button"
-          onClick={() => navigateMonth("next")}
-          aria-label={t("data:calendar.nextMonth")}
+          onClick={() => onShiftWeeks(1)}
+          aria-label={t("data:dashboardTable.calendar.nextWeek")}
+          title={t("data:dashboardTable.calendar.nextWeek")}
           className="group relative flex h-7 w-7 items-center justify-center rounded-lg text-dark-green/70 transition-all hover:bg-white hover:text-dark-green hover:shadow-xs active:scale-95"
         >
           <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

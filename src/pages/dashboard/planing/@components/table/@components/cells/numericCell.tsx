@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
 import type FromDate from "@src/helpers/dates";
-import type { RowInfo } from "../../types";
+import type { RowInfo } from "../../rowInfo";
 import NumericEditor from "../inputs/default/numericInput";
 import {
   cellChipStyle,
@@ -19,8 +18,6 @@ interface CellNumericProps {
   openEditor: () => void;
   closeEditor: () => void;
   onSave: (value: number) => void;
-  /** Editor propio de la fila; si no se pasa, sólo se edita el valor en memoria */
-  editor?: ReactNode;
 }
 
 const CellNumeric = ({
@@ -32,7 +29,6 @@ const CellNumeric = ({
   openEditor,
   closeEditor,
   onSave,
-  editor,
 }: CellNumericProps) => {
   const numericValue =
     typeof cellValue === "number" ? cellValue : Number(cellValue) || 0;
@@ -51,19 +47,18 @@ const CellNumeric = ({
         </button>
       </ExpandableCell>
 
-      {isEditing &&
-        (editor ?? (
-          <NumericEditor
-            title={`${rowInfo.label} (${date.save()})`}
-            initialValue={numericValue}
-            onSave={(val) => {
-              rowInfo.map.set(date.save(), val);
-              onSave(val);
-              closeEditor();
-            }}
-            onClose={closeEditor}
-          />
-        ))}
+      {isEditing && (
+        <NumericEditor
+          title={`${rowInfo.label} (${date.save()})`}
+          initialValue={numericValue}
+          onSave={(val) => {
+            rowInfo.map.set(date.save(), val);
+            onSave(val);
+            closeEditor();
+          }}
+          onClose={closeEditor}
+        />
+      )}
     </>
   );
 };

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, type ReactNode } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { dragId, MarkedCellsContext } from "../../hooks/markedCellsContext";
+import { dragId, MarkedCellsContext } from "../../context/markedCellsContext";
 
 /**
  * Lo que viaja con la celda arrastrada y lo que identifica a la celda de destino.

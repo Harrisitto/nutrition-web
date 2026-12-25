@@ -1,10 +1,6 @@
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
-import {
-  ingredientUnit,
-  mealIngredientMacros,
-  referenceAmount,
-  type CustomIngredient,
-} from "@src/services/tanstack/data/ingredients";
+import { cleanAmount, Food } from "@src/helpers/food";
+import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
 
 /*
  * Ajusta las cantidades de unos alimentos para que sus macros encajen en un objetivo (un recipe_type).
@@ -15,7 +11,8 @@ import {
  *
  *   Σ_macro ((total − objetivo) / margen)²  +  λ · Σ_alimento (raciones − raciones actuales)²
  *
- * Cada cantidad va en la unidad de su fila (unitId). Una ración son 100 g o ml, o 1 unidad.
+ * Cada cantidad va en la unidad de su fila (unitId). Una ración es la cantidad de partida de esa unidad
+ * (default_amount).
  *
  * - Cada macro se mide en "márgenes" (Macros.tolerance): 5 g de grasa sobre 20 g pesan más que 5 g
  *   de hc sobre 100 g, igual que en la regla de encaje.
@@ -27,17 +24,11 @@ import {
 const SWEEPS = 300;
 const PROXIMITY_WEIGHT = 0.01;
 
-/**
- * Paso de redondeo: gramos o ml enteros; en las demás unidades, la fracción más pequeña que se
- * puede planificar (min_scale) o cuartos
- */
-const roundingStep = (ingredient: CustomIngredient, unitId: number) => {
-  const unit = ingredientUnit(ingredient, unitId);
-  return referenceAmount(unit) > 1 ? 1 : (unit?.min_scale ?? 0.25);
-};
+/** Paso de redondeo: la mínima de la unidad del alimento */
+const roundingStep = (ingredient: CustomIngredient, unitId: number) =>
+  new Food(ingredient).unit(unitId)?.min_scale ?? 1;
 
-const roundTo = (value: number, step: number) =>
-  Number((Math.round(value / step) * step).toFixed(2));
+const roundTo = (value: number, step: number) => cleanAmount(Math.round(value / step) * step);
 
 export type FitResult = {
   amounts: number[];
@@ -50,13 +41,11 @@ export const fitAmountsToMacros = (
   target: Macros,
 ): FitResult => {
   // Macros por unidad de cantidad de cada alimento (lo que aporta subir su cantidad en 1)
-  const perUnit = rows.map(({ ingredient, unitId }) => mealIngredientMacros(ingredient, 1, unitId));
-  // Unidades que son una ración: el término de proximidad se mide en raciones
-  const unitsPerPortion = rows.map(({ ingredient, unitId }) =>
-    referenceAmount(ingredientUnit(ingredient, unitId)),
-  );
+  const perUnit = rows.map(({ ingredient, unitId }) => new Food(ingredient).macros(1, unitId));
+  // Cantidad habitual de cada alimento en su unidad: el término de proximidad se mide en múltiplos de ella
+  const usualAmounts = rows.map(({ ingredient, unitId }) => new Food(ingredient).unit(unitId)?.default_amount ?? 1);
   const minAmount = rows.map(({ ingredient, unitId }) => roundingStep(ingredient, unitId));
-  const initial = rows.map(({ amount }, i) => Math.max(amount ?? unitsPerPortion[i], minAmount[i]));
+  const initial = rows.map(({ amount }, i) => Math.max(amount ?? usualAmounts[i], minAmount[i]));
   const weight = MACRO_KEYS.map((key) => 1 / Macros.tolerance(target[key]) ** 2);
 
   const amounts = [...initial];
@@ -68,7 +57,7 @@ export const fitAmountsToMacros = (
   for (let sweep = 0; sweep < SWEEPS; sweep++) {
     let maxChange = 0;
     rows.forEach((_, i) => {
-      const proximity = PROXIMITY_WEIGHT / unitsPerPortion[i] ** 2;
+      const proximity = PROXIMITY_WEIGHT / usualAmounts[i] ** 2;
       let gradient = proximity * (amounts[i] - initial[i]);
       let curvature = proximity;
       MACRO_KEYS.forEach((key, k) => {
@@ -83,15 +72,15 @@ export const fitAmountsToMacros = (
         residual[k] += perUnit[i][key] * delta;
       });
       amounts[i] = next;
-      maxChange = Math.max(maxChange, Math.abs(delta) / unitsPerPortion[i]);
+      maxChange = Math.max(maxChange, Math.abs(delta) / usualAmounts[i]);
     });
-    // Menos de una milésima de ración en toda la pasada: ya no se mueve
+    // Menos de una milésima de la cantidad habitual en toda la pasada: ya no se mueve
     if (maxChange < 1e-3) break;
   }
 
   const rounded = amounts.map((amount, i) => roundTo(amount, minAmount[i]));
   const macros = Macros.sum(
-    rows.map(({ ingredient, unitId }, i) => mealIngredientMacros(ingredient, rounded[i], unitId)),
+    rows.map(({ ingredient, unitId }, i) => new Food(ingredient).macros(rounded[i], unitId)),
   );
   return { amounts: rounded, macros, fits: macros.fits(target) };
 };

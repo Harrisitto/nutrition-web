@@ -1,3 +1,4 @@
+import { useWeekRange } from "@src/hooks/helpers/weekRange";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useAppSelector } from "@src/store/store";
@@ -17,10 +18,8 @@ export const useFetchMacrosForDateRange = ({
   startDate?: FromDate;
   endDate?: FromDate;
 } = {}) => {
-  const savedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const start = (startDate ?? new FromDate(savedDate).thisMonday()).save();
-  const end = (endDate ?? new FromDate(savedDate).thisSunday()).save();
+  const { start, end } = useWeekRange(startDate, endDate);
 
   return useQuery({
     queryKey: queryKeys({ userId }).user.macros(start, end),
@@ -83,10 +82,8 @@ export const useFetchMealMacrosForDateRange = ({
   startDate?: FromDate;
   endDate?: FromDate;
 } = {}) => {
-  const savedDate = useAppSelector((state) => state.config.selectedDay);
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const start = (startDate ?? new FromDate(savedDate).thisMonday()).save();
-  const end = (endDate ?? new FromDate(savedDate).thisSunday()).save();
+  const { start, end } = useWeekRange(startDate, endDate);
 
   return useQuery(mealMacrosOptions({ userId, start, end }));
 };

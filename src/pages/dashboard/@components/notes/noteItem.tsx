@@ -34,7 +34,14 @@ const iconButtonStyle =
 
 // Nota con su prioridad y fecha programada; se puede editar o eliminar (con confirmacion).
 // Si es una tarea, el tick la marca como completada (o la vuelve a dejar pendiente)
-export const NoteItem = ({ note }: { note: Note }) => {
+export const NoteItem = ({
+  note,
+  showDay = false,
+}: {
+  note: Note;
+  /** El día en que se escribió, además de la hora: fuera del calendario no se sabe cuál es. Por defecto, no */
+  showDay?: boolean;
+}) => {
   const { t } = useTranslation();
   const language = useLanguageCode();
   const [mode, setMode] = useState<"view" | "edit" | "confirmDelete">("view");
@@ -123,6 +130,7 @@ export const NoteItem = ({ note }: { note: Note }) => {
         ) : (
           <span className="text-xs text-text-muted">
             {new FromDate(note.created_at).toLocaleTimeString(language, {
+              ...(showDay && { day: "numeric", month: "short" }),
               hour: "2-digit",
               minute: "2-digit",
             })}

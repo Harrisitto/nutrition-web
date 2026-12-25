@@ -19,6 +19,9 @@ export const TableCommands = () => {
   const commentsEditorEntries = Object.entries(
     appControls.commentsEditor,
   ) as Array<[keyof typeof appControls.commentsEditor, string]>;
+  const planingToolbarEntries = Object.entries(
+    appControls.planingToolbar,
+  ) as Array<[keyof typeof appControls.planingToolbar, string]>;
 
   return (
     <ConfigurationPages
@@ -41,6 +44,11 @@ export const TableCommands = () => {
             title={t("configuration.sections.keyboard.groups.comments")}
             entries={commentsEditorEntries}
             category="commentsEditor"
+          />
+          <RenderCommandGroup
+            title={t("configuration.sections.keyboard.groups.planingToolbar")}
+            entries={planingToolbarEntries}
+            category="planingToolbar"
           />
         </div>
         <div className="my-4 h-px w-full bg-nutrition-green/20" />

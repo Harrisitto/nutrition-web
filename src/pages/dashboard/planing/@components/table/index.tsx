@@ -13,16 +13,19 @@ import { toCommandKey } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import useTableRows from "./hooks/rows";
 import useTableColumns from "./hooks/columns";
-import { DayCellContext } from "./hooks/dayCellContext";
+import { DayCellContext } from "./context/dayCellContext";
 import useKeyboardNavigation from "./hooks/navigation";
-import { useCloneDay, useCopyMeal } from "./hooks/copyMeal";
+import { useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
 import ClipboardBadge from "./@components/clipboardBadge";
+import DayTotalsBar from "./@components/dayTotalsBar";
 import type { CellDragData } from "./@components/cells/draggableCell";
-import { dragId, MarkedCellsContext } from "./hooks/markedCellsContext";
+import { dragId, MarkedCellsContext } from "./context/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
-import type { RowInfo } from "./types";
+import type { RowInfo } from "./rowInfo";
+import { useClone } from "../cloneDialog/context/cloneContext";
+import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 interface Selection {
   row: number;
@@ -31,10 +34,11 @@ interface Selection {
 
 export const WeeklyMeals = () => {
   const { rows } = useTableRows();
+  // Se pide ya para que los editores de comida abran sin esperarlo
+  useCustomRecipeTypeId();
   const selectedDate = useAppSelector((state) => state.config.selectedDay);
   const dayDates = useMemo(() => {
-    const startMonday = new FromDate(selectedDate).thisMonday();
-    return Array.from({ length: 7 }, (_, i) => startMonday.incrementDay(i));
+    return new FromDate(selectedDate).weekDays();
   }, [selectedDate]);
 
   // Estado para controlar qué celda está en modo edición mediante su Cell ID
@@ -90,6 +94,7 @@ export const WeeklyMeals = () => {
   const hasMountedRef = useRef(false);
   // Contenedor con scroll horizontal: ClipboardBadge se recoloca al desplazarlo
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
@@ -121,9 +126,26 @@ export const WeeklyMeals = () => {
     [editableRows, dayDates, selection, openCell],
   );
 
+  const { requestClone, isOpen: isCloneOpen } = useClone();
+  const requestDayClone = useCallback(
+    ({ from, to }: { from: string; to: string[] }) => {
+      const targets = to.filter((date) => date !== from);
+      if (!targets.length) return;
+      requestClone({
+        isWeek: false,
+        from: new FromDate(from),
+        to: targets.map((date) => new FromDate(date)),
+      });
+    },
+    [requestClone],
+  );
+
   useKeyboardNavigation({
     editableRows,
-    tableSelection: { ...selection, isEditorOpen: editingCell !== null },
+    tableSelection: {
+      ...selection,
+      isEditorOpen: editingCell !== null || isCloneOpen,
+    },
     setTableSelection,
     dayDatesLength: dayDates.length,
   });
@@ -133,7 +155,8 @@ export const WeeklyMeals = () => {
     editableRows,
     dayDates,
     selection,
-    isEditorOpen: editingCell !== null,
+    isEditorOpen: editingCell !== null || isCloneOpen,
+    cloneDay: requestDayClone,
   });
 
   const { columns, renderDayCell } = useTableColumns({
@@ -153,7 +176,6 @@ export const WeeklyMeals = () => {
   // Arrastrar una celda de comida sobre otra la copia. El umbral de distancia deja pasar
   // el click normal (abrir el editor) sin iniciar un arrastre
   const { copyMeal } = useCopyMeal();
-  const { cloneDay } = useCloneDay();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
@@ -218,13 +240,13 @@ export const WeeklyMeals = () => {
       if (from.kind === "meal") {
         copyMeal({ from, to: all.filter((to) => to.kind === "meal") });
       } else {
-        cloneDay({
+        requestDayClone({
           from: from.date,
           to: all.filter((to) => to.kind === "day").map((to) => to.date),
         });
       }
     },
-    [copyMeal, cloneDay, resetDrag],
+    [copyMeal, requestDayClone, resetDrag],
   );
 
   return (
@@ -257,7 +279,10 @@ export const WeeklyMeals = () => {
               ref={scrollRef}
               className="overflow-x-auto rounded-2xl bg-white-green shadow-md"
             >
-              <table className="w-full min-w-[920px] border-separate border-spacing-0 text-sm">
+              <table
+                ref={tableRef}
+                className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
+              >
                 <tbody>
                   {table.getRowModel().rows.map((row) => {
                     if (row.original.isFullWidth) {
@@ -284,8 +309,9 @@ export const WeeklyMeals = () => {
 
                           // 1. La primera columna (index === 0) se ajusta al mínimo necesario sin romper línea.
                           // 2. Las 7 columnas restantes se dividen el espacio restante a partes iguales (100% / 7 = 14.28%).
+                          // Con fondo: al desplazar la tabla en horizontal, los días pasan por debajo sin taparla
                           const cellStyle = isStickyLabel
-                            ? `sticky left-0 z-10 w-px whitespace-nowrap`
+                            ? `sticky left-0 z-10 w-px whitespace-nowrap bg-white-green`
                             : // max-w-0: el contenido no cuenta para el ancho de la columna (table-layout auto)
                               "w-[14.28%] max-w-0 px-1.5 py-2 align-middle";
 
@@ -301,11 +327,10 @@ export const WeeklyMeals = () => {
                 </tbody>
               </table>
             </div>
+            <DayTotalsBar dayDates={dayDates} scrollRef={scrollRef} tableRef={tableRef} />
           </div>
         </DndContext>
       </MarkedCellsContext.Provider>
     </DayCellContext.Provider>
   );
 };
-
-export default WeeklyMeals;

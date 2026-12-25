@@ -3,9 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
 import {
-  defaultIngredientUnit,
-  mealIngredientMacros,
-  referenceAmount,
+  isSelectableIngredient,
   useFetchCustomIngredients,
   useUnitLabel,
   type CustomIngredient,
@@ -13,9 +11,9 @@ import {
 import {
   draftMacros,
   normalizeSearch,
-  parseAmount,
   type DraftRecipeIngredient,
 } from "../helpers";
+import { Food, parseAmount } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
@@ -92,7 +90,7 @@ const DraftRow = ({
           {ingredient?.name ?? "-"}
         </span>
         {ingredient && amount !== null && (
-          <MacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} />
+          <MacrosLine macros={new Food(ingredient).macros(amount, row.unitId)} />
         )}
       </div>
       <label className="flex shrink-0 items-center gap-1">
@@ -148,20 +146,20 @@ const RecipeIngredientsEditor = ({
 
   const results = useMemo(() => {
     const query = normalizeSearch(search.trim());
-    const all = catalog.data ?? [];
+    const all = (catalog.data ?? []).filter(isSelectableIngredient);
     const filtered = query ? all.filter((el) => normalizeSearch(el.name ?? "").includes(query)) : all;
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
   const totals = useMemo(() => draftMacros(value, catalogById), [value, catalogById]);
 
-  // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
+  // Se añade con su cantidad de partida (Food.serving); luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
-    const unit = defaultIngredientUnit(ingredient);
-    if (addedIds.has(ingredient.id) || !unit) return;
+    const serving = new Food(ingredient).serving;
+    if (addedIds.has(ingredient.id) || !serving) return;
     onChange([
       ...value,
-      { ingredientId: ingredient.id, amount: String(referenceAmount(unit)), unitId: unit.unit_id },
+      { ingredientId: ingredient.id, amount: String(serving.amount), unitId: serving.unitId },
     ]);
   };
 
@@ -229,24 +227,25 @@ const RecipeIngredientsEditor = ({
           )}
           {results.map((ingredient) => {
             const isAdded = addedIds.has(ingredient.id);
-            const unit = defaultIngredientUnit(ingredient);
-            const reference = referenceAmount(unit);
+            const serving = new Food(ingredient).serving;
             return (
               <li key={ingredient.id}>
                 <button
                   type="button"
                   onClick={() => addIngredient(ingredient)}
-                  disabled={isAdded || !unit}
+                  disabled={isAdded || !serving}
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
                 >
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm text-dark-green">
                       {ingredient.name}{" "}
-                      <span className="text-xs text-text-muted">
-                        ({reference} {unitLabel(unit?.unit_id)})
-                      </span>
+                      {serving && (
+                        <span className="text-xs text-text-muted">
+                          ({serving.amount} {unitLabel(serving.unitId)})
+                        </span>
+                      )}
                     </span>
-                    <MacrosLine macros={mealIngredientMacros(ingredient, reference, unit?.unit_id)} />
+                    {serving && <MacrosLine macros={new Food(ingredient).macros(serving.amount, serving.unitId)} />}
                   </div>
                   {!isAdded && <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />}
                 </button>

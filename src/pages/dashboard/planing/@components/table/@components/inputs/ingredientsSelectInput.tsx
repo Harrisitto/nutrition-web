@@ -1,132 +1,129 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useAppSelector } from "@src/store/store";
 import {
-  defaultIngredientUnit,
-  ingredientUnit,
-  mealIngredientMacros,
-  referenceAmount,
+  isSelectableIngredient,
   useFetchCustomIngredients,
-  useUnitLabel,
   type CustomIngredient,
-  type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
-import ModalShell from "./default/portal";
-import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import LeaveWarning from "./default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
+import MealTotals from "../mealPreview/mealTotals";
+import { useMealDraft } from "../../hooks/mealDraft";
+import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
+import { normalizeSearch } from "@src/components/shared/recipes/helpers";
+import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
+// Lo que dura resaltado el alimento recién añadido
+const HIGHLIGHT_MS = 1500;
 
-const normalize = (str: string) =>
-  str
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-
-const round = (value: number) => Math.round(value * 10) / 10;
-
-// La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear).
-// recipeId: línea de la receta de la comida; null: adicional
-type DraftRow = { recipeId: number | null; ingredientId: number; amount: string; unitId: number };
-
-const rowKey = (row: Pick<DraftRow, "recipeId" | "ingredientId">) =>
-  `${row.recipeId ?? "extra"}-${row.ingredientId}`;
-
-/** Cantidad válida de la fila: un adicional > 0; una línea de la receta >= 0 (0 = quitada) */
-const rowAmount = (row: DraftRow) =>
-  row.recipeId !== null && row.amount !== "" && Number(row.amount) === 0 ? 0 : parseAmount(row.amount);
-
-
-const MacrosLine = ({ macros }: { macros: Macros }) => {
-  const { t } = useTranslation();
-  return (
-    <span className="text-[11px] text-text-muted">
-      {Math.round(macros.kcal)} {t("data:macronutrients.kcal")} ·{" "}
-      {t("data:macronutrients.shortCarbs")} {round(macros.hc)}g ·{" "}
-      {t("data:macronutrients.shortProtein")} {round(macros.prot)}g ·{" "}
-      {t("data:macronutrients.shortFats")} {round(macros.fat)}g
-    </span>
-  );
-};
+const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-text-muted";
 
 const DraftIngredientRow = ({
   row,
   ingredient,
+  isNew,
   onChangeAmount,
   onChangeUnit,
   onRemove,
   onRestore,
+  onEnter,
 }: {
-  row: DraftRow;
+  row: MealDraftRow;
   ingredient?: CustomIngredient;
+  /** Recién añadido: se resalta, baja la lista hasta él y el cursor va a su cantidad */
+  isNew: boolean;
   onChangeAmount: (amount: string) => void;
   onChangeUnit: (unitId: number) => void;
   onRemove: () => void;
   onRestore: () => void;
+  /** Enter en la cantidad: vuelta al buscador */
+  onEnter: () => void;
 }) => {
   const { t } = useTranslation();
-  const amount = rowAmount(row);
+  const itemRef = useRef<HTMLLIElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   // Línea de la receta a 0: quitada, se puede volver a poner
-  const isRemovedLine = row.recipeId !== null && amount === 0;
+  const isRemovedLine = row.recipeId !== null && row.isValid && row.amount === 0;
+
+  useEffect(() => {
+    if (!isNew) return;
+    itemRef.current?.scrollIntoView({ block: "nearest" });
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [isNew]);
 
   return (
     <li
-      className={`flex items-center gap-3 rounded-lg border border-nutrition-green/20 bg-white-green/40 px-3 py-2 ${
-        isRemovedLine ? "opacity-60" : ""
-      }`}
+      ref={itemRef}
+      className={`rounded-lg border px-3 py-2 transition-colors duration-700 ${
+        isNew ? "border-nutrition-green bg-nutrition-green/20" : "border-nutrition-green/20 bg-white-green/40"
+      } ${isRemovedLine ? "opacity-60" : ""}`}
     >
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold text-dark-green">
-          {ingredient?.name ?? "-"}
-        </span>
-        {isRemovedLine ? (
-          <span className="text-[11px] italic text-text-muted">
-            {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-semibold text-dark-green">
+            {ingredient?.name ?? "-"}
           </span>
-        ) : (
-          ingredient &&
-          amount !== null && (
-            <MacrosLine macros={mealIngredientMacros(ingredient, amount, row.unitId)} />
-          )
-        )}
-      </div>
-      <label className="flex shrink-0 items-center gap-1">
+          {isRemovedLine && (
+            <span className="text-[11px] font-semibold italic text-nutrition-red">
+              {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+            </span>
+          )}
+        </div>
         <input
+          ref={inputRef}
           type="number"
           min={0}
           step="any"
-          value={row.amount}
+          value={row.text}
           aria-label={t("data:dashboardTable.ingredients.amount")}
-          aria-invalid={amount === null}
+          aria-invalid={!row.isValid}
           onChange={(e) => onChangeAmount(e.target.value)}
-          className={`w-20 rounded-md border px-2 py-1 text-right text-sm text-dark-green outline-none focus:border-dark-green ${
-            amount === null ? "border-nutrition-red" : "border-nutrition-green/30"
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            // Ni la ficha ni la tabla la procesan: solo vuelve al buscador
+            e.preventDefault();
+            e.stopPropagation();
+            onEnter();
+          }}
+          className={`w-20 shrink-0 rounded-md border px-2 py-1 text-right text-sm text-dark-green outline-none focus:border-dark-green ${
+            row.isValid ? "border-nutrition-green/30" : "border-nutrition-red"
           }`}
         />
-        <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
-      </label>
-      {isRemovedLine ? (
-        <button
-          type="button"
-          onClick={onRestore}
-          title={t("data:dashboardTable.ingredients.restore")} aria-label={t("data:dashboardTable.ingredients.restore")}
-          className="shrink-0 rounded-md p-1 text-dark-green transition-colors hover:bg-nutrition-green/10"
-        >
-          <RotateCcw className="size-4" aria-hidden />
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onRemove}
-          title={t("data:dashboardTable.ingredients.remove")} aria-label={t("data:dashboardTable.ingredients.remove")}
-          className="shrink-0 rounded-md p-1 text-nutrition-red transition-colors hover:bg-nutrition-red/10"
-        >
-          <Trash2 className="size-4" aria-hidden />
-        </button>
-      )}
+        {/* Ancho fijo: con una sola unidad sale su nombre, más estrecho que el desplegable */}
+        <div className="flex w-24 shrink-0">
+          <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
+        </div>
+        {isRemovedLine ? (
+          <button
+            type="button"
+            onClick={onRestore}
+            title={t("data:dashboardTable.ingredients.restore")}
+            aria-label={t("data:dashboardTable.ingredients.restore")}
+            className="shrink-0 rounded-md p-1 text-dark-green transition-colors hover:bg-nutrition-green/10"
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onRemove}
+            title={t("data:dashboardTable.ingredients.remove")}
+            aria-label={t("data:dashboardTable.ingredients.remove")}
+            className="shrink-0 rounded-md p-1 text-nutrition-red transition-colors hover:bg-nutrition-red/10"
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </button>
+        )}
+      </div>
     </li>
   );
 };
@@ -134,16 +131,13 @@ const DraftIngredientRow = ({
 interface IngredientsEditorProps {
   /** Nombre de la receta, para el título */
   mealLabel?: string;
-  /**
-   * Filas ya guardadas con las que empieza: los adicionales ("Hecho" los reemplaza por los del
-   * borrador) y, si la receta no cambia al guardar, sus líneas (solo se editan sus cantidades)
-   */
-  initialIngredients?: DraftMealIngredient[];
-  /** La receta cambia al guardar: sus líneas nuevas aún no existen y no se pueden editar aquí */
-  recipeChanges?: boolean;
+  /** Objetivo de la comida (useMealGoal): se compara con el total */
+  target: Macros | undefined;
+  /** El borrador con el que se abre; las líneas de la receta solo cambian de cantidad */
+  opened: MealDraft;
   isSaving?: boolean;
-  /** "Hecho": el padre guarda tipo, receta y estos ingredientes */
-  onDone: (ingredients: DraftMealIngredient[]) => void;
+  /** "Hecho": el borrador de `opened` con lo tocado aquí */
+  onDone: (draft: MealDraft) => void;
   /** Cerrar sin guardar */
   onClose: () => void;
 }
@@ -151,12 +145,13 @@ interface IngredientsEditorProps {
 /**
  * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
  * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
- * No guarda nada por sí mismo: al pulsar "Hecho" entrega la lista al padre.
+ * A la izquierda la comida y su total con la diferencia con el objetivo; a la derecha el buscador.
+ * No guarda nada por sí mismo: al pulsar "Hecho" entrega el borrador al padre.
  */
 const IngredientsEditor = ({
   mealLabel,
-  initialIngredients = [],
-  recipeChanges = false,
+  target,
+  opened,
   isSaving = false,
   onDone,
   onClose,
@@ -165,109 +160,81 @@ const IngredientsEditor = ({
   const closeKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.exitCell,
   );
+  const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  // Empieza con los guardados: "Hecho" sustituye los ingredientes por este borrador,
-  // así que empezar vacío los borraría sin avisar
-  const [draft, setDraft] = useState<DraftRow[]>(() =>
-    initialIngredients.map((el) => ({
-      recipeId: el.recipeId,
-      ingredientId: el.ingredientId,
-      amount: String(el.amount),
-      unitId: el.unitId,
-    })),
-  );
+  // Clave del último añadido, resaltado un momento
+  const [newKey, setNewKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (newKey === null) return;
+    const timeout = setTimeout(() => setNewKey(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timeout);
+  }, [newKey]);
 
   const catalog = useFetchCustomIngredients();
-  const unitLabel = useUnitLabel();
 
   const catalogById = useMemo(
     () => new Map((catalog.data ?? []).map((el) => [el.id, el])),
     [catalog.data],
   );
 
-  const recipeLines = draft.filter((row) => row.recipeId !== null);
-  const extras = draft.filter((row) => row.recipeId === null);
+  const foodOf = (id: number) => catalogById.get(id);
+  // Sobre las filas con las que se abre: «Reponer» vuelve a ellas y los cambios se cuentan desde ellas
+  const [draft, setDraft] = useMealDraft(opened.rows, { foodOf });
+
+  const recipeLines = draft.rows.filter((row) => row.recipeId !== null);
+  const extras = draft.rows.filter((row) => row.recipeId === null);
   // Un adicional puede repetir un ingrediente de la receta, pero no otro adicional
-  const addedIds = useMemo(
-    () => new Set(draft.filter((row) => row.recipeId === null).map((row) => row.ingredientId)),
-    [draft],
-  );
+  const addedIds = new Set(extras.map((row) => row.ingredientId));
 
   const results = useMemo(() => {
-    const query = normalize(search.trim());
-    const all = catalog.data ?? [];
+    const query = normalizeSearch(search.trim());
+    const all = (catalog.data ?? []).filter(isSelectableIngredient);
     const filtered = query
-      ? all.filter((el) => normalize(el.name ?? "").includes(query))
+      ? all.filter((el) => normalizeSearch(el.name ?? "").includes(query))
       : all;
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
-  // Las líneas a 0 no suman (draftMacros solo cuenta cantidades > 0)
-  const totals = useMemo(() => draftMacros(draft, catalogById), [draft, catalogById]);
+  // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
+  const leave = useLeaveGuard(draft.isDirty, onClose);
 
-  const hasInvalidAmount = draft.some((row) => rowAmount(row) === null);
-
-  // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
+  // Se añade con su cantidad de partida (Food.serving) y luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
-    const unit = defaultIngredientUnit(ingredient);
-    if (addedIds.has(ingredient.id) || !unit) return;
-    setDraft((prev) => [
-      ...prev,
-      {
-        recipeId: null,
-        ingredientId: ingredient.id,
-        amount: String(referenceAmount(unit)),
-        unitId: unit.unit_id,
-      },
-    ]);
+    const serving = new Food(ingredient).serving;
+    if (addedIds.has(ingredient.id) || !serving) return;
+    const row = { recipeId: null, ingredientId: ingredient.id, ...serving };
+    setDraft(draft.add(row));
+    setNewKey(MealDraft.key(row));
   };
 
-  const changeRow = (key: string, change: Partial<DraftRow>) =>
-    setDraft((prev) => prev.map((row) => (rowKey(row) === key ? { ...row, ...change } : row)));
-
-  // Un adicional sale del borrador; una línea de la receta se queda a 0 (quitada)
-  const removeRow = (row: DraftRow) =>
-    row.recipeId === null
-      ? setDraft((prev) => prev.filter((el) => rowKey(el) !== rowKey(row)))
-      : changeRow(rowKey(row), { amount: "0" });
-
-  // Al volver a poner una línea quitada, su cantidad guardada (con su unidad); si ya estaba a 0,
-  // una ración de referencia en la unidad actual
-  const restoreRow = (row: DraftRow) => {
-    const saved = initialIngredients.find(
-      (el) => el.recipeId === row.recipeId && el.ingredientId === row.ingredientId,
-    );
-    const units = catalogById.get(row.ingredientId)?.units ?? [];
-    changeRow(
-      rowKey(row),
-      saved && saved.amount > 0
-        ? { amount: String(saved.amount), unitId: saved.unitId }
-        : { amount: String(referenceAmount(ingredientUnit({ units }, row.unitId))) },
-    );
+  // Enter en el buscador: el primero de la lista que se pueda añadir
+  const addFirstResult = () => {
+    const first = results.find((el) => !addedIds.has(el.id) && new Food(el).serving);
+    if (first) addIngredient(first);
   };
 
-  const renderRow = (row: DraftRow) => (
+  const backToSearch = () => {
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  };
+
+  const renderRow = (row: MealDraftRow) => (
     <DraftIngredientRow
-      key={rowKey(row)}
+      key={MealDraft.key(row)}
       row={row}
       ingredient={catalogById.get(row.ingredientId)}
-      onChangeAmount={(amount) => changeRow(rowKey(row), { amount })}
-      onChangeUnit={(unitId) => changeRow(rowKey(row), { unitId })}
-      onRemove={() => removeRow(row)}
-      onRestore={() => restoreRow(row)}
+      isNew={MealDraft.key(row) === newKey}
+      onChangeAmount={(text) => setDraft(draft.write(row, text))}
+      onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId))}
+      onRemove={() => setDraft(draft.remove(row))}
+      onRestore={() => setDraft(draft.restore(row))}
+      onEnter={backToSearch}
     />
   );
 
   const handleDone = () => {
-    if (hasInvalidAmount || isSaving) return;
-    onDone(
-      draft.map((row) => ({
-        recipeId: row.recipeId,
-        ingredientId: row.ingredientId,
-        amount: rowAmount(row)!,
-        unitId: row.unitId,
-      })),
-    );
+    if (draft.isValid && !isSaving) onDone(opened.take(draft));
   };
 
   const title = mealLabel
@@ -275,120 +242,120 @@ const IngredientsEditor = ({
     : t("data:dashboardTable.ingredients.title");
 
   return (
-    <ModalShell title={title} onClose={onClose}>
+    <ModalShell title={title} onClose={leave.requestClose} wide>
       <div
         className="space-y-4"
         onKeyDown={(e) => {
-          if (e.key === closeKey) {
-            // Consumida aquí para que la tabla no la procese otra vez
+          if (e.key === closeKey || e.key === "Escape") {
+            // Consumida aquí para que la tabla no la procese otra vez. Con el aviso abierto, solo lo quita
             e.preventDefault();
-            onClose();
+            if (leave.isAsking) leave.stay();
+            else leave.requestClose();
           }
         }}
       >
-        {recipeLines.length > 0 && (
-          <section className="space-y-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              {t("data:dashboardTable.ingredients.recipeLines")}
-            </h4>
-            <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
-              {recipeLines.map(renderRow)}
+        <div className="grid gap-4 md:h-[62vh] md:grid-cols-2">
+          {/* La comida: receta, añadidos y total */}
+          <div className="flex min-h-0 flex-col gap-3">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              {recipeLines.length > 0 && (
+                <section className="space-y-2">
+                  <h4 className={sectionTitle}>{t("data:dashboardTable.ingredients.recipeLines")}</h4>
+                  <ul className="space-y-1.5">{recipeLines.map(renderRow)}</ul>
+                </section>
+              )}
+              <section className="space-y-2">
+                <h4 className={sectionTitle}>{t("data:dashboardTable.ingredients.added")}</h4>
+                {extras.length === 0 ? (
+                  <p className="rounded-lg bg-fade-green/10 p-3 text-center text-xs text-text-muted">
+                    {t("data:dashboardTable.ingredients.empty")}
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">{extras.map(renderRow)}</ul>
+                )}
+              </section>
+            </div>
+            <MealTotals
+              total={draft.macros(target)}
+              target={target}
+              showDifference={opened.take(draft).isModified}
+              framed
+            />
+          </div>
+
+          {/* Buscador */}
+          <section className="flex min-h-0 flex-col gap-2">
+            <h4 className={sectionTitle}>{t("data:dashboardTable.ingredients.add")}</h4>
+            <input
+              ref={searchRef}
+              autoFocus
+              type="text"
+              value={search}
+              placeholder={t("data:dashboardTable.ingredients.searchHint")}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                e.stopPropagation();
+                addFirstResult();
+              }}
+              className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
+            />
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+              {catalog.isLoading && (
+                <li className="p-2 text-center text-xs text-text-muted">
+                  {t("system:messages.loading")}
+                </li>
+              )}
+              {!catalog.isLoading && results.length === 0 && (
+                <li className="p-2 text-center text-xs text-text-muted">
+                  {t("data:dashboardTable.ingredients.noResults")}
+                </li>
+              )}
+              {results.map((ingredient) => {
+                const isAdded = addedIds.has(ingredient.id);
+                const serving = new Food(ingredient).serving;
+                return (
+                  <li key={ingredient.id}>
+                    <button
+                      type="button"
+                      onClick={() => addIngredient(ingredient)}
+                      disabled={isAdded || !serving}
+                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-sm text-dark-green">
+                        {ingredient.name}{" "}
+                        {ingredient.kcal !== null && (
+                          <span className="text-xs text-text-muted">
+                            {Math.round(ingredient.kcal)} {t("data:macronutrients.kcal")}/100 g
+                          </span>
+                        )}
+                      </span>
+                      {!isAdded && (
+                        <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </section>
-        )}
-        {recipeChanges && (
-          <p className="rounded-lg bg-fade-green/10 p-3 text-xs text-text-muted">
-            {t("data:dashboardTable.ingredients.recipeChangeHint")}
-          </p>
-        )}
+        </div>
 
-        <section className="space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            {t("data:dashboardTable.ingredients.added")}
-          </h4>
-          {extras.length === 0 ? (
-            <p className="rounded-lg bg-fade-green/10 p-3 text-center text-xs text-text-muted">
-              {t("data:dashboardTable.ingredients.empty")}
-            </p>
-          ) : (
-            <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
-              {extras.map(renderRow)}
-            </ul>
-          )}
-          {draft.length > 0 && (
-            <div className="flex justify-end">
-              <MacrosLine macros={totals} />
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            {t("data:dashboardTable.ingredients.add")}
-          </h4>
-          <input
-            autoFocus
-            type="text"
-            value={search}
-            placeholder={t("data:dashboardTable.search")}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
-          />
-          <ul className="max-h-52 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
-            {catalog.isLoading && (
-              <li className="p-2 text-center text-xs text-text-muted">
-                {t("system:messages.loading")}
-              </li>
-            )}
-            {!catalog.isLoading && results.length === 0 && (
-              <li className="p-2 text-center text-xs text-text-muted">
-                {t("data:dashboardTable.ingredients.noResults")}
-              </li>
-            )}
-            {results.map((ingredient) => {
-              const isAdded = addedIds.has(ingredient.id);
-              const unit = defaultIngredientUnit(ingredient);
-              const reference = referenceAmount(unit);
-              return (
-                <li key={ingredient.id}>
-                  <button
-                    type="button"
-                    onClick={() => addIngredient(ingredient)}
-                    disabled={isAdded || !unit}
-                    className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm text-dark-green">
-                        {ingredient.name}{" "}
-                        <span className="text-xs text-text-muted">
-                          ({reference} {unitLabel(unit?.unit_id)})
-                        </span>
-                      </span>
-                      <MacrosLine macros={mealIngredientMacros(ingredient, reference, unit?.unit_id)} />
-                    </div>
-                    {!isAdded && (
-                      <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
+        {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            className={cancelButtonStyle}
           >
             {t("data:dashboardTable.ingredients.back")}
           </button>
           <button
             type="button"
             onClick={handleDone}
-            disabled={hasInvalidAmount || isSaving}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            disabled={!draft.isValid || isSaving}
+            className={confirmButtonStyle}
           >
             {isSaving ? t("system:messages.loading") : t("data:dashboardTable.ingredients.done")}
           </button>

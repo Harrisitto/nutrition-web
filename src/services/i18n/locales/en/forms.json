@@ -83,8 +83,7 @@
         "sections": {
             "tools": "Tools",
             "training": "Training",
-            "energyBalance": "Energy balance",
-            "dailyMacros": "Daily macronutrients",
+            "summaryBar": "Pinned bar",
             "comments": "Comments"
         },
         "rows": {
@@ -93,12 +92,7 @@
             "trainingKcal": "Training kcal",
             "trainingHc": "Carbs per hour",
             "races": "Races",
-            "intakeKcal": "Intake kcal",
-            "burntKcal": "Burnt kcal",
-            "energyBalance": "Daily energy balance",
-            "carbsPerKg": "Carbs per kg",
-            "proteinPerKg": "Protein per kg",
-            "fatPerKg": "Fat per kg",
+            "dayTotals": "Kcal, balance and macros per day",
             "comments": "Comments",
             "events": "Events",
             "links": "Link",

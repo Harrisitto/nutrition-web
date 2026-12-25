@@ -1,6 +1,8 @@
 import { useState } from "react";
-import ModalShell from "./portal";
+import { useTranslation } from "react-i18next";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import { useAppSelector } from "@src/store/store";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 const getRoundedNumber = (value: number) => {
   if (!Number.isFinite(value)) return 0;
@@ -18,6 +20,7 @@ const NumericEditor = ({
   onSave: (value: number) => void;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation();
   const saveKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.saveData,
   );
@@ -54,9 +57,9 @@ const NumericEditor = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            className={cancelButtonStyle}
           >
-            Cancel
+            {t("system:messages.cancel")}
           </button>
           <button
             type="button"
@@ -64,9 +67,9 @@ const NumericEditor = ({
               onSave(getRoundedNumber(value));
               onClose();
             }}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white"
+            className={confirmButtonStyle}
           >
-            Save
+            {t("system:messages.save")}
           </button>
         </div>
       </div>

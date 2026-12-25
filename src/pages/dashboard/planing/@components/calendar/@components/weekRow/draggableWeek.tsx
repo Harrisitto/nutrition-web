@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { WeekRowVisual } from "./visualWeek";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
-import FromDate from "@src/helpers/dates";
+import type FromDate from "@src/helpers/dates";
 
 interface DraggableWeekRowProps {
-  days: Date[];
+  days: FromDate[];
 }
 
 export const DraggableWeekRow = ({ days }: DraggableWeekRowProps) => {
   const { t } = useTranslation();
   // Generamos una ID única e inmutable para esta fila (la fecha del lunes)
-  const initialDate = new FromDate(days[0]);
+  const initialDate = days[0];
   const weekId = useMemo(() => initialDate.save(), [days]);
   const planningQuery = useFetchPlanning({
     forDate: initialDate,
@@ -29,8 +29,6 @@ export const DraggableWeekRow = ({ days }: DraggableWeekRowProps) => {
     id: weekId,
     data: { days, planingData: planningQuery.data }, // Pasamos las fechas para saber qué semana se está arrastrando
   });
-
-  useEffect(() => {}, [planningQuery.data]);
 
   // Hook para hacer la fila RECEPTORA (droppable)
   const { setNodeRef: setDropRef, isOver } = useDroppable({

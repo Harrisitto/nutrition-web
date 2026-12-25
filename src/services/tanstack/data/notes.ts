@@ -62,6 +62,32 @@ export const useFetchNutritionistNotesForDateRange = ({
     });
 };
 
+// Todas las notas y tareas del cliente seleccionado, de la mas reciente a la mas antigua
+export const useFetchClientNotes = () => {
+    const clientId = useAppSelector((state) => state.config.selectedUserId);
+
+    return useQuery({
+        queryKey: queryKeys({ userId: clientId }).user.notes.list,
+        queryFn: async () => {
+            if (!clientId) {
+                throw new Error("Client ID is not defined");
+            }
+
+            const response = await supabase.from('nutri_client_notes')
+                .select('*')
+                .eq('client_id', clientId)
+                .order('created_at', { ascending: false });
+
+            if (response.error) {
+                throw response.error;
+            }
+
+            return response.data;
+        },
+        enabled: !!clientId,
+    });
+};
+
 export const useSearchNutritionistNote = ({
     search,
 }: {

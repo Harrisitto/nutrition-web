@@ -4,6 +4,13 @@ import FromDate from "@src/helpers/dates";
 
 export interface ConfigState {
   sidebarOpen: boolean;
+  /** Barra de totales del día con el resumen detallado: dura la sesión (no se persiste) */
+  dayTotalsExpanded: boolean;
+  /**
+   * Bloques de la cabecera de la planificación desplegados: los datos del cliente, sus preferencias alimenticias y las
+   * notas. Salen plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
+   */
+  planingHeaderExpanded: { clientData: boolean; foodPreferences: boolean; notes: boolean };
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -30,6 +37,13 @@ export interface ConfigState {
     };
     commentsEditor: {
       closeEditor: string;
+    };
+    /** Botones de la botonera de la planificación */
+    planingToolbar: {
+      toggleDayTotals: string;
+      toggleRowsMenu: string;
+      toggleTrainingKcal: string;
+      toggleTrainingCarbs: string;
     };
   };
   showMealsInTable: [number, {
@@ -79,8 +93,9 @@ export const mergeDefaults = (saved: unknown): DefaultsState => {
 export const TABLE_ROW_SECTIONS = {
   tools: ["presets", "autoGenerate"],
   training: ["trainingKcal", "trainingHc", "races"],
-  energyBalance: ["intakeKcal", "burntKcal", "energyBalance"],
-  dailyMacros: ["carbsPerKg", "proteinPerKg", "fatPerKg"],
+  // No es una sección de la tabla: la barra fija con los totales de cada día, debajo de ella. Sustituye a las
+  // secciones de balance energético y macronutrientes diarios
+  summaryBar: ["dayTotals"],
   comments: ["comments", "events", "links", "documents"],
 } as const;
 
@@ -142,7 +157,13 @@ export const defaultKeyboardCommands = {
   },
   commentsEditor: {
     closeEditor: "Escape",
-  }
+  },
+  planingToolbar: {
+    toggleDayTotals: "1",
+    toggleRowsMenu: "2",
+    toggleTrainingKcal: "8",
+    toggleTrainingCarbs: "9",
+  },
 } as const;
 
 /**
@@ -180,6 +201,8 @@ const initialState: ConfigState = {
    * SIDEBAR
    */
   sidebarOpen: false,
+  dayTotalsExpanded: false,
+  planingHeaderExpanded: { clientData: false, foodPreferences: false, notes: false },
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },
@@ -219,6 +242,9 @@ const configSlice = createSlice({
           break;
         case "commentsEditor":
           state.keyboardCommands.commentsEditor[command] = key;
+          break;
+        case "planingToolbar":
+          state.keyboardCommands.planingToolbar[command] = key;
           break;
       }
     },
@@ -273,6 +299,15 @@ const configSlice = createSlice({
     setDefaults: (state, action: PayloadAction<Partial<DefaultsState>>) => {
       state.defaults = { ...state.defaults, ...action.payload };
     },
+    setDayTotalsExpanded: (state, action: PayloadAction<boolean>) => {
+      state.dayTotalsExpanded = action.payload;
+    },
+    setPlaningHeaderExpanded: (
+      state,
+      action: PayloadAction<Partial<ConfigState["planingHeaderExpanded"]>>,
+    ) => {
+      state.planingHeaderExpanded = { ...state.planingHeaderExpanded, ...action.payload };
+    },
   },
 });
 
@@ -286,5 +321,7 @@ export const {
   setAutoAdjustMeals,
   setRowVisibility,
   setDefaults,
+  setDayTotalsExpanded,
+  setPlaningHeaderExpanded,
 } = configSlice.actions;
 export default configSlice.reducer;

@@ -1,6 +1,8 @@
 import { useAppSelector } from "@src/store/store";
 import { useState } from "react";
-import ModalShell from "./portal";
+import { useTranslation } from "react-i18next";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 const TextEditor = ({
   title,
@@ -18,6 +20,7 @@ const TextEditor = ({
   // Devuelve el mensaje de error o null si el valor es válido
   validate?: (value: string) => string | null;
 }) => {
+  const { t } = useTranslation();
   const saveKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.saveData,
   );
@@ -67,16 +70,16 @@ const TextEditor = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            className={cancelButtonStyle}
           >
-            Cancel
+            {t("system:messages.cancel")}
           </button>
           <button
             type="button"
             onClick={save}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white"
+            className={confirmButtonStyle}
           >
-            Save
+            {t("system:messages.save")}
           </button>
         </div>
       </div>

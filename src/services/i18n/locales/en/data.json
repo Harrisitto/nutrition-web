@@ -8,20 +8,96 @@
         "racesCellEmpty": "Races on {{day}}: none",
         "trainingKcalHeader": "Training Kcal",
         "calculatedKcal": "Calc.: {{kcal}} kcal",
-        "energyBalanceHeader": "Energy Balance",
-        "intakeKcalRow": "Intake kcal",
-        "burntKcalRow": "Burnt kcal",
-        "energyBalanceResume": "Week sum",
         "weekBalance": "Week Balance",
+        "dayTotals": {
+            "label": "Daily totals",
+            "average": "Average",
+            "averageHint": "Average of the days with meals",
+            "perKg": "g/kg",
+            "expand": "Show the detailed summary",
+            "shrink": "Back to the summary",
+            "rows": {
+                "intake": "Intake",
+                "burnt": "Burnt",
+                "burntHint": "Burnt kcal: basal metabolism times activity factor, plus training",
+                "burntBase": "Basal × activity",
+                "burntBaseHint": "Basal metabolism times the client's activity factor",
+                "burntTraining": "Training",
+                "burntTrainingHint": "Kcal burnt in training («Training kcal» row)",
+                "intakeHint": "Intake kcal: meals, plus training and race carbs",
+                "balance": "Balance",
+                "carbs": "Carbs",
+                "protein": "Protein",
+                "fat": "Fat",
+                "macroUnits": "g/kg · g"
+            },
+            "carbs": "C",
+            "protein": "P",
+            "fat": "F",
+            "empty": "No meals",
+            "balanceHint": "Balance: intake kcal minus burnt kcal (basal metabolism times activity factor, plus training)"
+        },
         "search": "Search",
         "selectRecipe": "Choose recipe",
         "noFixedRecipe": "No fixed recipe",
-        "dailyMacros": {
-            "header": "Daily Macronutrients",
-            "carbsPerkg": "Carbs/kg",
-            "proteinPerkg": "Protein/kg",
-            "fatsPerkg": "Fats/kg",
-            "weeklyAvg": "Weekly Average"
+        "unsavedChanges": {
+            "text": "You have unsaved changes.",
+            "stay": "Keep editing",
+            "leave": "Leave without saving"
+        },
+        "recipePicker": {
+            "steps": "Preparation",
+            "changeType": "Change type",
+            "chooseRecipe": "Choose recipe",
+            "chooseRecipeHint": "Choose the {{type}} recipe",
+            "current": "Current",
+            "noneEmpty": "No recipe fits this type: it will be a free meal.",
+            "noneUnknown": "The recipe is picked when saving and the client can change it.",
+            "suggestHint": "The client gets this recipe and can pick another of the same type",
+            "fix": "Fix recipe",
+            "fixHint": "Shown with a lock, the client can't pick another",
+            "canChange": "they can change it",
+            "handAmountsNote": "You changed recipe amounts: unless it is fixed, if the client changes it, the new one is adjusted to these macros.",
+            "unfixConfirm": {
+                "text": "The recipe is fixed. If you save without fixing it, the client will be able to change it.",
+                "saveUnfixed": "Save without fixing",
+                "keepFixed": "Save fixed"
+            }
+        },
+        "cloneDialog": {
+            "weekTitle": "Clone the week of {{from}} into the week of {{to}}",
+            "dayTitle": "Clone {{from}} into {{to}}",
+            "weekWarning": "Everything in the target week is replaced: meals, training and comments.",
+            "dayWarning": "The meals in the target day are replaced.",
+            "askWeek": "Do you want to keep any recipe from this week?",
+            "askDay": "Do you want to keep any recipe from this day?",
+            "askHint": "Locked recipes are always kept.",
+            "emptyWeek": "The week you want to clone has no recipes.",
+            "emptyDay": "The day you want to clone has no recipes.",
+            "cloneAnyway": "Clone anyway",
+            "keepNone": "No, clone as usual",
+            "keepSome": "Yes, choose which",
+            "gridHint": "The recipe of unmarked meals is picked again.",
+            "all": "All",
+            "lock": "Lock: the client won't be able to change it",
+            "unlock": "Unlock: the client will be able to change it",
+            "lockGroup": "Keep all of {{name}} locked",
+            "unlockGroup": "Release all of {{name}}",
+            "summary": "Keeping {{kept}} of {{total}} recipes, {{fixed}} locked",
+            "confirm": "Clone"
+        },
+        "amountsCard": {
+            "open": "Edit amounts",
+            "title": "Amounts for this day",
+            "addFood": "Add food",
+            "amountOf": "Amount of {{name}}",
+            "typeAmounts": "Type amounts",
+            "typeAmountsHint": "Go back to the amounts of the recipe for this type",
+            "fix": "Fix recipe",
+            "fixHint": "The client can change the recipe: the new one would be adjusted to these macros. Click to fix it",
+            "fixed": "Recipe fixed",
+            "fixedHint": "The client can't change it. Click to remove the lock",
+            "added": "Added"
         },
         "daysOfWeek": {
             "0": "Monday",
@@ -86,10 +162,12 @@
             "training": "Training",
             "planing": "Planing",
             "event": "Event",
-            "selectedWeek": "Selected Week"
+            "selectedWeek": "Selected Week",
+            "prevWeek": "Previous week",
+            "nextWeek": "Next week"
         },
         "navigation": {
-            "header": "Navigate to",
+            "backToPlaning": "Back to planning",
             "presets": "Presets",
             "measures": "Measures",
             "appointments": "Appointments",
@@ -119,12 +197,17 @@
         "userInfo": {
             "email": "Email",
             "phone": "Phone",
-            "age": "Age",
             "weight": "Weight",
             "goal": "Goal",
             "lastSeenLabel": "Last seen",
             "lastSeen": "{{days}} days ago",
-            "neverSeen": "Last seen never"
+            "neverSeen": "Never",
+            "basal": "Basal",
+            "basalHint": "Basal metabolic rate this week (Mifflin-St Jeor), without the activity factor",
+            "activityFactor": "Activity factor",
+            "activityFactorHint": "Activity factor this week, from the client's measurements. Basal × factor is what they burn without training",
+            "activityFactorDefaultHint": "No activity factor measurement: {{value}} is used by default",
+            "defaultValue": "default"
         },
         "documentRow": {
             "header": "Document",
@@ -142,13 +225,15 @@
             "amount": "Amount",
             "remove": "Remove ingredient",
             "done": "Done",
-            "addToMeal": "+ Ingredients",
             "cellBadge": "{{count}} additional ingredients",
             "back": "Back",
             "recipeLines": "Recipe",
             "recipeLineRemoved": "Removed",
             "restore": "Put back",
-            "recipeChangeHint": "The new recipe is copied when saving: to adjust its amounts, open the meal again."
+            "searchHint": "Search food (Enter adds the first one)",
+            "mealTotal": "Meal",
+            "difference": "Difference",
+            "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g"
         },
         "currentMacros": "Meal macros",
         "recipeComment": {
@@ -225,7 +310,8 @@
                 "groups": {
                     "table": "Table",
                     "searchOptions": "Search Options",
-                    "comments": "Comments"
+                    "comments": "Comments",
+                    "planingToolbar": "Planning Toolbar"
                 },
                 "commands": {
                     "selectCell": "Select Cell",
@@ -242,7 +328,11 @@
                     "optionDown": "Next Option",
                     "confirmOption": "Confirm Option",
                     "cancelOption": "Cancel Option",
-                    "closeEditor": "Close Editor"
+                    "closeEditor": "Close Editor",
+                    "toggleDayTotals": "Toggle Day Totals",
+                    "toggleRowsMenu": "Toggle Visible Rows Menu",
+                    "toggleTrainingKcal": "Auto-Adjust: Training Kcal",
+                    "toggleTrainingCarbs": "Auto-Adjust: Training Carbs"
                 }
             },
             "invitations": {
@@ -787,6 +877,38 @@
         "statusDone": "Completed task"
     },
     "planing": {
+        "toolbar": {
+            "label": "Planning tools",
+            "dayTotalsHint": "Show or hide the daily totals bar",
+            "autoAdjust": "Auto adjust",
+            "trainingKcal": "Training kcal",
+            "trainingCarbs": "Training carbs",
+            "rows": "Visible rows",
+            "rowsHint": "Show or hide meals and rows of the table",
+            "meals": "Meals",
+            "moreOptions": "Order and more options in Settings"
+        },
+        "header": {
+            "clientData": "Client data",
+            "foodPreferences": {
+                "title": "Food preferences",
+                "empty": "No preferences",
+                "ingredients": "Foods",
+                "recipes": "Recipes",
+                "loadError": "The preferences could not be loaded. Please try again."
+            },
+            "notes": {
+                "title": "Notes",
+                "empty": "No notes",
+                "count_one": "{{count}} note",
+                "count_other": "{{count}} notes",
+                "pendingTasks_one": "{{count}} pending task",
+                "pendingTasks_other": "{{count}} pending tasks",
+                "showAll": "See all ({{count}})",
+                "showLess": "See only the latest",
+                "loadError": "The notes could not be loaded. Please try again."
+            }
+        },
         "autoAdjustMeals": {
             "title": "Automatic meal adjustment",
             "description": "Recalculates the day's meals when you change the training.",

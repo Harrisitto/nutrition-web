@@ -16,6 +16,7 @@ export const queryKeys = ({
     // Prefijo de la ficha de todos los clientes (p.ej. al borrar una dieta que tenian asignada)
     singleBase: ["user", "single"],
     single: ["user", "single", userId],
+    foodPreferences: ["user", "foodPreferences", userId, language],
     fromNutritionist: ["user", "myUsers", userId],
     formBrand: ["user", "brandUsers"],
     // Planificación de todos los clientes (p.ej. al borrar un documento adjunto a varios)
@@ -43,6 +44,19 @@ export const queryKeys = ({
     ],
     // Ingredientes añadidos a las comidas planificadas (user_planning_meal_ingredients)
     mealIngredientsBase: ["user", "mealIngredients", userId],
+    // Líneas que guardaría la base al poner una receta en una comida (ficha de la receta). Bajo mealIngredientsBase:
+    // la unidad de cada alimento sale de las otras comidas del cliente, así que se refrescan al guardar cualquiera
+    // macros "base": cantidades de partida; undefined: aún no se sabe el objetivo (consulta desactivada)
+    mealRecipeLines: (date: string, mealId: number, macros: TargetMacros | "base" | undefined, recipeId: number) => [
+      "user",
+      "mealIngredients",
+      userId,
+      "recipeLines",
+      date,
+      mealId,
+      macros,
+      recipeId,
+    ],
     mealIngredients: (start: string, end: string) => [
       "user",
       "mealIngredients",
@@ -68,6 +82,15 @@ export const queryKeys = ({
       "meals",
       start,
       end,
+    ],
+    // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
+    mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
+      "user",
+      "mealRecipePreview",
+      userId,
+      date,
+      mealId,
+      macros,
     ],
     racesBase: ["user", "races", userId],
     racePlan: (raceId: number) => ["user", "races", userId, "plan", raceId],
@@ -136,6 +159,7 @@ export const queryKeys = ({
       // Fechas "YYYY-MM-DD", ambas incluidas
       range: (start: string, end: string) => ["user", "notes", userId, "range", start, end],
       search: (search: string) => ["user", "notes", userId, "search", search],
+      list: ["user", "notes", userId, "list"],
       // Prefijo de todas las anteriores
       all: ["user", "notes", userId],
     },
@@ -165,6 +189,8 @@ export const queryKeys = ({
     recipeTypeBase: ["data", "recipeType"],
     recipeType: (id: number | null) => ["data", "recipeType", language, id],
     measures: ["data", "measures"],
+    // Ids fijos del catálogo (data/catalogIds.ts)
+    customRecipeTypeId: ["data", "catalogIds", "customRecipeType"],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],
     // Novedades de la app publicadas entre dos fechas "YYYY-MM-DD" (nutri_updates)
@@ -174,6 +200,8 @@ export const queryKeys = ({
     unseenUpdates: ["data", "updates", userId, "unseen"],
     documents: ["data", "documents", userId],
     singleRecipe: (id: number) => ["data", "recipe", id, language],
+    // Foto y preparación de la receta de una comida (vista rápida de la tabla)
+    mealRecipe: (id: number) => ["data", "mealRecipe", id, language],
     // Prefijo de todas las busquedas de recetas del idioma
     recipesBase: ["data", "recipes", language],
     recipes: (typeIds: number[]) => ["data", "recipes", language, searchStr, [...typeIds].sort((a, b) => a - b)],

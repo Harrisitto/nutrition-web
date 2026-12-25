@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppSelector } from "@src/store/store";
-import type { RowInfo } from "../types";
+import type { RowInfo } from "../rowInfo";
 
 interface TableSelection {
   row: number;

@@ -5903,6 +5903,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      catalog_measurements_select_activity_factor: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       check_date_range: {
         Args: { p_end_date: string; p_start_date: string }
         Returns: undefined

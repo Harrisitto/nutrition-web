@@ -1,0 +1,154 @@
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { MealDraft } from "@src/helpers/mealDraft";
+import { useUnitLabel, type CustomIngredient } from "@src/services/tanstack/data/ingredients";
+
+interface MealAmountFieldsProps {
+  draft: MealDraft;
+  onChange: (draft: MealDraft) => void;
+  foodOf: (ingredientId: number) => CustomIngredient | null | undefined;
+  /** «Añadir alimento», debajo de las cantidades */
+  onAdd: () => void;
+  /** Sin alimentos */
+  emptyText?: string;
+  /** Al abrirse, el foco va a la primera cantidad */
+  focusFirst?: boolean;
+}
+
+const linkButtonStyle =
+  "flex items-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-nutrition-green hover:bg-nutrition-green/10";
+const rowButtonStyle = "shrink-0 rounded-md p-1 transition-colors";
+
+// Fuera del tabulador, que va de cantidad en cantidad (escribir 0 también quita una línea), y sin quitar el foco al
+// pulsar: Enter sigue guardando desde donde se estaba escribiendo
+const keepFocus = (e: MouseEvent) => e.preventDefault();
+
+/**
+ * Alimentos de una comida con su cantidad editable y su papelera (un adicional sale; una línea de la receta se queda
+ * a 0, quitada). No guarda: el borrador lo lleva quien la usa
+ */
+const MealAmountFields = ({
+  draft,
+  onChange,
+  foodOf,
+  onAdd,
+  emptyText,
+  focusFirst = false,
+}: MealAmountFieldsProps) => {
+  const { t } = useTranslation();
+  const unitLabel = useUnitLabel();
+  const { rows } = draft;
+
+  return (
+    <div className="space-y-2">
+      {rows.length > 0 ? (
+        // Una rejilla para toda la lista (nombre, cantidad, unidad, botón): la columna de la unidad mide lo que la más
+        // larga de la lista, hasta 72 px ("Cacito (scoop)" pasa a dos líneas). Las cantidades quedan alineadas y la
+        // papelera junto a la unidad, sin el hueco de un ancho fijo
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-1 divide-y divide-nutrition-green/10 text-xs text-text-body">
+          {rows.map((row, index) => {
+            const name = foodOf(row.ingredientId)?.name ?? "-";
+            const isRemoved = row.recipeId !== null && row.isValid && row.amount === 0;
+            return (
+              <li key={MealDraft.key(row)} className="col-span-4 grid grid-cols-subgrid items-center py-1">
+                <span className="flex min-w-0 items-center gap-1.5 pr-2">
+                  <span className={`min-w-0 truncate ${isRemoved ? "opacity-60" : ""}`}>{name}</span>
+                  {isRemoved && (
+                    <span className="shrink-0 text-[10px] font-semibold italic text-nutrition-red">
+                      {t("data:dashboardTable.ingredients.recipeLineRemoved")}
+                    </span>
+                  )}
+                  {/* Un alimento añadido no es de la receta: se queda aunque el cliente cambie de receta */}
+                  {row.recipeId === null && (
+                    <span className="shrink-0 rounded bg-nutrition-green/15 px-1.5 py-0.5 text-[10px] font-semibold text-nutrition-green">
+                      {t("data:dashboardTable.amountsCard.added")}
+                    </span>
+                  )}
+                </span>
+                <label className="contents">
+                  <input
+                    autoFocus={focusFirst && index === 0}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={row.text}
+                    aria-label={t("data:dashboardTable.amountsCard.amountOf", { name })}
+                    aria-invalid={!row.isValid}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => onChange(draft.write(row, e.target.value))}
+                    className={`w-16 rounded-md border px-2 py-1 text-right font-semibold tabular-nums text-dark-green outline-none ${
+                      isRemoved ? "opacity-60" : ""
+                    } ${
+                      !row.isValid
+                        ? "border-nutrition-red"
+                        : "border-nutrition-green/30 focus:border-dark-green"
+                    }`}
+                  />
+                  <span
+                    className={`max-w-[4.5rem] break-words leading-tight text-text-muted ${isRemoved ? "opacity-60" : ""}`}
+                  >
+                    {unitLabel(row.unitId)}
+                  </span>
+                </label>
+                {isRemoved ? (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onMouseDown={keepFocus}
+                        onClick={() => onChange(draft.restore(row))}
+                        title={t("data:dashboardTable.ingredients.restore")}
+                        aria-label={`${t("data:dashboardTable.ingredients.restore")}: ${name}`}
+                        className={`${rowButtonStyle} text-dark-green hover:bg-nutrition-green/10`}
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onMouseDown={keepFocus}
+                        onClick={() => onChange(draft.remove(row))}
+                        title={t("data:dashboardTable.ingredients.remove")}
+                        aria-label={`${t("data:dashboardTable.ingredients.remove")}: ${name}`}
+                        className={`${rowButtonStyle} text-nutrition-red hover:bg-nutrition-red/10`}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
+                    )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        !!emptyText && <p className="text-xs text-text-muted">{emptyText}</p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <button
+          type="button"
+          autoFocus={focusFirst && rows.length === 0}
+          onClick={onAdd}
+          className={linkButtonStyle}
+        >
+          <Plus className="size-3.5" aria-hidden />
+          {t("data:dashboardTable.amountsCard.addFood")}
+        </button>
+        {/* Las cantidades del tipo, si las que hay son otras */}
+        {draft.differsFromRecipe && (
+          <button
+            type="button"
+            title={t("data:dashboardTable.amountsCard.typeAmountsHint")}
+            onClick={() => onChange(draft.applyRecipe())}
+            className={linkButtonStyle}
+          >
+            <RotateCcw className="size-3.5" aria-hidden />
+            {t("data:dashboardTable.amountsCard.typeAmounts")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default MealAmountFields;

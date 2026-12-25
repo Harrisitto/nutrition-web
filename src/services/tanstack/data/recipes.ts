@@ -4,12 +4,11 @@ import { queryKeys } from "../keys";
 import { useEffect, useState } from "react";
 import { supabase } from "@src/services/supabase/client";
 import type { SupportedLanguage } from "@src/services/i18n/config";
-import type { TargetMacros } from "@src/services/supabase/database";
-import { Macros } from "@src/helpers/macros";
+import type { Macros } from "@src/helpers/macros";
 import { queryClient } from "../queryClient";
 import { useGetAuthSession } from "../auth/get";
 import { useAppSelector } from "../../../store/store";
-import { mealIngredientMacros } from "./ingredients";
+import { recipeMacros } from "@src/helpers/food";
 
 /*
  * Recetas del catálogo (vista catalog_recipes: publicadas y revisadas, las globales de los editores y las
@@ -56,20 +55,6 @@ export const selectRecipeInfo = (lang: SupportedLanguage) => {
     nutri_recipe: nutri_recipe_ratings(rating)
 ` as const;
 }
-
-/** Macros de una receta con las cantidades de sus alimentos */
-const recipeMacros = (
-    ingredients: {
-        amount: number;
-        unit_id: number;
-        ingredient: Parameters<typeof mealIngredientMacros>[0] | null;
-    }[],
-) =>
-    Macros.sum(
-        ingredients.flatMap(({ amount, unit_id, ingredient }) =>
-            ingredient ? [mealIngredientMacros(ingredient, amount, unit_id)] : [],
-        ),
-    );
 
 export const useFetchRecipes = ({
     searchStr = '',
@@ -145,24 +130,25 @@ export const useFetchTopRecipesForUser = ({
     /** null: solo por `macros` */
     typeId?: number | null;
     mealId?: number;
-    macros?: TargetMacros | null;
+    macros?: Macros | null;
     search?: string;
     enabled?: boolean;
 }) => {
     const langCode = useLanguageCode();
     const userId = useAppSelector(state => state.config.selectedUserId);
+    const target = macros?.toTarget() ?? null;
 
     return useInfiniteQuery({
         queryKey: queryKeys({
             language: langCode,
             userId,
             searchStr: search,
-        }).data.topRecipesForUser(typeId, mealId, macros),
+        }).data.topRecipesForUser(typeId, mealId, target),
         queryFn: async ({ pageParam }) => {
             const { data, error } = await supabase.rpc("scored_search_recipes_for_type", {
                 p_client_id: userId!,
                 p_type_id: typeId ?? undefined,
-                p_macros: macros ?? undefined,
+                p_macros: target ?? undefined,
                 p_lang: langCode,
                 p_search: search || undefined,
                 p_page_size: TOP_RECIPES_PAGE_SIZE,
@@ -232,26 +218,25 @@ export const useFetchRecipesIngredientsForType = ({
     macros = null,
     recipeIdPages,
     source,
-    enabled = true,
 }: {
     /** null: solo por `macros` */
     typeId: number | null;
-    macros?: TargetMacros | null;
+    macros?: Macros | null;
     recipeIdPages: number[][];
     source: "catalog" | "custom";
-    enabled?: boolean;
 }) => {
     const lang = useLanguageCode();
     const userId = useAppSelector(state => state.config.selectedUserId);
+    const target = macros?.toTarget() ?? null;
 
     /** Líneas escaladas de las recetas que encajan, con su recipe_id */
     const fetchScaled = async (recipeIds: number[]) => {
-        if (macros) {
+        if (target) {
             const { data, error } = await supabase
                 .rpc("preview_recipes_for_macros", {
                     p_client_id: userId!,
                     p_recipe_ids: recipeIds,
-                    p_macros: macros,
+                    p_macros: target,
                     p_lang: lang,
                 })
                 .order("ingredient_id");
@@ -280,8 +265,8 @@ export const useFetchRecipesIngredientsForType = ({
     return useQueries({
         queries: recipeIdPages.map((recipeIds) => ({
             queryKey: source === "catalog"
-                ? queryKeys({ language: lang, userId }).data.recipeIngredientsForType(typeId, recipeIds, macros)
-                : queryKeys({ language: lang, userId }).user.customRecipeIngredientsForType(typeId, recipeIds, macros),
+                ? queryKeys({ language: lang, userId }).data.recipeIngredientsForType(typeId, recipeIds, target)
+                : queryKeys({ language: lang, userId }).user.customRecipeIngredientsForType(typeId, recipeIds, target),
             queryFn: async (): Promise<RecipeIngredientsPage> => {
                 const scaled = await fetchScaled(recipeIds);
 
@@ -315,7 +300,7 @@ export const useFetchRecipesIngredientsForType = ({
 
                 return recipeIds.map((id) => [id, byRecipe.get(id) ?? []]);
             },
-            enabled: enabled && recipeIds.length > 0 && (!macros || !!userId),
+            enabled: recipeIds.length > 0 && (!target || !!userId),
             staleTime: 5 * 60 * 1000,
         })),
         combine: combineRecipeIngredients,
@@ -359,6 +344,35 @@ export const useFetchRecipeInfo = ({
         enabled: !!recipeId,
     });
 }
+
+/**
+ * Foto y preparación de la receta de una comida planificada (vista rápida de la tabla). Puede ser del
+ * catálogo o propia del cliente o de su nutricionista; null si no se puede ver (p. ej. de un nutricionista
+ * anterior). Las cantidades no salen de aquí: son las de la comida (user_planning_meal_ingredients)
+ */
+export const useFetchMealRecipe = ({ recipeId }: { recipeId: number | null }) => {
+    const langCode = useLanguageCode();
+
+    return useQuery({
+        queryKey: queryKeys({ language: langCode }).data.mealRecipe(recipeId ?? 0),
+        queryFn: async () => {
+            const select = `id, name: name->>${langCode}, description: description->>${langCode}` as const;
+            const [catalog, own, [url]] = await Promise.all([
+                supabase.from("catalog_recipes").select(select).eq("id", recipeId!).maybeSingle(),
+                supabase.from("user_recipes").select(select).eq("id", recipeId!).maybeSingle(),
+                signRecipeImages([recipeId!]),
+            ]);
+            const error = catalog.error ?? own.error;
+            if (error) {
+                throw error;
+            }
+            const recipe = catalog.data ?? own.data;
+            return recipe ? { ...recipe, url } : null;
+        },
+        enabled: recipeId !== null,
+        staleTime: 5 * 60 * 1000,
+    });
+};
 
 /**
  * Valoración del nutricionista (0-100). nutri_recipe_ratings no admite upsert (INSTEAD OF): se cambia la

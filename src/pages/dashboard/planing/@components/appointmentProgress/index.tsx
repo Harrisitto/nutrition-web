@@ -1,4 +1,4 @@
-import { useFetchClientThemesProgress } from "../../../../../services/tanstack/user/appointments";
+import { useFetchClientThemesProgress } from "@src/services/tanstack/user/appointments";
 import { AssignThemeCard } from "./assignTheme";
 
 // Unidades del viewBox: el tamaño en pantalla lo da --ring (progressStyles.card)

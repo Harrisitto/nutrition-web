@@ -2,10 +2,11 @@ import FromDate from "@src/helpers/dates";
 import { kcalByDate } from "@src/helpers/nutrition";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useAppSelector } from "@src/store/store";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
-import type { TargetMacros, ViewRow } from "@src/services/supabase/database";
+import type { ViewRow } from "@src/services/supabase/database";
+import type { Macros } from "@src/helpers/macros";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
 import { invalidateMacros, mealMacrosOptions } from "./macros";
@@ -49,7 +50,7 @@ export type PlaningMealInput = Partial<
   Pick<ViewRow<"user_planning_meals">, "date" | "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
 > & {
   /** Macros que se pautan; null: sin pauta («Receta propia»). Sin `target`, la comida se queda con las suyas */
-  target?: TargetMacros | null;
+  target?: Macros | null;
 };
 
 /**
@@ -57,12 +58,45 @@ export type PlaningMealInput = Partial<
  * calcularlo igual: si no, `setQueryData` escribe en una clave que nadie lee.
  */
 const mealsWeekRange = (date: FromDate, prevRange = 0, postRange = 0) => ({
-  monday: date.incrementDay(prevRange).thisMonday(),
-  sunday: date.incrementDay(postRange).thisSunday(),
+  start: date.incrementDay(prevRange).weekRange().start,
+  end: date.incrementDay(postRange).weekRange().end,
 });
 
 /** Una fila por (fecha, comida). */
 const mealSlotId = (meal: MealType) => `${meal.date}-${meal.meal_id}`;
+
+/** Comidas del cliente entre dos fechas ("YYYY-MM-DD", ambas incluidas), con su tipo y su receta */
+export const planingMealsOptions = ({
+  userId,
+  language,
+  start,
+  end,
+}: {
+  userId: string | null;
+  language: ReturnType<typeof useLanguageCode>;
+  start: string;
+  end: string;
+}) =>
+  queryOptions({
+    queryKey: queryKeys({ userId, language }).user.meals(start, end),
+    queryFn: async () => {
+      if (!userId) throw new Error("User ID is required to fetch meals");
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .select(selectFromMeal(language))
+        // Solo una línea de la receta por comida: basta para su nombre
+        .not("recipe_rows.recipe_id", "is", null)
+        .limit(1, { referencedTable: "recipe_rows" })
+        .eq("client_id", userId)
+        .gte("date", start)
+        .lte("date", end);
+
+      if (error) throw new Error(error.message);
+
+      return data.map(withRecipe);
+    },
+    enabled: !!userId,
+  });
 
 export const useFetchPlaningMealsForDate = ({ 
   date,
@@ -80,34 +114,15 @@ export const useFetchPlaningMealsForDate = ({
   const safeDate = date ?? new FromDate(d);
   // Por defecto 0: con el antiguo 1, un domingo seleccionado saltaba a la
   // semana siguiente (`thisMonday()` de un domingo ya devuelve su propio lunes).
-  const { monday, sunday } = mealsWeekRange(
+  const { start, end } = mealsWeekRange(
     safeDate,
     Math.floor(prevRange ?? 0),
     Math.floor(postRange ?? 0),
   );
 
-  const query = useQuery({
-    queryKey: queryKeys({
-      userId,
-      language,
-    }).user.meals(monday.save(), sunday.save()),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLE_NAME)
-        .select(selectFromMeal(language))
-        // Solo una línea de la receta por comida: basta para su nombre
-        .not("recipe_rows.recipe_id", "is", null)
-        .limit(1, { referencedTable: "recipe_rows" })
-        .eq("client_id", userId!)
-        .gte("date", monday.save())
-        .lte("date", sunday.save());
-
-      if (error) throw new Error(error.message);
-
-      return data.map(withRecipe);
-    },
-    enabled: !!userId,
-  });
+  const query = useQuery(
+    planingMealsOptions({ userId, language, start, end }),
+  );
 
   const createMap = useCallback(() => {
     const map = new Map<string, NonNullable<typeof query.data>>();
@@ -146,6 +161,92 @@ export const useFetchMealsKcalForDateRange = ({
   });
 };
 
+/**
+ * Las macros como las reciben las RPC de este archivo. null: sin macros («Receta propia»: cantidades de partida de la
+ * receta, o comida sin pauta); undefined: aún no se sabe el objetivo
+ */
+const toRpcMacros = (macros: Macros | null | undefined) =>
+  macros && (macros.isEmpty ? null : macros.toTarget());
+
+/**
+ * Id de la receta que saldría en una comida con esas macros sin elegir ninguna (RPC
+ * user_planning_meals_preview_recipe); null si ninguna encaja. Sin macros no se pide. Para que quede la misma hay que
+ * guardar la comida con ella, sin fijar: la base de datos no garantiza elegir dos veces la misma
+ */
+export const useFetchMealRecipePreview = ({
+  date,
+  mealId,
+  macros,
+  enabled = true,
+}: {
+  date: FromDate;
+  mealId: number;
+  macros: Macros | null | undefined;
+  enabled?: boolean;
+}) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const day = date.save();
+  const target = toRpcMacros(macros);
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, target ?? null),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("user_planning_meals_preview_recipe", {
+        p_client_id: userId!,
+        p_date: day,
+        p_meal_id: mealId,
+        p_macros: target!,
+      });
+      if (error) throw error;
+      return data;
+    },
+    enabled: enabled && !!userId && !!target,
+    // Depende de toda la planificación del cliente: se pide en cada apertura. Sin ella se puede guardar igual
+    gcTime: 0,
+    retry: false,
+  });
+};
+
+/** Línea de una receta en una comida: alimento, cantidad y unidad */
+export type MealRecipeLine = { ingredientId: number; amount: number; unitId: number };
+
+/**
+ * Líneas que guarda la base al poner esa receta (del catálogo o propia) en esta comida con esas macros, sin guardar
+ * nada (RPC user_planning_meals_recipe_lines): en la unidad con la que el cliente tomó cada alimento por última vez
+ * y, si alguno cambia de unidad, el resto reajustado. Sin `data` mientras llegan, sin receta o sin saber el objetivo
+ */
+export const useFetchMealRecipeLines = ({
+  date,
+  mealId,
+  macros,
+  recipeId,
+}: {
+  date: FromDate;
+  mealId: number;
+  macros: Macros | null | undefined;
+  recipeId: number | null;
+}) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const day = date.save();
+  const target = toRpcMacros(macros);
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.mealRecipeLines(day, mealId, target === null ? "base" : target, recipeId ?? 0),
+    queryFn: async (): Promise<MealRecipeLine[]> => {
+      const { data, error } = await supabase.rpc("user_planning_meals_recipe_lines", {
+        p_client_id: userId!,
+        p_date: day,
+        p_meal_id: mealId,
+        p_recipe_id: recipeId!,
+        p_macros: target ?? null,
+      });
+      if (error) throw error;
+      return data.map((row) => ({ ingredientId: row.ingredient_id, amount: row.amount, unitId: row.unit_id }));
+    },
+    enabled: !!userId && target !== undefined && recipeId !== null,
+  });
+};
+
 export const useMutatePlaningMeals = ({
   forDate,
 }: {
@@ -174,7 +275,8 @@ export const useMutatePlaningMeals = ({
         date: m.date ?? safeDate.save(),
         meal_id: m.meal_id!,
         target: m.target,
-        // Solo es fija si se eligió receta a mano
+        // Sin fijar por defecto. Con recipe_id y sin fijar es una receta sugerida: sale esa y el cliente
+        // puede cambiarla
         is_fixed_recipe: m.is_fixed_recipe ?? false,
         recipe_id: m.recipe_id ?? null,
         recipe_comment: m.recipe_comment,
@@ -192,18 +294,14 @@ export const useMutatePlaningMeals = ({
       const findPrevious = (m: { date: string; meal_id: number }) =>
         previous.find((p) => p.date === m.date && p.meal_id === m.meal_id);
 
-      // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si la receta
-      // es fija, o null al soltarla (la base de datos elige otra); si no, la elegida se queda y
-      // guardar solo el comentario no cambia la receta. recipe_comment solo si se envía: los
-      // días predefinidos no lo traen y no deben borrarlo. Las macros, igual: solo si se pautan otras
+      // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si se ha elegido
+      // receta (fija o sugerida), o null al soltar una fija (la base de datos elige otra); si no, la
+      // que tenía se queda y guardar solo el comentario no cambia la receta. recipe_comment solo si
+      // se envía: los días predefinidos no lo traen y no deben borrarlo. Las macros, igual: solo si se pautan otras
       const payload = safeMeals.map(({ recipe_id, recipe_comment, target, ...m }) => ({
         ...m,
-        ...(target !== undefined && {
-          carbs: target?.carbs ?? null,
-          protein: target?.protein ?? null,
-          fat: target?.fat ?? null,
-        }),
-        ...(m.is_fixed_recipe
+        ...(target !== undefined && (toRpcMacros(target) ?? { carbs: null, protein: null, fat: null })),
+        ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
           : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
         ...(recipe_comment !== undefined && { recipe_comment }),
@@ -241,12 +339,12 @@ export const useMutatePlaningMeals = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
-      const { monday, sunday } = mealsWeekRange(safeDate);
+      const { start, end } = mealsWeekRange(safeDate);
       queryClient.setQueryData(
         queryKeys({
           userId,
           language,
-        }).user.meals(monday.save(), sunday.save()),
+        }).user.meals(start, end),
        (oldData: MealType[] | undefined) => {
           if (!oldData) return oldData;
           const incoming = new Map(data.map((m) => [mealSlotId(m), m]));
@@ -302,12 +400,12 @@ export const useDeletePlaningMeal = ({
       if (!data) return;
       // La clave era (día, día) y la query guarda por (lunes, domingo): el
       // borrado nunca llegaba a tocar la caché que lee la tabla.
-      const { monday, sunday } = mealsWeekRange(safeDate);
+      const { start, end } = mealsWeekRange(safeDate);
       queryClient.setQueryData(
         queryKeys({
           userId,
           language,
-        }).user.meals(monday.save(), sunday.save()),
+        }).user.meals(start, end),
        (oldData: MealType[] | undefined) => {
           if (!oldData) return oldData;
           const deleted = new Set(data.map((m) => `${m.date}-${m.meal_id}`));
@@ -322,7 +420,7 @@ export const useDeletePlaningMeal = ({
 }
 
 /** Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes */
-const useInvalidateCopiedMeals = () => {
+export const useInvalidateCopiedMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
@@ -338,15 +436,10 @@ const useInvalidateCopiedMeals = () => {
 };
 
 /**
- * Clona las comidas de un día en otro (RPC user_planning_days_clone, una sola transacción): todas las
- * comidas (`user_planning_meals`) y sus ingredientes (`user_planning_meal_ingredients`). El destino
- * queda igual que el origen. No toca el día (`user_planning_days`: entreno, comentarios...)
- */
-/**
  * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
  * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
  */
-const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
+export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
   const results = await Promise.allSettled(calls);
   const errors = results.flatMap((result) =>
     result.status === "rejected"
@@ -361,34 +454,9 @@ const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
 };
 
 /**
- * Clona las comidas de varios días (RPC user_planning_days_clone, una por par, en paralelo). Cada RPC es una
- * transacción: si una falla las demás se guardan igual. Se invalida una sola vez, al acabar todas
- * (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos)
- */
-export const useCloneDayMeals = () => {
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-  const invalidate = useInvalidateCopiedMeals();
-
-  return useMutation({
-    mutationFn: async (clones: { from: FromDate; to: FromDate }[]) => {
-      if (!userId) throw new Error("User ID is required to clone a day");
-      await runAll(
-        clones.map(({ from, to }) =>
-          supabase.rpc("user_planning_days_clone", {
-            p_client_id: userId,
-            p_from: from.save(),
-            p_to: to.save(),
-          }),
-        ),
-      );
-    },
-    onSettled: invalidate,
-  });
-};
-
-/**
- * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Igual que useCloneDayMeals:
- * cada copia es atómica por separado y se invalida una vez al acabar todas
+ * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
+ * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos). Copia la misma receta con sus
+ * cantidades y su candado; solo elige una si el origen no tiene
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);

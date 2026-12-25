@@ -1,5 +1,4 @@
-import FromDate from "@src/helpers/dates";
-import { useFetchUserWeightForDateRange } from "@src/services/tanstack/user/info";
+import { useBasalTexts, useThisWeekWeight } from "./hooks";
 import {
   useFetchSingleUser,
   useUpdateClientGoal,
@@ -16,13 +15,16 @@ import { ClientDietSelect } from "@src/components/shared/diet/clientDietSelect";
 
 const InfoRow = ({
   label,
+  title,
   children,
 }: {
   label: string;
+  /** Lo que explica el dato al pasar el ratón */
+  title?: string;
   children: ReactNode;
 }) => {
   return (
-    <div className={metricStyles.row}>
+    <div className={metricStyles.row} title={title}>
       <span className={metricStyles.label}>{label}</span>
       <span className={metricStyles.value}>{children}</span>
     </div>
@@ -118,32 +120,8 @@ export const Phone = () => {
   );
 };
 
-export const Age = () => {
-  const infoQuery = useFetchSingleUser();
-  const { t } = useTranslation();
-  const age = useMemo(() => {
-    if (!infoQuery.data || !infoQuery.data?.birth_date) return null;
-    const birthDate = infoQuery.data.birth_date;
-    const today = new Date();
-    const birth = new Date(birthDate);
-    let age = today.getFullYear() - birth.getFullYear();
-    const m = today.getMonth() - birth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    return age;
-  }, [infoQuery.data]);
-
-  if (age === null) return null;
-  return <InfoRow label={t("data:dashboardTable.userInfo.age")}>{age}</InfoRow>;
-};
-
 export const Weight = () => {
-  const date = new FromDate();
-  const weight = useFetchUserWeightForDateRange({
-    startDate: date.thisMonday(),
-    endDate: date.thisSunday(),
-  });
+  const weight = useThisWeekWeight();
   const { t } = useTranslation();
 
   if (!weight.data) return null;
@@ -151,6 +129,24 @@ export const Weight = () => {
     <InfoRow
       label={t("data:dashboardTable.userInfo.weight")}
     >{`${weight.data} kg`}</InfoRow>
+  );
+};
+
+/** Metabolismo basal sin el factor de actividad y el factor, de la semana actual como el peso */
+export const BasalAndFactor = () => {
+  const texts = useBasalTexts();
+  const { t } = useTranslation();
+
+  if (!texts) return null;
+  return (
+    <>
+      <InfoRow label={t("data:dashboardTable.userInfo.basal")} title={texts.basalHint}>
+        {texts.basal}
+      </InfoRow>
+      <InfoRow label={t("data:dashboardTable.userInfo.activityFactor")} title={texts.factorHint}>
+        {texts.factor}
+      </InfoRow>
+    </>
   );
 };
 
@@ -220,7 +216,7 @@ const metricStyles = {
   container:
     "w-full flex flex-row items-stretch gap-3 p-2 bg-white-green/30 rounded-2xl border border-fade-green shadow-xs overflow-x-auto",
 
-  // Tarjeta base para InfoRow (Email, Phone, Weight, Age, LastSeen)
+  // Tarjeta base para InfoRow
   row: "flex flex-col justify-center gap-1 px-4 py-2.5 bg-white rounded-xl border border-fade-green shadow-2xs hover:border-nutrition-green/40 transition-all duration-200 min-w-fit shrink-0",
 
   // Etiqueta (LABEL)
@@ -233,7 +229,7 @@ const metricStyles = {
   // Enlaces interactivos (Email, WhatsApp)
   link: "text-xs font-semibold text-nutrition-blue hover:text-nutrition-green transition-colors duration-200 underline decoration-nutrition-blue/30 hover:decoration-nutrition-green",
 
-  // Tarjeta especial para Goal (ahora integrada en la misma línea visual)
+  // Tarjeta especial para Goal
   card: "flex flex-col justify-between gap-1 p-2.5 bg-white rounded-xl border border-fade-green shadow-2xs focus-within:border-nutrition-green/60 transition-all duration-200 flex-1 min-w-[220px]",
 
   cardTitle:

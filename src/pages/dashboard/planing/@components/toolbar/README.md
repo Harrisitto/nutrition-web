@@ -1,0 +1,44 @@
+# Botonera de la planificación
+
+[index.tsx](index.tsx) (`PlaningToolbar`) va entre la cabecera del cliente y la tabla semanal. Junta en un sitio fijo
+los controles de la tabla, que antes estaban repartidos (la tarjeta de ajuste automático bajo el calendario, el botón de
+la barra en la fila "Generar"). Todo son preferencias del nutricionista del slice `config`, no datos del cliente.
+
+| Grupo | Botones | Tecla | Estado |
+|---|---|---|---|
+| Totales del día (izquierda) | Muestra u oculta la barra fija. Su detalle se abre solo desde la propia barra (⇕) | 1 | `showRowsInTable.dayTotals` (se guarda) |
+| Filas visibles (izquierda, junto al anterior) | Desplegable ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con las comidas y las filas fijas de la tabla, y un enlace a Configuración → Teclado, donde además se ordenan las comidas | 2 | `showMealsInTable`, `showRowsInTable` (se guardan) |
+| Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | 8 y 9 | `autoAdjustMeals` (se guarda) |
+
+- Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el desplegable),
+  se cambian en Configuración → Teclado y no actúan mientras se escribe en un campo ni con un modal abierto.
+- Cada botón enseña su tecla ([@components/shortcutKey.tsx](@components/shortcutKey.tsx)).
+- Se queda fija arriba mientras se baja por la tabla.
+- Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).
+- La navegación de la tabla escucha el teclado en `window`: la botonera corta Enter, espacio y Escape para que no abran
+  ni cierren además la celda seleccionada.
+- El desplegable de filas se cierra al pulsar fuera o con Escape. Se abre hacia abajo con el alto que quede hasta el
+  borde de la pantalla, o hacia arriba si abajo no hay sitio.
+
+La cabecera de encima sale plegada para que la tabla quede cerca del calendario. Tiene tres apartados, que se abren y se
+pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
+(`config.planingHeaderExpanded`, sin persistir):
+
+- **Datos del cliente** ([../header/collapsible.tsx](../header/collapsible.tsx)): plegados enseñan solo una línea con el
+  peso, el basal, el factor de actividad, el objetivo y la dieta asignada.
+- **Preferencias alimenticias** ([../header/foodPreferences.tsx](../header/foodPreferences.tsx)): solo para verlas.
+  Plegadas enseñan todas en una línea; abiertas, separadas en alimentos y recetas.
+- **Notas** ([../header/notes.tsx](../header/notes.tsx)): el formulario de nota nueva y, debajo, las 3 últimas del
+  cliente, con o sin consulta, y un botón para verlas todas (`useFetchClientNotes`). Se editan, se completan y se eliminan
+  ahí mismo. Plegadas enseñan cuántas hay y cuántas tareas quedan pendientes. Solo las ve el nutricionista. Al plegar
+  no se pierde lo escrito; al cambiar de cliente sí, para no guardarlo en otro.
+
+Lo que se teclea en los campos de la cabecera no llega a la navegación de la tabla, que escucha en `window`
+([../header/keyboard.ts](../header/keyboard.ts)): si no, en una nota las flechas no moverían el cursor y Enter no
+saltaría de línea.
+
+El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso.
+Los dos salen de la RPC `user_measurements_bmr` (basal sin el factor, factor y si es el de por defecto), que
+resuelve el factor en la base; `get_bmr` es su producto. Una sola consulta: `useFetchBmr` (el producto, para los
+balances) y `useFetchBmrBreakdown` (por separado) la comparten, y se vuelve a pedir al añadir o borrar una medición.
+Sin ningún registro del factor se avisa con «por defecto».

@@ -1,4 +1,5 @@
 import type FromDate from "@src/helpers/dates";
+import type PlannedMeal from "@src/helpers/plannedMeal";
 
 export const ALL_IDS = {
   INPUT_PRESET: "preset",
@@ -8,14 +9,6 @@ export const ALL_IDS = {
   INPUT_TRAINING_HC: "trainingHc",
   INPUT_TRAINING_KCAL: "trainingKcal",
   INPUT_RACES: "races",
-  HEADER_ENERGY_BALANCE: "headerEnergyBalance",
-  DISPLAY_INTAKE_KCAL: "displayIntakeKcal",
-  DISPLAY_BURNT_KCAL: "displayBurntKcal",
-  DISPLAY_ENERGY_BALANCE: "displayEnergyBalance",
-  HEADER_DAILY_MACROS: "headerDailyMacros",
-  DISPLAY_CARBS_PER_KG: "displayCarbsPerKg",
-  DISPLAY_PROTEIN_PER_KG: "displayProteinPerKg",
-  DISPLAY_FAT_PER_KG: "displayFatPerKg",
   HEADER_COMMENTS: "headerComments",
   INPUT_COMMENTS: "inputComments",
   INPUT_EVENTS: "inputEvents",
@@ -108,57 +101,36 @@ export class RowInfo {
   }
 }
 
-/** Receta de una comida para la celda: su nombre y si la fijó el nutricionista */
-export type MealRecipeInfo = { name: string; isFixed: boolean };
-
 /**
  * CLASS USED WHEN PROGRAMMATIC ROW CREATION FOR MEALS IS NEEDED
  */
 export class MealRowInfo extends RowInfo {
   mealId: number;
-  // Fecha ("YYYY-MM-DD") -> kcal de la comida de ese dia (receta y adicionales)
-  private kcalByDate: Map<string, number>;
-  // Fecha ("YYYY-MM-DD") -> receta de la comida de ese dia ("Comida libre" si no tiene)
-  private recipes: Map<string, MealRecipeInfo>;
-  // Fecha ("YYYY-MM-DD") -> comentario del nutricionista sobre la receta
-  private recipeComments: Map<string, string>;
+  // Fecha ("YYYY-MM-DD") -> comida de ese día
+  private meals: Map<string, PlannedMeal>;
 
-  constructor(
-    mealId: number,
-    kcalByDate: Map<string, number>,
-    recipes = new Map<string, MealRecipeInfo>(),
-    recipeComments = new Map<string, string>(),
-  ) {
+  constructor(mealId: number, meals = new Map<string, PlannedMeal>()) {
     super({
       id: "INPUT_MEAL",
       isEditable: "meals",
       isFullWidth: false,
     });
     this.mealId = mealId;
-    this.kcalByDate = kcalByDate;
-    this.recipes = recipes;
-    this.recipeComments = recipeComments;
+    this.meals = meals;
+    // El valor de la celda es el nombre del tipo
+    this.addMap(Array.from(meals, ([date, meal]) => [date, meal.typeName]));
   }
 
-  getKcal(date: string) {
-    return this.kcalByDate.get(date) ?? 0;
-  }
-
-  /** Receta de la comida, o undefined si ese dia no hay comida */
-  getRecipe(date: string) {
-    return this.recipes.get(date);
-  }
-
-  /** Comentario sobre la receta, o undefined si ese dia no hay */
-  getRecipeComment(date: string) {
-    return this.recipeComments.get(date);
+  /** La comida de ese día, o undefined si no hay */
+  getMeal(date: string) {
+    return this.meals.get(date);
   }
 
   /** Sin un tipo cercano, el nombre de la receta, como en la celda */
   override getDisplayText(date: string) {
     return this.map.get(date)
       ? super.getDisplayText(date)
-      : [this.label, this.getRecipe(date)?.name].filter(Boolean).join(" · ");
+      : [this.label, this.getMeal(date)?.recipeName].filter(Boolean).join(" · ");
   }
 
   override getCellId(date: string) {
@@ -208,7 +180,7 @@ export class TrainingHcRowInfo extends RowInfo {
 }
 
 /** Kcal de entreno calculadas desde Health o Strava (solo lectura) */
-export type CalculatedTraining = {
+type CalculatedTraining = {
   kcal: number | null;
 };
 

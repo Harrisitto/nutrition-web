@@ -15,14 +15,6 @@ import {
 
 type PendingAppointment = NonNullable<ReturnType<typeof useFetchClientPendingAppointments>["data"]>[0];
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Dias desde hoy hasta la fecha (negativo si ya paso). Round: los cambios de hora dan 23 o 25 h
-const daysUntil = (date: string) => {
-    const today = new FromDate(new FromDate().save());
-    return Math.round((new FromDate(date).getTime() - today.getTime()) / DAY_MS);
-};
-
 const AppointmentDate = ({
     scheduledOn,
     startTime,
@@ -37,7 +29,8 @@ const AppointmentDate = ({
         return <span className={itemStyles.noDate}>{t("data:appointments.pending.noDate")}</span>;
     }
 
-    const days = daysUntil(scheduledOn);
+    // Días desde hoy hasta la fecha (negativo si ya pasó)
+    const days = new FromDate().daysUntil(new FromDate(scheduledOn));
     const formattedDate = new FromDate(scheduledOn).toLocaleDateString(language, {
         weekday: "short",
         day: "numeric",

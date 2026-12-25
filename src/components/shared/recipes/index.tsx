@@ -10,10 +10,11 @@ import {
 } from "@src/services/tanstack/user/customRecipes";
 import { useFetchCustomIngredients } from "@src/services/tanstack/data/ingredients";
 import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
+import { parseAmount } from "@src/helpers/food";
 import { Macros } from "@src/helpers/macros";
 import RecipeIngredientsEditor from "./@components/ingredients";
 import { RecipeTypeFitChart } from "./@components/typeFitChart";
-import { draftMacros, parseAmount, type DraftRecipeIngredient } from "./helpers";
+import { draftMacros, type DraftRecipeIngredient } from "./helpers";
 import { fitAmountsToMacros } from "./fitAmounts";
 import { fieldIds, useCustomRecipeForm } from "./form";
 
@@ -101,15 +102,15 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
 
   // Sin tipo no hay macros que cumplir (el selector ya no ofrece el tipo "receta propia")
   const needsCheck = selectedRecipeTypeId !== null;
-  const typeTarget = needsCheck && selectedType ? Macros.from(selectedType) : null;
+  const selectedTypeMacros = needsCheck && selectedType ? Macros.from(selectedType) : null;
 
   const typeStatus: TypeStatus = !needsCheck
     ? "custom"
     : ingredients.length === 0 || hasInvalidAmount
       ? "incomplete"
-      : !typeTarget || !catalog.data
+      : !selectedTypeMacros || !catalog.data
         ? "checking"
-        : recipeTotals.fits(typeTarget)
+        : recipeTotals.fits(selectedTypeMacros)
           ? "match"
           : "noMatch";
 
@@ -121,14 +122,14 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
 
   /** Ajusta las cantidades para que la receta encaje en el tipo elegido (fitAmounts.ts) */
   const autoAdjust = () => {
-    if (!typeTarget) return;
+    if (!selectedTypeMacros) return;
     const rows = ingredients.flatMap((row) => {
       const ingredient = catalogById.get(row.ingredientId);
       return ingredient
         ? [{ id: row.ingredientId, ingredient, amount: parseAmount(row.amount), unitId: row.unitId }]
         : [];
     });
-    const result = fitAmountsToMacros(rows, typeTarget);
+    const result = fitAmountsToMacros(rows, selectedTypeMacros);
     const adjusted = new Map(rows.map((row, i) => [row.id, result.amounts[i]]));
     setIngredients(
       ingredients.map((row) => {
@@ -193,10 +194,10 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
             setAdjustFailed(false);
           }}
         />
-        {typeTarget && ingredients.length > 0 && (
+        {selectedTypeMacros && ingredients.length > 0 && (
           <RecipeTypeFitChart
             recipe={recipeTotals}
-            target={typeTarget}
+            target={selectedTypeMacros}
             typeName={selectedType?.name ?? null}
             onAutoAdjust={catalog.data ? autoAdjust : undefined}
             adjustFailed={adjustFailed}
