@@ -25,7 +25,7 @@ import type { CellDragData } from "./@components/cells/draggableCell";
 import { dragId, MarkedCellsContext } from "./context/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
-import type { RowInfo } from "./rowInfo";
+import { MealRowInfo, type RowInfo } from "./rowInfo";
 import { useClone } from "../cloneDialog/context/cloneContext";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
@@ -196,10 +196,10 @@ export const WeeklyMeals = () => {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
-  // Celda bajo el puntero y celdas marcadas (tecla markCell) en el arrastre actual. Las marcadas van en un
+  // Celda arrastrada, la que tiene debajo (nunca ella misma) y las marcadas (tecla markCell). Las marcadas van en un
   // ref (para leerlas al soltar sin depender del render) y en estado (para resaltarlas)
   const [dragging, setDragging] = useState<CellDragData | null>(null);
-  const overRef = useRef<CellDragData | null>(null);
+  const [dragOver, setDragOver] = useState<CellDragData | null>(null);
   const markedRef = useRef(new Map<string, CellDragData>());
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set());
   // Si se suelta con Mayús: la comida mantiene su receta, como al pegar con el teclado
@@ -220,14 +220,12 @@ export const WeeklyMeals = () => {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat) return;
-      const to = overRef.current;
-      // Solo celdas del mismo tipo, nunca el origen
-      if (!to || to.kind !== dragging.kind || dragId(to) === dragId(dragging))
-        return;
+      // Solo celdas del mismo tipo
+      if (dragOver?.kind !== dragging.kind) return;
       // Alterna: sobre una celda ya marcada la desmarca
-      const key = dragId(to);
+      const key = dragId(dragOver);
       if (markedRef.current.has(key)) markedRef.current.delete(key);
-      else markedRef.current.set(key, to);
+      else markedRef.current.set(key, dragOver);
       setMarkedIds(new Set(markedRef.current.keys()));
     };
     // dnd-kit no pasa a onDragEnd el evento de soltar
@@ -241,11 +239,11 @@ export const WeeklyMeals = () => {
       window.removeEventListener("keydown", onKeyDown, { capture: true });
       window.removeEventListener("pointerup", onPointerUp, { capture: true });
     };
-  }, [dragging, markCellKey]);
+  }, [dragging, dragOver, markCellKey]);
 
   const resetDrag = useCallback(() => {
     setDragging(null);
-    overRef.current = null;
+    setDragOver(null);
     markedRef.current = new Map();
     setMarkedIds(new Set());
   }, []);
@@ -278,6 +276,22 @@ export const WeeklyMeals = () => {
     [copyMeal, requestDayClone, resetDrag],
   );
 
+  // ClipboardBadge: arrastrando una comida, qué pasa al soltarla; si no, lo copiado y la celda en la que se pegaría
+  const mealCell = (cell: CellDragData | null) => {
+    if (cell?.kind !== "meal") return null;
+    const row = editableRows.find((el) => el instanceof MealRowInfo && el.mealId === cell.mealId);
+    const date = dayDates.find((el) => el.save() === cell.date);
+    return row && date ? { row, date } : null;
+  };
+  const targetRow = target ? editableRows[target.row] : undefined;
+  const targetDate = target ? dayDates[target.col] : undefined;
+  const badgeCells = dragging
+    ? { from: mealCell(dragging), to: mealCell(dragOver) }
+    : {
+        from: copied?.isPasted ? null : copied,
+        to: targetRow && targetDate && canPasteInto(targetRow) ? { row: targetRow, date: targetDate } : null,
+      };
+
   return (
     <DayCellContext.Provider value={renderDayCell}>
       <MarkedCellsContext.Provider value={markedIds}>
@@ -287,9 +301,9 @@ export const WeeklyMeals = () => {
           onDragStart={({ active }) => {
             setDragging(active.data.current as CellDragData);
           }}
-          onDragOver={({ over }) => {
-            overRef.current =
-              (over?.data.current as CellDragData | undefined) ?? null;
+          onDragOver={({ active, over }) => {
+            const cell = over && over.id !== active.id ? over.data.current : undefined;
+            setDragOver((cell as CellDragData | undefined) ?? null);
           }}
           onDragEnd={handleDragEnd}
           onDragCancel={resetDrag}
@@ -297,11 +311,9 @@ export const WeeklyMeals = () => {
           {/* relative fuera del overflow: el aviso no se desplaza con el scroll horizontal */}
           <div className="relative">
             <ClipboardBadge
-              copied={copied}
-              row={target ? editableRows[target.row] : undefined}
-              date={target ? dayDates[target.col] : undefined}
-              canPasteInto={canPasteInto}
-              hidden={isEditorOpen || dragging !== null}
+              {...badgeCells}
+              isDragging={dragging !== null}
+              hidden={isEditorOpen}
               scrollRef={scrollRef}
             />
             <div

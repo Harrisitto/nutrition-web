@@ -202,6 +202,7 @@
             "pasteOtherRecipe": "Otra receta",
             "pasteSameRecipe": "Misma receta",
             "shift": "Mayús",
+            "drop": "Soltar",
             "clipboard": "Copiado",
             "cannotPasteHere": "No se puede pegar aquí: la celda es de otro tipo",
             "cloneSuccess": "Semana clonada correctamente",

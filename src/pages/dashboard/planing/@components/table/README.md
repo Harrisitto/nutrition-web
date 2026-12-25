@@ -103,12 +103,14 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   encima de la celda en la que se pegaría (`absolute` dentro de un contenedor
   `relative` fuera del scroll; se recoloca con cada render, al hacer scroll
   horizontal y al redimensionar). Es `pointer-events-none` para no tapar
-  clicks y se oculta con un editor abierto, al arrastrar y donde no se puede pegar (`canPasteInto`). En la celda
+  clicks y se oculta con un editor abierto y donde no se puede pegar (`canPasteInto`). En la celda
   copiada dice "Copiado". En otra, si es una comida, qué pega cada tecla
   ([@components/mealPasteKeys.tsx](@components/mealPasteKeys.tsx)): sola, otra receta para el mismo objetivo; con
   Mayús, la misma; con candado, solo la misma. En las demás filas, el texto de
   `RowInfo.getDisplayText(date)`: etiqueta de la fila y valor. Una fila cuyo valor no es legible le pasa un
   conversor con `addDisplayFormat` (la de documento convierte el id en el nombre).
+  Al arrastrar una comida sale la misma etiqueta sobre la celda de debajo, con lo que pasa al soltarla y al soltarla
+  con Mayús.
   Al pegar deja de mostrarse (`CopiedCell.isPasted`), pero se puede seguir pegando en otras celdas. Con el editor
   cerrado, la tecla `exitCell` (Escape) vacía el portapapeles.
 
