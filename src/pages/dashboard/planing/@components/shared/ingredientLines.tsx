@@ -1,4 +1,4 @@
-import type { MealPreviewLine } from "../../hooks/mealPreview";
+import type { MealPreviewLine } from "./hooks/mealPreview";
 
 /** Alimentos con su cantidad alineada a la derecha */
 const MealIngredientLines = ({ lines }: { lines: MealPreviewLine[] }) => (

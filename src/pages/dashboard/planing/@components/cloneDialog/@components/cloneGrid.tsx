@@ -1,24 +1,20 @@
 import { Check, Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
+import PlannedMeal from "@src/helpers/plannedMeal";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
-import MealHoverCard from "../../table/@components/mealPreview/hoverCard";
-import { useHoverAnchor } from "../../table/hooks/hoverAnchor";
-import { mealCellId, useCloneSelection, type CloneCell } from "../hooks/cloneSelection";
-import {
-  cloneCellStyle,
-  emptyCellStyle,
-  groupButtonStyle,
-  primaryButtonStyle,
-  secondaryButtonStyle,
-} from "../styles";
+import MealHoverCard from "../../shared/hoverCard";
+import { useHoverAnchor } from "../../shared/hooks/hoverAnchor";
+import { useCloneSelection } from "../context/cloneSelection";
+import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
+import { cloneCellStyle, emptyCellStyle, groupButtonStyle } from "../styles";
 
-const GridCell = ({ cell }: { cell: CloneCell }) => {
+const GridCell = ({ cell }: { cell: PlannedMeal }) => {
   const { t } = useTranslation();
   const { anchor, show, hide } = useHoverAnchor();
   const selection = useCloneSelection();
-  const isKept = selection.isKept(cell.id);
-  const isFixed = selection.isFixed(cell.id);
+  const isKept = selection.isKept(cell.key);
+  const isFixed = selection.isFixed(cell.key);
   const LockIcon = isFixed ? Lock : LockOpen;
   const lockLabel = t(`data:dashboardTable.cloneDialog.${isFixed ? "unlock" : "lock"}`);
 
@@ -31,19 +27,19 @@ const GridCell = ({ cell }: { cell: CloneCell }) => {
       <button
         type="button"
         aria-pressed={isKept}
-        onClick={() => selection.toggleCell(cell.id)}
+        onClick={() => selection.toggleCell(cell.key)}
         className="min-w-0 flex-1 self-stretch p-1.5 text-left"
       >
         <span className="flex items-center gap-1 text-[11px] font-semibold text-dark-green">
           {isKept && <Check className="size-3 shrink-0 text-nutrition-blue" aria-hidden />}
           <span className="truncate">{cell.typeName}</span>
           {/* Como en la tabla: avisa de que sus añadidos irán también al destino, encima de la receta que quede */}
-          {cell.extraCount > 0 && (
+          {cell.extras.length > 0 && (
             <span
-              aria-label={t("data:dashboardTable.ingredients.cellBadge", { count: cell.extraCount })}
+              aria-label={t("data:dashboardTable.ingredients.cellBadge", { count: cell.extras.length })}
               className="shrink-0 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
             >
-              +{cell.extraCount}
+              +{cell.extras.length}
             </span>
           )}
         </span>
@@ -59,7 +55,7 @@ const GridCell = ({ cell }: { cell: CloneCell }) => {
           aria-pressed={isFixed}
           aria-label={lockLabel}
           title={lockLabel}
-          onClick={() => selection.toggleFixed(cell.id)}
+          onClick={() => selection.toggleFixed(cell.key)}
           className={`m-0.5 shrink-0 rounded-md p-1 transition-colors hover:bg-white-green ${
             isFixed ? "text-dark-green" : "text-text-muted opacity-60"
           }`}
@@ -89,12 +85,12 @@ const GroupButton = ({
   align = "justify-center",
 }: {
   label: string;
-  group: CloneCell[];
+  group: PlannedMeal[];
   align?: string;
 }) => {
   const { t } = useTranslation();
   const { isFixed, toggleGroupLocked } = useCloneSelection();
-  const ids = group.map((cell) => cell.id);
+  const ids = group.map((cell) => cell.key);
   const lockedCount = ids.filter(isFixed).length;
   const isLocked = ids.length > 0 && lockedCount === ids.length;
   const LockIcon = isLocked ? Lock : LockOpen;
@@ -124,7 +120,7 @@ interface CloneGridProps {
   days: FromDate[];
   /** Todas las comidas, en el orden de la tabla */
   mealSlots: { id: number; name: string | null }[];
-  /** Comidas sin receta: su id ("fecha-comida") y el nombre de su tipo */
+  /** Comidas sin receta: su clave (PlannedMeal.key) y el nombre de su tipo */
   freeMeals: ReadonlyMap<string, string>;
 }
 
@@ -188,7 +184,7 @@ const CloneGrid = ({ days, mealSlots, freeMeals }: CloneGridProps) => {
                         <GridCell cell={cell} />
                       ) : (
                         <div className={emptyCellStyle}>
-                          {freeMeals.get(mealCellId(date, slot.id)) ?? "-"}
+                          {freeMeals.get(PlannedMeal.key(date, slot.id)) ?? "-"}
                         </div>
                       )}
                     </td>

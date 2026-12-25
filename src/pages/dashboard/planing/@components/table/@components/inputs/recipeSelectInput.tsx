@@ -29,9 +29,10 @@ import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
-import ModalShell from "./default/portal";
-import LeaveWarning from "./default/leaveWarning";
-import { useLeaveGuard } from "../../hooks/leaveGuard";
+import { primaryButtonStyle, secondaryButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import LeaveWarning from "@src/pages/dashboard/planing/@components/shared/leaveWarning";
+import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/shared/hooks/leaveGuard";
 import { useMealGoal } from "../../hooks/mealGoal";
 import { useMealDraft } from "../../hooks/mealDraft";
 import IngredientsEditor from "./ingredientsSelectInput";
@@ -42,10 +43,6 @@ const NO_RECIPE_ID = -1;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
 
 const paneStyle = "h-[56vh] overflow-y-auto rounded-lg border border-nutrition-green/20 [scrollbar-width:thin]";
-const secondaryButtonStyle =
-  "rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10 disabled:opacity-50";
-const primaryButtonStyle =
-  "rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white-green disabled:opacity-50";
 
 interface RecipeOption {
   id: number;

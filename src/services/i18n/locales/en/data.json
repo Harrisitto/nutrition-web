@@ -197,7 +197,6 @@
         "userInfo": {
             "email": "Email",
             "phone": "Phone",
-            "age": "Age",
             "weight": "Weight",
             "goal": "Goal",
             "lastSeenLabel": "Last seen",

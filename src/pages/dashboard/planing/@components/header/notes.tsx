@@ -4,8 +4,8 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useFetchClientNotes } from "@src/services/tanstack/data/notes";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setPlaningHeaderExpanded } from "@src/store/slices/config/store";
-import { AddNoteForm } from "../../../@components/notes/addNoteForm";
-import { NoteItem } from "../../../@components/notes/noteItem";
+import { AddNoteForm } from "@src/pages/dashboard/@components/notes/addNoteForm";
+import { NoteItem } from "@src/pages/dashboard/@components/notes/noteItem";
 
 // Las que se ven sin pedir más, para que la tabla no baje demasiado
 const VISIBLE_NOTES = 3;

@@ -1,36 +1,20 @@
 import { createContext, useContext, useState } from "react";
+import type PlannedMeal from "@src/helpers/plannedMeal";
 import type { CloneRequest, KeptMeal } from "@src/services/tanstack/user/clone";
-
-/** Id de una comida dentro de la semana o el día de origen */
-export const mealCellId = (date: string, mealId: number) => `${date}-${mealId}`;
-
-/**
- * Comida del origen con receta. isFixed: el candado que tiene en el origen. extraCount: sus alimentos añadidos, que
- * se copian siempre, se mantenga la receta o no
- */
-export type CloneCell = {
-  id: string;
-  date: string;
-  mealId: number;
-  typeName: string;
-  recipeName: string;
-  isFixed: boolean;
-  extraCount: number;
-};
 
 /**
  * Qué recetas se mantienen al clonar y cuáles llevan candado en el destino. Al empezar, las que lo tienen en el
  * origen. El candado solo existe en las que se mantienen: al volver a marcar una, recupera el del origen
  */
-export const useSelectionState = (cells: CloneCell[]) => {
+export const useSelectionState = (cells: PlannedMeal[]) => {
   // Las que se mantienen -> si llevan candado. null: sin tocar
   const [edited, setEdited] = useState<ReadonlyMap<string, boolean> | null>(null);
-  const initial = new Map(cells.filter((cell) => cell.isFixed).map((cell) => [cell.id, true]));
+  const initial = new Map(cells.filter((cell) => cell.isFixed).map((cell) => [cell.key, true]));
   const selection = edited ?? initial;
   const setSelection = (
     update: (prev: ReadonlyMap<string, boolean>) => ReadonlyMap<string, boolean>,
   ) => setEdited((prev) => update(prev ?? initial));
-  const originalLock = (id: string) => cells.find((cell) => cell.id === id)?.isFixed ?? false;
+  const originalLock = (id: string) => cells.find((cell) => cell.key === id)?.isFixed ?? false;
 
   const toggleCell = (id: string) =>
     setSelection((prev) => {
@@ -55,7 +39,7 @@ export const useSelectionState = (cells: CloneCell[]) => {
     });
 
   const kept: KeptMeal[] = cells.flatMap((cell) => {
-    const isFixed = selection.get(cell.id);
+    const isFixed = selection.get(cell.key);
     return isFixed === undefined
       ? []
       : [{ date: cell.date, meal_id: cell.mealId, is_fixed: isFixed }];
@@ -74,7 +58,7 @@ export const useSelectionState = (cells: CloneCell[]) => {
 type CloneSelection = ReturnType<typeof useSelectionState> &
   CloneRequest & {
     /** Comidas del origen con receta */
-    cells: CloneCell[];
+    cells: PlannedMeal[];
     isSaving: boolean;
     /** Clona con lo elegido y, si va bien, cierra */
     confirm: () => void;

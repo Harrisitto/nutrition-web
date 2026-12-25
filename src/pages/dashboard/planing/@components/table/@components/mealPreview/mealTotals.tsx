@@ -1,12 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { MACRO_KEYS, Macros, type MacroKey } from "@src/helpers/macros";
-import { macroChipStyles } from "../../styles";
-
-const LABELS: Record<MacroKey, string> = {
-  hc: "data:macronutrients.shortCarbs",
-  prot: "data:macronutrients.shortProtein",
-  fat: "data:macronutrients.shortFats",
-};
+import { MACRO_KEYS, Macros } from "@src/helpers/macros";
+import MacroChip from "@src/pages/dashboard/planing/@components/shared/macroChip";
 
 // Signo menos tipográfico, como en el resto de cifras con signo
 const signed = (value: number) => {
@@ -33,7 +27,6 @@ interface MealTotalsProps {
 const MealTotals = ({ total, target, framed = false, showDifference = true }: MealTotalsProps) => {
   const { t } = useTranslation();
   const hasTarget = !!target && !target.isEmpty;
-  const chip = macroChipStyles.base;
   const kcal = t("data:macronutrients.kcal");
   const label = "text-[11px] text-text-muted";
   // Diferencia en texto pequeño, sin chip, alineada con el texto de los chips de encima
@@ -48,13 +41,9 @@ const MealTotals = ({ total, target, framed = false, showDifference = true }: Me
       <span className={`${label} pr-1 font-semibold uppercase tracking-wide`}>
         {t("data:dashboardTable.ingredients.mealTotal")}
       </span>
-      <span className={`${chip} ${macroChipStyles.kcal}`}>
-        {Math.round(total.kcal)} {kcal}
-      </span>
+      <MacroChip macro="kcal" value={Math.round(total.kcal)} />
       {MACRO_KEYS.map((key) => (
-        <span key={key} className={`${chip} ${macroChipStyles[key]}`}>
-          <span className="uppercase">{t(LABELS[key])}</span>: <strong>{Math.round(total[key])}g</strong>
-        </span>
+        <MacroChip key={key} macro={key} value={Math.round(total[key])} />
       ))}
 
       {hasTarget && showDifference && (

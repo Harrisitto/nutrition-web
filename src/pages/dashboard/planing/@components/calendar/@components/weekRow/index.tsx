@@ -14,7 +14,7 @@ import { DraggableWeekRow } from "./draggableWeek";
 import { WeekRowVisual } from "./visualWeek";
 import { useTranslation } from "react-i18next";
 import type FromDate from "@src/helpers/dates";
-import { useClone } from "../../../cloneDialog/hooks/cloneContext";
+import { useClone } from "@src/pages/dashboard/planing/@components/cloneDialog/context/cloneContext";
 
 interface CalendarViewProps {
   weeksGrid: FromDate[][];

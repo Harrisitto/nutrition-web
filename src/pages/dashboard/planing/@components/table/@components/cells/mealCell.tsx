@@ -3,16 +3,12 @@ import type FromDate from "@src/helpers/dates";
 import { cleanAmount } from "@src/helpers/food";
 import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  filterMealIngredients,
-  useFetchMealIngredientsForDate,
-  useUnitLabel,
-} from "@src/services/tanstack/data/ingredients";
-import { useHoverAnchor } from "../../hooks/hoverAnchor";
-import type { MealRowInfo } from "../../types";
+import { useUnitLabel } from "@src/services/tanstack/data/ingredients";
+import { useHoverAnchor } from "@src/pages/dashboard/planing/@components/shared/hooks/hoverAnchor";
+import type { MealRowInfo } from "../../rowInfo";
 import MealTypeEditor from "../inputs/mealSelectInput";
 import MealAmountsCard from "../mealPreview/amountsCard";
-import MealHoverCard from "../mealPreview/hoverCard";
+import MealHoverCard from "@src/pages/dashboard/planing/@components/shared/hoverCard";
 import {
   cellIconButtonStyle,
   expandedRevealStyle,
@@ -53,28 +49,18 @@ const CellMeal = ({
 }: CellMealProps) => {
   const { t } = useTranslation();
   const unitLabel = useUnitLabel();
-  // Misma query semanal para todas las celdas: una sola petición por semana
-  const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
-  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija. Sin comida, undefined
-  const recipe = rowInfo.getRecipe(date.save());
-  // Solo los adicionales (recipe_id NULL): las líneas de la receta se ven en el editor
-  const extraIngredients = recipe
-    ? filterMealIngredients(weekIngredients, {
-        date: date.save(),
-        mealId: rowInfo.mealId,
-      }).filter((el) => el.recipe_id === null)
-    : [];
-  const recipeName = recipe?.name;
-  const recipeComment = recipe
-    ? rowInfo.getRecipeComment(date.save())
-    : undefined;
-  const ingredientLines = extraIngredients.map((el) => {
+  const meal = rowInfo.getMeal(date.save());
+  // Solo los adicionales: las líneas de la receta se ven en el editor
+  const extras = meal?.extras ?? [];
+  const recipeName = meal?.recipeName;
+  const recipeComment = meal?.comment;
+  const ingredientLines = extras.map((el) => {
     const name = el.ingredient?.name ?? "-";
     return `${name} · ${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`;
   });
-  const isFixedRecipe = !!recipe?.isFixed;
-  const colorClass = recipe
-    ? getKcalColorClass(rowInfo.getKcal(date.save()))
+  const isFixedRecipe = !!meal?.isFixed;
+  const colorClass = meal
+    ? getKcalColorClass(meal.kcal)
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
 
   // Cantidades de la comida junto a la celda mientras el ratón está encima
@@ -97,7 +83,7 @@ const CellMeal = ({
       {/* Arrastrar la comida sobre otra celda la copia allí (ver hooks/copyMeal.ts) */}
       <DraggableCell
         data={{ kind: "meal", date: date.save(), mealId: rowInfo.mealId }}
-        canDrag={!!recipe}
+        canDrag={!!meal}
       >
         {({ isDragging }) => {
           // Detalle visible con hover o con la celda seleccionada, nunca mientras se arrastra:
@@ -114,7 +100,7 @@ const CellMeal = ({
               <div
                 ref={cellRef}
                 className="group relative"
-                onMouseEnter={(e) => recipe && showHoverCard(e.currentTarget)}
+                onMouseEnter={(e) => meal && showHoverCard(e.currentTarget)}
                 onMouseLeave={hideHoverCard}
                 onPointerDown={hideHoverCard}
                 onContextMenu={(e) => {
@@ -138,7 +124,7 @@ const CellMeal = ({
                   {/* El hueco de la derecha es el del lápiz: que no tape el tipo, el candado ni el +N */}
                   <span
                     className={`block overflow-hidden text-ellipsis ${
-                      !recipe ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
+                      !meal ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
                     }`}
                   >
                     {/* cellValue: el tipo más cercano a la pauta. Si ninguno lo está, la receta */}
@@ -149,14 +135,14 @@ const CellMeal = ({
                         aria-hidden
                       />
                     )}
-                    {extraIngredients.length > 0 && (
+                    {extras.length > 0 && (
                       <span
                         aria-label={t("data:dashboardTable.ingredients.cellBadge", {
-                          count: extraIngredients.length,
+                          count: extras.length,
                         })}
                         className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
                       >
-                        +{extraIngredients.length}
+                        +{extras.length}
                       </span>
                     )}
                   </span>
@@ -172,7 +158,7 @@ const CellMeal = ({
                       className={`mt-0.5 text-left text-[11px] font-normal opacity-80 ${revealClass}`}
                     >
                       {ingredientLines.map((line, index) => (
-                        <li key={extraIngredients[index].ingredient_id}>+ {line}</li>
+                        <li key={extras[index].ingredient_id}>+ {line}</li>
                       ))}
                     </ul>
                   )}
@@ -184,7 +170,7 @@ const CellMeal = ({
                     </span>
                   )}
                 </button>
-                {!!recipe && (
+                {!!meal && (
                   <button
                     type="button"
                     onClick={openAmounts}
@@ -212,11 +198,11 @@ const CellMeal = ({
       )}
 
       {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
-      {amountsAnchor && !!recipe && (
+      {amountsAnchor && !!meal && (
         <MealAmountsCard
           date={date}
           mealId={rowInfo.mealId}
-          mealLabel={recipe.name}
+          mealLabel={meal.recipeName}
           anchor={amountsAnchor}
           onClose={() => setAmountsAnchor(null)}
         />

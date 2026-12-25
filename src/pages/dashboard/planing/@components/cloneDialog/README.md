@@ -2,7 +2,7 @@
 
 Ventana que se abre al soltar una semana sobre otra (calendario) o un día sobre otro (tabla, también al pegar con el
 teclado). La usan [calendar](../calendar/README.md) y [table](../table/README.md): solo llaman a `requestClone` de
-`useClone()` ([hooks/cloneContext.ts](hooks/cloneContext.ts)).
+`useClone()` ([context/cloneContext.ts](context/cloneContext.ts)).
 
 - **[provider.tsx](provider.tsx)**: `CloneProvider`, montado una vez en la página de planificación. Lleva la clonación
   pendiente y pinta la ventana. Lee el origen al soltar. Con alguna receta se abre la ventana.
@@ -25,8 +25,10 @@ teclado). La usan [calendar](../calendar/README.md) y [table](../table/README.md
   que en una que no se mantiene irán encima de la receta que se elija. Las comidas libres o vacías salen apagadas y
   las filas sin ninguna receta no salen. Con el ratón encima sale la misma ficha de cantidades que en la tabla, con
   el nombre de la receta arriba: en la celda puede salir cortado.
-- **[hooks/cloneSelection.ts](hooks/cloneSelection.ts)**: la selección y su contexto. Empieza con las que llevan
-  candado en el origen.
+- **[context/cloneSelection.ts](context/cloneSelection.ts)**: la selección y su contexto. Empieza con las que llevan
+  candado en el origen. Las comidas son `PlannedMeal` (`src/helpers/plannedMeal.ts`), como en la tabla.
+
+La ventana, la ficha al pasar el ratón y los botones están en [shared](../shared/README.md).
 
 La clonación es `useClonePlanning` (`services/tanstack/user/clone.ts`), la misma para semanas y días: una RPC por
 destino, en paralelo, y un solo aviso. Las que se mantienen van en `keep` (`KeptMeal[]`, con su fecha de origen): la base de datos copia su receta con sus

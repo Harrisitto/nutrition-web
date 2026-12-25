@@ -1,5 +1,5 @@
 import type FromDate from "@src/helpers/dates";
-import type { RowInfo } from "../../types";
+import type { RowInfo } from "../../rowInfo";
 import TextEditor from "../inputs/default/textInput";
 import {
   cellChipStyle,

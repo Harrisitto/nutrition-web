@@ -8,7 +8,7 @@ import { fetchPlanningWeek, hasPlanningContent } from "@src/services/tanstack/us
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import CloneDialog from ".";
-import { CloneContext } from "./hooks/cloneContext";
+import { CloneContext } from "./context/cloneContext";
 
 /**
  * Clonar semanas y días. `requestClone` (al soltar o pegar) abre CloneDialog si el origen tiene alguna receta (para

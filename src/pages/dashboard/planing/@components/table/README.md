@@ -13,7 +13,9 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
   y renderiza el `<table>`.
 - **[hooks/rows.ts](hooks/rows.ts)** — construye el array de `RowInfo` (una
   entrada por fila) a partir de varias queries de TanStack Query (planning,
-  meals, meals del usuario, macros de cada comida y carreras de la semana). Cada bloque de datos (comidas,
+  meals, meals del usuario, sus ingredientes, macros de cada comida y carreras de la semana). Las comidas salen como
+  `PlannedMeal` ([src/helpers/plannedMeal.ts](../../../../../helpers/plannedMeal.ts)): todo lo que se sabe de una
+  comida de un día (tipo, receta, candado, comentario, kcal, pautados y adicionales). Cada bloque de datos (comidas,
   entrenamiento, comentarios/eventos) se monta
   en su propio `useMemo` y luego se concatenan, intercalando filas de
   cabecera (`isFullWidth: true`) entre secciones.
@@ -21,8 +23,6 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
   persistido; se edita en Configuración → Teclado). Las claves y su sección
   están en `TABLE_ROW_SECTIONS` del slice `config`. Si una sección se queda
   sin filas visibles, su cabecera tampoco se muestra.
-  Las secciones de balance energético y macronutrientes diarios se quitaron el 23/12/2026: lo que enseñaban está en
-  la barra de totales del día.
 - **[hooks/columns.tsx](hooks/columns.tsx)** — define las columnas de
   `react-table`: una columna fija de etiqueta (`rowLabel`) y una por cada día
   de la semana. La celda de cada columna de día decide qué componente de
@@ -31,13 +31,17 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
   (flechas para mover la selección, Enter para abrir el editor, Escape para
   cerrarlo). Las teclas son configurables vía Redux
   (`state.config.keyboardCommands.tableNavigation`).
-- **[types/index.ts](types/index.ts)** — `RowInfo` (clase base de fila) y sus
+- **[rowInfo.ts](rowInfo.ts)** — `RowInfo` (clase base de fila) y sus
   subclases (`MealRowInfo`, `TrainingHcRowInfo`) para filas generadas
   dinámicamente (una por comida configurada, una por hora de entrenamiento).
 - **[@components/cells/](@components/cells)** — un componente de celda por
   tipo de dato (preset, comida, numérico, texto, solo-lectura).
 - **[@components/inputs/](@components/inputs)** — los editores que se abren
-  en modal (`@portal.tsx`) al pulsar/seleccionar una celda editable.
+  en modal ([portal.tsx](../shared/portal.tsx)) al pulsar/seleccionar una celda editable.
+- **[context/](context)** — los contextos de la tabla: el render de las celdas de día y las celdas marcadas al
+  arrastrar.
+- Lo que también usa la ventana de clonar (ventana, ficha al pasar el ratón, chips de macros...) está en
+  [shared](../shared/README.md).
 - **[styles.ts](styles.ts)** — clases Tailwind compartidas (fondos de
   cabecera, chips de celda, anillos de resaltado).
 
@@ -142,14 +146,14 @@ refetch no dispara el scroll — solo un cambio real de fila lo hace.
 
 Las columnas de día usan siempre el mismo `columnDef.cell`
 ([cells/dayCell.tsx](@components/cells/dayCell.tsx)) y el contenido sale de
-`renderDayCell` por `DayCellContext` ([hooks/dayCellContext.ts](hooks/dayCellContext.ts)).
+`renderDayCell` por `DayCellContext` ([context/dayCellContext.ts](context/dayCellContext.ts)).
 `FlexRender` hace `createElement(cell)`: si `cell` fuera una función nueva cada vez
 que cambian los datos, React remontaría todas las celdas y los editores abiertos
 perderían su estado (p.ej. el paso de receta a ingredientes).
 
 Cada celda editable recibe `isEditing`/`isHighlighted` para su estilo y
 `openEditor`/`closeEditor` para disparar el modal. El modal en sí vive en
-`@components/inputs/@portal.tsx` y se renderiza en un portal; cada input usa
+[portal.tsx](../shared/portal.tsx) y se renderiza en un portal; cada input usa
 las mismas teclas de guardar/cerrar que la navegación de la tabla
 (`saveData`/`exitCell`) para mantener el flujo 100% accesible por teclado.
 
@@ -168,7 +172,7 @@ cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo
 ## Barra de totales del día
 
 [@components/dayTotalsBar.tsx](@components/dayTotalsBar.tsx) va debajo de la tabla y se queda pegada al borde de abajo
-de la pantalla mientras se ve la tabla. Sustituye a las antiguas filas de balance energético y macros por kg. Los
+de la pantalla mientras se ve la tabla. Los
 números **no se calculan en el cliente**: salen de la RPC `user_planning_days_macros` (`useFetchMacrosForDateRange` en
 `services/tanstack/user/macros.ts`, leída en [hooks/dayTotals.ts](hooks/dayTotals.ts)). Cualquier mutación que cambie
 comidas, ingredientes extra, kcal/HC de entrenamiento, carreras o mediciones debe llamar a `invalidateMacros(userId)`.
@@ -336,15 +340,15 @@ si se les pone una receta hay que quitarlos a mano.
   da las filas, si valen, si hay cambios, los macros y lo que se guarda. El estado es `useMealDraft`
   ([hooks/mealDraft.ts](hooks/mealDraft.ts)). Si no se pueden pedir las líneas de la receta
   (`useFetchMealRecipeLines`), la ficha y el lápiz lo dicen.
-- Salir sin guardar ([hooks/leaveGuard.ts](hooks/leaveGuard.ts) y
-  [inputs/default/leaveWarning.tsx](@components/inputs/default/leaveWarning.tsx)): en la ventana de recetas, el
+- Salir sin guardar ([leaveGuard.ts](../shared/hooks/leaveGuard.ts) y
+  [leaveWarning.tsx](../shared/leaveWarning.tsx)): en la ventana de recetas, el
   lápiz y "Añadir alimento", si hay cambios sin guardar, Esc (o la tecla de salir configurada), el botón "Esc" de
   la cabecera y el clic fuera no cierran: sale encima de los botones "Tienes cambios sin guardar", con "Salir sin
   guardar" y "Seguir editando" (con el foco, para que Enter no haga perder nada). Esc lo quita y el foco vuelve
   donde estaba; "Guardar" sigue a mano. Cuentan como cambio las cantidades, los alimentos añadidos o quitados, el
   candado del lápiz y el comentario de la receta; mirar otras recetas de la lista, no. "Cancelar" y "Volver"
   cierran sin preguntar, porque ya dicen que se descarta. El clic fuera y el botón "Esc" no sacan el foco del
-  contenido de la ventana ([inputs/default/portal.tsx](@components/inputs/default/portal.tsx)): si lo sacaran, las
+  contenido de la ventana ([portal.tsx](../shared/portal.tsx)): si lo sacaran, las
   teclas dejarían de llegarle.
   Al guardar la comida van, en este orden: la comida con su pauta y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
@@ -358,11 +362,11 @@ si se les pone una receta hay que quitarlos a mano.
 - [cells/mealCell.tsx](@components/cells/mealCell.tsx) muestra `+N` cuando la
   comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
   muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
-  cantidad y el comentario sobre la receta (`MealRowInfo.getRecipeComment`).
-  Con hover, además, [mealPreview/hoverCard.tsx](@components/mealPreview/hoverCard.tsx) enseña al lado las kcal y los
+  cantidad y el comentario sobre la receta (`PlannedMeal.comment`).
+  Con hover, además, [hoverCard.tsx](../shared/hoverCard.tsx) enseña al lado las kcal y los
   macros de la comida, los alimentos de la receta y los adicionales, con sus cantidades. Va en un portal y sin
   recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
-  la comida ([hooks/mealPreview.ts](hooks/mealPreview.ts)), las mismas que lee la app. La foto y la preparación están
+  la comida ([mealPreview.ts](../shared/hooks/mealPreview.ts)), las mismas que lee la app. La foto y la preparación están
   en la ventana de recetas, al pulsar la celda.
   El lápiz abre
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
@@ -383,14 +387,14 @@ si se les pone una receta hay que quitarlos a mano.
   objetivo de la comida (`useFetchMealRecipeLines`: las que guarda la base en esa comida, en la unidad del cliente) y
   vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
   su unidad; los adicionales, y un alimento que el cliente ha cambiado por otro, se quedan como están.
-  Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).
+  Las dos fichas se colocan con [cardPosition.ts](../shared/hooks/cardPosition.ts).
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día
   ([cells/presetDay.tsx](@components/cells/presetDay.tsx)) van dentro de
   [cells/draggableCell.tsx](@components/cells/draggableCell.tsx) (dnd-kit, `kind: "meal" | "day"`).
   El `DndContext` está en [index.tsx](index.tsx), con un umbral de 6px para que el click siga
   abriendo el editor. Solo se suelta sobre una celda del mismo `kind`. Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
-  otra celda del mismo `kind` la marca (otra vez, la desmarca) (anillo discontinuo, `hooks/markedCellsContext.ts`); al soltar
+  otra celda del mismo `kind` la marca (otra vez, la desmarca) (anillo discontinuo, `context/markedCellsContext.ts`); al soltar
   se copia en las marcadas y en la de destino con una sola mutación: las RPC van en paralelo
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en

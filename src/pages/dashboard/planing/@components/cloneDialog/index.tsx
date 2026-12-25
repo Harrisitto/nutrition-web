@@ -2,23 +2,16 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
 import { useLanguageCode } from "@src/hooks/helpers/language";
-import {
-  filterMealIngredients,
-  useFetchMealIngredientsForDate,
-} from "@src/services/tanstack/data/ingredients";
+import PlannedMeal from "@src/helpers/plannedMeal";
+import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingredients";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useClonePlanning, type CloneRequest } from "@src/services/tanstack/user/clone";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
-import ModalShell from "../table/@components/inputs/default/portal";
+import ModalShell from "../shared/portal";
 import CloneGrid from "./@components/cloneGrid";
 import CloneEmptySource from "./@components/emptySource";
 import CloneQuestion from "./@components/question";
-import {
-  CloneSelectionContext,
-  mealCellId,
-  useSelectionState,
-  type CloneCell,
-} from "./hooks/cloneSelection";
+import { CloneSelectionContext, useSelectionState } from "./context/cloneSelection";
 
 type CloneDialogProps = CloneRequest & {
   /** false: el origen no tiene ninguna receta y solo se avisa de lo que se pierde en el destino */
@@ -42,36 +35,17 @@ const CloneDialog = ({ isWeek, from, to, hasRecipes, onClose }: CloneDialogProps
   const { mutate: clone, isPending: isSaving } = useClonePlanning();
 
   const day = from.save();
-  const cells = useMemo<CloneCell[]>(
-    () =>
-      (weekMeals ?? []).flatMap((meal) =>
-        meal.recipe && (isWeek || meal.date === day)
-          ? [
-              {
-                id: mealCellId(meal.date, meal.meal_id),
-                date: meal.date,
-                mealId: meal.meal_id,
-                typeName: meal.type?.name ?? "",
-                recipeName: meal.recipe.name ?? meal.type?.name ?? "",
-                isFixed: meal.is_fixed_recipe,
-                extraCount: filterMealIngredients(weekIngredients, {
-                  date: meal.date,
-                  mealId: meal.meal_id,
-                }).filter((line) => line.recipe_id === null).length,
-              },
-            ]
-          : [],
-      ),
-    [weekMeals, weekIngredients, isWeek, day],
+  const meals = useMemo(
+    () => PlannedMeal.fromWeek({ meals: weekMeals, ingredients: weekIngredients }),
+    [weekMeals, weekIngredients],
+  );
+  const cells = useMemo(
+    () => meals.filter((meal) => meal.recipeId !== null && (isWeek || meal.date === day)),
+    [meals, isWeek, day],
   );
   const freeMeals = useMemo(
-    () =>
-      new Map(
-        (weekMeals ?? [])
-          .filter((meal) => !meal.recipe)
-          .map((meal) => [mealCellId(meal.date, meal.meal_id), meal.type?.name ?? ""]),
-      ),
-    [weekMeals],
+    () => new Map(meals.filter((meal) => meal.recipeId === null).map((meal) => [meal.key, meal.typeName])),
+    [meals],
   );
   const days = isWeek ? from.weekDays() : [from];
 

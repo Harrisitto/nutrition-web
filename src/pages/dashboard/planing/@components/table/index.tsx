@@ -13,18 +13,18 @@ import { toCommandKey } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import useTableRows from "./hooks/rows";
 import useTableColumns from "./hooks/columns";
-import { DayCellContext } from "./hooks/dayCellContext";
+import { DayCellContext } from "./context/dayCellContext";
 import useKeyboardNavigation from "./hooks/navigation";
 import { useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
 import ClipboardBadge from "./@components/clipboardBadge";
 import DayTotalsBar from "./@components/dayTotalsBar";
 import type { CellDragData } from "./@components/cells/draggableCell";
-import { dragId, MarkedCellsContext } from "./hooks/markedCellsContext";
+import { dragId, MarkedCellsContext } from "./context/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
-import type { RowInfo } from "./types";
-import { useClone } from "../cloneDialog/hooks/cloneContext";
+import type { RowInfo } from "./rowInfo";
+import { useClone } from "../cloneDialog/context/cloneContext";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 interface Selection {
@@ -334,5 +334,3 @@ export const WeeklyMeals = () => {
     </DayCellContext.Provider>
   );
 };
-
-export default WeeklyMeals;

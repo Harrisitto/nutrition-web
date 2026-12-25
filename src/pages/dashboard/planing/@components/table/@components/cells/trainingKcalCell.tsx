@@ -1,6 +1,6 @@
 import { type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import type { TrainingKcalRowInfo } from "../../types";
+import type { TrainingKcalRowInfo } from "../../rowInfo";
 import CellNumeric from "./numericCell";
 
 type CellTrainingKcalProps = ComponentProps<typeof CellNumeric> & {

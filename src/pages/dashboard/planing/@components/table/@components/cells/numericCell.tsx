@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type FromDate from "@src/helpers/dates";
-import type { RowInfo } from "../../types";
+import type { RowInfo } from "../../rowInfo";
 import NumericEditor from "../inputs/default/numericInput";
 import {
   cellChipStyle,

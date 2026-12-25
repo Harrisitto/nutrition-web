@@ -198,7 +198,6 @@
         "userInfo": {
             "email": "Correo",
             "phone": "Telefono",
-            "age": "Edad",
             "weight": "Peso",
             "goal": "Objetivo",
             "lastSeenLabel": "Última visita",

@@ -20,12 +20,12 @@ import {
   useMutatePlaningMeals,
 } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
-import { useCardPosition } from "../../hooks/cardPosition";
+import { useCardPosition } from "@src/pages/dashboard/planing/@components/shared/hooks/cardPosition";
 import { useMealGoal } from "../../hooks/mealGoal";
 import { useMealDraft } from "../../hooks/mealDraft";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
-import LeaveWarning from "../inputs/default/leaveWarning";
-import { useLeaveGuard } from "../../hooks/leaveGuard";
+import LeaveWarning from "@src/pages/dashboard/planing/@components/shared/leaveWarning";
+import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/shared/hooks/leaveGuard";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
 

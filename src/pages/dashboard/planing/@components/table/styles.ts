@@ -48,11 +48,8 @@ export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 // fill.
 export const highlightRingOnDarkStyle = "ring-2 ring-inset ring-gray-blue-200";
 
-/** Clases de los chips de kcal y macros, en la ficha de la comida y en la ventana de añadir alimento */
-export const macroChipStyles = {
-  base: "whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium",
-  kcal: "bg-dark-green/10 font-bold text-dark-green",
-  hc: "bg-amber-500/10 text-amber-700",
-  prot: "bg-rose-500/10 text-rose-700",
-  fat: "bg-yellow-500/10 text-yellow-800",
-} as const;
+// Botones del pie de las ventanas de la tabla
+export const cancelButtonStyle =
+  "rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green";
+export const confirmButtonStyle =
+  "rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50";

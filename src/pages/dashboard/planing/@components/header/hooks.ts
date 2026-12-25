@@ -13,7 +13,7 @@ const currentWeek = () => {
 export const useThisWeekWeight = () => useFetchUserWeightForDateRange(currentWeek());
 
 /** Basal sin el factor y factor de actividad de la semana actual, la misma que el peso */
-export const useThisWeekBasal = () => useFetchBmrBreakdown(currentWeek());
+const useThisWeekBasal = () => useFetchBmrBreakdown(currentWeek());
 
 /** El basal y el factor de la semana actual ya escritos, con lo que explica cada uno al pasar el ratón */
 export const useBasalTexts = () => {

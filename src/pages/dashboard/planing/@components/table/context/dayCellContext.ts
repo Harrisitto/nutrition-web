@@ -1,5 +1,5 @@
 import { createContext, type ReactNode } from "react";
-import type { RowInfo } from "../types";
+import type { RowInfo } from "../rowInfo";
 
 export type RenderDayCell = (rowInfo: RowInfo, dayIndex: number) => ReactNode;
 

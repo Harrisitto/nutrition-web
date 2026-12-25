@@ -16,7 +16,8 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
-import { Macros } from "@src/helpers/macros";
+import { MACRO_KEYS, Macros } from "@src/helpers/macros";
+import MacroChip from "@src/pages/dashboard/planing/@components/shared/macroChip";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
@@ -264,29 +265,8 @@ const MealTypeForm = ({
               {/* Fila inferior: Macronutrientes formateados con i18n */}
               {hasMacros && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                  {opt.hc !== undefined && (
-                    <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700">
-                      <span className="uppercase">
-                        {t("data:macronutrients.shortCarbs")}
-                      </span>
-                      : <strong className="font-bold">{opt.hc}g</strong>
-                    </span>
-                  )}
-                  {opt.prot !== undefined && (
-                    <span className="rounded bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-700">
-                      <span className="uppercase">
-                        {t("data:macronutrients.shortProtein")}
-                      </span>
-                      : <strong className="font-bold">{opt.prot}g</strong>
-                    </span>
-                  )}
-                  {opt.fat !== undefined && (
-                    <span className="rounded bg-yellow-500/10 px-1.5 py-0.5 font-medium text-yellow-800">
-                      <span className="uppercase">
-                        {t("data:macronutrients.shortFats")}
-                      </span>
-                      : <strong className="font-bold">{opt.fat}g</strong>
-                    </span>
+                  {MACRO_KEYS.map(
+                    (key) => opt[key] !== undefined && <MacroChip key={key} macro={key} value={opt[key]} />,
                   )}
                 </div>
               )}

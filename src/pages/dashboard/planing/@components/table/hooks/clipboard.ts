@@ -10,7 +10,7 @@ import {
   TrainingHcRowInfo,
   type AllIdsValues,
   type RowInfo,
-} from "../types";
+} from "../rowInfo";
 import { useCopyMeal } from "./copyMeal";
 import { useSaveTraining } from "./training";
 
@@ -136,7 +136,7 @@ const useCellClipboard = ({
         const value = row.map.get(date.save()) ?? "";
         // Un hueco sin comida no tiene nada que copiar (como al arrastrar). No se mira `value`: es el tipo, y una
         // comida puede no tenerlo
-        if (row instanceof MealRowInfo && !row.getRecipe(date.save())) return;
+        if (row instanceof MealRowInfo && !row.getMeal(date.save())) return;
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
         setCopied({ row, date, value });
         return;

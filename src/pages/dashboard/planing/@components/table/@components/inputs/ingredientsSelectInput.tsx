@@ -8,9 +8,9 @@ import {
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
-import ModalShell from "./default/portal";
-import LeaveWarning from "./default/leaveWarning";
-import { useLeaveGuard } from "../../hooks/leaveGuard";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import LeaveWarning from "@src/pages/dashboard/planing/@components/shared/leaveWarning";
+import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/shared/hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import { useMealDraft } from "../../hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
@@ -18,6 +18,7 @@ import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
+import { cancelButtonStyle, confirmButtonStyle } from "../../styles";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
@@ -362,7 +363,7 @@ const IngredientsEditor = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+            className={cancelButtonStyle}
           >
             {t("data:dashboardTable.ingredients.back")}
           </button>
@@ -370,7 +371,7 @@ const IngredientsEditor = ({
             type="button"
             onClick={handleDone}
             disabled={!draft.isValid || isSaving}
-            className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            className={confirmButtonStyle}
           >
             {isSaving ? t("system:messages.loading") : t("data:dashboardTable.ingredients.done")}
           </button>

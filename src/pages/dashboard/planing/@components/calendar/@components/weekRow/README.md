@@ -13,7 +13,7 @@ Módulo encargado de renderizar la cuadrícula del calendario mensual, la selecc
 
 - **Selección Instantánea de Semana:** Para evitar que la franja verde parpadee o no se pinte al montar, se comparan cadenas `YYYY-MM-DD` (`Set<string>`) mediante el helper `saveDate()` en lugar de instancias de `Date` nativas.
 - **Búsqueda $O(1)$:** Los datos de la consulta (`planningQuery.data`) se procesan en un `Map` para evitar llamar a `.find()` $42$ veces por render.
-- **Punto de planificación:** sale en los días con alguna comida (`useFetchPlaningMealsForDate`). El `Map` se recalcula también cuando llegan las comidas, que suelen hacerlo después que los días (al cargar la página o tras clonar una semana): antes solo dependía de los días y el punto no salía.
+- **Punto de planificación:** sale en los días con alguna comida (`useFetchPlaningMealsForDate`). El `Map` se recalcula también cuando llegan las comidas, que suelen hacerlo después que los días (al cargar la página o tras clonar una semana).
 - **Separación de Agarre:** Los listeners de arrastre solo existen en el icono del tirador para no interferir con el clic habitual de selección del día.
 
 ## 🚀 Uso del Componente Principal

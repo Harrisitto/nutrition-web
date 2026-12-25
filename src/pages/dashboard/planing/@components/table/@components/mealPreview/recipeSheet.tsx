@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import { useFetchMealRecipe } from "@src/services/tanstack/data/recipes";
 import type { Macros } from "@src/helpers/macros";
-import MealMacrosLine from "./macrosLine";
+import MealMacrosLine from "@src/pages/dashboard/planing/@components/shared/macrosLine";
 import MealTotals from "./mealTotals";
 
 interface RecipeSheetProps {

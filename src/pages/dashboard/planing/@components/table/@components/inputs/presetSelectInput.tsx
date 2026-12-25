@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import SelectEditor from "./default/selectInput";
 import { Macros } from "@src/helpers/macros";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
-import { useDeletePlaningMeal, useMutatePlaningMeals } from "../../../../../../../services/tanstack/user/meals";
-import { useDeletePlaning, useMutatePlaning } from "../../../../../../../services/tanstack/user/planing";
-import type FromDate from "../../../../../../../helpers/dates";
+import { useDeletePlaningMeal, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
+import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
+import type FromDate from "@src/helpers/dates";
 
 const CLEAR_PRESET_OPTION = "__clear_preset__";
 
@@ -17,7 +17,7 @@ type PresetOption =
     }
   | NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
-export interface PresetDayEditorProps {
+interface PresetDayEditorProps {
   date: FromDate;
   onClose: () => void;
 }

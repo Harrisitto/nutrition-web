@@ -4,7 +4,7 @@ import { setSelectedDay } from "@src/store/slices/config/store";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import DayCell from "./day";
 import FromDate from "@src/helpers/dates";
-import { useFetchPlaningMealsForDate } from "../../../../../../../services/tanstack/user/meals";
+import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 
 interface WeekRowVisualProps {
   days: FromDate[];
@@ -49,15 +49,14 @@ export const WeekRowVisual = ({
             hasTraining:
               !!dayData.training_hc?.length || !!dayData.training_kcal,
           },
-          // Si event es un string o un objeto con propiedad title/name, adáptalo según tu API (ej: dayData.event?.title || dayData.event)
           eventTitle: dayData.event,
         });
       });
     }
 
     return map;
-    // También con las comidas: suelen llegar después que los días (al cargar o tras clonar una semana) y,
-    // sin ellas, el día se quedaba sin el punto de planificación
+    // También con las comidas: suelen llegar después que los días (al cargar o tras clonar una semana) y de
+    // ellas sale el punto de planificación
   }, [planningQuery.data, mealsQuery.createMap]);
 
   // SET DE FECHAS SELECCIONADAS

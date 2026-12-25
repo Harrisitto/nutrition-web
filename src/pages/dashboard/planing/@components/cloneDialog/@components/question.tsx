@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useCloneSelection } from "../hooks/cloneSelection";
-import { primaryButtonStyle, secondaryButtonStyle } from "../styles";
+import { useCloneSelection } from "../context/cloneSelection";
+import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
 
 /** Primer paso: si se quiere mantener alguna receta. Avisa de lo que se sustituye en el destino */
 const CloneQuestion = ({ onKeepSome }: { onKeepSome: () => void }) => {

@@ -14,9 +14,3 @@ export const groupButtonStyle = (isLocked: boolean) =>
   `flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-left text-xs font-semibold text-dark-green transition-colors ${
     isLocked ? "bg-nutrition-blue/15 hover:bg-nutrition-blue/25" : "hover:bg-nutrition-green/10"
   }`;
-
-export const secondaryButtonStyle =
-  "rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10 disabled:opacity-50";
-
-export const primaryButtonStyle =
-  "rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white-green disabled:opacity-50";

@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useCardPosition } from "../../hooks/cardPosition";
-import { useMealPreview } from "../../hooks/mealPreview";
+import { useCardPosition } from "./hooks/cardPosition";
+import { useMealPreview } from "./hooks/mealPreview";
 import type FromDate from "@src/helpers/dates";
 import MealIngredientLines from "./ingredientLines";
 import MealMacrosLine from "./macrosLine";

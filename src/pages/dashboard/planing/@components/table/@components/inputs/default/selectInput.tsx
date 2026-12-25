@@ -8,10 +8,11 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
-import ModalShell from "./portal";
+import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import { useAppSelector } from "@src/store/store";
+import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/table/styles";
 
-export interface SelectEditorProps<T> {
+interface SelectEditorProps<T> {
   title: string;
   options: T[];
   initialValue?: T;
@@ -37,7 +38,7 @@ export interface SelectEditorProps<T> {
   showActions?: boolean;
 }
 
-export function SelectEditor<T>({
+function SelectEditor<T>({
   title,
   options,
   initialValue,
@@ -85,7 +86,6 @@ export function SelectEditor<T>({
   );
 
   // Al buscar se enfoca el primer resultado; sin búsqueda, la opción ya elegida
-  // (antes se ponía a 0 también al montar y se perdía el valor inicial)
   useEffect(() => {
     setFocusedIndex(searchQuery.trim() ? 0 : initialIndex);
   }, [searchQuery, initialIndex]);
@@ -253,7 +253,7 @@ export function SelectEditor<T>({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-nutrition-green/30 px-3 py-2 text-xs font-semibold text-dark-green"
+              className={cancelButtonStyle}
             >
               {t("system:messages.cancel")}
             </button>
@@ -261,7 +261,7 @@ export function SelectEditor<T>({
               type="button"
               onClick={() => handleSave()}
               disabled={filteredOptions.length === 0}
-              className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              className={confirmButtonStyle}
             >
               {t("system:messages.save")}
             </button>

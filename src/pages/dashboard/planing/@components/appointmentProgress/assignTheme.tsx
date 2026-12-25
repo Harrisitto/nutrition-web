@@ -4,8 +4,8 @@ import { Plus } from "lucide-react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import FromDate from "@src/helpers/dates";
 import { primaryIconButtonStyle } from "@src/components/styles";
-import { useFetchAppointmentThemes } from "../../../../../services/tanstack/data/appointments";
-import { useAssignAppointmentTheme } from "../../../../../services/tanstack/user/appointments";
+import { useFetchAppointmentThemes } from "@src/services/tanstack/data/appointments";
+import { useAssignAppointmentTheme } from "@src/services/tanstack/user/appointments";
 import { isNoSubscriptionError } from "@src/services/supabase/errors";
 
 // assign_appointment_theme: 22023 si la tematica no tiene puntos

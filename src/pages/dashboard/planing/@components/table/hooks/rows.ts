@@ -6,11 +6,12 @@ import {
   RowInfo,
   TrainingHcRowInfo,
   TrainingKcalRowInfo,
-  type MealRecipeInfo,
-} from "../types";
+} from "../rowInfo";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useTranslation } from "react-i18next";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
+import PlannedMeal from "@src/helpers/plannedMeal";
+import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingredients";
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { useRaceTotalsByDate } from "@src/services/tanstack/user/races";
@@ -27,6 +28,7 @@ const useTableRows = () => {
   const mealsQuery = useFetchMeals();
   const userMeals = useFetchPlaningMealsForDate();
   const mealMacros = useFetchMealMacrosForDateRange();
+  const { data: weekIngredients } = useFetchMealIngredientsForDate();
   const documents = useFetchMyDocuments().data;
   // HC y kcal tomados en carreras por fecha
   const { totalsByDate: raceTotalsByDate } = useRaceTotalsByDate();
@@ -35,71 +37,20 @@ const useTableRows = () => {
 
   const createMealRows = useMemo(() => {
     if (!mealsQuery.data) return [];
-    // Kcal de cada comida calculadas en la base de datos (receta y adicionales), por (fecha, comida)
-    const mealKcal = new Map(
-      mealMacros.data?.map((m) => [`${m.date}-${m.meal_id}`, Number(m.kcal ?? 0)]) ?? [],
+    const planned = PlannedMeal.fromWeek({
+      meals: userMeals.data,
+      ingredients: weekIngredients,
+      macros: mealMacros.data,
+      freeLabel: t("data:dashboardTable.freeMeal"),
+    });
+
+    return mealsQuery.data.map((slot) =>
+      new MealRowInfo(
+        slot.id,
+        new Map(planned.filter((meal) => meal.mealId === slot.id).map((meal) => [meal.date, meal])),
+      ).addLabel(String(slot.name)),
     );
-    const userMealsMap = new Map<
-      number,
-      {
-        namesMap: Map<string, string>;
-        recipes: Map<string, MealRecipeInfo>;
-        recipeComments: Map<string, string>;
-        kcalByDate: Map<string, number>;
-      }
-    >();
-
-    userMeals.data?.forEach((scheduledMeal) => {
-
-      const date = scheduledMeal.date ?? "";
-      // El tipo más cercano a las macros pautadas; vacío si ninguno lo está (la celda enseña solo la receta)
-      const name = scheduledMeal.type?.name ?? "";
-      // Mientras llegan las macros de la base de datos, las pautadas
-      const kcal =
-        mealKcal.get(`${date}-${scheduledMeal.meal_id}`) ??
-        Number(scheduledMeal.kcal ?? 0);
-
-      let entry = userMealsMap.get(scheduledMeal.meal_id);
-
-      if (!entry) {
-        entry = {
-          namesMap: new Map<string, string>(),
-          recipes: new Map<string, MealRecipeInfo>(),
-          recipeComments: new Map<string, string>(),
-          kcalByDate: new Map<string, number>(),
-        };
-        userMealsMap.set(scheduledMeal.meal_id, entry);
-      }
-
-      entry.namesMap.set(date, name);
-      // Sin filas de receta la comida es libre: macros pautadas más los adicionales
-      entry.recipes.set(date, {
-        id: scheduledMeal.recipe?.id ?? null,
-        // Receta que no se puede ver: el nombre del tipo, si lo hay
-        name:
-          (scheduledMeal.recipe && (scheduledMeal.recipe.name || name)) ||
-          t("data:dashboardTable.freeMeal"),
-        isFixed: scheduledMeal.is_fixed_recipe,
-      });
-      if (scheduledMeal.recipe_comment) {
-        entry.recipeComments.set(date, scheduledMeal.recipe_comment);
-      }
-      entry.kcalByDate.set(date, kcal);
-    });
-
-    return mealsQuery.data.map((meal) => {
-      const mealData = userMealsMap.get(meal.id);
-
-      return new MealRowInfo(
-        meal.id,
-        mealData?.kcalByDate ?? new Map(),
-        mealData?.recipes,
-        mealData?.recipeComments,
-      )
-        .addLabel(String(meal.name))
-        .addMap(mealData?.namesMap ?? new Map());
-    });
-  }, [userMeals.data, mealsQuery.data, mealMacros.data, t]);
+  }, [userMeals.data, weekIngredients, mealsQuery.data, mealMacros.data, t]);
 
   const createTrainingHcRows = useMemo(() => {
     const lengths =
@@ -175,7 +126,7 @@ const useTableRows = () => {
       .addMap(
         planingQuery.data?.map((planing) => [
           planing.date,
-          planing.comment ?? "", // Cambia 'comment' por el nombre exacto de la propiedad en tu backend
+          planing.comment ?? "",
         ]) ?? [],
       );
   }, [planingQuery.data, t]);

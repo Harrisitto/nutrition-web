@@ -7,7 +7,7 @@ import {
   RowInfo,
   TrainingHcRowInfo,
   TrainingKcalRowInfo,
-} from "../types";
+} from "../rowInfo";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import CellRowLabel from "../@components/cells/rowLabel";
 import CellPresetDay from "../@components/cells/presetDay";
@@ -20,7 +20,7 @@ import CellRace from "../@components/cells/raceCell";
 import CellDocument from "../@components/cells/documentCell";
 import CellTrainingKcal from "../@components/cells/trainingKcalCell";
 import DayCell from "../@components/cells/dayCell";
-import { dayColumnId, type RenderDayCell } from "./dayCellContext";
+import { dayColumnId, type RenderDayCell } from "../context/dayCellContext";
 import type FromDate from "@src/helpers/dates";
 import { features } from "../features";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";

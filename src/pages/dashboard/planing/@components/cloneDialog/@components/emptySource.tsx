@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useCloneSelection } from "../hooks/cloneSelection";
-import { primaryButtonStyle, secondaryButtonStyle } from "../styles";
+import { useCloneSelection } from "../context/cloneSelection";
+import { primaryButtonStyle, secondaryButtonStyle } from "../../shared/styles";
 
 /** El origen no tiene recetas y el destino sí tiene algo: no hay nada que elegir, solo avisar de lo que se pierde */
 const CloneEmptySource = () => {

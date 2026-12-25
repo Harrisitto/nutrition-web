@@ -1,4 +1,4 @@
-import { ALL_IDS, type RowInfo } from "../../types";
+import { ALL_IDS, type RowInfo } from "../../rowInfo";
 import { rowLabelStyle, sectionHeaderBoxStyle } from "../../styles";
 
 interface CellRowLabelProps {
