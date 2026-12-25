@@ -7,18 +7,6 @@ import { queryKeys } from "../keys";
  * se piden una vez. En una queryFn, `queryClient.ensureQueryData(options)`
  */
 
-/** La medición «factor de actividad» (catalog_measurements) */
-export const activityFactorIdOptions = queryOptions({
-  queryKey: queryKeys().data.activityFactorId,
-  queryFn: async () => {
-    const { data, error } = await supabase.rpc("catalog_measurements_select_activity_factor");
-    if (error) throw error;
-    return data;
-  },
-  staleTime: Infinity,
-  gcTime: Infinity,
-});
-
 /**
  * El tipo «Receta propia»: un tipo con las macros a cero. La comida lleva las macros de su receta y la receta se
  * copia con sus cantidades de partida (no se escala). La base de datos acepta en él las recetas propias (privadas)

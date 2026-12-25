@@ -45,14 +45,15 @@ export const queryKeys = ({
     mealIngredientsBase: ["user", "mealIngredients", userId],
     // Líneas que guardaría la base al poner una receta en una comida (ficha de la receta). Bajo mealIngredientsBase:
     // la unidad de cada alimento sale de las otras comidas del cliente, así que se refrescan al guardar cualquiera
-    mealRecipeLines: (date: string, mealId: number, typeId: number, recipeId: number) => [
+    // macros "base": cantidades de partida; undefined: aún no se sabe el objetivo (consulta desactivada)
+    mealRecipeLines: (date: string, mealId: number, macros: TargetMacros | "base" | undefined, recipeId: number) => [
       "user",
       "mealIngredients",
       userId,
       "recipeLines",
       date,
       mealId,
-      typeId,
+      macros,
       recipeId,
     ],
     mealIngredients: (start: string, end: string) => [
@@ -82,13 +83,13 @@ export const queryKeys = ({
       end,
     ],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
-    mealRecipePreview: (date: string, mealId: number, typeId: number) => [
+    mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
       "user",
       "mealRecipePreview",
       userId,
       date,
       mealId,
-      typeId,
+      macros,
     ],
     racesBase: ["user", "races", userId],
     racePlan: (raceId: number) => ["user", "races", userId, "plan", raceId],
@@ -112,8 +113,6 @@ export const queryKeys = ({
       startDate.save(),
       endDate.save(),
     ],
-    // Un objeto, no una lista: las mutaciones de mediciones no lo tocan al insertar en las listas de measuresBase
-    activityFactorRecords: ["user", "measuresBase", userId, "activityFactor"],
     weightForDateRange: (startDate: FromDate, endDate: FromDate) => [
       "user",
       "measuresBase",
@@ -190,7 +189,6 @@ export const queryKeys = ({
     recipeType: (id: number | null) => ["data", "recipeType", language, id],
     measures: ["data", "measures"],
     // Ids fijos del catálogo (data/catalogIds.ts)
-    activityFactorId: ["data", "catalogIds", "activityFactor"],
     customRecipeTypeId: ["data", "catalogIds", "customRecipeType"],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],

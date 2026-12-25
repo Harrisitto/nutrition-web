@@ -97,8 +97,7 @@
             "fixHint": "The client can change the recipe: the new one would be adjusted to these macros. Click to fix it",
             "fixed": "Recipe fixed",
             "fixedHint": "The client can't change it. Click to remove the lock",
-            "added": "Added",
-            "pieceUnit": "pc"
+            "added": "Added"
         },
         "daysOfWeek": {
             "0": "Monday",

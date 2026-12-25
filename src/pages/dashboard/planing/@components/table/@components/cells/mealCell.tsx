@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
+  useUnitLabel,
 } from "@src/services/tanstack/data/ingredients";
-import { useAmountUnit } from "../../hooks/amountUnit";
 import { useHoverAnchor } from "../../hooks/hoverAnchor";
 import type { MealRowInfo } from "../../types";
 import MealTypeEditor from "../inputs/mealSelectInput";
@@ -52,7 +52,7 @@ const CellMeal = ({
   closeEditor,
 }: CellMealProps) => {
   const { t } = useTranslation();
-  const amountUnit = useAmountUnit();
+  const unitLabel = useUnitLabel();
   // Misma query semanal para todas las celdas: una sola petición por semana
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   // Receta de la comida ("Comida libre" si no tiene); con candado si es fija. Sin comida, undefined
@@ -70,7 +70,7 @@ const CellMeal = ({
     : undefined;
   const ingredientLines = extraIngredients.map((el) => {
     const name = el.ingredient?.name ?? "-";
-    return `${name} · ${Unit.round(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
+    return `${name} · ${Unit.round(el.amount, el.unit_id)} ${unitLabel(el.unit_id)}`;
   });
   const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = recipe

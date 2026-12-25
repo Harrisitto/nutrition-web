@@ -535,16 +535,23 @@ type FunctionOverrides = {
         Args: { p_recipe_id: number }
         Returns: undefined
     }
-    // nutrition-proton 20261224150000_meal_recipe_preview.sql: recipe a meal of that type gets when none is chosen,
-    // without saving anything. null = no recipe fits (gen types says number)
+    // Recipe a meal with those macros gets when none is chosen, without saving anything. null = no recipe fits
+    // (gen types says number)
     user_planning_meals_preview_recipe: {
-        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number }
+        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_macros: TargetMacros }
         Returns: number | null
     }
-    // nutrition-proton PR 13, not in the generated types yet
+    // Lines that would be saved when that recipe is put in the meal with those macros, without saving anything.
+    // p_macros NULL: the recipe's own amounts (gen types doesn't accept null)
     user_planning_meals_recipe_lines: {
-        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_type_id: number; p_recipe_id: number }
+        Args: { p_client_id: string; p_date: string; p_meal_id: number; p_recipe_id: number; p_macros: TargetMacros | null }
         Returns: { ingredient_id: number; unit_id: number; amount: number; cooking_method_id: number | null }[]
+    }
+    // BMR without the activity factor and the factor itself (is_default_factor: the client has no measurement of
+    // it). get_bmr is basal * activity_factor. basal is nullable, as any computed column
+    user_measurements_bmr: {
+        Args: { p_client_id: string; p_start_date: string; p_end_date: string }
+        Returns: { basal: number | null; activity_factor: number; is_default_factor: boolean }[]
     }
     // nutrition-proton pending/planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
     // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe

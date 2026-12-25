@@ -268,9 +268,9 @@ si se les pone una receta hay que quitarlos a mano.
   - "Guardar · puede cambiarla", a la derecha (también Enter): la receta sin fijar; el cliente puede poner otra del
     mismo tipo. En "Sin receta fija" es el único botón: la ficha enseña la receta que saldría
     (`useFetchMealRecipePreview`, RPC `user_planning_meals_preview_recipe`) y se guarda esa, sin fijar, para que
-    quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Si la RPC falla, o no se puede
-    pedir (solo recibe un tipo: con pauta, hace falta que el tipo tenga justo esas macros), se guarda sin receta y la
-    elige al guardar.
+    quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Recibe las macros del objetivo;
+    si la RPC falla, o el objetivo no tiene macros («Receta propia», no se pide), se guarda sin receta y la elige al
+    guardar.
   - Con gramos de la receta cambiados a mano (los que "Cantidades del tipo" devolvería), una nota encima de los
     botones, sin bloquear: al guardar, la comida pasa a tener pautado lo que suman, y sin candado, si el cliente
     cambia la receta, la nueva se ajusta a esas macros. Los alimentos añadidos se quedan siempre, así que no avisan.
@@ -290,17 +290,16 @@ si se les pone una receta hay que quitarlos a mano.
 
   Cada alimento lleva a la derecha una papelera, también sin guardar hasta "Guardar". Un adicional sale de la lista;
   una línea de la receta se queda a 0, atenuada y con "Quitada", y su botón la vuelve a poner: con la cantidad
-  guardada y su unidad si no estaba quitada al abrir; si no, con la del tipo. Escribir 0 en la cantidad también la
+  guardada y su unidad si no estaba quitada al abrir; si no, con la de la receta en el objetivo. Escribir 0 en la cantidad también la
   quita. Quitar una línea es cambiar gramos de la receta: salen la diferencia y la nota de gramos cambiados a mano.
   Los botones quedan fuera del tabulador y no quitan el foco, así que Enter sigue guardando.
 
   Si la receta no es la que tenía la comida, la base de datos copia sus líneas al guardar y después se actualizan
   solo las cambiadas a mano. Las demás quedan como las copia ella: pasa cada alimento a la última unidad con la que
   lo tomó el cliente y, si alguno cambia, reajusta el resto. La ficha enseña esas mismas cantidades antes de
-  guardar (RPC `user_planning_meals_recipe_lines`, `useFetchMealRecipeLines`, con la fecha, la comida, el tipo y
-  la receta; mientras llegan, las escaladas al objetivo en la unidad de la receta), así que lo que se ve es lo que se
-  guarda. Esta RPC, como la de la receta prevista, solo recibe un tipo: con una pauta que no es la de ningún tipo se
-  quedan las escaladas en la unidad de la receta.
+  guardar (RPC `user_planning_meals_recipe_lines`, `useFetchMealRecipeLines`, con la fecha, la comida, la receta
+  (del catálogo o propia) y las macros del objetivo; sin macros, las cantidades de partida), así que lo que se ve es
+  lo que se guarda. Mientras llegan, la ficha enseña "Cargando" en vez de las cantidades y los macros.
   Las cantidades en g o ml se enseñan con un decimal y en las demás unidades con dos (1,75 tazas), aquí, en la vista
   del ratón y en la celda desplegada (`Unit.round`, en `src/helpers/food.ts`).
 
@@ -325,8 +324,8 @@ si se les pone una receta hay que quitarlos a mano.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
   diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
-  líneas de receta, el total suma los macros del objetivo, como la ficha de cantidades. Las cantidades del tipo llegan
-  del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
+  líneas de receta, el total suma los macros del objetivo, como la ficha de cantidades. Las cantidades de la receta
+  llegan del padre (`mealLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
   publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, cerrar avisa, y "Volver" descarta sin preguntar.
@@ -347,8 +346,8 @@ si se les pone una receta hay que quitarlos a mano.
 - Una receta sin fijar no se distingue de una elegida por la base de
   datos: al clonar un día o una semana se pregunta cuáles se mantienen, y se vuelve a elegir al generar el día y si
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
-  esas etiquetas (la lista de recetas del nutricionista no las filtra): `useMutatePlaningMeals` la vuelve a
-  enviar.
+  esas etiquetas (la lista de recetas del nutricionista no las filtra), pero respeta la que manda el nutricionista
+  si llega a las macros.
 - [cells/mealCell.tsx](@components/cells/mealCell.tsx) muestra `+N` cuando la
   comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
   muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
@@ -370,14 +369,12 @@ si se les pone una receta hay que quitarlos a mano.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx); un alimento añadido lleva
   la etiqueta "Añadido". La lista es una rejilla común a todas las filas: la columna de la unidad mide lo que la
   más larga de la lista, hasta 72 px, así que las cantidades quedan alineadas y la papelera junto a la unidad; un
-  nombre largo, como "Cacito (scoop)", pasa a dos líneas. Una unidad que es una pieza del propio alimento, porque su
-  nombre está en el del alimento o al revés (Kiwi, Huevo, Pieza de fruta de Fruta fresca), se escribe "ud."; las
-  medidas, como taza, cucharada o loncha, conservan su nombre. La regla está en
-  [hooks/amountUnit.ts](hooks/amountUnit.ts) y vale también para la vista del ratón y la celda desplegada) y la
+  nombre largo, como "Cacito (scoop)", pasa a dos líneas. La unidad sale con su
+  nombre del catálogo, también en la vista del ratón y en la celda desplegada) y la
   lectura de lo escrito
   ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
-  "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en ese tipo
-  ([hooks/typeLines.ts](hooks/typeLines.ts): las que guarda la base en esa comida, en la unidad del cliente) y
+  "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en el
+  objetivo de la comida (`useFetchMealRecipeLines`: las que guarda la base en esa comida, en la unidad del cliente) y
   vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
   su unidad; los adicionales, y un alimento que el cliente ha cambiado por otro, se quedan como están.
   Las dos fichas se colocan con [hooks/cardPosition.ts](hooks/cardPosition.ts).

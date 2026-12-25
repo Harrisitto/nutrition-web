@@ -14,7 +14,11 @@ import {
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
-import { useFetchPlaningMealsForDate, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
+import {
+  useFetchMealRecipeLines,
+  useFetchPlaningMealsForDate,
+  useMutatePlaningMeals,
+} from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "../../hooks/cardPosition";
 import {
@@ -22,13 +26,12 @@ import {
   dropTexts,
   readAmounts,
   sameAmounts,
-  toTypeAmounts,
+  toRecipeAmounts,
   withRestoredRow,
   withoutRow,
   type AmountTexts,
 } from "../../hooks/mealAmounts";
 import { useMealGoal } from "../../hooks/mealGoal";
-import { useTypeLines } from "../../hooks/typeLines";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import LeaveWarning from "../inputs/default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
@@ -103,10 +106,10 @@ const AmountsForm = ({
     () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
   );
 
-  const { target, rpcTypeId } = useMealGoal({ typeId, macros: targetMacros });
-  const typeLines = useTypeLines({ date, mealId, typeId, macros: targetMacros, rpcTypeId, recipeId });
-  const typeRows = toTypeAmounts(draft, typeLines, (id) => foods.get(id));
-  const resetToType = (reset: DraftMealIngredient[]) => {
+  const { target } = useMealGoal({ typeId, macros: targetMacros });
+  const { data: mealLines } = useFetchMealRecipeLines({ date, mealId, macros: target, recipeId });
+  const resetRows = toRecipeAmounts(draft, mealLines, (id) => foods.get(id));
+  const resetAmounts = (reset: DraftMealIngredient[]) => {
     setRows(reset);
     setTexts((prev) => dropTexts(prev, reset.filter((row) => row.recipeId !== null)));
   };
@@ -121,11 +124,11 @@ const AmountsForm = ({
 
   // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified =
-    typeRows !== null || draft.some((row) => row.recipeId === null && row.amount > 0);
+    resetRows !== null || draft.some((row) => row.recipeId === null && row.amount > 0);
 
   // Una comida sin receta cuenta sus macros pautadas, que no salen de ninguna fila
   const savedMacros = weekMacros?.find((el) => el.date === date.save() && el.meal_id === mealId);
-  const typeMacros =
+  const prescribedMacros =
     savedMacros && rows.every((row) => row.recipeId === null)
       ? Macros.from(savedMacros).subtract(
           Macros.from({
@@ -137,7 +140,7 @@ const AmountsForm = ({
         )
       : new Macros(0, 0, 0);
   const macros = Macros.sum([
-    typeMacros,
+    prescribedMacros,
     ...fields.flatMap(({ row, amount }) => {
       const food = foods.get(row.ingredientId);
       return food ? [new Food(food).macros(amount ?? 0, row.unitId)] : [];
@@ -191,7 +194,7 @@ const AmountsForm = ({
         <IngredientsEditor
           mealLabel={mealLabel}
           target={target}
-          typeLines={typeLines}
+          mealLines={mealLines}
           initialIngredients={draft}
           isSaving={isPending}
           onDone={save}
@@ -235,17 +238,17 @@ const AmountsForm = ({
             nameOf={(id) => foods.get(id)?.name ?? "-"}
             onChangeText={(row, text) => setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))}
             onAdd={() => setIsAdding(true)}
-            onReset={typeRows ? () => resetToType(typeRows) : undefined}
+            onReset={resetRows ? () => resetAmounts(resetRows) : undefined}
             onRemove={(row) => changeRow(row, (prev) => withoutRow(prev, row))}
             onRestore={(row) =>
-              changeRow(row, (prev) => withRestoredRow(prev, row, saved, typeLines, (id) => foods.get(id)))
+              changeRow(row, (prev) => withRestoredRow(prev, row, saved, mealLines, (id) => foods.get(id)))
             }
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 
           {/* Sin candado, si el cliente cambia la receta, la nueva se ajusta a lo que suman estos gramos */}
           {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
-          {typeRows && !isFixed && recipeId !== null && !leave.isAsking && (
+          {resetRows && !isFixed && recipeId !== null && !leave.isAsking && (
             <p className="text-[11px] text-amber-700">
               {t("data:dashboardTable.recipePicker.handAmountsNote")}
             </p>
@@ -306,7 +309,7 @@ const MealAmountsCard = (props: MealAmountsCardProps) => {
   return (
     <AmountsForm
       {...props}
-      // Sin pauta ni tipo es de receta propia: con su tipo, «Cantidades del tipo» tiene de dónde sacarlas
+      // Sin pauta ni tipo es de receta propia: con su tipo (sin macros), «Cantidades del tipo» vuelve a las de partida
       typeId={meal.type?.id ?? (targetMacros ? null : (customRecipeTypeId ?? null))}
       targetMacros={targetMacros}
       recipeId={meal.recipe?.id ?? null}

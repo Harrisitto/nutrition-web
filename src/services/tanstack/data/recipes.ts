@@ -218,14 +218,12 @@ export const useFetchRecipesIngredientsForType = ({
     macros = null,
     recipeIdPages,
     source,
-    enabled = true,
 }: {
     /** null: solo por `macros` */
     typeId: number | null;
     macros?: Macros | null;
     recipeIdPages: number[][];
     source: "catalog" | "custom";
-    enabled?: boolean;
 }) => {
     const lang = useLanguageCode();
     const userId = useAppSelector(state => state.config.selectedUserId);
@@ -302,7 +300,7 @@ export const useFetchRecipesIngredientsForType = ({
 
                 return recipeIds.map((id) => [id, byRecipe.get(id) ?? []]);
             },
-            enabled: enabled && recipeIds.length > 0 && (!target || !!userId),
+            enabled: recipeIds.length > 0 && (!target || !!userId),
             staleTime: 5 * 60 * 1000,
         })),
         combine: combineRecipeIngredients,

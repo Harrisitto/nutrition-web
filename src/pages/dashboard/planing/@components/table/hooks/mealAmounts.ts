@@ -52,17 +52,17 @@ export const withoutRow = (rows: DraftMealIngredient[], row: DraftMealIngredient
 
 /**
  * Vuelve a poner una línea quitada: con su cantidad guardada y su unidad, si no estaba quitada al abrir; si no, con
- * la del tipo, y si tampoco la hay, con una ración de referencia en su unidad
+ * la de la receta en el objetivo (`mealLines`), y si tampoco la hay, con una ración de referencia en su unidad
  */
 export const withRestoredRow = (
   rows: DraftMealIngredient[],
   row: DraftMealIngredient,
   saved: DraftMealIngredient[],
-  typeLines: MealRecipeLine[] | undefined,
+  mealLines: MealRecipeLine[] | undefined,
   unitsOf: (ingredientId: number) => Pick<CustomIngredient, "units"> | null | undefined,
 ) => {
   const before = saved.find((el) => amountKey(el) === amountKey(row));
-  const line = typeLines?.find((el) => el.ingredientId === row.ingredientId);
+  const line = mealLines?.find((el) => el.ingredientId === row.ingredientId);
   const food = unitsOf(row.ingredientId);
   const restored =
     before && before.amount > 0
@@ -92,20 +92,20 @@ export const sameAmounts = (rows: DraftMealIngredient[], saved: DraftMealIngredi
 };
 
 /**
- * Las filas con las cantidades que la receta lleva en el tipo, o null si ya las tienen. Cada línea sigue en su
- * unidad, que puede ser la que eligió el cliente. Los adicionales, y un alimento que el cliente ha cambiado por
- * otro, no están en el tipo y se quedan como están
+ * Las filas con las cantidades que la receta lleva en el objetivo de la comida, o null si ya las tienen. Cada línea
+ * sigue en su unidad, que puede ser la que eligió el cliente. Los adicionales, y un alimento que el cliente ha
+ * cambiado por otro, no están en `mealLines` y se quedan como están
  */
-export const toTypeAmounts = (
+export const toRecipeAmounts = (
   rows: DraftMealIngredient[],
-  typeLines: MealRecipeLine[] | undefined,
+  mealLines: MealRecipeLine[] | undefined,
   unitsOf: (ingredientId: number) => Pick<CustomIngredient, "units"> | null | undefined,
 ) => {
   const reset = rows.map((row) => {
     const line =
       row.recipeId === null
         ? undefined
-        : typeLines?.find((el) => el.ingredientId === row.ingredientId);
+        : mealLines?.find((el) => el.ingredientId === row.ingredientId);
     if (!line) return row;
     if (line.unitId === row.unitId) return { ...row, amount: line.amount };
     const food = unitsOf(row.ingredientId);
@@ -113,7 +113,7 @@ export const toTypeAmounts = (
     const amount = converter?.amountFor(converter.grams(line.amount, line.unitId), row.unitId);
     return { ...row, amount: amount ?? row.amount };
   });
-  // La base de datos guarda las cantidades con menos decimales que las del tipo
+  // La base de datos guarda las cantidades con menos decimales que las de la receta
   const isSame = reset.every((row, index) => Math.abs(row.amount - rows[index].amount) < 0.05);
   return isSame ? null : reset;
 };

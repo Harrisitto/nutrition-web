@@ -1,8 +1,7 @@
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
-import { useAmountUnit } from "../../hooks/amountUnit";
+import { useUnitLabel, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import { amountKey, type AmountField } from "../../hooks/mealAmounts";
 
 interface MealAmountFieldsProps {
@@ -44,7 +43,7 @@ const MealAmountFields = ({
   focusFirst = false,
 }: MealAmountFieldsProps) => {
   const { t } = useTranslation();
-  const amountUnit = useAmountUnit();
+  const unitLabel = useUnitLabel();
 
   return (
     <div className="space-y-2">
@@ -55,7 +54,6 @@ const MealAmountFields = ({
         <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-1 divide-y divide-nutrition-green/10 text-xs text-text-body">
           {fields.map(({ row, text, amount }, index) => {
             const name = nameOf(row.ingredientId);
-            const unit = amountUnit(row.unitId, name);
             const isRemoved = row.recipeId !== null && amount === 0;
             return (
               <li key={amountKey(row)} className="col-span-4 grid grid-cols-subgrid items-center py-1">
@@ -93,10 +91,9 @@ const MealAmountFields = ({
                     }`}
                   />
                   <span
-                    title={unit.fullName}
                     className={`max-w-[4.5rem] break-words leading-tight text-text-muted ${isRemoved ? "opacity-60" : ""}`}
                   >
-                    {unit.label}
+                    {unitLabel(row.unitId)}
                   </span>
                 </label>
                 {isRemoved

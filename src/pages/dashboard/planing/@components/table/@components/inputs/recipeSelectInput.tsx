@@ -33,12 +33,11 @@ import {
   dropTexts,
   readAmounts,
   sameAmounts,
-  toTypeAmounts,
+  toRecipeAmounts,
   withRestoredRow,
   withoutRow,
   type AmountTexts,
 } from "../../hooks/mealAmounts";
-import { useTypeLines } from "../../hooks/typeLines";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
@@ -160,7 +159,7 @@ const RecipeSelectEditor = ({
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { type, target, rpcTypeId } = useMealGoal({ typeId, macros: targetMacros });
+  const { type, target } = useMealGoal({ typeId, macros: targetMacros });
   const { data: mealSlots } = useFetchMeals({ onlyVisible: false });
   const goalName = typeId === null ? t("data:dashboardTable.currentMacros") : type?.name;
   const title = [mealSlots?.find((slot) => slot.id === mealId)?.name, goalName]
@@ -169,7 +168,7 @@ const RecipeSelectEditor = ({
 
   // Receta que saldría sin elegir ninguna. Con una sin fijar es la misma: guardar no la cambia
   const keepsCurrent = current !== null && !current.isFixed;
-  const preview = useFetchMealRecipePreview({ date, mealId, typeId: rpcTypeId, enabled: !keepsCurrent });
+  const preview = useFetchMealRecipePreview({ date, mealId, macros: target, enabled: !keepsCurrent });
   const previewId = keepsCurrent ? current.id : (preview.data ?? null);
   const { data: previewRecipe } = useFetchMealRecipe({ recipeId: previewId });
 
@@ -197,7 +196,7 @@ const RecipeSelectEditor = ({
       ) ?? [],
     [showCustom, customRecipesForType.data, topRecipes.data],
   );
-  // Cantidades del objetivo (o del tipo) de la comida, las que se copian al elegir la receta
+  // Alimentos de cada receta de la lista, para enseñar sus nombres debajo
   const listLines = useFetchRecipesIngredientsForType({
     typeId,
     macros: targetMacros,
@@ -255,21 +254,13 @@ const RecipeSelectEditor = ({
   const selected = visibleOptions.at(selectedIndex);
   const isNoRecipe = selected?.id === NO_RECIPE_ID;
   const recipeId = isNoRecipe ? previewId : (selected?.id ?? null);
-  // La previsualizada y la actual pueden no estar en las páginas cargadas
-  const isUnlisted =
-    (recipeId === previewId || recipeId === current?.id) &&
-    recipeId !== null &&
-    !listLines.has(recipeId);
-  const unlistedLines = useTypeLines({
+  // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
+  const { data: mealLines, isPending: isPendingLines } = useFetchMealRecipeLines({
     date,
     mealId,
-    typeId,
-    macros: targetMacros,
-    rpcTypeId,
-    recipeId: isUnlisted ? recipeId : null,
+    macros: target,
+    recipeId,
   });
-  // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
-  const mealLines = useFetchMealRecipeLines({ date, mealId, typeId: rpcTypeId, recipeId });
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -290,12 +281,13 @@ const RecipeSelectEditor = ({
   };
 
   // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
-  // del objetivo al guardar: las de mealLines y, mientras llegan, las de la lista. Los adicionales se quedan siempre
+  // del objetivo al guardar: las de mealLines. Los adicionales se quedan siempre
   const isSameRecipe = current !== null && recipeId === current.id;
-  const typeLines = mealLines ?? (recipeId === null ? undefined : listLines.get(recipeId)) ?? unlistedLines;
+  // Hasta que llegan no se enseñan cantidades ni macros: saldrían sin las líneas de la receta
+  const isWaitingLines = !isSameRecipe && recipeId !== null && isPendingLines;
   const savedLines = isSameRecipe
     ? savedIngredients.filter((el) => el.recipeId !== null)
-    : (typeLines ?? []).map(({ ingredientId, amount, unitId }) => ({
+    : (mealLines ?? []).map(({ ingredientId, amount, unitId }) => ({
         recipeId,
         ingredientId,
         amount,
@@ -316,7 +308,7 @@ const RecipeSelectEditor = ({
     setConfirmFor(null);
     leave.requestClose();
   };
-  const typeRows = toTypeAmounts(draft, typeLines, (id) => catalogById.get(id));
+  const resetRows = toRecipeAmounts(draft, mealLines, (id) => catalogById.get(id));
   const rowsMacros = draftMacros(
     fields.map(({ row, amount }) => ({ ...row, amount: String(amount ?? 0) })),
     catalogById,
@@ -327,7 +319,7 @@ const RecipeSelectEditor = ({
 
   // Los gramos cambiados a mano en las líneas pautan lo que suman: sin fijar, si el cliente cambia la receta, la nueva
   // se ajusta a esas macros. Se avisa sin bloquear
-  const hasHandAmounts = typeRows !== null;
+  const hasHandAmounts = resetRows !== null;
   // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified = hasHandAmounts || draft.some((row) => row.recipeId === null && row.amount > 0);
   // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
@@ -409,7 +401,7 @@ const RecipeSelectEditor = ({
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
         target={target}
-        typeLines={typeLines}
+        mealLines={mealLines}
         initialIngredients={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
         onDone={applyIngredients}
@@ -477,10 +469,10 @@ const RecipeSelectEditor = ({
   };
 
   // Con receta prevista no hace falta texto: «Guardar · puede cambiarla» ya lo dice
-  const noRecipeHint = preview.isLoading
+  const noRecipeHint = preview.isLoading || (!keepsCurrent && !target)
     ? t("system:messages.loading")
-    : // Sin tipo con el que pedirla (rpcTypeId null) no se sabe cuál saldrá
-      preview.isError || (rpcTypeId === null && !keepsCurrent)
+    : // Con un objetivo sin macros no se pide: no se sabe cuál saldrá
+      preview.isError || (!keepsCurrent && target?.isEmpty)
       ? t("data:dashboardTable.recipePicker.noneUnknown")
       : previewId === null
         ? t("data:dashboardTable.recipePicker.noneEmpty")
@@ -555,29 +547,33 @@ const RecipeSelectEditor = ({
                 recipeId={recipeId}
                 title={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
                 hint={isNoRecipe ? noRecipeHint : undefined}
-                macros={fields.length > 0 ? macros : undefined}
+                macros={!isWaitingLines && fields.length > 0 ? macros : undefined}
                 target={target}
                 showDifference={isModified}
                 showSteps={showSteps}
                 onToggleSteps={() => setShowSteps((prev) => !prev)}
               >
-                <div data-writing>
-                  <MealAmountFields
-                    fields={fields}
-                    nameOf={(id) => catalogById.get(id)?.name ?? "-"}
-                    onChangeText={(row, text) =>
-                      setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
-                    }
-                    onAdd={() => setIsEditingIngredients(true)}
-                    onReset={typeRows ? () => applyLines(typeRows) : undefined}
-                    onRemove={(row) => changeRow(row, (rows) => withoutRow(rows, row))}
-                    onRestore={(row) =>
-                      changeRow(row, (rows) =>
-                        withRestoredRow(rows, row, saved, typeLines, (id) => catalogById.get(id)),
-                      )
-                    }
-                  />
-                </div>
+                {isWaitingLines ? (
+                  <p className="text-xs text-text-muted">{t("system:messages.loading")}</p>
+                ) : (
+                  <div data-writing>
+                    <MealAmountFields
+                      fields={fields}
+                      nameOf={(id) => catalogById.get(id)?.name ?? "-"}
+                      onChangeText={(row, text) =>
+                        setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
+                      }
+                      onAdd={() => setIsEditingIngredients(true)}
+                      onReset={resetRows ? () => applyLines(resetRows) : undefined}
+                      onRemove={(row) => changeRow(row, (rows) => withoutRow(rows, row))}
+                      onRestore={(row) =>
+                        changeRow(row, (rows) =>
+                          withRestoredRow(rows, row, saved, mealLines, (id) => catalogById.get(id)),
+                        )
+                      }
+                    />
+                  </div>
+                )}
               </RecipeSheet>
             )}
           </div>

@@ -97,8 +97,7 @@
             "fixHint": "El cliente puede cambiar la receta: la nueva se ajustaría a estos macros. Pulsa para fijarla",
             "fixed": "Receta fijada",
             "fixedHint": "El cliente no puede cambiarla. Pulsa para quitar el candado",
-            "added": "Añadido",
-            "pieceUnit": "ud."
+            "added": "Añadido"
         },
         "daysOfWeek": {
             "0": "Lunes",

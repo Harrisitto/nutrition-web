@@ -162,38 +162,45 @@ export const useFetchMealsKcalForDateRange = ({
 };
 
 /**
- * Id de la receta que saldría en una comida de ese tipo sin elegir ninguna (RPC user_planning_meals_preview_recipe);
- * null si ninguna encaja. Para que quede la misma hay que guardar la comida con ella, sin fijar: la base de datos
- * no garantiza elegir dos veces la misma
+ * Las macros como las reciben las RPC de abajo. null: cantidades de partida de la receta (objetivo sin macros,
+ * «Receta propia»); undefined: aún no se sabe el objetivo
+ */
+const toRpcMacros = (macros: Macros | null | undefined) =>
+  macros && (macros.isEmpty ? null : macros.toTarget());
+
+/**
+ * Id de la receta que saldría en una comida con esas macros sin elegir ninguna (RPC
+ * user_planning_meals_preview_recipe); null si ninguna encaja. Sin macros no se pide. Para que quede la misma hay que
+ * guardar la comida con ella, sin fijar: la base de datos no garantiza elegir dos veces la misma
  */
 export const useFetchMealRecipePreview = ({
   date,
   mealId,
-  typeId,
+  macros,
   enabled = true,
 }: {
   date: FromDate;
   mealId: number;
-  /** null: no hay tipo con el que pedirla */
-  typeId: number | null;
+  macros: Macros | null | undefined;
   enabled?: boolean;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const day = date.save();
+  const target = toRpcMacros(macros);
 
   return useQuery({
-    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, typeId ?? 0),
+    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, target ?? null),
     queryFn: async () => {
       const { data, error } = await supabase.rpc("user_planning_meals_preview_recipe", {
         p_client_id: userId!,
         p_date: day,
         p_meal_id: mealId,
-        p_type_id: typeId!,
+        p_macros: target!,
       });
       if (error) throw error;
       return data;
     },
-    enabled: enabled && !!userId && typeId !== null,
+    enabled: enabled && !!userId && !!target,
     // Depende de toda la planificación del cliente: se pide en cada apertura. Sin ella se puede guardar igual
     gcTime: 0,
     retry: false,
@@ -204,62 +211,44 @@ export const useFetchMealRecipePreview = ({
 export type MealRecipeLine = { ingredientId: number; amount: number; unitId: number };
 
 /**
- * Líneas que guarda la base al poner esa receta en esta comida con ese tipo, sin guardar nada (RPC
- * user_planning_meals_recipe_lines): las cantidades del tipo, en la unidad con la que el cliente tomó cada alimento
- * por última vez y, si alguno cambia de unidad, el resto reajustado. undefined mientras llegan, o sin receta
+ * Líneas que guarda la base al poner esa receta (del catálogo o propia) en esta comida con esas macros, sin guardar
+ * nada (RPC user_planning_meals_recipe_lines): en la unidad con la que el cliente tomó cada alimento por última vez
+ * y, si alguno cambia de unidad, el resto reajustado. Sin `data` mientras llegan, sin receta o sin saber el objetivo
  */
 export const useFetchMealRecipeLines = ({
   date,
   mealId,
-  typeId,
+  macros,
   recipeId,
 }: {
   date: FromDate;
   mealId: number;
-  typeId: number | null;
+  macros: Macros | null | undefined;
   recipeId: number | null;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const day = date.save();
+  const target = toRpcMacros(macros);
 
   return useQuery({
-    queryKey: queryKeys({ userId }).user.mealRecipeLines(day, mealId, typeId ?? 0, recipeId ?? 0),
+    queryKey: queryKeys({ userId }).user.mealRecipeLines(day, mealId, target === null ? "base" : target, recipeId ?? 0),
     queryFn: async (): Promise<MealRecipeLine[]> => {
       const { data, error } = await supabase.rpc("user_planning_meals_recipe_lines", {
         p_client_id: userId!,
         p_date: day,
         p_meal_id: mealId,
-        p_type_id: typeId!,
         p_recipe_id: recipeId!,
+        p_macros: target ?? null,
       });
       if (error) throw error;
       return data.map((row) => ({ ingredientId: row.ingredient_id, amount: row.amount, unitId: row.unit_id }));
     },
-    enabled: !!userId && typeId !== null && recipeId !== null,
-    // Sin ellas la ficha enseña las del tipo en la unidad de la receta
-    retry: false,
-  }).data;
+    enabled: !!userId && target !== undefined && recipeId !== null,
+  });
 };
 
 /** Receta que se mantiene al clonar, con su fecha de origen. null en vez de la lista: clonar como siempre */
 export type KeptMeal = { date: string; meal_id: number; is_fixed: boolean };
-
-/** Receta que tiene que llevar, sin fijar, una comida que ya existe */
-type MealRecipeToSet = { date: string; meal_id: number; recipe_id: number };
-
-/**
- * Pone recetas concretas sin fijarlas. Solo sobre comidas que ya existen: al crear una comida la base de datos
- * trata la receta sin fijar como una propuesta y puede elegir otra; al cambiarla después, la respeta.
- * La receta se copia con las cantidades del tipo
- */
-const setMealRecipes = async (userId: string, recipes: MealRecipeToSet[]) => {
-  if (!recipes.length) return;
-  const { error } = await supabase.rpc("user_planning_meals_upsert", {
-    p_client_id: userId,
-    p_meals: recipes,
-  });
-  if (error) throw error;
-};
 
 export const useMutatePlaningMeals = ({
   forDate,
@@ -321,27 +310,12 @@ export const useMutatePlaningMeals = ({
         ...(recipe_comment !== undefined && { recipe_comment }),
       }));
 
-      const { data: written, error: upsertError } = await supabase.rpc("user_planning_meals_upsert", {
+      const { error: upsertError } = await supabase.rpc("user_planning_meals_upsert", {
         p_client_id: userId,
         p_meals: payload,
       });
       // El error tal cual: addMutationError lee su code y details (23514 con reason)
       if (upsertError) throw upsertError;
-
-      // Al crear la comida (o al cambiarle solo el tipo), la base de datos trata una receta del catálogo
-      // sin fijar como una propuesta y pone otra, sin avisar, si no cumple las etiquetas del cliente. Aquí
-      // la ha elegido el nutricionista: se vuelve a enviar sobre la comida ya creada, que la respeta
-      await setMealRecipes(
-        userId,
-        safeMeals.flatMap(({ date, meal_id, recipe_id, is_fixed_recipe }) => {
-          const isReplaced = written.some(
-            (w) => w.date === date && w.meal_id === meal_id && w.recipe_id !== recipe_id,
-          );
-          return recipe_id !== null && !is_fixed_recipe && isReplaced
-            ? [{ date, meal_id, recipe_id }]
-            : [];
-        }),
-      );
 
       // La RPC devuelve las filas sin los recursos embebidos: se leen de la vista
       const { data: saved, error } = await supabase

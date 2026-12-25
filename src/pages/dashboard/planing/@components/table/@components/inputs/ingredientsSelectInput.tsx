@@ -13,7 +13,7 @@ import ModalShell from "./default/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
-import { toTypeAmounts } from "../../hooks/mealAmounts";
+import { toRecipeAmounts } from "../../hooks/mealAmounts";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { draftMacros, normalizeSearch, parseAmount } from "@src/components/shared/recipes/helpers";
 import { Food, Unit } from "@src/helpers/food";
@@ -153,7 +153,7 @@ interface IngredientsEditorProps {
   /** Objetivo de la comida (useMealGoal): se compara con el total */
   target: Macros | undefined;
   /** Cantidades de la receta en ese objetivo: dicen si hay gramos cambiados a mano */
-  typeLines?: MealRecipeLine[];
+  mealLines?: MealRecipeLine[];
   /**
    * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
    * líneas de la receta (solo se editan sus cantidades)
@@ -175,7 +175,7 @@ interface IngredientsEditorProps {
 const IngredientsEditor = ({
   mealLabel,
   target,
-  typeLines,
+  mealLines,
   initialIngredients = [],
   isSaving = false,
   onDone,
@@ -255,9 +255,9 @@ const IngredientsEditor = ({
   // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified =
     extras.length > 0 ||
-    toTypeAmounts(
+    toRecipeAmounts(
       recipeLines.map((row) => ({ ...row, amount: rowAmount(row) ?? 0 })),
-      typeLines,
+      mealLines,
       (id) => catalogById.get(id),
     ) !== null;
 
