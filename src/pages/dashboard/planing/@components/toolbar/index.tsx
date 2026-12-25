@@ -5,7 +5,7 @@ import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
 import RowsMenu from "./@components/rowsMenu";
-import { ShortcutKey } from "./@components/shortcutKey";
+import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 import { toolbarButtonStyle } from "./styles";
 
 interface ToggleButtonProps {

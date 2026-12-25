@@ -73,6 +73,8 @@ Cada fila de la tabla es una instancia de `RowInfo` con:
 - `selection: { row, col }` — índice de fila (dentro de `editableRows`, es
   decir, solo filas con `isEditable`) y de columna (índice de día, 0–6)
   resaltados actualmente.
+  `isHidden` la quita de la vista al pinchar fuera de las celdas ([hooks/outsidePress.ts](hooks/outsidePress.ts)):
+  no se resalta ninguna, Enter no hace nada y copiar y pegar solo van a la de debajo del ratón. La primera flecha la vuelve a mostrar donde estaba.
 - `editingCell: string | null` — `getCellId()` de la celda que tiene su editor
   modal abierto, o `null`.
 
@@ -85,8 +87,9 @@ teclas configuradas en cambios de `selection`/`editingCell`:
 - Tecla de salida (Escape por defecto) → cierra el editor sin mover la
   selección.
 - Copiar (`copyCell`, "c" por defecto) y pegar (`pasteCell`, "v" por defecto)
-  → [hooks/clipboard.ts](hooks/clipboard.ts), sobre la celda resaltada y con el
-  editor cerrado. No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Cada
+  → [hooks/clipboard.ts](hooks/clipboard.ts), con el editor cerrado y sobre la celda de debajo del ratón
+  ([hooks/hoveredCell.ts](hooks/hoveredCell.ts)), sin tener que abrirla; si el ratón no está en ninguna o lo último
+  que se ha usado son las flechas, sobre la resaltada. La celda copiada o pegada pasa a ser la resaltada. No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Cada
   fila copiable tiene un handler en `pasteHandlers` (por su id base): para
   añadir una fila basta con añadir el suyo. Solo se pega en una celda
   compatible según `RowInfo.isSameCell` (mismo id base; si no, aviso de error):
@@ -97,15 +100,17 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
   no se copia. Lo copiado vive en estado y se pierde al recargar.
   [@components/clipboardBadge.tsx](@components/clipboardBadge.tsx) lo muestra
-  pegado encima de la celda seleccionada (`absolute` dentro de un contenedor
+  encima de la celda en la que se pegaría (`absolute` dentro de un contenedor
   `relative` fuera del scroll; se recoloca con cada render, al hacer scroll
   horizontal y al redimensionar). Es `pointer-events-none` para no tapar
-  clicks, se oculta con un editor abierto y se apaga (gris) si lo copiado no se
-  puede pegar en la celda seleccionada (`canPasteInto`). Con el editor cerrado,
-  la tecla `exitCell` (Escape) vacía el portapapeles. El texto sale de
-  `RowInfo.getDisplayText(date)`: etiqueta de la fila y valor (en las comidas,
-  el nombre del tipo, p. ej. CC1). Una fila cuyo valor no es legible le pasa un
+  clicks y se oculta con un editor abierto, al arrastrar y donde no se puede pegar (`canPasteInto`). En la celda
+  copiada dice "Copiado". En otra, si es una comida, qué pega cada tecla
+  ([@components/mealPasteKeys.tsx](@components/mealPasteKeys.tsx)): sola, otra receta para el mismo objetivo; con
+  Mayús, la misma; con candado, solo la misma. En las demás filas, el texto de
+  `RowInfo.getDisplayText(date)`: etiqueta de la fila y valor. Una fila cuyo valor no es legible le pasa un
   conversor con `addDisplayFormat` (la de documento convierte el id en el nombre).
+  Al pegar deja de mostrarse (`CopiedCell.isPasted`), pero se puede seguir pegando en otras celdas. Con el editor
+  cerrado, la tecla `exitCell` (Escape) vacía el portapapeles.
 
 Al hacer click directamente en una celda (`openEditor` de cada componente de
 celda → `selectCell` en `index.tsx`), la selección salta a esa celda y se
@@ -115,15 +120,14 @@ reconstruye con instancias nuevas cada vez que las queries revalidan.
 
 ## Autoscroll vertical
 
-Cuando `selection.row` cambia (navegación por teclado o click), un efecto en
-`index.tsx` centra verticalmente la fila seleccionada en el viewport:
+Cuando `selection.row` cambia con el teclado, un efecto en
+`index.tsx` centra verticalmente la fila seleccionada en el viewport. Con el ratón no: la fila se movería debajo de él.
 
 1. Cada `<tr>` no-cabecera lleva `data-row-key={row.original.getCellId("")}`.
-2. Un `useMemo` deriva `selectedRowKey` a partir de `editableRows[selection.row]`.
+2. `selectedRowKey` se deriva de `editableRows[selection.row]`.
 3. Un `useEffect` que depende de `selectedRowKey` busca el `<tr>` por ese
    atributo y llama a `scrollIntoView({ block: "center", behavior: "smooth" })`.
-4. El primer render se omite (`hasMountedRef`) para no provocar un salto de
-   scroll al montar la tabla.
+4. Solo si el cambio viene del teclado (`isKeyboardMoveRef`), así que tampoco salta al montar la tabla.
 
 Como `selectedRowKey` es un string derivado del contenido (no de la
 referencia del array), cambiar de columna o que `rows` se reconstruya tras un

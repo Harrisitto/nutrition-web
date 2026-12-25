@@ -15,7 +15,7 @@ import {
   type TableRowSection,
 } from "@src/store/slices/config/store";
 import { toolbarButtonStyle } from "../styles";
-import { ShortcutKey } from "./shortcutKey";
+import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 
 // La barra fija tiene sus propios botones en la botonera
 const SECTIONS = (Object.entries(TABLE_ROW_SECTIONS) as [TableRowSection, readonly TableRowKey[]][]).filter(

@@ -5,6 +5,8 @@ import type { RowInfo } from "../rowInfo";
 interface TableSelection {
   row: number;
   col: number;
+  /** Tras pinchar fuera: la primera flecha la vuelve a mostrar donde estaba, sin moverla */
+  isHidden?: boolean;
   isEditorOpen: boolean;
 }
 
@@ -65,6 +67,14 @@ const useKeyboardNavigation = ({
 
       if (tableSelection.isEditorOpen) return;
 
+      if (tableSelection.isHidden) {
+        const { moveUp, moveDown, moveLeft, moveRight } = tableNavigation;
+        if (![moveUp, moveDown, moveLeft, moveRight].includes(e.key)) return;
+        e.preventDefault();
+        setTableSelection({ isHidden: false });
+        return;
+      }
+
       if (e.key === tableNavigation.selectCell) {
         e.preventDefault();
         const canOpen = !!editableRows[tableSelection.row]?.isEditable;
@@ -117,14 +127,10 @@ const useKeyboardNavigation = ({
   }, [
     editableRows,
     dayDatesLength,
-    tableNavigation.exitCell,
-    tableNavigation.moveDown,
-    tableNavigation.moveLeft,
-    tableNavigation.moveRight,
-    tableNavigation.moveUp,
-    tableNavigation.selectCell,
+    tableNavigation,
     tableSelection.col,
     tableSelection.isEditorOpen,
+    tableSelection.isHidden,
     tableSelection.row,
     setTableSelection,
   ]);
