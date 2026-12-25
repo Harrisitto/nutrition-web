@@ -63,10 +63,12 @@ export const PlaningToolbar = () => {
   };
 
   return (
+    // z-30: el menú de filas se abre sobre la tabla, cuya columna fija, celdas arrastradas y barra de totales llegan
+    // hasta z-20
     <section
       aria-label={t("data:planing.toolbar.label")}
       onKeyDown={stopTableKeys}
-      className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-nutrition-green/20 bg-white px-3 py-2 shadow-sm"
+      className="sticky top-0 z-30 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-nutrition-green/20 bg-white px-3 py-2 shadow-sm"
     >
       <div className="flex items-center gap-1.5">
         <ToggleButton

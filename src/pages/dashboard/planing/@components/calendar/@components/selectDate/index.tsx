@@ -72,12 +72,12 @@ export const SelectDateHeader = ({ month, year, legend, onShiftWeeks, onSelectYe
           {isYearOpen && (
             <>
               <div
-                className="fixed inset-0 z-10"
+                className="fixed inset-0 z-40"
                 onClick={() => setIsYearOpen(false)}
               />
               <div
                 ref={yearListRef}
-                className="absolute left-0 z-20 mt-1 max-h-52 w-28 overflow-y-auto rounded-xl border border-nutrition-green/20 bg-white p-1 shadow-lg"
+                className="absolute left-0 z-50 mt-1 max-h-52 w-28 overflow-y-auto rounded-xl border border-nutrition-green/20 bg-white p-1 shadow-lg"
               >
                 {yearsOptions.map((option) => {
                   const isSelected = option === year;
