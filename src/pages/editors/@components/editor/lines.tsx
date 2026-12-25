@@ -211,16 +211,15 @@ export const EditorLines = ({
   }, [catalog, searchStr]);
 
   const addIngredient = (ingredient: CustomIngredient) => {
-    // Nueva línea en gramos (100 g), escala; la unidad se puede cambiar después
-    const food = new Food(ingredient);
-    const unit = food.gramUnit ?? food.unit();
-    if (!unit) return;
+    // Nueva línea con su cantidad de partida (Food.serving), escala; la unidad se puede cambiar después
+    const serving = new Food(ingredient).serving;
+    if (!serving) return;
     onChange([
       ...lines,
       {
         ingredientId: ingredient.id,
-        amount: String(food.portion(unit.unit_id)),
-        unitId: unit.unit_id,
+        amount: String(serving.amount),
+        unitId: serving.unitId,
         mode: "scale",
         scaleFactor: 1,
         minGrams: "",

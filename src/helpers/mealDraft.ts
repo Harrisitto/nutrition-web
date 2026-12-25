@@ -108,7 +108,7 @@ export class MealDraft {
 
   /**
    * Vuelve a poner una línea quitada: con su cantidad y su unidad en `saved`, si allí no estaba quitada; si no, con
-   * la de la receta en el objetivo (`mealLines`), y si tampoco la hay, con una ración en su unidad
+   * la de la receta en el objetivo (`mealLines`), y si tampoco la hay, con la de partida de su unidad
    */
   restore(
     row: MealDraftRow,
@@ -120,10 +120,10 @@ export class MealDraft {
     const line = mealLines?.find((el) => el.ingredientId === row.ingredientId);
     const source = [before, line].find((el) => el && el.amount > 0);
     const food = foodOf(row.ingredientId);
-    const { amount, unitId } = source ?? {
-      amount: food ? new Food(food).portion(row.unitId) : 100,
-      unitId: row.unitId,
-    };
+    const fallback = food ? new Food(food).unit(row.unitId)?.default_amount : undefined;
+    const { amount, unitId } = source ?? { amount: fallback, unitId: row.unitId };
+    // Sin el alimento no se sabe cuánto ponerle
+    if (amount === undefined) return this;
     return this.with({ [keyOf(row)]: { amount, unitId } });
   }
 

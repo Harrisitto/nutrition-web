@@ -1,4 +1,3 @@
-import { Macros } from "@src/helpers/macros";
 import {
   filterMealIngredients,
   type MealIngredient,
@@ -24,8 +23,6 @@ export default class PlannedMeal {
   comment: string;
   /** Las calculadas en la base de datos; mientras no llegan, las pautadas */
   kcal: number;
-  /** Macros pautadas; null sin pauta */
-  prescribed: Macros | null;
   /** Alimentos añadidos (recipe_id NULL): no son líneas de la receta */
   extras: MealIngredient[];
 
@@ -39,7 +36,6 @@ export default class PlannedMeal {
     this.isFixed = row.is_fixed_recipe;
     this.comment = row.recipe_comment ?? "";
     this.kcal = kcal ?? Number(row.kcal ?? 0);
-    this.prescribed = Macros.prescribed(row);
     this.extras = extras;
   }
 

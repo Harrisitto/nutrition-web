@@ -9,8 +9,8 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
-import LeaveWarning from "@src/pages/dashboard/planing/@components/shared/leaveWarning";
-import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/shared/hooks/leaveGuard";
+import LeaveWarning from "./default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import { useMealDraft } from "../../hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
@@ -201,31 +201,18 @@ const IngredientsEditor = ({
   // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
   const leave = useLeaveGuard(!draft.sameAs(initial), onClose);
 
-  // Se añade en gramos, los de una ración (1 unidad o 100 g o ml), y luego se ajusta en la lista. Un alimento sin
-  // gramos va en su unidad de referencia
+  // Se añade con su cantidad de partida (Food.serving) y luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
-    const food = new Food(ingredient);
-    const unit = food.defaultUnit;
-    if (addedIds.has(ingredient.id) || !unit) return;
-    const reference = food.portion(unit.unit_id);
-    const gramUnit = food.gramUnit;
-    const grams = gramUnit
-      ? food.amountFor(food.grams(reference, unit.unit_id), gramUnit.unit_id)
-      : undefined;
-    const row = {
-      recipeId: null,
-      ingredientId: ingredient.id,
-      ...(gramUnit && grams
-        ? { amount: grams, unitId: gramUnit.unit_id }
-        : { amount: reference, unitId: unit.unit_id }),
-    };
+    const serving = new Food(ingredient).serving;
+    if (addedIds.has(ingredient.id) || !serving) return;
+    const row = { recipeId: null, ingredientId: ingredient.id, ...serving };
     setDraft(draft.add(row));
     setNewKey(MealDraft.key(row));
   };
 
   // Enter en el buscador: el primero de la lista que se pueda añadir
   const addFirstResult = () => {
-    const first = results.find((el) => !addedIds.has(el.id) && new Food(el).defaultUnit);
+    const first = results.find((el) => !addedIds.has(el.id) && new Food(el).serving);
     if (first) addIngredient(first);
   };
 
@@ -330,13 +317,13 @@ const IngredientsEditor = ({
               )}
               {results.map((ingredient) => {
                 const isAdded = addedIds.has(ingredient.id);
-                const unit = new Food(ingredient).defaultUnit;
+                const serving = new Food(ingredient).serving;
                 return (
                   <li key={ingredient.id}>
                     <button
                       type="button"
                       onClick={() => addIngredient(ingredient)}
-                      disabled={isAdded || !unit}
+                      disabled={isAdded || !serving}
                       className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
                     >
                       <span className="min-w-0 flex-1 truncate text-sm text-dark-green">

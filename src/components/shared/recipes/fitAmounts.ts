@@ -11,7 +11,8 @@ import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
  *
  *   Σ_macro ((total − objetivo) / margen)²  +  λ · Σ_alimento (raciones − raciones actuales)²
  *
- * Cada cantidad va en la unidad de su fila (unitId). Una ración son 100 g o ml, o 1 unidad.
+ * Cada cantidad va en la unidad de su fila (unitId). Una ración es la cantidad de partida de esa unidad
+ * (default_amount).
  *
  * - Cada macro se mide en "márgenes" (Macros.tolerance): 5 g de grasa sobre 20 g pesan más que 5 g
  *   de hc sobre 100 g, igual que en la regla de encaje.
@@ -42,7 +43,7 @@ export const fitAmountsToMacros = (
   // Macros por unidad de cantidad de cada alimento (lo que aporta subir su cantidad en 1)
   const perUnit = rows.map(({ ingredient, unitId }) => new Food(ingredient).macros(1, unitId));
   // Unidades que son una ración: el término de proximidad se mide en raciones
-  const unitsPerPortion = rows.map(({ ingredient, unitId }) => new Food(ingredient).portion(unitId));
+  const unitsPerPortion = rows.map(({ ingredient, unitId }) => new Food(ingredient).unit(unitId)?.default_amount ?? 1);
   const minAmount = rows.map(({ ingredient, unitId }) => roundingStep(ingredient, unitId));
   const initial = rows.map(({ amount }, i) => Math.max(amount ?? unitsPerPortion[i], minAmount[i]));
   const weight = MACRO_KEYS.map((key) => 1 / Macros.tolerance(target[key]) ** 2);

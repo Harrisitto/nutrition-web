@@ -25,7 +25,7 @@ const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
 export const selectIngredient = (language: ReturnType<typeof useLanguageCode>) =>
-  `id, kcal, prot: protein, hc: carbs, fat, status, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale, unit: catalog_units(symbol))` as const;
+  `id, kcal, prot: protein, hc: carbs, fat, status, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale, default_amount, unit: catalog_units(symbol))` as const;
 
 const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
   // El hint desambigua: hay dos FK hacia el catálogo (ingredient_id y la compuesta ingredient_id+unit_id)

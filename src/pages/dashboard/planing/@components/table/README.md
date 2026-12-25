@@ -322,8 +322,8 @@ si se les pone una receta hay que quitarlos a mano.
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   trabaja sobre el mismo borrador (`MealDraft`, ver abajo) con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo, cambiar y quitar). Un
-  alimento nuevo entra en gramos, los de una ración de su unidad de referencia (1 aguacate son sus gramos), y en su
-  unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
+  alimento nuevo entra en su primera unidad (gramos si los tiene) con su cantidad de partida (`Food.serving`: la
+  `default_amount` de la base, lo que se suele pautar). Al cambiar la unidad, la cantidad se convierte con el mismo
   redondeo que la base de datos (`Food.amountFor`: a la mínima de la unidad, `min_scale`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
   diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
@@ -340,8 +340,8 @@ si se les pone una receta hay que quitarlos a mano.
   da las filas, si valen, si hay cambios, los macros y lo que se guarda. El estado es `useMealDraft`
   ([hooks/mealDraft.ts](hooks/mealDraft.ts)). Si no se pueden pedir las líneas de la receta
   (`useFetchMealRecipeLines`), la ficha y el lápiz lo dicen.
-- Salir sin guardar ([leaveGuard.ts](../shared/hooks/leaveGuard.ts) y
-  [leaveWarning.tsx](../shared/leaveWarning.tsx)): en la ventana de recetas, el
+- Salir sin guardar ([hooks/leaveGuard.ts](hooks/leaveGuard.ts) y
+  [inputs/default/leaveWarning.tsx](@components/inputs/default/leaveWarning.tsx)): en la ventana de recetas, el
   lápiz y "Añadir alimento", si hay cambios sin guardar, Esc (o la tecla de salir configurada), el botón "Esc" de
   la cabecera y el clic fuera no cierran: sale encima de los botones "Tienes cambios sin guardar", con "Salir sin
   guardar" y "Seguir editando" (con el foco, para que Enter no haga perder nada). Esc lo quita y el foco vuelve

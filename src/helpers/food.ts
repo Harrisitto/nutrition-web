@@ -6,13 +6,14 @@ import { Macros } from "./macros";
  */
 export const cleanAmount = (amount: number) => Number(amount.toPrecision(6));
 
-/** Unidad de un alimento. Con símbolo (g, ml) se mide; sin él se cuenta. Para los macros bastan id y gramos */
+/** Unidad de un alimento. Para los macros bastan id y gramos */
 type FoodUnit = {
   unit_id: number;
   grams: number | null;
   /** La cantidad más pequeña que se planifica en ella */
   min_scale?: number;
-  unit?: { symbol: string | null } | null;
+  /** La cantidad con la que se parte en ella: la que se suele pautar */
+  default_amount?: number;
 };
 
 // Los macros son opcionales: para pasar entre unidades basta con las unidades
@@ -38,19 +39,10 @@ export class Food<U extends FoodUnit> {
     return units.find((unit) => unit.unit_id === unitId) ?? units[0];
   }
 
-  /** Con la que se añade: la primera de contar y, si no tiene, la primera */
-  get defaultUnit(): U | undefined {
-    return this.ingredient.units.find((unit) => !unit.unit?.symbol) ?? this.unit();
-  }
-
-  get gramUnit(): U | undefined {
-    return this.ingredient.units.find((unit) => unit.unit?.symbol === "g");
-  }
-
-  /** Una ración en la unidad `unitId`: 100 si se mide, 1 si se cuenta. Sin unidades, como en gramos */
-  portion(unitId?: number) {
-    const unit = this.unit(unitId);
-    return !unit || unit.unit?.symbol ? 100 : 1;
+  /** Con qué se añade: su primera unidad (gramos si los tiene) y la cantidad de partida de esa unidad */
+  get serving(): { unitId: number; amount: number } | undefined {
+    const unit = this.unit();
+    return unit?.default_amount ? { unitId: unit.unit_id, amount: unit.default_amount } : undefined;
   }
 
   /** Gramos que son `amount` en la unidad `unitId` (0 si no tiene ninguna) */

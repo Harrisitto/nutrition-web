@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -29,8 +29,6 @@ export const DraggableWeekRow = ({ days }: DraggableWeekRowProps) => {
     id: weekId,
     data: { days, planingData: planningQuery.data }, // Pasamos las fechas para saber qué semana se está arrastrando
   });
-
-  useEffect(() => {}, [planningQuery.data]);
 
   // Hook para hacer la fila RECEPTORA (droppable)
   const { setNodeRef: setDropRef, isOver } = useDroppable({

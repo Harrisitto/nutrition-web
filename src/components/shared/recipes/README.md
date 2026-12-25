@@ -16,8 +16,8 @@ Archivos:
 - `@components/ingredients.tsx`: lista de alimentos con su cantidad, unidad y macros, y buscador del
   catálogo (`catalog_ingredients`, macros por 100 g; solo ofrece los publicados, `isSelectableIngredient`,
   aunque una receta que ya lleva un alimento retirado lo sigue mostrando). La unidad sale de `catalog_ingredient_units`
-  (gramos y mínima de cada unidad; las que tienen símbolo, g y ml, se miden y las demás se cuentan); un alimento
-  nuevo entra con una ración: 1 unidad si tiene alguna de contar, si no 100. Es controlado: el borrador vive en `index.tsx`.
+  (gramos, mínima y cantidad de partida de cada unidad, `default_amount`); un alimento nuevo entra en su primera
+  unidad (gramos si los tiene) con esa cantidad (`Food.serving`), que es la que enseña el buscador. Es controlado: el borrador vive en `index.tsx`.
 - `helpers.ts`: tipo del borrador de alimentos, `parseAmount` y las macros totales de un borrador (`draftMacros`)
   como `Macros`. Las de una receta guardada (`recipeMacros`) y lo que depende de las unidades están en
   `src/helpers/food.ts` (`Food`).

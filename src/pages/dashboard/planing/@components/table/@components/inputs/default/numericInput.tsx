@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import { useAppSelector } from "@src/store/store";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/table/styles";
@@ -19,6 +20,7 @@ const NumericEditor = ({
   onSave: (value: number) => void;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation();
   const saveKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.saveData,
   );
@@ -57,7 +59,7 @@ const NumericEditor = ({
             onClick={onClose}
             className={cancelButtonStyle}
           >
-            Cancel
+            {t("system:messages.cancel")}
           </button>
           <button
             type="button"
@@ -67,7 +69,7 @@ const NumericEditor = ({
             }}
             className={confirmButtonStyle}
           >
-            Save
+            {t("system:messages.save")}
           </button>
         </div>
       </div>

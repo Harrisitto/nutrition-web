@@ -24,8 +24,8 @@ import { useCardPosition } from "@src/pages/dashboard/planing/@components/shared
 import { useMealGoal } from "../../hooks/mealGoal";
 import { useMealDraft } from "../../hooks/mealDraft";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
-import LeaveWarning from "@src/pages/dashboard/planing/@components/shared/leaveWarning";
-import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/shared/hooks/leaveGuard";
+import LeaveWarning from "../inputs/default/leaveWarning";
+import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
 

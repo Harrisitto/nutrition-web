@@ -154,13 +154,13 @@ const RecipeIngredientsEditor = ({
 
   const totals = useMemo(() => draftMacros(value, catalogById), [value, catalogById]);
 
-  // Se añade con una ración (1 unidad, o 100 g o ml); luego se ajusta en la lista
+  // Se añade con su cantidad de partida (Food.serving); luego se ajusta en la lista
   const addIngredient = (ingredient: CustomIngredient) => {
-    const unit = new Food(ingredient).defaultUnit;
-    if (addedIds.has(ingredient.id) || !unit) return;
+    const serving = new Food(ingredient).serving;
+    if (addedIds.has(ingredient.id) || !serving) return;
     onChange([
       ...value,
-      { ingredientId: ingredient.id, amount: String(new Food(ingredient).portion(unit.unit_id)), unitId: unit.unit_id },
+      { ingredientId: ingredient.id, amount: String(serving.amount), unitId: serving.unitId },
     ]);
   };
 
@@ -228,24 +228,25 @@ const RecipeIngredientsEditor = ({
           )}
           {results.map((ingredient) => {
             const isAdded = addedIds.has(ingredient.id);
-            const unit = new Food(ingredient).defaultUnit;
-            const reference = new Food(ingredient).portion(unit?.unit_id);
+            const serving = new Food(ingredient).serving;
             return (
               <li key={ingredient.id}>
                 <button
                   type="button"
                   onClick={() => addIngredient(ingredient)}
-                  disabled={isAdded || !unit}
+                  disabled={isAdded || !serving}
                   className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
                 >
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm text-dark-green">
                       {ingredient.name}{" "}
-                      <span className="text-xs text-text-muted">
-                        ({reference} {unitLabel(unit?.unit_id)})
-                      </span>
+                      {serving && (
+                        <span className="text-xs text-text-muted">
+                          ({serving.amount} {unitLabel(serving.unitId)})
+                        </span>
+                      )}
                     </span>
-                    <MacrosLine macros={new Food(ingredient).macros(reference, unit?.unit_id)} />
+                    {serving && <MacrosLine macros={new Food(ingredient).macros(serving.amount, serving.unitId)} />}
                   </div>
                   {!isAdded && <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />}
                 </button>
