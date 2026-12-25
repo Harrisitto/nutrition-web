@@ -7,7 +7,8 @@ const useAddNotification = () => {
     const dispatch = useAppDispatch();
     return useCallback((notification: Omit<Notification, "id">) => {
         const debounceId = Math.round(Date.now() / 1000);
-        const id = `${debounceId}-${notification.type}`;
+        // Con botón no se agrupa con otro del mismo segundo: el botón es de lo último
+        const id = notification.action ? crypto.randomUUID() : `${debounceId}-${notification.type}`;
         const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {
@@ -27,19 +28,8 @@ export const useNotificationErrorQuery = () => {
 
 
 export const useNotification = () => {
-    const dispatch = useAppDispatch();
     const notification = useAppSelector((state) => state.notification);
-
-    const addNotification = useCallback((notification: Omit<Notification, "id">) => {
-        const debounceId = Math.round(Date.now() / 1000);
-        const id = `${debounceId}-${notification.type}`;
-        const duration = notification.duration || 6000; // Default duration 6 seconds
-        dispatch(add({ ...notification, id, duration }));
-        const timeOutId = setTimeout(() => {
-            dispatch(remove({ id }));
-            clearTimeout(timeOutId);
-        }, duration);
-    }, [dispatch]);
+    const addNotification = useAddNotification();
 
     const addFormSubmitSucess = useCallback(() => {
         addNotification({

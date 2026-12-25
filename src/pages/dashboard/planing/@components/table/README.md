@@ -410,7 +410,10 @@ si se les pone una receta hay que quitarlos a mano.
   - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta, el
     comentario y los adicionales; lo que tuviera el destino se sustituye. La receta se copia con sus cantidades si
     lleva candado (que se mantiene) o si se suelta o se pega con Mayús (`keepRecipe`); si no, la base de datos elige
-    otra para la misma pauta.
+    otra para la misma pauta. El aviso lleva 5 s un botón «Deshacer» (`useUndoCopyMeal` →
+    `user_planning_meals_undo_copy`): cada comida de destino vuelve a estar como antes de copiar (receta, cantidades,
+    candado, comentario y pauta) o se quita si no la había. Solo se deshace la última copia, y si la comida ha
+    cambiado después la base de datos no la toca y sale un error.
   - Día sobre día: `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
