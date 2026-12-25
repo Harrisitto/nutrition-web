@@ -6696,6 +6696,7 @@ export type Database = {
           p_client_id: string
           p_from_date: string
           p_from_meal: number
+          p_keep_recipe?: boolean
           p_to_date: string
           p_to_meal: number
         }

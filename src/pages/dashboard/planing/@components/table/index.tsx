@@ -186,6 +186,8 @@ export const WeeklyMeals = () => {
   const overRef = useRef<CellDragData | null>(null);
   const markedRef = useRef(new Map<string, CellDragData>());
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set());
+  // Si se suelta con Mayús: la comida mantiene su receta, como al pegar con el teclado
+  const dropWithShiftRef = useRef(false);
 
   // Tecla para marcar celdas durante el arrastre (Configuración → Teclado, por defecto espacio)
   const markCellKey = useAppSelector(
@@ -212,10 +214,17 @@ export const WeeklyMeals = () => {
       else markedRef.current.set(key, to);
       setMarkedIds(new Set(markedRef.current.keys()));
     };
-    // Captura: se ejecuta antes que los listeners de la navegación
+    // dnd-kit no pasa a onDragEnd el evento de soltar
+    const onPointerUp = (e: PointerEvent) => {
+      dropWithShiftRef.current = e.shiftKey;
+    };
+    // Captura: se ejecutan antes que los listeners de la navegación y de dnd-kit
     window.addEventListener("keydown", onKeyDown, { capture: true });
-    return () =>
+    window.addEventListener("pointerup", onPointerUp, { capture: true });
+    return () => {
       window.removeEventListener("keydown", onKeyDown, { capture: true });
+      window.removeEventListener("pointerup", onPointerUp, { capture: true });
+    };
   }, [dragging, markCellKey]);
 
   const resetDrag = useCallback(() => {
@@ -238,7 +247,11 @@ export const WeeklyMeals = () => {
       // Comida sobre comida: copia esa comida. Día sobre día: clona todas sus comidas
       const all = [...targets.values()];
       if (from.kind === "meal") {
-        copyMeal({ from, to: all.filter((to) => to.kind === "meal") });
+        copyMeal({
+          from,
+          to: all.filter((to) => to.kind === "meal"),
+          keepRecipe: dropWithShiftRef.current,
+        });
       } else {
         requestDayClone({
           from: from.date,

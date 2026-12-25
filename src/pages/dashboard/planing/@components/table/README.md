@@ -90,7 +90,7 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   fila copiable tiene un handler en `pasteHandlers` (por su id base): para
   añadir una fila basta con añadir el suyo. Solo se pega en una celda
   compatible según `RowInfo.isSameCell` (mismo id base; si no, aviso de error):
-  comida en cualquier comida (`useCopyMeal`), día en día de la fila de presets
+  comida en cualquier comida (`useCopyMeal`; con Mayús, con su receta), día en día de la fila de presets
   (abre la ventana de clonar, `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
   cualquier hora de HC (`useSaveTraining`, con su ajuste automático), documento,
   y comentarios/eventos/enlace en su misma fila (`useMutatePlaning`). Comidas y días se copian como referencia:
@@ -416,9 +416,10 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
   [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/{meals,clone}.ts`:
-  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta,
-    receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
-    Solo se elige una receta si el origen no tiene ninguna.
+  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta, el
+    comentario y los adicionales; lo que tuviera el destino se sustituye. La receta se copia con sus cantidades si
+    lleva candado (que se mantiene) o si se suelta o se pega con Mayús (`keepRecipe`); si no, la base de datos elige
+    otra para la misma pauta.
   - Día sobre día: `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
