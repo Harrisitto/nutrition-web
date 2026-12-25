@@ -15,7 +15,7 @@ El hook solo sirve para la UI: los permisos de escritura los comprueba la base d
 
 ## Recetas del catálogo
 
-`index.tsx` tiene dos secciones con pestañas arriba: Recetas y Novedades. Cada una alterna su lista y su editor.
+`index.tsx` tiene tres secciones con pestañas arriba: Recetas, Tipos y Novedades. Cada una alterna su lista y su editor.
 
 Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
 
@@ -84,7 +84,36 @@ Reglas:
   nombres.
 
 Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas,
-tipos, alimentos y retraducir textos ya traducidos.
+alimentos y retraducir textos ya traducidos.
+
+## Tipos de comida
+
+Datos en `services/tanstack/data/editorRecipeTypes.ts` sobre la tabla `recipe_type`. Código en `@components/types/`.
+«Receta propia» no sale.
+
+- `list.tsx`: id, nombre y comentario (idioma de la interfaz, o español si falta), hidratos, proteína, grasa, kcal
+  y estado. Buscador por nombre o comentario, filtro por estado y botón de tipo nuevo.
+- `editor.tsx`: selector de idioma como el de las recetas, nombre, comentario y macros. «Usar el mismo nombre en
+  todos los idiomas» rellena los vacíos con el del idioma activo; «Generar traducciones» traduce nombre y
+  comentario, también solo los vacíos. Ninguno guarda.
+
+Reglas:
+
+- Guardar exige el nombre en los cinco idiomas. El comentario es opcional: en los cinco o en ninguno (`null`).
+- Hidratos, proteína y grasa son enteros de 0 a 1000 con al menos uno mayor que 0 (un tipo sin macros no encaja
+  con ninguna comida). Las kcal no se editan: 4·hc + 4·prot + 9·grasa.
+- Si otro tipo publicado tiene los mismos macros se avisa, sin bloquear: las comidas muestran el más antiguo.
+- Un tipo nuevo es un borrador. Se publica (desde borrador o retirado) y se retira con `recipe_type_transition`,
+  sin cambios pendientes. No se vuelve a borrador ni se borra.
+- Publicar pide confirmación: los nutricionistas podrán elegirlo y las comidas planificadas con macros parecidos
+  pasarán a mostrar su nombre.
+- Retirar pide confirmación y dice qué nombre pasarán a mostrar las comidas que coinciden
+  (`closestPublishedType`, réplica de `public_planning.shared_closest_type`: cada macro a no más del 10 % o 2 g).
+  Las comidas conservan sus macros y los días predefinidos siguen usando el tipo.
+- Cambiar los macros de un tipo publicado pide confirmación al guardar: se recalculan las cantidades de todas
+  las recetas para ese tipo y puede cambiar el nombre que muestran las comidas.
+- En la sección de recetas, los tipos no publicados llevan «(borrador)» o «(retirado)» en el filtro y en la tabla
+  de encaje.
 
 ## Novedades de la app
 

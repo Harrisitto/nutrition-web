@@ -5,7 +5,7 @@ import { useAppSelector } from "@src/store/store";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
-import type { ViewRow } from "@src/services/supabase/database";
+import type { TargetMacros, ViewRow } from "@src/services/supabase/database";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
 import { invalidateMacros, mealMacrosOptions } from "./macros";
@@ -19,9 +19,11 @@ const TABLE_NAME = "user_planning_meals" as const;
  * así que PostgREST no puede embeber la receta desde la comida: se embebe desde las filas (del
  * catálogo, catalog_recipes, o propia del cliente o de su nutricionista, user_recipes) y
  * `withRecipe` deja una sola, `recipe`, con el nombre ya traducido (null: comida libre).
+ * kcal, carbs, protein y fat son las macros pautadas (null: sin pauta) y `type`, el tipo que más se acerca a
+ * ellas: lo busca la base de datos en cada lectura y es null si ninguno está cerca.
  */
 const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
-  return `*, recipe_type(*, name: name->>${languageCode}), recipe_rows: user_planning_meal_ingredients(recipe_id, catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode}))` as const;
+  return `date, meal_id, recipe_id, is_fixed_recipe, recipe_comment, kcal, carbs, protein, fat, type: meal_type(id, name: name->>${languageCode}), recipe_rows: user_planning_meal_ingredients(recipe_id, catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode}))` as const;
 };
 
 type RecipeRow = {
@@ -44,8 +46,11 @@ type MealType = NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data
 
 /** Comida que se guarda: date y meal_id la identifican; las demás columnas que no vienen no cambian */
 export type PlaningMealInput = Partial<
-  Pick<ViewRow<"user_planning_meals">, "date" | "meal_id" | "type_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
->;
+  Pick<ViewRow<"user_planning_meals">, "date" | "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
+> & {
+  /** Macros que se pautan; null: sin pauta («Receta propia»). Sin `target`, la comida se queda con las suyas */
+  target?: TargetMacros | null;
+};
 
 /**
  * Rango semanal de la query de comidas. La query y las mutaciones tienen que
@@ -56,7 +61,7 @@ const mealsWeekRange = (date: FromDate, prevRange = 0, postRange = 0) => ({
   sunday: date.incrementDay(postRange).thisSunday(),
 });
 
-/** Una fila por (fecha, comida): el tipo es el valor, no parte de la identidad. */
+/** Una fila por (fecha, comida). */
 const mealSlotId = (meal: MealType) => `${meal.date}-${meal.meal_id}`;
 
 /** Comidas del cliente entre dos fechas ("YYYY-MM-DD", ambas incluidas), con su tipo y su receta */
@@ -168,25 +173,26 @@ export const useFetchMealRecipePreview = ({
 }: {
   date: FromDate;
   mealId: number;
-  typeId: number;
+  /** null: no hay tipo con el que pedirla */
+  typeId: number | null;
   enabled?: boolean;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const day = date.save();
 
   return useQuery({
-    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, typeId),
+    queryKey: queryKeys({ userId }).user.mealRecipePreview(day, mealId, typeId ?? 0),
     queryFn: async () => {
       const { data, error } = await supabase.rpc("user_planning_meals_preview_recipe", {
         p_client_id: userId!,
         p_date: day,
         p_meal_id: mealId,
-        p_type_id: typeId,
+        p_type_id: typeId!,
       });
       if (error) throw error;
       return data;
     },
-    enabled: enabled && !!userId,
+    enabled: enabled && !!userId && typeId !== null,
     // Depende de toda la planificación del cliente: se pide en cada apertura. Sin ella se puede guardar igual
     gcTime: 0,
     retry: false,
@@ -209,7 +215,7 @@ export const useFetchMealRecipeLines = ({
 }: {
   date: FromDate;
   mealId: number;
-  typeId: number | undefined;
+  typeId: number | null;
   recipeId: number | null;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -228,7 +234,7 @@ export const useFetchMealRecipeLines = ({
       if (error) throw error;
       return data.map((row) => ({ ingredientId: row.ingredient_id, amount: row.amount, unitId: row.unit_id }));
     },
-    enabled: !!userId && typeId !== undefined && recipeId !== null,
+    enabled: !!userId && typeId !== null && recipeId !== null,
     // Sin ellas la ficha enseña las del tipo en la unidad de la receta
     retry: false,
   }).data;
@@ -274,14 +280,14 @@ export const useMutatePlaningMeals = ({
         throw new Error("User ID is required for all meals.");
       }
 
-      if (meal.some((m) => m.meal_id == null || m.type_id == null)) {
-        throw new Error("Meal ID and type ID are required for all meals.");
+      if (meal.some((m) => m.meal_id == null)) {
+        throw new Error("Meal ID is required for all meals.");
       }
 
       const safeMeals = meal.map((m) => ({
         date: m.date ?? safeDate.save(),
         meal_id: m.meal_id!,
-        type_id: m.type_id!,
+        target: m.target,
         // Sin fijar por defecto. Con recipe_id y sin fijar es una receta sugerida: sale esa y el cliente
         // puede cambiarla
         is_fixed_recipe: m.is_fixed_recipe ?? false,
@@ -304,9 +310,14 @@ export const useMutatePlaningMeals = ({
       // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si se ha elegido
       // receta (fija o sugerida), o null al soltar una fija (la base de datos elige otra); si no, la
       // que tenía se queda y guardar solo el comentario no cambia la receta. recipe_comment solo si
-      // se envía: los días predefinidos no lo traen y no deben borrarlo
-      const payload = safeMeals.map(({ recipe_id, recipe_comment, ...m }) => ({
+      // se envía: los días predefinidos no lo traen y no deben borrarlo. Las macros, igual: solo si se pautan otras
+      const payload = safeMeals.map(({ recipe_id, recipe_comment, target, ...m }) => ({
         ...m,
+        ...(target !== undefined && {
+          carbs: target?.carbs ?? null,
+          protein: target?.protein ?? null,
+          fat: target?.fat ?? null,
+        }),
         ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
           : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
@@ -352,7 +363,7 @@ export const useMutatePlaningMeals = ({
 
       return data;
     },
-    // 23514: receta fijada que no llega a las macros del tipo; 42501/55000: sin permiso o sin suscripción
+    // 23514: receta fijada que no llega a las macros objetivo de la comida; 42501/55000: sin permiso o sin suscripción
     onError: addMutationError,
     onSuccess: (data) => {
       invalidateMacros(userId);
@@ -368,9 +379,6 @@ export const useMutatePlaningMeals = ({
         }).user.meals(monday.save(), sunday.save()),
        (oldData: MealType[] | undefined) => {
           if (!oldData) return oldData;
-          // El upsert reemplaza el `type_id` de la comida. Comparando por
-          // (fecha, comida, tipo) el tipo nuevo parecía otra fila y se añadía
-          // junto a la vieja, duplicando kcal en la tabla.
           const incoming = new Map(data.map((m) => [mealSlotId(m), m]));
           const known = new Set(oldData.map(mealSlotId));
           return [

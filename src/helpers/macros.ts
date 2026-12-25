@@ -1,3 +1,4 @@
+import type { TargetMacros } from "@src/services/supabase/database";
 import { KCAL_PER_HC_GRAM } from "./nutrition";
 
 export type MacroKey = "hc" | "prot" | "fat";
@@ -77,3 +78,17 @@ export class Macros {
     );
   }
 }
+
+/** Macros que se pautan al planificar un tipo; sin macros («Receta propia»), null */
+export const typeTarget = (type: { hc?: number; prot?: number; fat?: number }): TargetMacros | null =>
+  type.hc || type.prot || type.fat
+    ? { carbs: type.hc ?? 0, protein: type.prot ?? 0, fat: type.fat ?? 0 }
+    : null;
+
+/** Macros pautadas de una comida guardada; sin pauta, null */
+export const mealTarget = (
+  meal: { carbs: number | null; protein: number | null; fat: number | null } | undefined,
+): TargetMacros | null =>
+  !meal || meal.carbs === null || meal.protein === null || meal.fat === null
+    ? null
+    : { carbs: meal.carbs, protein: meal.protein, fat: meal.fat };

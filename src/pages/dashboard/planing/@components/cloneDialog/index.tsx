@@ -58,8 +58,8 @@ const CloneDialog = ({
                 id: mealCellId(meal.date, meal.meal_id),
                 date: meal.date,
                 mealId: meal.meal_id,
-                typeName: meal.recipe_type?.name ?? "",
-                recipeName: meal.recipe.name ?? meal.recipe_type?.name ?? "",
+                typeName: meal.type?.name ?? "",
+                recipeName: meal.recipe.name ?? meal.type?.name ?? "",
                 isFixed: meal.is_fixed_recipe,
                 extraCount: filterMealIngredients(weekIngredients, {
                   date: meal.date,
@@ -76,7 +76,7 @@ const CloneDialog = ({
       new Map(
         (weekMeals ?? [])
           .filter((meal) => !meal.recipe)
-          .map((meal) => [mealCellId(meal.date, meal.meal_id), meal.recipe_type?.name ?? ""]),
+          .map((meal) => [mealCellId(meal.date, meal.meal_id), meal.type?.name ?? ""]),
       ),
     [weekMeals],
   );

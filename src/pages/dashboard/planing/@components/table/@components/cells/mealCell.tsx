@@ -55,17 +55,17 @@ const CellMeal = ({
   const amountUnit = useAmountUnit();
   // Misma query semanal para todas las celdas: una sola petición por semana
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
+  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija. Sin comida, undefined
+  const recipe = rowInfo.getRecipe(date.save());
   // Solo los adicionales (recipe_id NULL): las líneas de la receta se ven en el editor
-  const extraIngredients = cellValue
+  const extraIngredients = recipe
     ? filterMealIngredients(weekIngredients, {
         date: date.save(),
         mealId: rowInfo.mealId,
       }).filter((el) => el.recipe_id === null)
     : [];
-  // Receta de la comida ("Comida libre" si no tiene); con candado si es fija
-  const recipe = cellValue ? rowInfo.getRecipe(date.save()) : undefined;
   const recipeName = recipe?.name;
-  const recipeComment = cellValue
+  const recipeComment = recipe
     ? rowInfo.getRecipeComment(date.save())
     : undefined;
   const ingredientLines = extraIngredients.map((el) => {
@@ -73,7 +73,7 @@ const CellMeal = ({
     return `${name} · ${roundAmount(el.amount, el.unit_id)} ${amountUnit(el.unit_id, name).label}`;
   });
   const isFixedRecipe = !!recipe?.isFixed;
-  const colorClass = cellValue
+  const colorClass = recipe
     ? getKcalColorClass(rowInfo.getKcal(date.save()))
     : "bg-fade-green/10 text-gray-blue-500 hover:bg-fade-green/25";
 
@@ -97,7 +97,7 @@ const CellMeal = ({
       {/* Arrastrar la comida sobre otra celda la copia allí (ver hooks/copyMeal.ts) */}
       <DraggableCell
         data={{ kind: "meal", date: date.save(), mealId: rowInfo.mealId }}
-        canDrag={!!cellValue}
+        canDrag={!!recipe}
       >
         {({ isDragging }) => {
           // Detalle visible con hover o con la celda seleccionada, nunca mientras se arrastra:
@@ -114,7 +114,7 @@ const CellMeal = ({
               <div
                 ref={cellRef}
                 className="group relative"
-                onMouseEnter={(e) => cellValue && showHoverCard(e.currentTarget)}
+                onMouseEnter={(e) => recipe && showHoverCard(e.currentTarget)}
                 onMouseLeave={hideHoverCard}
                 onPointerDown={hideHoverCard}
                 onContextMenu={(e) => {
@@ -138,10 +138,11 @@ const CellMeal = ({
                   {/* El hueco de la derecha es el del lápiz: que no tape el tipo, el candado ni el +N */}
                   <span
                     className={`block overflow-hidden text-ellipsis ${
-                      !cellValue ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
+                      !recipe ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
                     }`}
                   >
-                    {cellValue ? String(cellValue) : "-"}
+                    {/* cellValue: el tipo más cercano a la pauta. Si ninguno lo está, la receta */}
+                    {cellValue || recipeName || "-"}
                     {isFixedRecipe && (
                       <Lock
                         className="ml-1 inline size-3 shrink-0 align-[-2px]"
@@ -159,7 +160,7 @@ const CellMeal = ({
                       </span>
                     )}
                   </span>
-                  {!!recipeName && (
+                  {!!cellValue && !!recipeName && (
                     <span
                       className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
                     >
@@ -183,7 +184,7 @@ const CellMeal = ({
                     </span>
                   )}
                 </button>
-                {!!cellValue && (
+                {!!recipe && (
                   <button
                     type="button"
                     onClick={openAmounts}
@@ -211,11 +212,11 @@ const CellMeal = ({
       )}
 
       {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
-      {amountsAnchor && !!cellValue && (
+      {amountsAnchor && !!recipe && (
         <MealAmountsCard
           date={date}
           mealId={rowInfo.mealId}
-          mealLabel={recipe?.name ?? String(cellValue)}
+          mealLabel={recipe.name}
           anchor={amountsAnchor}
           onClose={() => setAmountsAnchor(null)}
         />

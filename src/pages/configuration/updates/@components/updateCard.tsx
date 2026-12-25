@@ -29,7 +29,7 @@ export const UpdateCard = ({ update }: { update: Update }) => {
             </span>
             <button
               type="button"
-              onClick={() => markSeen(update.update_id)}
+              onClick={() => markSeen([update.update_id])}
               disabled={isPending}
               className="text-xs font-medium text-nutrition-green underline disabled:opacity-50"
             >

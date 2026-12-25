@@ -211,16 +211,23 @@ La receta de una comida está en sus filas de `user_planning_meal_ingredients` (
 `services/tanstack/data/ingredients.ts`), que apuntan a la comida por `(client_id, date, meal_id)`:
 
 - `recipe_id` con valor: línea de la receta, copiada por la base de datos con las cantidades del
-  tipo (congeladas). Solo se cambia su cantidad o unidad; se quita poniéndola a 0 (se queda y no
+  objetivo de la comida (congeladas). Solo se cambia su cantidad o unidad; se quita poniéndola a 0 (se queda y no
   suma). No se insertan ni se borran (42501).
 - `recipe_id` NULL: ingrediente adicional (cantidad > 0). Un adicional puede repetir un ingrediente
   de la receta, así que los filtros de update/delete llevan siempre `recipe_id`.
 
-`user_planning_meals.recipe_id` se calcula de esas filas (NULL = "Comida libre": macros del tipo
+`user_planning_meals.recipe_id` se calcula de esas filas (NULL = "Comida libre": macros pautadas
 más los adicionales). PostgREST no embebe la receta desde la comida: `useFetchPlaningMealsForDate`
 la embebe desde una de sus filas (`recipe_rows`, con `catalog_recipes` / `user_recipes`) y la deja en
 `recipe` (`{ id, name }` o null). Las kcal de cada comida salen de la RPC `user_planning_meals_macros`
 (`useFetchMealMacrosForDateRange`), que ya cuenta receta y adicionales.
+
+Lo pautado en la comida son `kcal`, `carbs`, `protein` y `fat` de `user_planning_meals`: los del último cambio
+del nutricionista, solo para la receta (los adicionales van aparte); null, sin pauta. Planificar un tipo escribe sus macros
+(`target` en `useMutatePlaningMeals`); cambiar la receta o sus líneas pauta lo que suman. Lo que cambia el cliente no la mueve. El tipo no
+se guarda: `type` (`meal_type(...)`) es el que más se acerca a esas macros, lo busca la base de datos en cada lectura
+y es null si ninguno tiene cada macro a menos del 10 % (mínimo 2 g), o sin pauta. Entonces la celda enseña solo la receta, y el editor
+ofrece «Macros de la comida» para elegir receta sin cambiarlas. No se lee `type_id`.
 
 Al cambiar el tipo o la receta, la base de datos vuelve a copiar la receta (se pierden los ajustes
 de sus líneas) y deja los adicionales. El tipo "receta propia" (23, macros a cero) se usa como un tipo más: la base de datos lo
@@ -231,10 +238,11 @@ escala); las macros de la comida son las de la receta. Las 54 comidas viejas del
 si se les pone una receta hay que quitarlos a mano.
 
 - [inputs/mealSelectInput.tsx](@components/inputs/mealSelectInput.tsx) es el editor de la comida: una vacía se
-  abre en la lista de tipos y una con tipo, en las recetas del suyo ("Cambiar tipo" vuelve a la lista). El clic
-  derecho en la celda la abre siempre en la lista (`startInTypes`). Con tipo, el suyo va el primero, marcado
-  "Actual" (con candado si la receta es fija), y no se repite debajo; si su página aún no se ha cargado, sale de la
-  propia comida, sin comentario ni marca de dieta. Pulsar un
+  abre en la lista de tipos y una ya puesta, en las recetas de su opción ("Cambiar tipo" vuelve a la lista). El clic
+  derecho en la celda la abre siempre en la lista (`startInTypes`). La opción que ya tiene la comida (su tipo más
+  cercano, "Macros de la comida" si ninguno lo está, o "Receta propia" sin pauta) va la primera, marcada
+  "Actual" (con candado si la receta es fija), y no se repite debajo. Con pauta enseña las macros pautadas; el
+  comentario y la marca de dieta, solo si la página de su tipo está cargada. Pulsar un
   tipo lo guarda y cierra: la receta la elige la base de datos. "Elegir receta", al lado de cada tipo, abre
   sus recetas sin guardar nada. Pulsar el tipo que ya tiene la comida tampoco guarda: vuelve a sus recetas, para no
   soltar una con candado. La lista de tipos no lleva "Cancelar" ni "Guardar" (`showActions={false}` del selector
@@ -251,19 +259,21 @@ si se les pone una receta hay que quitarlos a mano.
   fija": valen para ese día y se guardan con la receta. Con algo sin guardar, cerrar avisa (ver "Salir sin guardar"
   más abajo). Bajo el título,
   la ficha enseña el total de la comida con los cambios y, si la comida no es la receta tal cual (gramos cambiados
-  a mano o alimentos añadidos, guardados o no), la diferencia con el objetivo del tipo
-  ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). La preparación sale plegada y se
+  a mano o alimentos añadidos, guardados o no), la diferencia con el objetivo de la comida
+  (las macros pautadas o, sin ellas, las del tipo; [hooks/mealGoal.ts](hooks/mealGoal.ts),
+  [mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)). La preparación sale plegada y se
   despliega al pulsarla, sin quitar el foco del buscador; abierta, sigue abierta al pasar de receta mientras la
   ventana esté abierta (el estado lo guarda la ventana, no la ficha). Se guarda con:
   - "Fijar receta", a la izquierda: `is_fixed_recipe`, con candado, el cliente no puede cambiarla.
   - "Guardar · puede cambiarla", a la derecha (también Enter): la receta sin fijar; el cliente puede poner otra del
     mismo tipo. En "Sin receta fija" es el único botón: la ficha enseña la receta que saldría
     (`useFetchMealRecipePreview`, RPC `user_planning_meals_preview_recipe`) y se guarda esa, sin fijar, para que
-    quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Si la RPC falla, se guarda
-    sin receta y la elige al guardar.
+    quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Si la RPC falla, o no se puede
+    pedir (solo recibe un tipo: con pauta, hace falta que el tipo tenga justo esas macros), se guarda sin receta y la
+    elige al guardar.
   - Con gramos de la receta cambiados a mano (los que "Cantidades del tipo" devolvería), una nota encima de los
-    botones, sin bloquear: sin candado, si el cliente cambia la receta o se regenera el día, la receta vuelve a las
-    cantidades de un tipo y esos gramos se pierden. Los alimentos añadidos se quedan siempre, así que no avisan.
+    botones, sin bloquear: al guardar, la comida pasa a tener pautado lo que suman, y sin candado, si el cliente
+    cambia la receta, la nueva se ajusta a esas macros. Los alimentos añadidos se quedan siempre, así que no avisan.
   - Guardar sin fijar una comida que estaba fijada pide confirmación ("Guardar fijada", con el foco, o "Guardar sin
     fijar"; Escape la quita): Enter guarda sin fijar y soltaría el candado sin querer. Elegir "Sin receta fija" ya
     es soltarla y no pregunta.
@@ -288,18 +298,23 @@ si se les pone una receta hay que quitarlos a mano.
   solo las cambiadas a mano. Las demás quedan como las copia ella: pasa cada alimento a la última unidad con la que
   lo tomó el cliente y, si alguno cambia, reajusta el resto. La ficha enseña esas mismas cantidades antes de
   guardar (RPC `user_planning_meals_recipe_lines`, `useFetchMealRecipeLines`, con la fecha, la comida, el tipo y
-  la receta; mientras llegan, las del tipo en la unidad de la receta), así que lo que se ve es lo que se guarda.
+  la receta; mientras llegan, las escaladas al objetivo en la unidad de la receta), así que lo que se ve es lo que se
+  guarda. Esta RPC, como la de la receta prevista, solo recibe un tipo: con una pauta que no es la de ningún tipo se
+  quedan las escaladas en la unidad de la receta.
   Las cantidades en g o ml se enseñan con un decimal y en las demás unidades con dos (1,75 tazas), aquí, en la vista
   del ratón y en la celda desplegada (`roundAmount`).
 
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
-  que llegan al tipo; con `p_meal_id` = la comida que se edita, primero las de la dieta del cliente para
+  que llegan; con `p_meal_id` = la comida que se edita, primero las de la dieta del cliente para
   esa comida, marcadas "Dieta" (`in_diet`); cursor (in_diet, score, id); en las propias la marca sale de
-  las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente que se pueden escalar al tipo
-  (RPC `get_custom_recipes_for_type` con `p_type_id` = el de la comida,
-  `useFetchCustomRecipesForType`, paginadas por id): las dos listas ofrecen solo recetas que llegan a las macros del tipo,
-  y sus cantidades salen de `user_recipe_type_ingredients`. Solo se pide la lista visible. Se abre
+  las filas de la dieta, sin reordenar) y las propias del nutricionista y del cliente
+  (RPC `get_custom_recipes_for_type` con `p_type_id` = el tipo que se planifica, o todas sin él,
+  `useFetchCustomRecipesForType`, paginadas por id). Si se elige la opción que ya tiene la comida y
+  esta tiene pauta, la lista de la base de datos va con `p_macros` y las cantidades
+  salen de la RPC `preview_recipes_for_macros`; con otro tipo, sin comida guardada o sin objetivo, todo va
+  por el tipo (`user_recipe_type_ingredients`). La lista de propias se filtra siempre por el tipo; la que no
+  llega al objetivo se muestra con sus cantidades de partida. Solo se pide la lista visible. Se abre
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
   es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
@@ -308,9 +323,9 @@ si se les pone una receta hay que quitarlos a mano.
   unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
   redondeo que la base de datos (`unitAmount`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
-  diferencia con el objetivo del tipo ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
+  diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin
-  líneas de receta, el total suma los macros del tipo, como la ficha de cantidades. Las cantidades del tipo llegan
+  líneas de receta, el total suma los macros del objetivo, como la ficha de cantidades. Las cantidades del tipo llegan
   del padre (`typeLines`). A la derecha, el buscador, con las kcal por 100 g de cada alimento y solo los
   publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
@@ -325,7 +340,7 @@ si se les pone una receta hay que quitarlos a mano.
   cierran sin preguntar, porque ya dicen que se descarta. El clic fuera y el botón "Esc" no sacan el foco del
   contenido de la ventana ([inputs/default/portal.tsx](@components/inputs/default/portal.tsx)): si lo sacaran, las
   teclas dejarían de llegarle.
-  Al guardar la comida van, en este orden: la comida con su tipo y receta (`useMutatePlaningMeals`) y, si se han
+  Al guardar la comida van, en este orden: la comida con su pauta y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
   adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
   sigue abierto. Los macros se escalan con `mealIngredientMacros`.
@@ -345,13 +360,13 @@ si se les pone una receta hay que quitarlos a mano.
   en la ventana de recetas, al pulsar la celda.
   El lápiz abre
   [mealPreview/amountsCard.tsx](@components/mealPreview/amountsCard.tsx): las mismas cantidades, editables. Valen
-  solo para ese día. Los macros cambian al escribir, con la diferencia con el tipo en las mismas condiciones que en
+  solo para ese día. Los macros cambian al escribir, con la diferencia con el objetivo en las mismas condiciones que en
   la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la
   comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0. La papelera y "Volver a
   poner" funcionan como en la ventana de recetas.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. Con cambios, cerrar avisa; "Cancelar" no.
-  "Fijar receta" pone o quita el candado desde ahí: sin él, si el cliente cambia de receta se pierden los gramos
-  puestos a mano, y con gramos cambiados lo dice una nota. Se guarda con lo demás.
+  "Fijar receta" pone o quita el candado desde ahí: sin él, el cliente puede cambiar de receta y la nueva se
+  ajusta a las macros que suman los gramos puestos a mano; con gramos cambiados lo dice una nota. Se guarda con lo demás.
   Los campos ([mealPreview/amountFields.tsx](@components/mealPreview/amountFields.tsx); un alimento añadido lleva
   la etiqueta "Añadido". La lista es una rejilla común a todas las filas: la columna de la unidad mide lo que la
   más larga de la lista, hasta 72 px, así que las cantidades quedan alineadas y la papelera junto a la unidad; un
@@ -377,7 +392,7 @@ si se les pone una receta hay que quitarlos a mano.
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
   [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/meals.ts`:
-  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia tipo,
+  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta,
     receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
     Solo se elige una receta si el origen no tiene ninguna.
   - Día sobre día: `useCloneDay` → `useCloneDayMeals` → `user_planning_days_clone`. El día de destino

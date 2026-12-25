@@ -16,9 +16,13 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "./default/selectInput";
 import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
+import { mealTarget, typeTarget } from "@src/helpers/macros";
+import { CUSTOM_RECIPE_TYPE_ID } from "@src/services/tanstack/user/customRecipes";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
 
+// Las macros de la comida, cuando ningún tipo se les acerca
+const CURRENT_TARGET_ID = -2;
 
 interface MealTypeOption {
   id: number;
@@ -72,13 +76,19 @@ const MealTypeEditor = ({
   const currentMeal = weekMeals?.find(
     (m) => m.date === date.save() && m.meal_id === mealId,
   );
+  // Lo pautado en la comida, y la opción que le corresponde: su tipo más cercano, «Receta propia» sin pauta, o
+  // sus propias macros si ningún tipo se acerca
+  const currentTarget = useMemo(() => mealTarget(currentMeal), [currentMeal]);
+  const currentOptionId =
+    currentMeal &&
+    (currentMeal.type?.id ?? (currentTarget ? CURRENT_TARGET_ID : CUSTOM_RECIPE_TYPE_ID));
   const [recipeComment, setRecipeComment] = useState(
     () => currentMeal?.recipe_comment ?? "",
   );
-  // Tipo cuyas recetas se están mostrando (null = listado de tipos). Una comida con tipo se abre en las suyas,
+  // Opción cuyas recetas se están mostrando (null = listado de tipos). Una comida ya puesta se abre en las suyas,
   // salvo con el clic derecho
-  const [recipeTypeId, setRecipeTypeId] = useState<number | null>(
-    () => (startInTypes ? null : (currentMeal?.type_id ?? null)),
+  const [recipeOption, setRecipeOption] = useState<number | null>(
+    () => (startInTypes ? null : (currentOptionId ?? null)),
   );
 
   // Filas ya guardadas (líneas de la receta y adicionales): el editor parte de ellas
@@ -94,33 +104,34 @@ const MealTypeEditor = ({
     [weekIngredients, date, mealId],
   );
 
-  const currentTypeId = currentMeal?.type_id ?? null;
-  const currentType = currentMeal?.recipe_type;
-  // El tipo de la comida va primero y no se repite debajo. Si su página aún no se ha cargado, sale de la propia
-  // comida, sin comentario (allí va en todos los idiomas) ni marca de dieta
+  // La opción que ya tiene la comida va primero y no se repite debajo
   const options = useMemo<MealTypeOption[]>(() => {
-    const loaded = (mealTypes.data?.pages.flat() ?? []).map((type) => ({
+    const loaded: MealTypeOption[] = (mealTypes.data?.pages.flat() ?? []).map((type) => ({
       ...type,
       comment: type.comment ?? undefined,
     }));
-    if (currentTypeId === null) return loaded;
-    const current =
-      loaded.find((opt) => opt.id === currentTypeId) ??
-      (currentType && {
-        id: currentType.id,
-        name: currentType.name ?? "",
-        kcal: currentType.kcal,
-        hc: currentType.hc,
-        prot: currentType.prot,
-        fat: currentType.fat,
-      });
+    if (currentOptionId === undefined) return loaded;
+    const loadedCurrent = loaded.find((opt) => opt.id === currentOptionId);
+    // Con pauta se enseñan las macros pautadas, no las del tipo. Sin pauta solo está si «Receta propia» ha llegado
+    const current: MealTypeOption | undefined = currentTarget
+      ? {
+          id: currentOptionId,
+          name: currentMeal?.type?.name ?? t("data:dashboardTable.currentMacros"),
+          kcal: Math.round(Number(currentMeal?.kcal ?? 0)),
+          hc: Math.round(currentTarget.carbs),
+          prot: Math.round(currentTarget.protein),
+          fat: Math.round(currentTarget.fat),
+          comment: loadedCurrent?.comment,
+          diet_fit: loadedCurrent?.diet_fit,
+        }
+      : loadedCurrent;
     if (!current) return loaded;
-    return [current, ...loaded.filter((opt) => opt.id !== currentTypeId)];
-  }, [mealTypes.data, currentTypeId, currentType]);
+    return [current, ...loaded.filter((opt) => opt.id !== currentOptionId)];
+  }, [mealTypes.data, currentOptionId, currentTarget, currentMeal?.type?.name, currentMeal?.kcal, t]);
 
   const initialValue = useMemo(
-    () => options.find((opt) => opt.id === currentMeal?.type_id),
-    [options, currentMeal?.type_id],
+    () => options.find((opt) => opt.id === currentOptionId),
+    [options, currentOptionId],
   );
 
   /**
@@ -130,15 +141,17 @@ const MealTypeEditor = ({
    * Si algo falla el editor sigue abierto, para reintentar (el error lo notifica el onError de la mutación)
    */
   const saveMeal = async (
-    typeId: number,
+    optionId: number,
     recipeId: number | null,
     isFixed: boolean,
     changes?: MealIngredientChanges,
   ) => {
     try {
+      const option = options.find((opt) => opt.id === optionId);
       await insertMeal.mutateAsync([{
         meal_id: mealId,
-        type_id: typeId,
+        // La opción que ya tiene la comida no cambia su pauta (puede llevar cantidades ajustadas)
+        target: optionId === currentOptionId || !option ? undefined : typeTarget(option),
         recipe_id: recipeId,
         is_fixed_recipe: isFixed,
         recipe_comment: recipeComment.trim() || null,
@@ -156,24 +169,27 @@ const MealTypeEditor = ({
    */
   const pickType = (type: MealTypeOption) => {
     if (insertMeal.isPending) return;
-    if (type.id === currentMeal?.type_id) setRecipeTypeId(type.id);
+    if (type.id === currentOptionId) setRecipeOption(type.id);
     else saveMeal(type.id, null, false);
   };
 
-  if (recipeTypeId !== null) {
-    const currentRecipe = currentMeal?.type_id === recipeTypeId ? currentMeal.recipe : null;
+  if (recipeOption !== null) {
+    const isCurrent = recipeOption === currentOptionId;
+    const currentRecipe = isCurrent ? currentMeal?.recipe : null;
     return (
       <RecipeSelectEditor
         // Otro tipo, otra lista: nada de lo seleccionado sirve
-        key={recipeTypeId}
-        typeId={recipeTypeId}
+        key={recipeOption}
+        typeId={recipeOption === CURRENT_TARGET_ID ? null : recipeOption}
+        // Lo pautado solo vale con la opción que ya tiene la comida; otra pauta las macros de su tipo
+        targetMacros={isCurrent ? currentTarget : null}
         mealId={mealId}
         date={date}
         current={
           currentMeal && currentRecipe
             ? {
                 id: currentRecipe.id,
-                name: currentRecipe.name ?? currentMeal.recipe_type?.name ?? "",
+                name: currentRecipe.name ?? currentMeal.type?.name ?? "",
                 isFixed: currentMeal.is_fixed_recipe,
               }
             : null
@@ -183,9 +199,9 @@ const MealTypeEditor = ({
         onChangeComment={setRecipeComment}
         // Se guarda recortado y vacío es NULL
         hasCommentChanges={recipeComment.trim() !== (currentMeal?.recipe_comment ?? "").trim()}
-        onSave={(recipeId, isFixed, changes) => saveMeal(recipeTypeId, recipeId, isFixed, changes)}
+        onSave={(recipeId, isFixed, changes) => saveMeal(recipeOption, recipeId, isFixed, changes)}
         onClear={currentMeal && (() => deleteMeal.mutateAsync(mealId).finally(onClose))}
-        onChangeType={() => setRecipeTypeId(null)}
+        onChangeType={() => setRecipeOption(null)}
         onClose={onClose}
       />
     );
@@ -222,7 +238,7 @@ const MealTypeEditor = ({
                     {opt.name}
                   </span>
                   <DietFitBadge fit={opt.diet_fit} />
-                  {opt.id === currentTypeId && (
+                  {opt.id === currentOptionId && (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-dark-green px-2 py-0.5 text-[10px] font-semibold text-white-green">
                       {currentMeal?.is_fixed_recipe && <Lock className="size-3" aria-hidden />}
                       {t("data:dashboardTable.recipePicker.current")}
@@ -278,7 +294,7 @@ const MealTypeEditor = ({
               title={t("data:dashboardTable.recipePicker.chooseRecipeHint", { type: opt.name })}
               onClick={(e) => {
                 e.stopPropagation();
-                setRecipeTypeId(opt.id);
+                setRecipeOption(opt.id);
               }}
               onKeyDown={(e) => {
                 // Que la lista no guarde el tipo

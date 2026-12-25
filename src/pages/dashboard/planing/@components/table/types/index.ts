@@ -146,6 +146,13 @@ export class MealRowInfo extends RowInfo {
     return this.recipeComments.get(date);
   }
 
+  /** Sin un tipo cercano, el nombre de la receta, como en la celda */
+  override getDisplayText(date: string) {
+    return this.map.get(date)
+      ? super.getDisplayText(date)
+      : [this.label, this.getRecipe(date)?.name].filter(Boolean).join(" · ");
+  }
+
   override getCellId(date: string) {
     return `${this.getRowId()}.${date}.${this.mealId}`;
   }

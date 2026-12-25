@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import { Lock, Shuffle } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
-import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import {
   useFetchMealRecipe,
   useFetchRecipesIngredientsForType,
@@ -28,7 +27,6 @@ import {
 import { useFetchMealRecipeLines, useFetchMealRecipePreview } from "@src/services/tanstack/user/meals";
 import InputComponent from "@src/components/input";
 import { draftMacros } from "@src/components/shared/recipes/helpers";
-import { Macros } from "@src/helpers/macros";
 import { useAppSelector } from "@src/store/store";
 import { InDietBadge } from "@src/components/shared/diet/dietBadges";
 import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
@@ -49,7 +47,9 @@ import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
+import { useMealGoal } from "../../hooks/mealGoal";
 import IngredientsEditor from "./ingredientsSelectInput";
+import type { TargetMacros } from "@src/services/supabase/database";
 
 const NO_RECIPE_ID = -1;
 const RECIPE_COMMENT_MAX_LENGTH = 200;
@@ -78,8 +78,12 @@ export type MealIngredientChanges = {
 };
 
 interface RecipeSelectEditorProps {
-  typeId: number;
+  /** Tipo que se planifica; null = solo `targetMacros` (la comida no tiene un tipo cercano) */
+  typeId: number | null;
+  /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
   mealId: number;
+  /** Macros pautadas en la comida; null = se planifica `typeId`: las recetas se escalan a sus macros */
+  targetMacros: TargetMacros | null;
   date: FromDate;
   /** Receta que ya tiene la comida con este tipo: la primera de la lista */
   current: { id: number; name: string; isFixed: boolean } | null;
@@ -112,6 +116,7 @@ interface RecipeSelectEditorProps {
 const RecipeSelectEditor = ({
   typeId,
   mealId,
+  targetMacros,
   date,
   current,
   savedIngredients,
@@ -157,22 +162,24 @@ const RecipeSelectEditor = ({
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { data: type } = useFetchRecipeType(typeId);
+  const { type, target, rpcTypeId } = useMealGoal({ typeId, macros: targetMacros });
   const { data: mealSlots } = useFetchMeals({ onlyVisible: false });
-  const title = [mealSlots?.find((slot) => slot.id === mealId)?.name, type?.name]
+  const goalName = typeId === null ? t("data:dashboardTable.currentMacros") : type?.name;
+  const title = [mealSlots?.find((slot) => slot.id === mealId)?.name, goalName]
     .filter(Boolean)
     .join(" · ");
 
   // Receta que saldría sin elegir ninguna. Con una sin fijar es la misma: guardar no la cambia
   const keepsCurrent = current !== null && !current.isFixed;
-  const preview = useFetchMealRecipePreview({ date, mealId, typeId, enabled: !keepsCurrent });
+  const preview = useFetchMealRecipePreview({ date, mealId, typeId: rpcTypeId, enabled: !keepsCurrent });
   const previewId = keepsCurrent ? current.id : (preview.data ?? null);
   const { data: previewRecipe } = useFetchMealRecipe({ recipeId: previewId });
 
   // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
-  // pueden escalar al tipo de la comida (llegan a sus macros): las cantidades que se ven y se copian
-  // son las del tipo, nunca las de partida de la receta. Salvo en «Receta propia»: todas las propias (typeId null)
-  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, enabled: !showCustom });
+  // pueden escalar: las del catálogo, al objetivo de la comida (o al tipo que se planifica); las
+  // propias, filtradas por el tipo (su RPC no recibe macros). Sin tipo cercano, o en «Receta propia»: todas las
+  // propias (typeId null)
+  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, macros: targetMacros, enabled: !showCustom });
   const customRecipesForType = useFetchCustomRecipesForType({
     typeId: isCustomRecipeType ? null : typeId,
     enabled: showCustom,
@@ -192,9 +199,10 @@ const RecipeSelectEditor = ({
       ) ?? [],
     [showCustom, customRecipesForType.data, topRecipes.data],
   );
-  // Cantidades del tipo de la comida, las que se copian al elegir la receta
+  // Cantidades del objetivo (o del tipo) de la comida, las que se copian al elegir la receta
   const listLines = useFetchRecipesIngredientsForType({
     typeId,
+    macros: targetMacros,
     recipeIdPages,
     source: showCustom ? "custom" : "catalog",
   });
@@ -254,9 +262,16 @@ const RecipeSelectEditor = ({
     (recipeId === previewId || recipeId === current?.id) &&
     recipeId !== null &&
     !listLines.has(recipeId);
-  const unlistedLines = useTypeLines({ date, mealId, typeId, recipeId: isUnlisted ? recipeId : null });
+  const unlistedLines = useTypeLines({
+    date,
+    mealId,
+    typeId,
+    macros: targetMacros,
+    rpcTypeId,
+    recipeId: isUnlisted ? recipeId : null,
+  });
   // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
-  const mealLines = useFetchMealRecipeLines({ date, mealId, typeId, recipeId });
+  const mealLines = useFetchMealRecipeLines({ date, mealId, typeId: rpcTypeId, recipeId });
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -277,7 +292,7 @@ const RecipeSelectEditor = ({
   };
 
   // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
-  // del tipo al guardar: las de mealLines y, mientras llegan, las de la lista. Los adicionales se quedan siempre
+  // del objetivo al guardar: las de mealLines y, mientras llegan, las de la lista. Los adicionales se quedan siempre
   const isSameRecipe = current !== null && recipeId === current.id;
   const typeLines = mealLines ?? (recipeId === null ? undefined : listLines.get(recipeId)) ?? unlistedLines;
   const savedLines = isSameRecipe
@@ -304,25 +319,18 @@ const RecipeSelectEditor = ({
     leave.requestClose();
   };
   const typeRows = toTypeAmounts(draft, typeLines, (id) => catalogById.get(id));
-  const target = useMemo(
-    () =>
-      type
-        ? Macros.from({ prot: type.prot ?? 0, fat: type.fat ?? 0, hc: type.hc ?? 0, kcal: type.kcal })
-        : undefined,
-    [type],
-  );
   const rowsMacros = draftMacros(
     fields.map(({ row, amount }) => ({ ...row, amount: String(amount ?? 0) })),
     catalogById,
   );
-  // Sin líneas de receta (no encaja ninguna), la comida cuenta los macros de su tipo, como en el lápiz
+  // Sin líneas de receta (no encaja ninguna), la comida cuenta los macros de su objetivo, como en el lápiz
   const macros =
     target && !fields.some(({ row }) => row.recipeId !== null) ? rowsMacros.add(target) : rowsMacros;
 
-  // Sin fijar, si el cliente cambia la receta o se regenera el día, la receta vuelve a las cantidades de un tipo:
-  // los gramos cambiados a mano en sus líneas se pierden (los alimentos añadidos se quedan). Se avisa sin bloquear
+  // Los gramos cambiados a mano en las líneas pautan lo que suman: sin fijar, si el cliente cambia la receta, la nueva
+  // se ajusta a esas macros. Se avisa sin bloquear
   const hasHandAmounts = typeRows !== null;
-  // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
+  // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified = hasHandAmounts || draft.some((row) => row.recipeId === null && row.amount > 0);
   // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
   // soltarla
@@ -402,7 +410,7 @@ const RecipeSelectEditor = ({
     return (
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
-        typeId={typeId}
+        target={target}
         typeLines={typeLines}
         initialIngredients={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
@@ -473,7 +481,8 @@ const RecipeSelectEditor = ({
   // Con receta prevista no hace falta texto: «Guardar · puede cambiarla» ya lo dice
   const noRecipeHint = preview.isLoading
     ? t("system:messages.loading")
-    : preview.isError
+    : // Sin tipo con el que pedirla (rpcTypeId null) no se sabe cuál saldrá
+      preview.isError || (rpcTypeId === null && !keepsCurrent)
       ? t("data:dashboardTable.recipePicker.noneUnknown")
       : previewId === null
         ? t("data:dashboardTable.recipePicker.noneEmpty")

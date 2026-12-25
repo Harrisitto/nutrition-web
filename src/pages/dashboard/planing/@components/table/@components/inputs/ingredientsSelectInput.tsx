@@ -14,7 +14,6 @@ import {
   type CustomIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "./default/portal";
 import LeaveWarning from "./default/leaveWarning";
@@ -23,7 +22,7 @@ import MealTotals from "../mealPreview/mealTotals";
 import { toTypeAmounts } from "../../hooks/mealAmounts";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { draftMacros, parseAmount } from "@src/components/shared/recipes/helpers";
-import { Macros } from "@src/helpers/macros";
+import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
@@ -162,9 +161,9 @@ const DraftIngredientRow = ({
 interface IngredientsEditorProps {
   /** Nombre de la receta, para el título */
   mealLabel?: string;
-  /** Tipo de la comida: su objetivo se compara con el total */
-  typeId: number;
-  /** Cantidades de la receta en ese tipo: dicen si hay gramos cambiados a mano */
+  /** Objetivo de la comida (useMealGoal): se compara con el total */
+  target: Macros | undefined;
+  /** Cantidades de la receta en ese objetivo: dicen si hay gramos cambiados a mano */
   typeLines?: MealRecipeLine[];
   /**
    * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
@@ -181,12 +180,12 @@ interface IngredientsEditorProps {
 /**
  * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
  * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
- * A la izquierda la comida y su total con la diferencia con el tipo; a la derecha el buscador.
+ * A la izquierda la comida y su total con la diferencia con el objetivo; a la derecha el buscador.
  * No guarda nada por sí mismo: al pulsar "Hecho" entrega la lista al padre.
  */
 const IngredientsEditor = ({
   mealLabel,
-  typeId,
+  target,
   typeLines,
   initialIngredients = [],
   isSaving = false,
@@ -219,7 +218,6 @@ const IngredientsEditor = ({
   }, [newKey]);
 
   const catalog = useFetchCustomIngredients();
-  const { data: type } = useFetchRecipeType(typeId);
 
   const catalogById = useMemo(
     () => new Map((catalog.data ?? []).map((el) => [el.id, el])),
@@ -243,15 +241,8 @@ const IngredientsEditor = ({
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
-  const target = useMemo(
-    () =>
-      type
-        ? Macros.from({ prot: type.prot ?? 0, fat: type.fat ?? 0, hc: type.hc ?? 0, kcal: type.kcal })
-        : undefined,
-    [type],
-  );
   // Las líneas a 0 no suman (draftMacros solo cuenta cantidades > 0). Sin receta, la comida cuenta
-  // los macros de su tipo, como en la ficha de cantidades
+  // los macros de su objetivo, como en la ficha de cantidades
   const totals = useMemo(() => {
     const rows = draftMacros(draft, catalogById);
     return recipeLines.length === 0 && target ? rows.add(target) : rows;
@@ -272,7 +263,7 @@ const IngredientsEditor = ({
     });
   const leave = useLeaveGuard(isDirty, onClose);
 
-  // La diferencia con el tipo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
+  // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
   const isModified =
     extras.length > 0 ||
     toTypeAmounts(

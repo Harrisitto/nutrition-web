@@ -20,7 +20,7 @@ export const MILLILITRES_UNIT_ID = 2;
  * comida por (client_id, date, meal_id) y guarda la cantidad en una unidad del ingrediente
  * (`amount` + `unit_id`):
  * - `recipe_id` con valor: línea de la receta de la comida, copiada por la base de datos con
- *   las cantidades del tipo. Solo se cambia su cantidad, unidad o cocción; se quita poniéndola
+ *   las cantidades de lo pautado en la comida (carbs, protein, fat). Solo se cambia su cantidad, unidad o cocción; se quita poniéndola
  *   a 0 (no se borra ni se inserta).
  * - `recipe_id` NULL: alimento adicional que añade el nutricionista (cantidad > 0).
  * Un adicional y una línea pueden tener el mismo ingrediente: se distinguen por recipe_id.
@@ -229,6 +229,8 @@ const useInvalidateMealIngredients = () => {
   return () => {
     // Los ingredientes extra suman en los macros del día
     invalidateMacros(userId);
+    // Cambiar las líneas de la receta cambia lo pautado en la comida (carbs, protein, fat)
+    queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
     return queryClient.invalidateQueries({
       queryKey: queryKeys({ userId }).user.mealIngredientsBase,
     });

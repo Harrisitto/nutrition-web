@@ -1,4 +1,5 @@
 import type FromDate from "@src/helpers/dates";
+import type { TargetMacros } from "@src/services/supabase/database";
 
 export const queryKeys = ({
   userId = "",
@@ -29,6 +30,8 @@ export const queryKeys = ({
     ],
     // Mismo prefijo que la semana: invalidar planingBase refresca tambien las busquedas
     planingSearch: (search: string) => ["user", "planing", userId, "search", search],
+    // Comidas planificadas de todos los clientes (p.ej. al cambiar un tipo de comida)
+    mealsAllUsers: ["user", "meals"],
     mealsBase: ["user", "meals", userId],
     meals: (start: string, end: string) => [
       "user",
@@ -157,7 +160,8 @@ export const queryKeys = ({
     customRecipesForTypeBase: ["user", "customRecipes", "forType"],
     customRecipesForType: (typeId?: number | null) => ["user", "customRecipes", "forType", userId, typeId ?? null, searchStr],
     // Alimentos de recetas propias en un tipo (selector de recetas). Bajo customRecipesAll: se refresca al guardar
-    customRecipeIngredientsForType: (typeId: number, recipeIds: number[]) => ["user", "customRecipes", "ingredientsForType", language, typeId, recipeIds],
+    // Con `macros` (objetivo de la comida) las cantidades dependen además del cliente
+    customRecipeIngredientsForType: (typeId: number | null, recipeIds: number[], macros: TargetMacros | null) => ["user", "customRecipes", "ingredientsForType", language, typeId, macros ? [userId, macros] : null, recipeIds],
     notes: {
       // Fechas "YYYY-MM-DD", ambas incluidas
       range: (start: string, end: string) => ["user", "notes", userId, "range", start, end],
@@ -181,6 +185,7 @@ export const queryKeys = ({
   },
   data: {
     meals: ["data", "meals", language],
+    allTypesBase: ["data", "allTypes"],
     allTypes: ["data", "allTypes", language],
     // Busqueda paginada (InfiniteData): prefijo propio, no comparte cache con allTypes
     recipeTypesBase: ["data", "recipeTypes"],
@@ -188,6 +193,7 @@ export const queryKeys = ({
     recipeTypes: (mealId: number | null) => ["data", "recipeTypes", userId, language, searchStr, mealId],
     // Prefijo de los tipos de un cliente (diet_fit depende de su dieta)
     recipeTypesForClient: ["data", "recipeTypes", userId],
+    recipeTypeBase: ["data", "recipeType"],
     recipeType: (id: number | null) => ["data", "recipeType", language, id],
     measures: ["data", "measures"],
     receipts: ["data", "receipts"],
@@ -207,11 +213,11 @@ export const queryKeys = ({
     // Fuera de recipesBase: su cache es InfiniteData, no un array
     topRecipesBase: ["data", "topRecipes"],
     // mealId: las recetas de la dieta de esa comida van primero, cada comida su lista
-    topRecipesForUser: (typeId?: number, mealId?: number) => ["data", "topRecipes", userId, language, typeId ?? null, mealId ?? null, searchStr],
+    topRecipesForUser: (typeId?: number | null, mealId?: number, macros?: TargetMacros | null) => ["data", "topRecipes", userId, language, typeId ?? null, mealId ?? null, macros ?? null, searchStr],
     // Prefijo de las recetas de un cliente (in_diet depende de su dieta)
     topRecipesForClient: ["data", "topRecipes", userId],
-    // Alimentos de recetas del catálogo en un tipo (selector de recetas)
-    recipeIngredientsForType: (typeId: number, recipeIds: number[]) => ["data", "recipeIngredientsForType", language, typeId, recipeIds],
+    // Alimentos de recetas del catálogo en un tipo (selector de recetas), o en `macros` para el cliente
+    recipeIngredientsForType: (typeId: number | null, recipeIds: number[], macros: TargetMacros | null) => ["data", "recipeIngredientsForType", language, typeId, macros ? [userId, macros] : null, recipeIds],
     // Dietas (plantillas) del nutricionista `userId` (nutri_diets)
     diets: ["data", "diets", userId],
     // Recetas por comida de una dieta (nutri_diet_recipes): clientId null = plantilla
@@ -238,10 +244,14 @@ export const queryKeys = ({
     editorSavedFits: (id: number) => ["data", "editorRecipes", "fits", id],
     editorRecipePhoto: (id: number) => ["data", "editorRecipes", "photo", id],
     // Tabla por tipos de una receta sin guardar: la clave es la lista de líneas
+    editorScaleDraftBase: ["data", "editorScaleDraft"],
     editorScaleDraft: (lines: string) => ["data", "editorScaleDraft", lines],
     editorRecipeGroups: ["data", "editorRecipeGroups", language],
     editorRecipeTags: ["data", "editorRecipeTags", language],
+    editorRecipeTypesBase: ["data", "editorRecipeTypes"],
     editorRecipeTypes: ["data", "editorRecipeTypes", language],
+    // Tipos de comida tal como los gestionan los editores (todos los idiomas y estados)
+    editorTypes: ["data", "editorTypes"],
     editorCookingMethods: ["data", "editorCookingMethods", language],
     // Novedades de la app para los editores: novedades con sus cambios y el feedback
     editorUpdatesBase: ["data", "editorUpdates"],

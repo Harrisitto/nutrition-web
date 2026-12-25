@@ -4,7 +4,7 @@ import { Check, Loader, X } from "lucide-react";
 import type { TypeFit } from "@src/services/tanstack/data/editorRecipes";
 import { sectionTitleStyle } from "../styles";
 
-type RecipeTypeInfo = { id: number; name: string; hc: number; prot: number; fat: number; kcal: number };
+type RecipeTypeInfo = { id: number; name: string; hc: number; prot: number; fat: number; kcal: number; status: string };
 
 const round = (value: number) => Math.round(value);
 
@@ -107,6 +107,7 @@ export const TypesTable = ({
                   <tr key={row.type_id} className={`border-t border-nutrition-green/10 ${rowBackground}`}>
                     <td className={`sticky left-0 whitespace-nowrap px-2 py-1.5 font-medium text-text-title ${rowBackground}`}>
                       {type.name}
+                      {(type.status === "draft" || type.status === "retired") && ` ${t(`data:databaseEditors.types.suffix.${type.status}`)}`}
                     </td>
                     <MacroCell value={row.carbs} target={type.hc} fits={row.fits_carbs} />
                     <MacroCell value={row.protein} target={type.prot} fits={row.fits_protein} />

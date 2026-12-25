@@ -10,10 +10,12 @@ export const smallFieldStyle =
 
 const badge = "inline-block rounded-full px-2 py-0.5 text-xs font-semibold";
 
-export const statusBadgeStyle: Record<EditorRecipeStatus, string> = {
+export const statusBadgeStyle: Record<EditorRecipeStatus | "retired", string> = {
   published: `${badge} bg-nutrition-green/15 text-dark-green`,
   draft: `${badge} bg-gray-blue-100 text-gray-blue-700`,
   request: `${badge} bg-amber-100 text-amber-800`,
+  // Solo los tipos de comida: retirado
+  retired: `${badge} bg-red-50 text-red-700`,
 };
 
 // Barra fija de guardar y publicar: opaca, para que no se vea el formulario que pasa por debajo
