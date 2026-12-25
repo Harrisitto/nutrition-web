@@ -377,19 +377,19 @@ export const useDeletePlaningMeal = ({
   const safeDate = forDate ?? new FromDate(d);
 
   const mutation = useMutation({
-    mutationFn: async (mealId: number | undefined) => {
+    mutationFn: async (mealId: number) => {
       if (!userId) {
         throw new Error("User ID is required to delete a meal.");
       }
 
       // Borrar la comida borra sus filas, de la receta y adicionales (ON DELETE CASCADE)
-      let query = supabase
+      const { data, error } = await supabase
         .from(TABLE_NAME)
         .delete()
         .eq("client_id", userId)
-        .eq("date", safeDate.save());
-      if (mealId !== undefined) query = query.eq("meal_id", mealId);
-      const { data, error } = await query.select("date, meal_id");
+        .eq("date", safeDate.save())
+        .eq("meal_id", mealId)
+        .select("date, meal_id");
       if (error) throw new Error(error.message);
       return data;
     },
@@ -421,10 +421,10 @@ export const useDeletePlaningMeal = ({
 }
 
 /**
- * Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes. Por defecto, del
- * cliente seleccionado
+ * Refresca todo lo que cambia al copiar comidas o borrar un día: comidas, ingredientes, macros y orden de clientes. Por
+ * defecto, del cliente seleccionado
  */
-export const useInvalidateCopiedMeals = () => {
+export const useInvalidateMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
@@ -469,7 +469,7 @@ export type CopiedMeals = { clientId: string; copies: Json[] };
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const invalidate = useInvalidateCopiedMeals();
+  const invalidate = useInvalidateMeals();
 
   return useMutation({
     mutationFn: async ({
@@ -507,7 +507,7 @@ export const useCopyPlaningMeal = () => {
  * cliente en el que se copió, aunque ya haya otro seleccionado
  */
 export const useUndoCopyMeal = () => {
-  const invalidate = useInvalidateCopiedMeals();
+  const invalidate = useInvalidateMeals();
 
   return useMutation({
     mutationFn: ({ clientId, copies }: CopiedMeals) =>

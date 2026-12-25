@@ -86,6 +86,12 @@
             "summary": "Keeping {{kept}} of {{total}} recipes, {{fixed}} locked",
             "confirm": "Clone"
         },
+        "presetDay": {
+            "empty": "You have no presets. Create them on the Presets page.",
+            "clearTitle": "Clear {{day}}",
+            "clearWarning": "Everything on this day is deleted: meals, training, comment, event, link and document. This can't be undone.",
+            "clearConfirm": "Clear the day"
+        },
         "amountsCard": {
             "open": "Edit amounts",
             "title": "Amounts for this day",

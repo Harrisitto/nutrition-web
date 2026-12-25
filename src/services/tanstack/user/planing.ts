@@ -7,6 +7,7 @@ import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import { invalidateMacros } from "./macros";
+import { useInvalidateMeals } from "./meals";
 
 type Planing = ReturnType<typeof useFetchPlanning>["data"];
 type PlanningData = NonNullable<Planing>;
@@ -254,6 +255,10 @@ export const useMutatePlaning = () => {
   return mutation;
 };
 
+/**
+ * Borra un día entero, también sus comidas (ON DELETE CASCADE). No hay que borrarlas además aparte: las dos peticiones
+ * se pisan, y la que llega tarde falla y deja la comida en pantalla
+ */
 export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
   const d = useAppSelector((state) => state.config.selectedDay);
   const safeDate = forDate ?? new FromDate(d);
@@ -261,15 +266,15 @@ export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
   const { addErrorIcon } = useNotification();
   const queryClient = useQueryClient();
   const languageCode = useLanguageCode();
-  
+  const invalidateMeals = useInvalidateMeals();
+
   const mutation = useMutation({
     mutationFn: async () => {
       if (!userId) throw new Error("User ID is required to delete a planing");
       const targetDate = safeDate.save();
 
       // Un día se identifica por (client_id, date). Sin `.single()`: limpiar un día sin
-      // fila guardada debe ser un no-op, no un error. Borrar el día borra sus comidas y
-      // sus alimentos (ON DELETE CASCADE)
+      // fila guardada debe ser un no-op, no un error
       const { error: existingPlaningError } = await supabase
         .from("user_planning_days")
         .delete()
@@ -280,7 +285,7 @@ export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
       return { date: targetDate };
     },
     onSuccess: ({ date }) => {
-      invalidateMacros(userId);
+      invalidateMeals();
       const { start, end } = safeDate.weekRange();
       queryClient.setQueryData<PlanningData>(
         queryKeys({
