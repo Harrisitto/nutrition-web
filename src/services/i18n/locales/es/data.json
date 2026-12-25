@@ -198,7 +198,7 @@
         "navigation": {
             "backToPlaning": "Volver a la planificación",
             "presets": "Preajustes",
-            "measures": "Medidas",
+            "measures": "Deportista",
             "appointments": "Consultas",
             "config": "Configuracion del nutricionista",
             "info": "Ver informacion de la app",
@@ -653,6 +653,127 @@
             "updates": {
                 "title": "Novedades"
             }
+        }
+    },
+    "clientPage": {
+        "noClient": "Elige un deportista en la lista de la izquierda.",
+        "loadError": "No se han podido cargar los datos del deportista.",
+        "provisional": "En pruebas: las pautas se pierden al recargar la página y la planificación todavía no usa este cálculo.",
+        "provisionalCurrent": "Hoy la planificación cuenta {{kcal}} kcal de gasto sin entreno.",
+        "tabs": {
+            "calculation": "Cálculo",
+            "measures": "Medidas",
+            "record": "Ficha"
+        },
+        "record": {
+            "pending": "Pendiente de diseñar: anamnesis y contexto del deportista."
+        },
+        "data": {
+            "title": "Datos del deportista",
+            "hint": "Son los de su perfil y los de Medidas. Al corregir una medida se guarda con la fecha de hoy.",
+            "gender": "Sexo",
+            "genders": {
+                "male": "Hombre",
+                "female": "Mujer"
+            },
+            "age": "Edad",
+            "birthDate": "Fecha de nacimiento",
+            "years": "{{years}} años",
+            "bornOn": "Nacimiento: {{date}}",
+            "weight": "Peso",
+            "height": "Altura",
+            "bodyFat": "Grasa corporal",
+            "bodyFatUse": "Opcional, para Cunningham",
+            "ffm": "{{kg}} kg sin grasa",
+            "measuredOn": "Medido el {{date}}",
+            "missing": "Sin registrar",
+            "edit": "Corregir: {{label}}",
+            "save": "Guardar: {{label}}",
+            "cancel": "Cancelar"
+        },
+        "formula": {
+            "title": "Fórmula del basal",
+            "hint": "Metabolismo basal con cada fórmula, sin factor de actividad.",
+            "isAthlete": "Es un deportista entrenado",
+            "recommended": "Recomendada",
+            "names": {
+                "mifflin": "Mifflin-St Jeor",
+                "harrisBenedict": "Harris-Benedict",
+                "tenHaaf": "Ten Haaf 2014",
+                "cunningham": "Cunningham"
+            },
+            "descriptions": {
+                "mifflin": "Población general. Peso, altura, edad y sexo",
+                "harrisBenedict": "Revisión de 1984. Peso, altura, edad y sexo",
+                "tenHaaf": "Deportistas. Peso, altura, edad y sexo",
+                "cunningham": "Masa libre de grasa, a partir del peso y el % de grasa"
+            },
+            "missing": "Falta: {{data}}",
+            "dataNames": {
+                "weightKg": "peso",
+                "heightCm": "altura",
+                "ageYears": "edad",
+                "gender": "sexo",
+                "bodyFatPct": "% de grasa"
+            }
+        },
+        "energy": {
+            "title": "Kcal del día, sin entreno",
+            "hint": "El entrenamiento se suma aparte en la planificación.",
+            "formula": "Fórmula: {{name}}",
+            "basal": "Basal que se usa",
+            "basalHint": "Cámbialo si gasta más o menos de lo que dice la fórmula",
+            "overFormula": "{{kcal}} sobre la fórmula",
+            "backToFormula": "Volver a la fórmula",
+            "factor": "Factor de actividad",
+            "factorDefault": "Sin registrar: 1,4 por defecto",
+            "expenditure": "Gasto sin entreno",
+            "goal": "Objetivo",
+            "goals": {
+                "lose": "Perder grasa",
+                "maintain": "Mantenimiento",
+                "gain": "Ganar músculo"
+            },
+            "adjustment": "Ajuste",
+            "suggested": "Sugerido para el objetivo",
+            "useSuggested": "Usar el sugerido ({{kcal}})",
+            "base": "Base del día",
+            "baseHint": "Si la escribes, cambia el ajuste"
+        },
+        "macros": {
+            "title": "Proteína y grasa objetivo",
+            "hint": "Opcionales, para comparar con lo pautado cada día. Los hidratos son lo que queda hasta la base.",
+            "protein": "Proteína",
+            "fat": "Grasa",
+            "carbs": "Hidratos",
+            "overBase": "La proteína y la grasa ya pasan de la base del día."
+        },
+        "plan": {
+            "none": "Sin pauta guardada",
+            "inForceSince": "Pauta desde",
+            "saveTitle": "Guardar como pauta",
+            "saveHint": "Vale desde la fecha que pongas hasta la siguiente. Las semanas anteriores no cambian.",
+            "from": "Desde",
+            "reason": "Motivo (opcional)",
+            "reasonPlaceholder": "Por ejemplo: no baja de peso en tres semanas",
+            "save": "Guardar pauta"
+        },
+        "history": {
+            "title": "Historial de pautas",
+            "empty": "Todavía no hay ninguna.",
+            "from": "Desde",
+            "goal": "Objetivo",
+            "formula": "Fórmula",
+            "weight": "Peso (kg)",
+            "basal": "Basal",
+            "factor": "Factor",
+            "adjustment": "Ajuste",
+            "base": "Base (kcal)",
+            "protein": "P (g/kg)",
+            "fat": "G (g/kg)",
+            "reason": "Motivo",
+            "inForce": "Vigente",
+            "scheduled": "Programada"
         }
     },
     "macronutrients": {

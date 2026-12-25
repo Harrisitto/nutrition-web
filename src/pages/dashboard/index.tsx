@@ -16,7 +16,7 @@ import { useAppSelector } from "@src/store/store";
 import { PROCESSING_AGREEMENT_VERSION } from "./@components/processingAgreement/agreement";
 
 const PageFormPreset = lazy(() => import("./preset/index"));
-const PageFormMeasure = lazy(() => import("./measures/index"));
+const PageFormMeasure = lazy(() => import("./client/index"));
 const PageConfiguration = lazy(() => import("../configuration/index"));
 const PagePlaningForm = lazy(() => import("./planing/index"));
 const PageNutriRaces = lazy(() => import("./races/index"));

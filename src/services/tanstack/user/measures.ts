@@ -5,7 +5,7 @@ import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { ViewInsert, ViewRow } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
 import { useAppSelector } from "@src/store/store";
-import type FromDate from "@src/helpers/dates";
+import FromDate from "@src/helpers/dates";
 import { invalidateMacros } from "./macros";
 
 // user_measurements también trae la definición de la medida (name, units...), que ya sale del catálogo
@@ -124,6 +124,58 @@ export const useFetchUserMeasuresForDateRange = ({
 
       if (error) throw error;
       return data;
+    },
+    enabled: !!userId,
+  });
+};
+
+// Ids de catalog_measurements que usa el calculo de energia
+export const MEASURE_IDS = {
+  weight: 1,
+  height: 2,
+  activityFactor: 5,
+  bodyFat: 7,
+} as const;
+
+/**
+ * Ultimo registro, hasta hoy, de cada medida que usa el calculo de energia. `data` va por id de medida;
+ * la que no tiene registros no aparece
+ */
+export const useFetchLatestMeasures = () => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.measuresLatest,
+    queryFn: async () => {
+      if (!userId) return [];
+      const today = new FromDate().save();
+      const results = await Promise.all(
+        Object.values(MEASURE_IDS).map((measureId) =>
+          supabase
+            .from("user_measurements")
+            .select(USER_MEASURE_COLS)
+            .eq("client_id", userId)
+            .eq("measure_id", measureId)
+            .lte("date", today)
+            .order("date", { ascending: false })
+            .limit(1),
+        ),
+      );
+      return results.flatMap(({ data, error }) => {
+        if (error) throw error;
+        return data;
+      });
+    },
+    // La lista puede tener varias de la misma medida: useInsertUserMeasure añade la nueva sin quitar la anterior
+    select: (rows) => {
+      const today = new FromDate().save();
+      const latest: Record<number, { value: number; date: string }> = {};
+      for (const { measure_id, value, date } of rows) {
+        if (date > today) continue;
+        if (!latest[measure_id] || date > latest[measure_id].date)
+          latest[measure_id] = { value: Number(value), date };
+      }
+      return latest;
     },
     enabled: !!userId,
   });

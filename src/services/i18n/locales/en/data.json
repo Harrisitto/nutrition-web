@@ -197,7 +197,7 @@
         "navigation": {
             "backToPlaning": "Back to planning",
             "presets": "Presets",
-            "measures": "Measures",
+            "measures": "Athlete",
             "appointments": "Appointments",
             "config": "Nutritionist configuration",
             "info": "See app info",
@@ -651,6 +651,127 @@
             "updates": {
                 "title": "What's new"
             }
+        }
+    },
+    "clientPage": {
+        "noClient": "Choose an athlete from the list on the left.",
+        "loadError": "The athlete's data could not be loaded.",
+        "provisional": "Under test: plans are lost when the page is reloaded and the meal planning does not use this calculation yet.",
+        "provisionalCurrent": "Today the planning counts {{kcal}} kcal of expenditure without training.",
+        "tabs": {
+            "calculation": "Calculation",
+            "measures": "Measures",
+            "record": "Record"
+        },
+        "record": {
+            "pending": "Still to be designed: the athlete's history and context."
+        },
+        "data": {
+            "title": "Athlete's data",
+            "hint": "Taken from their profile and Measures. A corrected measure is saved with today's date.",
+            "gender": "Sex",
+            "genders": {
+                "male": "Male",
+                "female": "Female"
+            },
+            "age": "Age",
+            "birthDate": "Date of birth",
+            "years": "{{years}} years",
+            "bornOn": "Born: {{date}}",
+            "weight": "Weight",
+            "height": "Height",
+            "bodyFat": "Body fat",
+            "bodyFatUse": "Optional, for Cunningham",
+            "ffm": "{{kg}} kg fat-free",
+            "measuredOn": "Measured on {{date}}",
+            "missing": "Not recorded",
+            "edit": "Correct: {{label}}",
+            "save": "Save: {{label}}",
+            "cancel": "Cancel"
+        },
+        "formula": {
+            "title": "Basal formula",
+            "hint": "Basal metabolic rate with each formula, without the activity factor.",
+            "isAthlete": "Is a trained athlete",
+            "recommended": "Recommended",
+            "names": {
+                "mifflin": "Mifflin-St Jeor",
+                "harrisBenedict": "Harris-Benedict",
+                "tenHaaf": "Ten Haaf 2014",
+                "cunningham": "Cunningham"
+            },
+            "descriptions": {
+                "mifflin": "General population. Weight, height, age and sex",
+                "harrisBenedict": "1984 revision. Weight, height, age and sex",
+                "tenHaaf": "Athletes. Weight, height, age and sex",
+                "cunningham": "Fat-free mass, from weight and body fat %"
+            },
+            "missing": "Missing: {{data}}",
+            "dataNames": {
+                "weightKg": "weight",
+                "heightCm": "height",
+                "ageYears": "age",
+                "gender": "sex",
+                "bodyFatPct": "body fat %"
+            }
+        },
+        "energy": {
+            "title": "Kcal per day, without training",
+            "hint": "Training is added separately in the planning.",
+            "formula": "Formula: {{name}}",
+            "basal": "Basal used",
+            "basalHint": "Change it if they burn more or less than the formula says",
+            "overFormula": "{{kcal}} over the formula",
+            "backToFormula": "Back to the formula",
+            "factor": "Activity factor",
+            "factorDefault": "Not recorded: 1.4 by default",
+            "expenditure": "Expenditure without training",
+            "goal": "Goal",
+            "goals": {
+                "lose": "Lose fat",
+                "maintain": "Maintenance",
+                "gain": "Gain muscle"
+            },
+            "adjustment": "Adjustment",
+            "suggested": "Suggested for the goal",
+            "useSuggested": "Use the suggested one ({{kcal}})",
+            "base": "Daily base",
+            "baseHint": "Typing it changes the adjustment"
+        },
+        "macros": {
+            "title": "Protein and fat targets",
+            "hint": "Optional, to compare with what is planned each day. Carbs are what is left up to the base.",
+            "protein": "Protein",
+            "fat": "Fat",
+            "carbs": "Carbs",
+            "overBase": "Protein and fat already exceed the daily base."
+        },
+        "plan": {
+            "none": "No saved plan",
+            "inForceSince": "Plan since",
+            "saveTitle": "Save as plan",
+            "saveHint": "Valid from the date you set until the next one. Previous weeks do not change.",
+            "from": "From",
+            "reason": "Reason (optional)",
+            "reasonPlaceholder": "For example: no weight loss in three weeks",
+            "save": "Save plan"
+        },
+        "history": {
+            "title": "Plan history",
+            "empty": "There are none yet.",
+            "from": "From",
+            "goal": "Goal",
+            "formula": "Formula",
+            "weight": "Weight (kg)",
+            "basal": "Basal",
+            "factor": "Factor",
+            "adjustment": "Adjustment",
+            "base": "Base (kcal)",
+            "protein": "P (g/kg)",
+            "fat": "F (g/kg)",
+            "reason": "Reason",
+            "inForce": "In force",
+            "scheduled": "Scheduled"
         }
     },
     "macronutrients": {

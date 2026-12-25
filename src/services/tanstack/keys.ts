@@ -132,6 +132,10 @@ export const queryKeys = ({
       startDate.save(),
       endDate.save(),
     ],
+    // Ultima medicion de cada medida que usa el calculo. Bajo measuresBase: al añadir una entra tambien aqui
+    measuresLatest: ["user", "measuresBase", userId, "latest"],
+    // Pautas de energia del cliente (pestaña Calculo)
+    energyPlans: ["user", "energyPlans", userId],
     // Fuera de measuresBase: las mutaciones de mediciones insertan en todas sus listas
     measuresSearch: (search: string) => ["user", "measuresSearch", userId, language, search],
     appointments: {
