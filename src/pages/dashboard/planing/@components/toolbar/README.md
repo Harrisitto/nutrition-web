@@ -12,6 +12,7 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 
 - Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el desplegable),
   se cambian en Configuración → Teclado y no actúan mientras se escribe en un campo ni con un modal abierto.
+- Cada botón enseña su tecla ([@components/shortcutKey.tsx](@components/shortcutKey.tsx)).
 - Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).
 - La navegación de la tabla escucha el teclado en `window`: la botonera corta Enter, espacio y Escape para que no abran
   ni cierren además la celda seleccionada.

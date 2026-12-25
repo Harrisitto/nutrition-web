@@ -5,6 +5,7 @@ import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
 import RowsMenu from "./@components/rowsMenu";
+import { ShortcutKey } from "./@components/shortcutKey";
 import { toolbarButtonStyle } from "./styles";
 
 interface ToggleButtonProps {
@@ -31,6 +32,7 @@ const ToggleButton = ({ pressed, onToggle, title, shortcut, icon, children }: To
     >
       {icon}
       {children}
+      <ShortcutKey shortcut={shortcut} />
     </button>
   );
 };
