@@ -311,7 +311,8 @@
                 "groups": {
                     "table": "Tabla",
                     "searchOptions": "Opciones de busqueda",
-                    "comments": "Comentarios"
+                    "comments": "Comentarios",
+                    "planingToolbar": "Botonera de la planificación"
                 },
                 "commands": {
                     "selectCell": "Seleccionar celda",
@@ -328,7 +329,11 @@
                     "optionDown": "Opcion siguiente",
                     "confirmOption": "Confirmar opcion",
                     "cancelOption": "Cancelar opcion",
-                    "closeEditor": "Cerrar editor"
+                    "closeEditor": "Cerrar editor",
+                    "toggleDayTotals": "Mostrar u ocultar totales del día",
+                    "toggleRowsMenu": "Abrir o cerrar filas visibles",
+                    "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
+                    "toggleTrainingCarbs": "Ajuste automático: HC de entreno"
                 }
             },
             "invitations": {

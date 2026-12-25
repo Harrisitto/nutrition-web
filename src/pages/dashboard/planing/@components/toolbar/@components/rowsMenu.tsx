@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Settings } from "lucide-react";
 import InputComponent from "@src/components/input";
+import { useShortcut } from "@src/hooks/helpers/shortcut";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
@@ -47,6 +48,8 @@ const RowsMenu = () => {
   // Alto disponible y si se abre hacia arriba: la botonera puede quedar cerca del borde de abajo de la pantalla
   const [placement, setPlacement] = useState({ up: false, maxHeight: 480 });
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const shortcut = useAppSelector((state) => state.config.keyboardCommands.planingToolbar.toggleRowsMenu);
   const showMealsInTable = useAppSelector((state) => state.config.showMealsInTable);
   const showRowsInTable = useAppSelector((state) => state.config.showRowsInTable);
   // Con las ocultas, para poder volver a mostrarlas; el hook ya las ordena
@@ -60,6 +63,17 @@ const RowsMenu = () => {
   const visibleCount =
     meals.filter((meal) => mealConfig(meal.id, meal.position).isVisible).length +
     rows.filter((row) => showRowsInTable[row]).length;
+
+  const toggle = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const below = window.innerHeight - rect.bottom - 16;
+    const above = rect.top - 16;
+    const up = below < 320 && above > below;
+    setPlacement({ up, maxHeight: Math.min(480, up ? above : below) });
+    setIsOpen((open) => !open);
+  };
+  useShortcut(shortcut, toggle);
 
   // Se cierra al pulsar fuera o con Escape
   useEffect(() => {
@@ -81,18 +95,13 @@ const RowsMenu = () => {
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        title={t("data:planing.toolbar.rowsHint")}
-        onClick={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const below = window.innerHeight - rect.bottom - 16;
-          const above = rect.top - 16;
-          const up = below < 320 && above > below;
-          setPlacement({ up, maxHeight: Math.min(480, up ? above : below) });
-          setIsOpen((open) => !open);
-        }}
+        aria-keyshortcuts={shortcut}
+        title={`${t("data:planing.toolbar.rowsHint")} (${shortcut})`}
+        onClick={toggle}
         className={toolbarButtonStyle(isOpen)}
       >
         <Eye className="size-4" aria-hidden />

@@ -38,6 +38,13 @@ export interface ConfigState {
     commentsEditor: {
       closeEditor: string;
     };
+    /** Botones de la botonera de la planificación */
+    planingToolbar: {
+      toggleDayTotals: string;
+      toggleRowsMenu: string;
+      toggleTrainingKcal: string;
+      toggleTrainingCarbs: string;
+    };
   };
   showMealsInTable: [number, {
     isVisible: boolean;
@@ -150,7 +157,13 @@ export const defaultKeyboardCommands = {
   },
   commentsEditor: {
     closeEditor: "Escape",
-  }
+  },
+  planingToolbar: {
+    toggleDayTotals: "1",
+    toggleRowsMenu: "2",
+    toggleTrainingKcal: "8",
+    toggleTrainingCarbs: "9",
+  },
 } as const;
 
 /**
@@ -229,6 +242,9 @@ const configSlice = createSlice({
           break;
         case "commentsEditor":
           state.keyboardCommands.commentsEditor[command] = key;
+          break;
+        case "planingToolbar":
+          state.keyboardCommands.planingToolbar[command] = key;
           break;
       }
     },

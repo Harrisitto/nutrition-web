@@ -310,7 +310,8 @@
                 "groups": {
                     "table": "Table",
                     "searchOptions": "Search Options",
-                    "comments": "Comments"
+                    "comments": "Comments",
+                    "planingToolbar": "Planning Toolbar"
                 },
                 "commands": {
                     "selectCell": "Select Cell",
@@ -327,7 +328,11 @@
                     "optionDown": "Next Option",
                     "confirmOption": "Confirm Option",
                     "cancelOption": "Cancel Option",
-                    "closeEditor": "Close Editor"
+                    "closeEditor": "Close Editor",
+                    "toggleDayTotals": "Toggle Day Totals",
+                    "toggleRowsMenu": "Toggle Visible Rows Menu",
+                    "toggleTrainingKcal": "Auto-Adjust: Training Kcal",
+                    "toggleTrainingCarbs": "Auto-Adjust: Training Carbs"
                 }
             },
             "invitations": {

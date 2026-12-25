@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type FromDate from "@src/helpers/dates";
-import { toCommandKey } from "@src/helpers/keyboard";
+import { isShortcutEvent, matchesCommand } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
@@ -106,18 +106,9 @@ const useCellClipboard = ({
     if (isEditorOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat) return;
-      // Ctrl/Cmd+C y similares siguen siendo los del navegador
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      // Escribiendo en algún campo de la página (buscadores, etc.)
-      const el = e.target as HTMLElement | null;
-      if (el?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (!isShortcutEvent(e)) return;
 
-      // Las letras sin distinguir mayúsculas: con Bloq Mayús "c" llega como "C"
-      const isKey = (command: string) =>
-        command.length === 1
-          ? e.key.toLowerCase() === command.toLowerCase()
-          : toCommandKey(e.key) === command;
+      const isKey = (command: string) => matchesCommand(e, command);
       // Con el editor cerrado, la tecla de salir vacía el portapapeles (ClipboardBadge no se puede pulsar)
       if (isKey(exitCell) && copied) {
         e.preventDefault();
