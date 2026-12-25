@@ -3,17 +3,23 @@ import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import type FromDate from "@src/helpers/dates";
-import type { CopiedCell } from "../hooks/clipboard";
 import { MealRowInfo, type RowInfo } from "../rowInfo";
 import MealPasteKeys from "./mealPasteKeys";
 
+/** Una celda de la tabla: su fila y su día */
+interface TableCell {
+  row: RowInfo;
+  date: FromDate;
+}
+
 interface ClipboardBadgeProps {
-  copied: CopiedCell | null;
-  /** Fila y día de la celda en la que se pegaría; sin ellos no se muestra */
-  row: RowInfo | undefined;
-  date: FromDate | undefined;
-  canPasteInto: (row: RowInfo | undefined) => boolean;
-  /** Con un editor abierto o arrastrando no se muestra */
+  /** Celda copiada o arrastrada; null: no se muestra */
+  from: TableCell | null;
+  /** Celda en la que se pegaría o se soltaría; null: no se muestra */
+  to: TableCell | null;
+  /** Se está arrastrando: se suelta en vez de pegar */
+  isDragging: boolean;
+  /** Con un editor abierto no se muestra */
   hidden: boolean;
   /** Contenedor con scroll horizontal de la tabla */
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -22,18 +28,19 @@ interface ClipboardBadgeProps {
 type Position = { left: number; top: number };
 
 /**
- * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts), hasta que se pega. En la propia celda copiada dice
- * "Copiado"; en otra donde se puede pegar, lo que pega cada tecla si es una comida (MealPasteKeys) o, si no, el día, la
- * fila y el valor copiados (`RowInfo.getDisplayText`). Va encima de la esquina superior izquierda de la celda y no
- * recibe el ratón (`pointer-events-none`) para no tapar clicks. La tecla de salir lo vacía
+ * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts), hasta que se pega, o la comida que se arrastra. En la
+ * propia celda copiada dice "Copiado"; en otra donde se puede pegar, qué se copia al pegar o soltar si es una comida
+ * (MealPasteKeys) o, si no, el día, la fila y el valor copiados (`RowInfo.getDisplayText`). Va encima de la esquina
+ * superior izquierda de la celda y no recibe el ratón (`pointer-events-none`) para no tapar clicks. La tecla de salir
+ * lo vacía
  */
-const ClipboardBadge = ({ copied, row, date, canPasteInto, hidden, scrollRef }: ClipboardBadgeProps) => {
+const ClipboardBadge = ({ from, to, isDragging, hidden, scrollRef }: ClipboardBadgeProps) => {
   const { t } = useTranslation();
   const daysOfWeek = useDaysOfWeek();
   const badgeRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
-  const isShown = !!copied && !copied.isPasted && canPasteInto(row);
-  const rowKey = isShown && row && date ? row.getCellId("") : null;
+  const rowKey = from && to ? to.row.getCellId("") : null;
+  const dayIndex = to?.date.weekdayIndex ?? 0;
 
   // Sin dependencias a propósito: la celda puede moverse con cualquier render (filas que aparecen o cambian de
   // alto al revalidar). Solo se actualiza el estado si la posición cambia, así que no hay bucle
@@ -44,7 +51,7 @@ const ClipboardBadge = ({ copied, row, date, canPasteInto, hidden, scrollRef }: 
       const cell = rowKey
         ? document.querySelector<HTMLElement>(
             // +2: nth-child empieza en 1 y la primera columna es la etiqueta de la fila
-            `tr[data-row-key="${rowKey}"] > td:nth-child(${(date?.weekdayIndex ?? 0) + 2})`,
+            `tr[data-row-key="${rowKey}"] > td:nth-child(${dayIndex + 2})`,
           )
         : null;
       if (!parent || !cell) {
@@ -72,14 +79,14 @@ const ClipboardBadge = ({ copied, row, date, canPasteInto, hidden, scrollRef }: 
     };
   });
 
-  if (!isShown || !row || !date) return null;
+  if (!from || !to) return null;
 
-  const dayName = daysOfWeek[copied.date.weekdayIndex];
-  const text = [`${dayName} ${copied.date.getDate()}`, copied.row.getDisplayText(copied.date.save())]
+  const fromDay = from.date.save();
+  const text = [`${daysOfWeek[from.date.weekdayIndex]} ${from.date.getDate()}`, from.row.getDisplayText(fromDay)]
     .filter(Boolean)
     .join(" · ");
-  const isSource = row.getCellId(date.save()) === copied.row.getCellId(copied.date.save());
-  const meal = copied.row instanceof MealRowInfo ? copied.row.getMeal(copied.date.save()) : undefined;
+  const isSource = to.row.getCellId(to.date.save()) === from.row.getCellId(fromDay);
+  const meal = from.row instanceof MealRowInfo ? from.row.getMeal(fromDay) : undefined;
 
   return (
     <div
@@ -91,7 +98,7 @@ const ClipboardBadge = ({ copied, row, date, canPasteInto, hidden, scrollRef }: 
       style={{ left: position?.left ?? 0, top: position?.top ?? 0 }}
     >
       {meal && !isSource ? (
-        <MealPasteKeys meal={meal} />
+        <MealPasteKeys meal={meal} isDrop={isDragging} />
       ) : (
         <>
           <ClipboardCopy className="size-2.5 shrink-0" aria-hidden />

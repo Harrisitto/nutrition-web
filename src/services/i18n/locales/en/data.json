@@ -201,6 +201,7 @@
             "pasteOtherRecipe": "Another recipe",
             "pasteSameRecipe": "Same recipe",
             "shift": "Shift",
+            "drop": "Drop",
             "clipboard": "Copied",
             "cannotPasteHere": "Cannot paste here: the cell is of a different type",
             "cloneSuccess": "Week cloned successfully",

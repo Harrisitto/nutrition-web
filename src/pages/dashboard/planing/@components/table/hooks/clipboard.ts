@@ -107,7 +107,7 @@ const useCellClipboard = ({
     [copyMeal, cloneDay, saveTrainingKcal, saveTrainingHc, savePlaning],
   );
 
-  // Si lo copiado se puede pegar en una celda de `row` (ClipboardBadge cambia de color)
+  // Si lo copiado se puede pegar en una celda de `row` (si no, ClipboardBadge no se muestra)
   const canPasteInto = useCallback(
     (row: RowInfo | undefined) =>
       !!copied && !!row && !!pasteHandlers[row.getRowId()] && copied.row.isSameCell(row),
