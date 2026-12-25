@@ -432,7 +432,7 @@ const RecipeSelectEditor = ({
         : undefined;
 
   return (
-    <ModalShell title={title} onClose={requestClose} wide>
+    <ModalShell title={title} onClose={requestClose} onClear={onClear} wide>
       <div className="space-y-3" onKeyDown={handleKeyDown}>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -578,43 +578,32 @@ const RecipeSelectEditor = ({
             </button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {onClear && (
-              <button
-                type="button"
-                onClick={onClear}
-                className="rounded-md px-3 py-2 text-xs font-semibold text-nutrition-red transition-colors hover:bg-nutrition-red/10"
-              >
-                {t("system:messages.clear")}
-              </button>
-            )}
-            <div className="ml-auto flex items-stretch gap-2">
-              {!isNoRecipe && (
-                <button
-                  type="button"
-                  disabled={!selected || isSaving || !draft.isValid}
-                  title={t("data:dashboardTable.recipePicker.fixHint")}
-                  onClick={() => save(true)}
-                  className={`${cancelButtonStyle} flex items-center gap-1.5`}
-                >
-                  <Lock className="size-3.5" aria-hidden />
-                  {t("data:dashboardTable.recipePicker.fix")}
-                </button>
-              )}
-              {/* El de la derecha es el de Enter */}
+          <div className="flex flex-wrap items-stretch justify-end gap-2">
+            {!isNoRecipe && (
               <button
                 type="button"
                 disabled={!selected || isSaving || !draft.isValid}
-                title={t("data:dashboardTable.recipePicker.suggestHint")}
-                onClick={() => save(false)}
-                className={`${confirmButtonStyle} flex flex-col items-center leading-tight`}
+                title={t("data:dashboardTable.recipePicker.fixHint")}
+                onClick={() => save(true)}
+                className={`${cancelButtonStyle} flex items-center gap-1.5`}
               >
-                {t("system:messages.save")}
-                <span className="text-[10px] font-normal opacity-80">
-                  {t("data:dashboardTable.recipePicker.canChange")}
-                </span>
+                <Lock className="size-3.5" aria-hidden />
+                {t("data:dashboardTable.recipePicker.fix")}
               </button>
-            </div>
+            )}
+            {/* El de la derecha es el de Enter */}
+            <button
+              type="button"
+              disabled={!selected || isSaving || !draft.isValid}
+              title={t("data:dashboardTable.recipePicker.suggestHint")}
+              onClick={() => save(false)}
+              className={`${confirmButtonStyle} flex flex-col items-center leading-tight`}
+            >
+              {t("system:messages.save")}
+              <span className="text-[10px] font-normal opacity-80">
+                {t("data:dashboardTable.recipePicker.canChange")}
+              </span>
+            </button>
           </div>
         )}
       </div>
