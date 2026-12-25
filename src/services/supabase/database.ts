@@ -555,13 +555,13 @@ type FunctionOverrides = {
     }
     // nutrition-proton pending/planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
     // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe
-    // and end up not fixed. null = only the fixed ones are kept (gen types doesn't accept null)
+    // and end up not fixed
     user_planning_days_clone: {
-        Args: { p_client_id: string; p_from: string; p_to: string; p_keep?: Json | null }
+        Args: { p_client_id: string; p_from: string; p_to: string; p_keep?: Json }
         Returns: undefined
     }
     user_planning_days_clone_week: {
-        Args: { p_client_id: string; p_from_monday: string; p_to_monday: string; p_keep?: Json | null }
+        Args: { p_client_id: string; p_from_monday: string; p_to_monday: string; p_keep?: Json }
         Returns: undefined
     }
     // 20261119200000_schema_appointments.sql (by hand, not generated yet): assigns a theme from p_start_date,

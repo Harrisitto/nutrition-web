@@ -87,7 +87,7 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   añadir una fila basta con añadir el suyo. Solo se pega en una celda
   compatible según `RowInfo.isSameCell` (mismo id base; si no, aviso de error):
   comida en cualquier comida (`useCopyMeal`), día en día de la fila de presets
-  (abre la ventana de clonar, `useCloneDay`), kcal de entreno en kcal de entreno y cualquier hora de HC en
+  (abre la ventana de clonar, `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
   cualquier hora de HC (`useSaveTraining`, con su ajuste automático), documento,
   y comentarios/eventos/enlace en su misma fila (`useMutatePlaning`). Comidas y días se copian como referencia:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
@@ -388,11 +388,11 @@ si se les pone una receta hay que quitarlos a mano.
   se copia en las marcadas y en la de destino con una sola mutación: las RPC van en paralelo
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
-  [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/meals.ts`:
+  [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/{meals,clone}.ts`:
   - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta,
     receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
     Solo se elige una receta si el origen no tiene ninguna.
-  - Día sobre día: `useCloneDay` → `useCloneDayMeals` → `user_planning_days_clone`. El día de destino
+  - Día sobre día: `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
     elegir cuáles se mantienen. Es la misma ventana que al clonar una semana en el calendario.

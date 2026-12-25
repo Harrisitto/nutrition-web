@@ -15,7 +15,7 @@ import useTableRows from "./hooks/rows";
 import useTableColumns from "./hooks/columns";
 import { DayCellContext } from "./hooks/dayCellContext";
 import useKeyboardNavigation from "./hooks/navigation";
-import { useCloneDay, useCopyMeal } from "./hooks/copyMeal";
+import { useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
 import ClipboardBadge from "./@components/clipboardBadge";
 import DayTotalsBar from "./@components/dayTotalsBar";
@@ -24,8 +24,7 @@ import { dragId, MarkedCellsContext } from "./hooks/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
 import type { RowInfo } from "./types";
-import CloneDialog from "../cloneDialog";
-import { useCloneRequest } from "../cloneDialog/hooks/cloneRequest";
+import { useClone } from "../cloneDialog/hooks/cloneContext";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 interface Selection {
@@ -127,18 +126,13 @@ export const WeeklyMeals = () => {
     [editableRows, dayDates, selection, openCell],
   );
 
-  // Día que se va a clonar: antes se pregunta qué recetas se mantienen o se avisa de lo que se pierde (CloneDialog)
-  const { cloneDay } = useCloneDay();
-  const {
-    request: dayClone,
-    requestClone,
-    closeRequest,
-  } = useCloneRequest({ onClone: cloneDay });
+  const { requestClone, isOpen: isCloneOpen } = useClone();
   const requestDayClone = useCallback(
     ({ from, to }: { from: string; to: string[] }) => {
       const targets = to.filter((date) => date !== from);
       if (!targets.length) return;
       requestClone({
+        isWeek: false,
         from: new FromDate(from),
         to: targets.map((date) => new FromDate(date)),
       });
@@ -150,7 +144,7 @@ export const WeeklyMeals = () => {
     editableRows,
     tableSelection: {
       ...selection,
-      isEditorOpen: editingCell !== null || dayClone !== null,
+      isEditorOpen: editingCell !== null || isCloneOpen,
     },
     setTableSelection,
     dayDatesLength: dayDates.length,
@@ -161,7 +155,7 @@ export const WeeklyMeals = () => {
     editableRows,
     dayDates,
     selection,
-    isEditorOpen: editingCell !== null || dayClone !== null,
+    isEditorOpen: editingCell !== null || isCloneOpen,
     cloneDay: requestDayClone,
   });
 
@@ -336,15 +330,6 @@ export const WeeklyMeals = () => {
             <DayTotalsBar dayDates={dayDates} scrollRef={scrollRef} tableRef={tableRef} />
           </div>
         </DndContext>
-        {dayClone && (
-          <CloneDialog
-            from={dayClone.from}
-            to={dayClone.to}
-            hasRecipes={dayClone.hasRecipes}
-            onConfirm={(keep) => cloneDay({ ...dayClone, keep })}
-            onClose={closeRequest}
-          />
-        )}
       </MarkedCellsContext.Provider>
     </DayCellContext.Provider>
   );

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { KeptMeal } from "@src/services/tanstack/user/meals";
+import { createContext, useContext, useState } from "react";
+import type { CloneRequest, KeptMeal } from "@src/services/tanstack/user/clone";
 
 /** Id de una comida dentro de la semana o el día de origen */
 export const mealCellId = (date: string, mealId: number) => `${date}-${mealId}`;
@@ -22,11 +22,14 @@ export type CloneCell = {
  * Qué recetas se mantienen al clonar y cuáles llevan candado en el destino. Al empezar, las que lo tienen en el
  * origen. El candado solo existe en las que se mantienen: al volver a marcar una, recupera el del origen
  */
-export const useCloneSelection = (cells: CloneCell[]) => {
-  // Las que se mantienen -> si llevan candado
-  const [selection, setSelection] = useState<ReadonlyMap<string, boolean>>(
-    () => new Map(cells.filter((cell) => cell.isFixed).map((cell) => [cell.id, true])),
-  );
+export const useSelectionState = (cells: CloneCell[]) => {
+  // Las que se mantienen -> si llevan candado. null: sin tocar
+  const [edited, setEdited] = useState<ReadonlyMap<string, boolean> | null>(null);
+  const initial = new Map(cells.filter((cell) => cell.isFixed).map((cell) => [cell.id, true]));
+  const selection = edited ?? initial;
+  const setSelection = (
+    update: (prev: ReadonlyMap<string, boolean>) => ReadonlyMap<string, boolean>,
+  ) => setEdited((prev) => update(prev ?? initial));
   const originalLock = (id: string) => cells.find((cell) => cell.id === id)?.isFixed ?? false;
 
   const toggleCell = (id: string) =>
@@ -66,4 +69,24 @@ export const useCloneSelection = (cells: CloneCell[]) => {
     toggleGroupLocked,
     kept,
   };
+};
+
+type CloneSelection = ReturnType<typeof useSelectionState> &
+  CloneRequest & {
+    /** Comidas del origen con receta */
+    cells: CloneCell[];
+    isSaving: boolean;
+    /** Clona con lo elegido y, si va bien, cierra */
+    confirm: () => void;
+    /** Cierra sin clonar, salvo mientras se guarda */
+    close: () => void;
+  };
+
+/** La clonación pendiente, dentro de CloneDialog */
+export const CloneSelectionContext = createContext<CloneSelection | null>(null);
+
+export const useCloneSelection = () => {
+  const context = useContext(CloneSelectionContext);
+  if (!context) throw new Error("useCloneSelection needs CloneDialog");
+  return context;
 };

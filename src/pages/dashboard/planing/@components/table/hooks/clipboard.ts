@@ -148,7 +148,7 @@ const useCellClipboard = ({
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, useCopyMeal y cloneDay ya no hacen nada
+      // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
       paste(copied, { row, date });
     };
 

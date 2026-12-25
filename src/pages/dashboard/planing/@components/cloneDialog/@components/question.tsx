@@ -1,18 +1,12 @@
 import { useTranslation } from "react-i18next";
+import { useCloneSelection } from "../hooks/cloneSelection";
 import { primaryButtonStyle, secondaryButtonStyle } from "../styles";
 
-interface CloneQuestionProps {
-  isWeek: boolean;
-  isSaving: boolean;
-  /** «No»: clonar como siempre */
-  onKeepNone: () => void;
-  /** «Sí»: elegir cuáles */
-  onKeepSome: () => void;
-}
-
 /** Primer paso: si se quiere mantener alguna receta. Avisa de lo que se sustituye en el destino */
-const CloneQuestion = ({ isWeek, isSaving, onKeepNone, onKeepSome }: CloneQuestionProps) => {
+const CloneQuestion = ({ onKeepSome }: { onKeepSome: () => void }) => {
   const { t } = useTranslation();
+  // «No» confirma la selección sin tocar: solo se mantienen las que tienen candado
+  const { isWeek, isSaving, confirm } = useCloneSelection();
   return (
     <>
       <div>
@@ -31,7 +25,7 @@ const CloneQuestion = ({ isWeek, isSaving, onKeepNone, onKeepSome }: CloneQuesti
         <button
           type="button"
           autoFocus
-          onClick={onKeepNone}
+          onClick={confirm}
           disabled={isSaving}
           className={primaryButtonStyle}
         >

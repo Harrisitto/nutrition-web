@@ -1,16 +1,11 @@
 import { useTranslation } from "react-i18next";
+import { useCloneSelection } from "../hooks/cloneSelection";
 import { primaryButtonStyle, secondaryButtonStyle } from "../styles";
 
-interface CloneEmptySourceProps {
-  isWeek: boolean;
-  isSaving: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-}
-
 /** El origen no tiene recetas y el destino sí tiene algo: no hay nada que elegir, solo avisar de lo que se pierde */
-const CloneEmptySource = ({ isWeek, isSaving, onConfirm, onClose }: CloneEmptySourceProps) => {
+const CloneEmptySource = () => {
   const { t } = useTranslation();
+  const { isWeek, isSaving, confirm, close } = useCloneSelection();
   return (
     <>
       <div>
@@ -26,13 +21,13 @@ const CloneEmptySource = ({ isWeek, isSaving, onConfirm, onClose }: CloneEmptySo
         <button
           type="button"
           autoFocus
-          onClick={onClose}
+          onClick={close}
           disabled={isSaving}
           className={secondaryButtonStyle}
         >
           {t("system:messages.cancel")}
         </button>
-        <button type="button" onClick={onConfirm} disabled={isSaving} className={primaryButtonStyle}>
+        <button type="button" onClick={confirm} disabled={isSaving} className={primaryButtonStyle}>
           {t("data:dashboardTable.cloneDialog.cloneAnyway")}
         </button>
       </div>

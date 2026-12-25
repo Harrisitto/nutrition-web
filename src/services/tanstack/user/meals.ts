@@ -247,9 +247,6 @@ export const useFetchMealRecipeLines = ({
   });
 };
 
-/** Receta que se mantiene al clonar, con su fecha de origen. null en vez de la lista: clonar como siempre */
-export type KeptMeal = { date: string; meal_id: number; is_fixed: boolean };
-
 export const useMutatePlaningMeals = ({
   forDate,
 }: {
@@ -423,7 +420,7 @@ export const useDeletePlaningMeal = ({
 }
 
 /** Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes */
-const useInvalidateCopiedMeals = () => {
+export const useInvalidateCopiedMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
@@ -442,7 +439,7 @@ const useInvalidateCopiedMeals = () => {
  * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
  * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
  */
-const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
+export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
   const results = await Promise.allSettled(calls);
   const errors = results.flatMap((result) =>
     result.status === "rejected"
@@ -457,39 +454,8 @@ const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
 };
 
 /**
- * Clona las comidas de varios días (RPC user_planning_days_clone, una por par, en paralelo): las comidas
- * (`user_planning_meals`) y sus ingredientes (`user_planning_meal_ingredients`). No toca el día
- * (`user_planning_days`: entreno, comentarios...). Cada RPC es una transacción: si una falla las demás se
- * guardan igual. Se invalida una sola vez, al acabar todas (onSettled: también si alguna ha fallado, porque
- * las otras sí han cambiado datos). `keep`, como en useCloneWeek
- */
-export const useCloneDayMeals = () => {
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-  const invalidate = useInvalidateCopiedMeals();
-
-  return useMutation({
-    mutationFn: async (
-      clones: { from: FromDate; to: FromDate; keep: KeptMeal[] | null }[],
-    ) => {
-      if (!userId) throw new Error("User ID is required to clone a day");
-      await runAll(
-        clones.map(({ from, to, keep }) =>
-          supabase.rpc("user_planning_days_clone", {
-            p_client_id: userId,
-            p_from: from.save(),
-            p_to: to.save(),
-            p_keep: keep?.map(({ meal_id, is_fixed }) => ({ meal_id, is_fixed })) ?? null,
-          }),
-        ),
-      );
-    },
-    onSettled: invalidate,
-  });
-};
-
-/**
- * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Igual que useCloneDayMeals:
- * cada copia es atómica por separado y se invalida una vez al acabar todas. Copia la misma receta con sus
+ * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
+ * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos). Copia la misma receta con sus
  * cantidades y su candado; solo elige una si el origen no tiene
  */
 export const useCopyPlaningMeal = () => {

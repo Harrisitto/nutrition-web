@@ -2,7 +2,6 @@ import { Check, Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import FromDate from "@src/helpers/dates";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
-import type { KeptMeal } from "@src/services/tanstack/user/meals";
 import MealHoverCard from "../../table/@components/mealPreview/hoverCard";
 import { useHoverAnchor } from "../../table/hooks/hoverAnchor";
 import { mealCellId, useCloneSelection, type CloneCell } from "../hooks/cloneSelection";
@@ -14,21 +13,12 @@ import {
   secondaryButtonStyle,
 } from "../styles";
 
-const GridCell = ({
-  cell,
-  isKept,
-  isFixed,
-  onToggle,
-  onToggleFixed,
-}: {
-  cell: CloneCell;
-  isKept: boolean;
-  isFixed: boolean;
-  onToggle: () => void;
-  onToggleFixed: () => void;
-}) => {
+const GridCell = ({ cell }: { cell: CloneCell }) => {
   const { t } = useTranslation();
   const { anchor, show, hide } = useHoverAnchor();
+  const selection = useCloneSelection();
+  const isKept = selection.isKept(cell.id);
+  const isFixed = selection.isFixed(cell.id);
   const LockIcon = isFixed ? Lock : LockOpen;
   const lockLabel = t(`data:dashboardTable.cloneDialog.${isFixed ? "unlock" : "lock"}`);
 
@@ -41,7 +31,7 @@ const GridCell = ({
       <button
         type="button"
         aria-pressed={isKept}
-        onClick={onToggle}
+        onClick={() => selection.toggleCell(cell.id)}
         className="min-w-0 flex-1 self-stretch p-1.5 text-left"
       >
         <span className="flex items-center gap-1 text-[11px] font-semibold text-dark-green">
@@ -69,7 +59,7 @@ const GridCell = ({
           aria-pressed={isFixed}
           aria-label={lockLabel}
           title={lockLabel}
-          onClick={onToggleFixed}
+          onClick={() => selection.toggleFixed(cell.id)}
           className={`m-0.5 shrink-0 rounded-md p-1 transition-colors hover:bg-white-green ${
             isFixed ? "text-dark-green" : "text-text-muted opacity-60"
           }`}
@@ -89,18 +79,53 @@ const GridCell = ({
   );
 };
 
+/**
+ * Cabecera de una comida, un día o «Todas»: un solo botón, con el candado delante del nombre. Pulsarlo mantiene
+ * todas sus recetas con candado (cerrado); otra vez, las suelta (abierto)
+ */
+const GroupButton = ({
+  label,
+  group,
+  align = "justify-center",
+}: {
+  label: string;
+  group: CloneCell[];
+  align?: string;
+}) => {
+  const { t } = useTranslation();
+  const { isFixed, toggleGroupLocked } = useCloneSelection();
+  const ids = group.map((cell) => cell.id);
+  const lockedCount = ids.filter(isFixed).length;
+  const isLocked = ids.length > 0 && lockedCount === ids.length;
+  const LockIcon = isLocked ? Lock : LockOpen;
+
+  return (
+    <button
+      type="button"
+      disabled={!ids.length}
+      aria-pressed={lockedCount === 0 ? false : isLocked ? true : "mixed"}
+      title={t(`data:dashboardTable.cloneDialog.${isLocked ? "unlockGroup" : "lockGroup"}`, {
+        name: label,
+      })}
+      onClick={() => toggleGroupLocked(ids)}
+      className={`${groupButtonStyle(isLocked)} ${align} disabled:opacity-50 disabled:hover:bg-transparent`}
+    >
+      <LockIcon
+        className={`size-3.5 shrink-0 ${isLocked ? "text-nutrition-blue" : "text-text-muted opacity-60"}`}
+        aria-hidden
+      />
+      <span className="min-w-0">{label}</span>
+    </button>
+  );
+};
+
 interface CloneGridProps {
   /** Días del origen: los siete de la semana, o uno */
   days: FromDate[];
   /** Todas las comidas, en el orden de la tabla */
   mealSlots: { id: number; name: string | null }[];
-  /** Comidas con receta */
-  cells: CloneCell[];
   /** Comidas sin receta: su id ("fecha-comida") y el nombre de su tipo */
   freeMeals: ReadonlyMap<string, string>;
-  isSaving: boolean;
-  onConfirm: (keep: KeptMeal[]) => void;
-  onClose: () => void;
 }
 
 /**
@@ -108,51 +133,12 @@ interface CloneGridProps {
  * comida, un día o «Todas», las de su grupo. Las libres o vacías salen apagadas y las filas sin ninguna receta no
  * salen
  */
-const CloneGrid = ({
-  days,
-  mealSlots,
-  cells,
-  freeMeals,
-  isSaving,
-  onConfirm,
-  onClose,
-}: CloneGridProps) => {
+const CloneGrid = ({ days, mealSlots, freeMeals }: CloneGridProps) => {
   const { t } = useTranslation();
   const daysOfWeek = useDaysOfWeek();
-  const selection = useCloneSelection(cells);
+  const { cells, kept, isSaving, confirm, close } = useCloneSelection();
 
   const rows = mealSlots.filter((slot) => cells.some((cell) => cell.mealId === slot.id));
-
-  /**
-   * Cabecera de una comida, un día o «Todas»: un solo botón, con el candado delante del nombre. Pulsarlo mantiene
-   * todas sus recetas con candado (cerrado); otra vez, las suelta (abierto)
-   */
-  const renderGroup = (label: string, group: CloneCell[], align = "justify-center") => {
-    const ids = group.map((cell) => cell.id);
-    const lockedCount = ids.filter(selection.isFixed).length;
-    const isLocked = ids.length > 0 && lockedCount === ids.length;
-    const LockIcon = isLocked ? Lock : LockOpen;
-    const title = t(
-      `data:dashboardTable.cloneDialog.${isLocked ? "unlockGroup" : "lockGroup"}`,
-      { name: label },
-    );
-    return (
-      <button
-        type="button"
-        disabled={!ids.length}
-        aria-pressed={lockedCount === 0 ? false : isLocked ? true : "mixed"}
-        title={title}
-        onClick={() => selection.toggleGroupLocked(ids)}
-        className={`${groupButtonStyle(isLocked)} ${align} disabled:opacity-50 disabled:hover:bg-transparent`}
-      >
-        <LockIcon
-          className={`size-3.5 shrink-0 ${isLocked ? "text-nutrition-blue" : "text-text-muted opacity-60"}`}
-          aria-hidden
-        />
-        <span className="min-w-0">{label}</span>
-      </button>
-    );
-  };
 
   return (
     <>
@@ -164,16 +150,20 @@ const CloneGrid = ({
             <tr>
               {/* Ancho para el nombre de la comida y su candado */}
               <th className="w-28">
-                {renderGroup(t("data:dashboardTable.cloneDialog.all"), cells, "justify-start")}
+                <GroupButton
+                  label={t("data:dashboardTable.cloneDialog.all")}
+                  group={cells}
+                  align="justify-start"
+                />
               </th>
               {days.map((day) => {
                 const date = day.save();
                 return (
                   <th key={date}>
-                    {renderGroup(
-                      daysOfWeek[day.weekdayIndex],
-                      cells.filter((cell) => cell.date === date),
-                    )}
+                    <GroupButton
+                      label={daysOfWeek[day.weekdayIndex]}
+                      group={cells.filter((cell) => cell.date === date)}
+                    />
                   </th>
                 );
               })}
@@ -183,11 +173,11 @@ const CloneGrid = ({
             {rows.map((slot) => (
               <tr key={slot.id}>
                 <th scope="row" className="align-middle">
-                  {renderGroup(
-                    slot.name ?? "",
-                    cells.filter((cell) => cell.mealId === slot.id),
-                    "justify-start",
-                  )}
+                  <GroupButton
+                    label={slot.name ?? ""}
+                    group={cells.filter((cell) => cell.mealId === slot.id)}
+                    align="justify-start"
+                  />
                 </th>
                 {days.map((day) => {
                   const date = day.save();
@@ -195,13 +185,7 @@ const CloneGrid = ({
                   return (
                     <td key={date} className="h-full p-0">
                       {cell ? (
-                        <GridCell
-                          cell={cell}
-                          isKept={selection.isKept(cell.id)}
-                          isFixed={selection.isFixed(cell.id)}
-                          onToggle={() => selection.toggleCell(cell.id)}
-                          onToggleFixed={() => selection.toggleFixed(cell.id)}
-                        />
+                        <GridCell cell={cell} />
                       ) : (
                         <div className={emptyCellStyle}>
                           {freeMeals.get(mealCellId(date, slot.id)) ?? "-"}
@@ -218,17 +202,17 @@ const CloneGrid = ({
       <div className="flex flex-wrap items-center justify-end gap-2">
         <p aria-live="polite" className="mr-auto text-xs text-text-muted">
           {t("data:dashboardTable.cloneDialog.summary", {
-            kept: selection.kept.length,
+            kept: kept.length,
             total: cells.length,
-            fixed: selection.kept.filter((meal) => meal.is_fixed).length,
+            fixed: kept.filter((meal) => meal.is_fixed).length,
           })}
         </p>
-        <button type="button" onClick={onClose} disabled={isSaving} className={secondaryButtonStyle}>
+        <button type="button" onClick={close} disabled={isSaving} className={secondaryButtonStyle}>
           {t("system:messages.cancel")}
         </button>
         <button
           type="button"
-          onClick={() => onConfirm(selection.kept)}
+          onClick={confirm}
           disabled={isSaving}
           className={primaryButtonStyle}
         >
