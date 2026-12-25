@@ -251,6 +251,7 @@
             "client": "Client"
         },
         "freeMeal": "Free meal",
+        "mealMacros": "C{{hc}} P{{prot}} F{{fat}}",
         "dietFit": {
             "yes": "Diet",
             "yesHint": "Some recipe of the client's diet for this meal fits this type: the recommender will pick among them",

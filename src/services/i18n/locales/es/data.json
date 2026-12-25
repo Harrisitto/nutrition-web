@@ -252,6 +252,7 @@
             "client": "Cliente"
         },
         "freeMeal": "Comida libre",
+        "mealMacros": "H{{hc}} P{{prot}} G{{fat}}",
         "dietFit": {
             "yes": "Dieta",
             "yesHint": "Alguna receta de la dieta del cliente para esta comida encaja en este tipo: el recomendador elegirá entre ellas",

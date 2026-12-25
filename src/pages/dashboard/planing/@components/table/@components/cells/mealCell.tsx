@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useUnitLabel } from "@src/services/tanstack/data/ingredients";
 import { useHoverAnchor } from "@src/pages/dashboard/planing/@components/shared/hooks/hoverAnchor";
 import type { MealRowInfo } from "../../rowInfo";
+import { useMealTarget } from "../../hooks/mealTarget";
 import MealTypeEditor from "../inputs/mealSelectInput";
 import MealAmountsCard from "../mealPreview/amountsCard";
 import MealHoverCard from "@src/pages/dashboard/planing/@components/shared/hoverCard";
@@ -21,7 +22,6 @@ import DraggableCell from "./draggableCell";
 interface CellMealProps {
   rowInfo: MealRowInfo;
   date: FromDate;
-  cellValue: string | number;
   isEditing: boolean;
   isHighlighted: boolean;
   openEditor: () => void;
@@ -41,7 +41,6 @@ const getKcalColorClass = (kcal: number) => {
 const CellMeal = ({
   rowInfo,
   date,
-  cellValue,
   isEditing,
   isHighlighted,
   openEditor,
@@ -52,7 +51,8 @@ const CellMeal = ({
   const meal = rowInfo.getMeal(date.save());
   // Solo los adicionales: las líneas de la receta se ven en el editor
   const extras = meal?.extras ?? [];
-  const recipeName = meal?.recipeName;
+  const mealTarget = useMealTarget();
+  const target = meal && mealTarget(meal);
   const recipeComment = meal?.comment;
   const ingredientLines = extras.map((el) => {
     const name = el.ingredient?.name ?? "-";
@@ -96,7 +96,7 @@ const CellMeal = ({
               : "hidden group-hover:block";
 
           return (
-            <ExpandableCell isExpanded={isExpanded}>
+            <ExpandableCell isExpanded={isExpanded} isTall={rowInfo.hasMeals()}>
               <div
                 ref={cellRef}
                 className="group relative"
@@ -121,36 +121,28 @@ const CellMeal = ({
                     isHighlighted ? highlightRingStyle : ""
                   } ${isExpanded ? expandedRevealStyle : ""}`}
                 >
-                  {/* El hueco de la derecha es el del lápiz: que no tape el tipo, el candado ni el +N */}
+                  {/* El hueco de la derecha es el del lápiz: que no tape el objetivo, el candado ni el +N */}
                   <span
-                    className={`block overflow-hidden text-ellipsis ${
+                    className={`flex items-center justify-center gap-1 ${
                       !meal ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
                     }`}
                   >
-                    {/* cellValue: el tipo más cercano a la pauta. Si ninguno lo está, la receta */}
-                    {cellValue || recipeName || "-"}
-                    {isFixedRecipe && (
-                      <Lock
-                        className="ml-1 inline size-3 shrink-0 align-[-2px]"
-                        aria-hidden
-                      />
-                    )}
+                    {isFixedRecipe && <Lock className="size-3 shrink-0" aria-hidden />}
+                    <span className="truncate">{target || meal?.recipeName || "-"}</span>
                     {extras.length > 0 && (
                       <span
                         aria-label={t("data:dashboardTable.ingredients.cellBadge", {
                           count: extras.length,
                         })}
-                        className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+                        className="shrink-0 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
                       >
                         +{extras.length}
                       </span>
                     )}
                   </span>
-                  {!!cellValue && !!recipeName && (
-                    <span
-                      className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
-                    >
-                      {recipeName}
+                  {!!target && (
+                    <span className="block overflow-hidden text-ellipsis text-[10px] font-medium leading-3 opacity-80">
+                      {meal?.recipeName}
                     </span>
                   )}
                   {ingredientLines.length > 0 && (

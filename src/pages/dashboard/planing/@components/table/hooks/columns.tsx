@@ -97,7 +97,6 @@ const useTableColumns = ({
             <CellMeal
               rowInfo={rowInfo}
               date={date}
-              cellValue={cellValue}
               isEditing={isEditing}
               isHighlighted={isHighlighted}
               openEditor={openEditor}

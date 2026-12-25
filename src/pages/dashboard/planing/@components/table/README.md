@@ -362,10 +362,11 @@ si se les pone una receta hay que quitarlos a mano.
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
   esas etiquetas (la lista de recetas del nutricionista no las filtra), pero respeta la que manda el nutricionista
   si llega a las macros.
-- [cells/mealCell.tsx](@components/cells/mealCell.tsx) muestra `+N` cuando la
-  comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
-  muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
-  cantidad y el comentario sobre la receta (`PlannedMeal.comment`).
+- [cells/mealCell.tsx](@components/cells/mealCell.tsx) muestra el objetivo ([hooks/mealTarget.ts](hooks/mealTarget.ts)):
+  el tipo o, si la pauta no se parece a ninguno, sus macros (H107 P35 G13). A su izquierda, el candado si la receta es
+  fija; a su derecha, `+N` si tiene ingredientes adicionales. Debajo, la receta ("Comida libre" si no tiene). Con hover (o con la celda
+  seleccionada) se ven el nombre entero, cada adicional con su cantidad y el comentario sobre la receta
+  (`PlannedMeal.comment`).
   Con hover, además, [hoverCard.tsx](../shared/hoverCard.tsx) enseña al lado las kcal y los
   macros de la comida, los alimentos de la receta y los adicionales, con sus cantidades. Va en un portal y sin
   recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
