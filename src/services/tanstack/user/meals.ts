@@ -6,6 +6,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
 import type { ViewRow } from "@src/services/supabase/database";
+import type { Json } from "@src/services/supabase/types";
 import type { Macros } from "@src/helpers/macros";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
@@ -419,27 +420,30 @@ export const useDeletePlaningMeal = ({
   return mutation;
 }
 
-/** Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes */
+/**
+ * Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes. Por defecto, del
+ * cliente seleccionado
+ */
 export const useInvalidateCopiedMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
 
-  return () => {
-    invalidateMacros(userId);
-    queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
+  return (clientId = userId) => {
+    invalidateMacros(clientId);
+    queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.mealsBase });
     queryClient.invalidateQueries({
-      queryKey: queryKeys({ userId }).user.mealIngredientsBase,
+      queryKey: queryKeys({ userId: clientId }).user.mealIngredientsBase,
     });
     refreshClientOrder();
   };
 };
 
 /**
- * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
+ * Espera todas las RPC (en paralelo), devuelve sus datos y falla si alguna ha fallado. allSettled y no all: con all la
  * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
  */
-export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
+export const runAll = async <T>(calls: PromiseLike<{ data: T; error: unknown }>[]) => {
   const results = await Promise.allSettled(calls);
   const errors = results.flatMap((result) =>
     result.status === "rejected"
@@ -451,13 +455,17 @@ export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
   if (errors.length) {
     throw new AggregateError(errors, `${errors.length}/${calls.length} copies failed`);
   }
+  return results.flatMap((result) => (result.status === "fulfilled" ? [result.value.data] : []));
 };
+
+/** Copias hechas: el cliente y, por cada una, lo que la base de datos necesita para deshacerla */
+export type CopiedMeals = { clientId: string; copies: Json[] };
 
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
  * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
  * La receta se copia con sus cantidades y su candado si lo lleva o con `keepRecipe`; si no, la base de datos elige otra
- * para los mismos macros
+ * para los mismos macros. Devuelve lo que necesita `useUndoCopyMeal`
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -473,9 +481,9 @@ export const useCopyPlaningMeal = () => {
         to: { date: string; mealId: number };
       }[];
       keepRecipe: boolean;
-    }) => {
+    }): Promise<CopiedMeals> => {
       if (!userId) throw new Error("User ID is required to copy a meal");
-      await runAll(
+      const done = await runAll(
         copies.map(({ from, to }) =>
           supabase.rpc("user_planning_meals_copy", {
             p_client_id: userId,
@@ -487,7 +495,27 @@ export const useCopyPlaningMeal = () => {
           }),
         ),
       );
+      return { clientId: userId, copies: done };
     },
-    onSettled: invalidate,
+    onSettled: () => invalidate(),
+  });
+};
+
+/**
+ * Deshace lo que copió `useCopyPlaningMeal` (RPC user_planning_meals_undo_copy, una por copia, en paralelo): cada comida
+ * vuelve a estar como antes, o se quita si no la había. Si ha cambiado después de copiarla, no la toca y falla. Es del
+ * cliente en el que se copió, aunque ya haya otro seleccionado
+ */
+export const useUndoCopyMeal = () => {
+  const invalidate = useInvalidateCopiedMeals();
+
+  return useMutation({
+    mutationFn: ({ clientId, copies }: CopiedMeals) =>
+      runAll(
+        copies.map((copy) =>
+          supabase.rpc("user_planning_meals_undo_copy", { p_client_id: clientId, p_copy: copy }),
+        ),
+      ),
+    onSettled: (_data, _error, { clientId }) => invalidate(clientId),
   });
 };

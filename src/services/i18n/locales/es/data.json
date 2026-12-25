@@ -191,6 +191,8 @@
             "cloneDaySuccess": "Día clonado",
             "copyMealSuccess": "Comida pegada",
             "copyMealWithRecipeSuccess": "Comida pegada con su receta",
+            "undoPaste": "Deshacer",
+            "undoPasteSuccess": "Pegado deshecho",
             "pasteOtherRecipe": "Otra receta",
             "pasteSameRecipe": "Misma receta",
             "shift": "Mayús",

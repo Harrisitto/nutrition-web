@@ -190,6 +190,8 @@
             "cloneDaySuccess": "Day cloned",
             "copyMealSuccess": "Meal pasted",
             "copyMealWithRecipeSuccess": "Meal pasted with its recipe",
+            "undoPaste": "Undo",
+            "undoPasteSuccess": "Paste undone",
             "pasteOtherRecipe": "Another recipe",
             "pasteSameRecipe": "Same recipe",
             "shift": "Shift",

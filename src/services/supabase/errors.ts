@@ -3,7 +3,7 @@ export const isNoSubscriptionError = (error: unknown) =>
     typeof error === "object" && error !== null && "code" in error && error.code === "55000";
 
 // Motivos de 23514 (check_violation) del API nuevo que tienen mensaje propio (system:messages.checkErrors)
-const CHECK_REASONS = ["fixed_recipe_wrong_type", "recipe_wrong_type", "type_retired", "recipe_empty"] as const;
+const CHECK_REASONS = ["fixed_recipe_wrong_type", "recipe_wrong_type", "type_retired", "recipe_empty", "copy_outdated"] as const;
 
 // `reason` del DETAIL (JSON) de un error con el codigo dado, o null
 const errorReason = (error: unknown, expectedCode: string) => {
