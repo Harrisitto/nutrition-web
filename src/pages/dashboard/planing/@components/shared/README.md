@@ -4,10 +4,11 @@ Lo que usan la [tabla](../table/README.md) y la [ventana de clonar](../cloneDial
 esas piezas.
 
 - **[portal.tsx](portal.tsx)**: `ModalShell`, la ventana. Se queda con el foco, lo devuelve al cerrar y cierra con Esc.
+  Con `onClear` lleva "Limpiar", en rojo, al lado de "Esc".
 - **[hoverCard.tsx](hoverCard.tsx)**: ficha con las cantidades y los macros de una comida al pasar el ratón. Sus datos
   salen de [hooks/mealPreview.ts](hooks/mealPreview.ts) y la pintan [macrosLine.tsx](macrosLine.tsx) e
   [ingredientLines.tsx](ingredientLines.tsx).
 - **[macroChip.tsx](macroChip.tsx)**: el chip de kcal o de un macro.
 - **[hooks/hoverAnchor.ts](hooks/hoverAnchor.ts)** y **[hooks/cardPosition.ts](hooks/cardPosition.ts)**: cuándo y
   dónde sale una ficha flotante al lado de una celda.
-- **[styles.ts](styles.ts)**: botones del pie de las ventanas y fichas (cancelar y confirmar).
+- **[styles.ts](styles.ts)**: botones de las ventanas y fichas (cancelar, confirmar y borrar).

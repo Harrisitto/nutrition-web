@@ -290,7 +290,8 @@ si se les pone una receta hay que quitarlos a mano.
   candado si es la fijada). Se abre en lo que hay guardado (la fijada, o "Sin receta fija"), así que guardar sin
   tocar nada no cambia la comida. Debajo está el comentario sobre la receta
   (`recipe_comment`, máx. 200 caracteres): va con cualquier guardado y vacío lo borra. `useMutatePlaningMeals` solo
-  lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar" quita la comida.
+  lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar", en la cabecera al lado de
+  "Esc", quita la comida sin preguntar.
 
   "Añadir alimento", debajo de las cantidades, abre el editor de ingredientes. "Hecho" vuelve a la ficha con lo
   tocado, **sin guardar**: se guarda con la receta. Las líneas cambiadas a mano van por receta; los adicionales son
