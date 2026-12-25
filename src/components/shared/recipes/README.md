@@ -17,7 +17,7 @@ Archivos:
   catálogo (`catalog_ingredients`, macros por 100 g; solo ofrece los publicados, `isSelectableIngredient`,
   aunque una receta que ya lleva un alimento retirado lo sigue mostrando). La unidad sale de `catalog_ingredient_units`
   (gramos, mínima y cantidad de partida de cada unidad, `default_amount`); un alimento nuevo entra en su primera
-  unidad (gramos si los tiene) con esa cantidad (`Food.serving`), que es la que enseña el buscador. Es controlado: el borrador vive en `index.tsx`.
+  unidad (gramos si los tiene) con esa cantidad (`Food.serving`), que es la que enseña el buscador. Al cambiar la unidad la cantidad se convierte, redondeada a la mínima de la nueva (`Food.convert`). Es controlado: el borrador vive en `index.tsx`.
 - `helpers.ts`: tipo del borrador de alimentos y las macros totales de un borrador (`draftMacros`) como `Macros`. La suma
   (`recipeMacros`), la lectura de una cantidad escrita (`parseAmount`) y lo que depende de las unidades están en
   `src/helpers/food.ts` (`Food`).

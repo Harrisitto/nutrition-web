@@ -166,8 +166,16 @@ const RecipeIngredientsEditor = ({
   const changeAmount = (ingredientId: number, amount: string) =>
     onChange(value.map((row) => (row.ingredientId === ingredientId ? { ...row, amount } : row)));
 
-  const changeUnit = (ingredientId: number, unitId: number) =>
-    onChange(value.map((row) => (row.ingredientId === ingredientId ? { ...row, unitId } : row)));
+  const changeUnit = (ingredientId: number, unitId: number) => {
+    const ingredient = catalogById.get(ingredientId);
+    onChange(
+      value.map((row) => {
+        if (row.ingredientId !== ingredientId) return row;
+        const amount = ingredient ? new Food(ingredient).convert(row.amount, row.unitId, unitId) : row.amount;
+        return { ...row, unitId, amount };
+      }),
+    );
+  };
 
   const removeIngredient = (ingredientId: number) =>
     onChange(value.filter((row) => row.ingredientId !== ingredientId));
