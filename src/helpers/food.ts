@@ -65,6 +65,13 @@ export class Food<U extends FoodUnit> {
     return cleanAmount(Math.max(step, Math.round(grams / unit.grams / step) * step));
   }
 
+  /** Lo escrito en la unidad `from`, pasado a la unidad `to`; tal cual si no es una cantidad válida */
+  convert(text: string, from: number, to: number) {
+    const amount = parseAmount(text);
+    if (amount === null) return text;
+    return String(this.amountFor(this.grams(amount, from), to) ?? text);
+  }
+
   /** Macros de `amount` en la unidad `unitId` */
   macros(amount: number, unitId?: number) {
     return this.per100g.scale(this.grams(amount, unitId) / 100);

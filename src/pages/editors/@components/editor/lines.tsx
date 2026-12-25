@@ -62,7 +62,17 @@ const LineRow = ({
         aria-label={t("data:databaseEditors.editor.lines.amount")}
         className={`${smallFieldStyle} w-20 text-right tabular-nums`}
       />
-      <UnitSelect ingredient={ingredient} unitId={line.unitId} onChange={(unitId) => onChange({ ...line, unitId })} />
+      <UnitSelect
+        ingredient={ingredient}
+        unitId={line.unitId}
+        onChange={(unitId) =>
+          onChange({
+            ...line,
+            unitId,
+            amount: ingredient ? new Food(ingredient).convert(line.amount, line.unitId, unitId) : line.amount,
+          })
+        }
+      />
       <select
         value={line.mode}
         onChange={(e) => {

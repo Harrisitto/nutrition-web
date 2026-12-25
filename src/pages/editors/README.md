@@ -38,6 +38,7 @@ Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
   - `lines.tsx`: alimentos con cantidad, unidad del alimento, cálculo (escala, fija o al gusto) y mínimo y
     máximo en gramos (solo en las que escalan), y buscador del catálogo. Un mínimo mayor que el máximo se
     avisa en la línea y no deja guardar.
+    Al cambiar la unidad la cantidad se convierte, redondeada a la mínima de la nueva (`Food.convert`); los límites no cambian porque van en gramos.
     Cada línea tiene una fila plegable «Avanzado» con el método de cocinado (`catalog_cooking_methods`; las
     nuevas llevan 2, «Sin cocinar») y el comentario, que muestra un solo input: el del idioma activo (`lng`), como nombre y preparación; el resto
     de idiomas se rellenan con «Generar traducciones». Un punto verde marca las líneas con comentario; botón para quitarlo en todos los idiomas. Al guardar, `toSaveLines` envía `cooking_method_id` siempre y `comment` solo si se ha tocado
