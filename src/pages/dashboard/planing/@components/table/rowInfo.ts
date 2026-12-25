@@ -133,6 +133,11 @@ export class MealRowInfo extends RowInfo {
       : [this.label, this.getMeal(date)?.recipeName].filter(Boolean).join(" · ");
   }
 
+  /** Si algún día de la semana tiene comida, todas las celdas reservan sus dos líneas para que no se descuadren */
+  hasMeals() {
+    return this.meals.size > 0;
+  }
+
   override getCellId(date: string) {
     return `${this.getRowId()}.${date}.${this.mealId}`;
   }

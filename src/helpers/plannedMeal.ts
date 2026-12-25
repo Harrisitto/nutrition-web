@@ -3,6 +3,7 @@ import {
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import type { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
+import { Macros } from "./macros";
 
 type MealRow = NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>[number];
 /** Kcal de una comida calculadas en la base de datos (receta y adicionales) */
@@ -14,6 +15,8 @@ export default class PlannedMeal {
   mealId: number;
   /** Nombre del tipo más cercano a las macros pautadas; vacío si ninguno lo está */
   typeName: string;
+  /** Macros pautadas; null sin pauta («Receta propia») */
+  prescribed: Macros | null;
   /** null: sin receta a la vista (comida libre) */
   recipeId: number | null;
   recipeName: string;
@@ -30,6 +33,7 @@ export default class PlannedMeal {
     this.date = row.date ?? "";
     this.mealId = row.meal_id;
     this.typeName = row.type?.name ?? "";
+    this.prescribed = Macros.prescribed(row);
     this.recipeId = row.recipe?.id ?? null;
     // Receta que no se puede ver: el nombre del tipo, si lo hay
     this.recipeName = (row.recipe && (row.recipe.name || this.typeName)) || freeLabel;
