@@ -1,110 +1,80 @@
 import { useTranslation } from "react-i18next";
-import { useMemo } from "react";
+import { useState } from "react";
 import SelectEditor from "./default/selectInput";
+import ClearDayConfirm from "./clearDayConfirm";
 import { Macros } from "@src/helpers/macros";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
-import { useDeletePlaningMeal, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
-import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
+import { useFetchPlaningMealsForDate, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
+import { hasPlanningContent, useFetchPlanning, useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type FromDate from "@src/helpers/dates";
 
-const CLEAR_PRESET_OPTION = "__clear_preset__";
-
-type PresetOption =
-  | {
-      id: string;
-      name: string;
-      comment?: string;
-    }
-  | NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
+type PresetOption = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
 interface PresetDayEditorProps {
   date: FromDate;
   onClose: () => void;
 }
 
+/** Pone un preajuste en el día. «Limpiar», solo si el día tiene algo, lo vacía después de preguntar */
 const PresetDayEditor = ({ onClose, date }: PresetDayEditorProps) => {
   const { t } = useTranslation();
-  const presetQuery = useFetchPresets();
-  
-  const deleteMeals = useDeletePlaningMeal({
-    forDate: date,
-  });
-  const deletePlaning = useDeletePlaning({
-    forDate: date,
-  });
+  const { data: presets = [], isLoading, isError } = useFetchPresets();
+  const { data: weekMeals } = useFetchPlaningMealsForDate({ date });
+  const { data: weekDays } = useFetchPlanning({ forDate: date });
   const upsertMeals = useMutatePlaningMeals({
     forDate: date,
   });
   const upsertPlaning = useMutatePlaning();
+  const [isClearing, setIsClearing] = useState(false);
 
-  // Memoización para mantener la estabilidad de referencia de initialValue/clearOption
-  const clearOption = useMemo(
-    () => ({
-      id: CLEAR_PRESET_OPTION,
-      name: t("system:messages.clear"),
-    }),
-    [t],
-  );
+  const emptyText = isError ? "system:messages.error" : "data:dashboardTable.presetDay.empty";
+  const day = date.save();
+  const hasContent =
+    !!weekMeals?.some((meal) => meal.date === day) ||
+    !!weekDays?.some((el) => el.date === day && hasPlanningContent(el));
 
-  // Construcción del listado asegurando que clearOption siempre esté presente
-  const options = useMemo<PresetOption[]>(() => {
-    const presets = presetQuery.data ?? [];
-    return [clearOption, ...presets];
-  }, [presetQuery.data, clearOption]);
-
-  const handleSave = (selected: PresetOption) => {
-    if (selected.id === CLEAR_PRESET_OPTION) {
-      Promise.all([
-        deleteMeals.mutateAsync(undefined),
-        deletePlaning.mutateAsync(),
-      ]).finally(onClose);
-      return;
-    }
-
-    const selectedPreset = presetQuery.data?.find((preset) => preset.id === selected.id);
-    if(!selectedPreset) {
-      console.error("Selected preset not found in the fetched presets.");
-      onClose();
-      return;
-    }
-
+  const handleSave = (preset: PresetOption) => {
     Promise.all([
-      upsertMeals.mutateAsync(selectedPreset.meals.map((meal) => ({
+      upsertMeals.mutateAsync(preset.meals.map((meal) => ({
         meal_id: meal.meal.id,
         target: Macros.ofType(meal.type),
       }))),
       upsertPlaning.mutateAsync({
         date,
-        comment: selectedPreset.comment ?? "",
-        training_hc: selectedPreset.training_hc,
+        comment: preset.comment ?? "",
+        training_hc: preset.training_hc,
       }),
     ]).finally(onClose);
   };
 
+  if (isClearing) {
+    return <ClearDayConfirm date={date} onCancel={() => setIsClearing(false)} onDone={onClose} />;
+  }
+
   return (
     <SelectEditor<PresetOption>
-      title={t("data:dashboardTable.search")}
-      options={options}
-      initialValue={clearOption}
+      title={t("data:dashboardTable.navigation.presets")}
+      options={presets}
       getOptionId={(opt) => opt.id}
       getOptionLabel={(opt) => opt.name}
       onSave={handleSave}
       onClose={onClose}
+      onClear={hasContent ? () => setIsClearing(true) : undefined}
+      // Un preajuste sustituye las comidas del día: hay que elegirlo, un Enter al abrir no pone el primero
+      focusFirst={false}
+      showActions={false}
+      emptyText={t(isLoading ? "system:messages.loading" : emptyText)}
       searchable
-      renderOption={(opt) => {
-        // Acceso seguro a la propiedad opcional comment
-        const description = "comment" in opt ? opt.comment : undefined;
-        return (
-          <div className="flex flex-col items-center justify-between w-full">
-            <p className="text-sm font-semibold text-dark-green w-full align-left">
-              {opt.name}
-            </p>
-            {!!description && (
-              <p className="text-sm text-dark-green">{description}</p>
-            )}
-          </div>
-        );
-      }}
+      renderOption={(opt) => (
+        <div className="flex flex-col items-center justify-between w-full">
+          <p className="text-sm font-semibold text-dark-green w-full align-left">
+            {opt.name}
+          </p>
+          {!!opt.comment && (
+            <p className="text-sm text-dark-green">{opt.comment}</p>
+          )}
+        </div>
+      )}
     />
   );
 };

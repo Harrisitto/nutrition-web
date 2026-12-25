@@ -86,6 +86,12 @@
             "summary": "Mantienes {{kept}} de {{total}} recetas, {{fixed}} con candado",
             "confirm": "Clonar"
         },
+        "presetDay": {
+            "empty": "No tienes preajustes. Créalos en la página Preajustes.",
+            "clearTitle": "Limpiar el {{day}}",
+            "clearWarning": "Se borra todo lo que haya en el día: comidas, entreno, comentario, evento, enlace y documento. No se puede deshacer.",
+            "clearConfirm": "Limpiar el día"
+        },
         "amountsCard": {
             "open": "Editar gramos",
             "title": "Cantidades de este día",

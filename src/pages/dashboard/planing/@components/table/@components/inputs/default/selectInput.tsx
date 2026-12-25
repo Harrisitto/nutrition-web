@@ -36,6 +36,12 @@ interface SelectEditorProps<T> {
    * fuera ya cierran
    */
   showActions?: boolean;
+  /** false: ninguna opción marcada al abrir. Enter no guarda nada hasta moverse a una o buscar */
+  focusFirst?: boolean;
+  /** Si no hay ninguna opción que elegir (buscando, siempre «Sin resultados») */
+  emptyText?: string;
+  /** Botón «Limpiar» en la cabecera de la ventana */
+  onClear?: () => void;
 }
 
 function SelectEditor<T>({
@@ -52,6 +58,9 @@ function SelectEditor<T>({
   onScrollEnd,
   listFooter,
   showActions = true,
+  focusFirst = true,
+  emptyText,
+  onClear,
 }: SelectEditorProps<T>) {
   const { t } = useTranslation();
   const saveKey = useAppSelector(
@@ -74,11 +83,12 @@ function SelectEditor<T>({
   }, [options, searchQuery, getOptionLabel]);
 
   const initialIndex = useMemo(() => {
-    if (initialValue === undefined) return 0;
+    const fallback = focusFirst ? 0 : -1;
+    if (initialValue === undefined) return fallback;
     const targetId = getOptionId(initialValue);
     const idx = options.findIndex((opt) => getOptionId(opt) === targetId);
-    return idx !== -1 ? idx : 0;
-  }, [options, initialValue, getOptionId]);
+    return idx !== -1 ? idx : fallback;
+  }, [options, initialValue, getOptionId, focusFirst]);
 
   const [focusedIndex, setFocusedIndex] = useState<number>(initialIndex);
   const [selectedValue, setSelectedValue] = useState<T | undefined>(
@@ -182,7 +192,7 @@ function SelectEditor<T>({
   };
 
   return (
-    <ModalShell title={title} onClose={onClose}>
+    <ModalShell title={title} onClose={onClose} onClear={onClear}>
       <div className="space-y-3" onKeyDown={handleKeyDown}>
         {searchable && (
           <input
@@ -207,7 +217,7 @@ function SelectEditor<T>({
         >
           {filteredOptions.length === 0 ? (
             <div className="p-3 text-center text-xs text-gray-500">
-              {t("system:messages.noResults")}
+              {(options.length === 0 && emptyText) || t("system:messages.noResults")}
             </div>
           ) : (
             filteredOptions.map((option, index) => {

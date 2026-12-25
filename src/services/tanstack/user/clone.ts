@@ -5,7 +5,7 @@ import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type FromDate from "@src/helpers/dates";
-import { runAll, useInvalidateCopiedMeals } from "./meals";
+import { runAll, useInvalidateMeals } from "./meals";
 
 /** Receta que se mantiene al clonar, con su fecha de origen */
 export type KeptMeal = { date: string; meal_id: number; is_fixed: boolean };
@@ -24,7 +24,7 @@ export const useClonePlanning = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const language = useLanguageCode();
   const queryClient = useQueryClient();
-  const invalidateMeals = useInvalidateCopiedMeals();
+  const invalidateMeals = useInvalidateMeals();
   const { add: addNotification, addMutationError } = useNotification();
 
   return useMutation({

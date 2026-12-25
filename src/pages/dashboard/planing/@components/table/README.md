@@ -171,7 +171,11 @@ filas de cabecera de sección ocupan todo el ancho con `colSpan`.
 
 La cabecera de cada día ([cells/presetDay.tsx](@components/cells/presetDay.tsx)) lleva debajo del nombre la
 fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
-cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro.
+cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro. Al pulsarla se abren los preajustes
+([inputs/presetSelectInput.tsx](@components/inputs/presetSelectInput.tsx)). Se abre sin
+ninguno marcado, para que un Enter de más no sustituya las comidas del día. Si el día tiene algo, en la cabecera de la
+ventana sale "Limpiar", que pregunta antes ([inputs/clearDayConfirm.tsx](@components/inputs/clearDayConfirm.tsx), con el
+foco en "Cancelar") y borra el día entero con `useDeletePlaning`: la base de datos borra con él sus comidas.
 
 ## Barra de totales del día
 
