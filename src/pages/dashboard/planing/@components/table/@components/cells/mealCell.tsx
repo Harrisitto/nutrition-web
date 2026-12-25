@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Unit } from "@src/helpers/food";
+import { cleanAmount } from "@src/helpers/food";
 import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -70,7 +70,7 @@ const CellMeal = ({
     : undefined;
   const ingredientLines = extraIngredients.map((el) => {
     const name = el.ingredient?.name ?? "-";
-    return `${name} · ${Unit.round(el.amount, el.unit_id)} ${unitLabel(el.unit_id)}`;
+    return `${name} · ${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`;
   });
   const isFixedRecipe = !!recipe?.isFixed;
   const colorClass = recipe

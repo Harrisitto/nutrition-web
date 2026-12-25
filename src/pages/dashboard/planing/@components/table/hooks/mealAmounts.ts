@@ -1,4 +1,4 @@
-import { Food, Unit } from "@src/helpers/food";
+import { cleanAmount, Food } from "@src/helpers/food";
 import {
   type CustomIngredient,
   type DraftMealIngredient,
@@ -11,7 +11,7 @@ export type AmountTexts = Record<string, string>;
 export const amountKey = (row: DraftMealIngredient) =>
   `${row.recipeId ?? "extra"}-${row.ingredientId}`;
 
-const initialText = (row: DraftMealIngredient) => String(Unit.round(row.amount, row.unitId));
+const initialText = (row: DraftMealIngredient) => String(cleanAmount(row.amount));
 
 /** Cantidad escrita, con coma o punto; null si no vale. Una línea de la receta puede ir a 0 (la quita) */
 const parseText = (text: string, isRecipeLine: boolean) => {
@@ -69,7 +69,7 @@ export const withRestoredRow = (
       ? { amount: before.amount, unitId: before.unitId }
       : line && line.amount > 0
         ? { amount: line.amount, unitId: line.unitId }
-        : { amount: Unit.portion(food ? new Food(food).unit(row.unitId)?.unit_id : undefined), unitId: row.unitId };
+        : { amount: food ? new Food(food).portion(row.unitId) : 100, unitId: row.unitId };
   return rows.map((el) => (amountKey(el) === amountKey(row) ? { ...el, ...restored } : el));
 };
 

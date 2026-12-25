@@ -1,5 +1,5 @@
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
-import { Food, Unit } from "@src/helpers/food";
+import { cleanAmount, Food } from "@src/helpers/food";
 import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
 
 /*
@@ -23,17 +23,11 @@ import type { CustomIngredient } from "@src/services/tanstack/data/ingredients";
 const SWEEPS = 300;
 const PROXIMITY_WEIGHT = 0.01;
 
-/**
- * Paso de redondeo: gramos o ml enteros; en las demás unidades, la fracción más pequeña que se
- * puede planificar (min_scale) o cuartos
- */
-const roundingStep = (ingredient: CustomIngredient, unitId: number) => {
-  const unit = new Food(ingredient).unit(unitId);
-  return Unit.portion(unit?.unit_id) > 1 ? 1 : (unit?.min_scale ?? 0.25);
-};
+/** Paso de redondeo: la mínima de la unidad del alimento */
+const roundingStep = (ingredient: CustomIngredient, unitId: number) =>
+  new Food(ingredient).unit(unitId)?.min_scale ?? 1;
 
-const roundTo = (value: number, step: number) =>
-  Number((Math.round(value / step) * step).toFixed(2));
+const roundTo = (value: number, step: number) => cleanAmount(Math.round(value / step) * step);
 
 export type FitResult = {
   amounts: number[];
@@ -48,9 +42,7 @@ export const fitAmountsToMacros = (
   // Macros por unidad de cantidad de cada alimento (lo que aporta subir su cantidad en 1)
   const perUnit = rows.map(({ ingredient, unitId }) => new Food(ingredient).macros(1, unitId));
   // Unidades que son una ración: el término de proximidad se mide en raciones
-  const unitsPerPortion = rows.map(({ ingredient, unitId }) =>
-    Unit.portion(new Food(ingredient).unit(unitId)?.unit_id),
-  );
+  const unitsPerPortion = rows.map(({ ingredient, unitId }) => new Food(ingredient).portion(unitId));
   const minAmount = rows.map(({ ingredient, unitId }) => roundingStep(ingredient, unitId));
   const initial = rows.map(({ amount }, i) => Math.max(amount ?? unitsPerPortion[i], minAmount[i]));
   const weight = MACRO_KEYS.map((key) => 1 / Macros.tolerance(target[key]) ** 2);

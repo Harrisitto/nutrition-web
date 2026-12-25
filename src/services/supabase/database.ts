@@ -206,11 +206,11 @@ type ViewOverrides = {
                 }
             }
             catalog_units: {
-                Row: { id: number; name: LocalizedText }
+                Row: { id: number; name: LocalizedText; symbol: string | null }
             }
-            // grams of 1 unit of that ingredient; min_scale = smallest fraction that can be planned
+            // grams of 1 unit of that ingredient; min_scale = smallest amount that can be planned
             catalog_ingredient_units: {
-                Row: { ingredient_id: number; unit_id: number; grams: number | null; min_scale: number | null }
+                Row: { ingredient_id: number; unit_id: number; grams: number | null; min_scale: number }
             }
             // weight_factor = cooked / raw weight
             catalog_cooking_methods: {

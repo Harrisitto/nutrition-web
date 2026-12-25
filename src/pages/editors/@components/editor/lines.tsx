@@ -15,7 +15,7 @@ import {
   type EditorLine,
   type EditorLineMode,
 } from "@src/services/tanstack/data/editorRecipes";
-import { Food, Unit } from "@src/helpers/food";
+import { Food } from "@src/helpers/food";
 import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
 import { fieldStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
 
@@ -213,13 +213,14 @@ export const EditorLines = ({
   const addIngredient = (ingredient: CustomIngredient) => {
     // Nueva línea en gramos (100 g), escala; la unidad se puede cambiar después
     const food = new Food(ingredient);
-    const unitId = food.hasGrams ? Unit.GRAMS : (food.unit()?.unit_id ?? Unit.GRAMS);
+    const unit = food.gramUnit ?? food.unit();
+    if (!unit) return;
     onChange([
       ...lines,
       {
         ingredientId: ingredient.id,
-        amount: unitId === Unit.GRAMS ? "100" : "1",
-        unitId,
+        amount: String(food.portion(unit.unit_id)),
+        unitId: unit.unit_id,
         mode: "scale",
         scaleFactor: 1,
         minGrams: "",

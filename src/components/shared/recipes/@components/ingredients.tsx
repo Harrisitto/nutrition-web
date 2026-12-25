@@ -14,7 +14,7 @@ import {
   parseAmount,
   type DraftRecipeIngredient,
 } from "../helpers";
-import { Food, Unit } from "@src/helpers/food";
+import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
@@ -160,7 +160,7 @@ const RecipeIngredientsEditor = ({
     if (addedIds.has(ingredient.id) || !unit) return;
     onChange([
       ...value,
-      { ingredientId: ingredient.id, amount: String(Unit.portion(unit.unit_id)), unitId: unit.unit_id },
+      { ingredientId: ingredient.id, amount: String(new Food(ingredient).portion(unit.unit_id)), unitId: unit.unit_id },
     ]);
   };
 
@@ -229,7 +229,7 @@ const RecipeIngredientsEditor = ({
           {results.map((ingredient) => {
             const isAdded = addedIds.has(ingredient.id);
             const unit = new Food(ingredient).defaultUnit;
-            const reference = Unit.portion(unit?.unit_id);
+            const reference = new Food(ingredient).portion(unit?.unit_id);
             return (
               <li key={ingredient.id}>
                 <button

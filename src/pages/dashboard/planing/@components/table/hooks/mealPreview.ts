@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Unit } from "@src/helpers/food";
+import { cleanAmount } from "@src/helpers/food";
 import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
@@ -34,7 +34,7 @@ export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: numbe
 
   const toLine = (el: MealIngredient): MealPreviewLine => {
     const name = el.ingredient?.name ?? "-";
-    const amount = `${Unit.round(el.amount, el.unit_id)} ${unitLabel(el.unit_id)}`;
+    const amount = `${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`;
     return { id: el.ingredient_id, name, amount };
   };
 

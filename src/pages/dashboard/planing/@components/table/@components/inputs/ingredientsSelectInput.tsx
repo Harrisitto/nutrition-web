@@ -16,7 +16,7 @@ import MealTotals from "../mealPreview/mealTotals";
 import { toRecipeAmounts } from "../../hooks/mealAmounts";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 import { draftMacros, normalizeSearch, parseAmount } from "@src/components/shared/recipes/helpers";
-import { Food, Unit } from "@src/helpers/food";
+import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
@@ -267,13 +267,14 @@ const IngredientsEditor = ({
     const food = new Food(ingredient);
     const unit = food.defaultUnit;
     if (addedIds.has(ingredient.id) || !unit) return;
-    const reference = Unit.portion(unit.unit_id);
-    const grams = food.hasGrams
-      ? food.amountFor(food.grams(reference, unit.unit_id), Unit.GRAMS)
+    const reference = food.portion(unit.unit_id);
+    const gramUnit = food.gramUnit;
+    const grams = gramUnit
+      ? food.amountFor(food.grams(reference, unit.unit_id), gramUnit.unit_id)
       : undefined;
     const row: DraftRow =
-      grams !== undefined && grams > 0
-        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: Unit.GRAMS }
+      gramUnit && grams
+        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: gramUnit.unit_id }
         : { recipeId: null, ingredientId: ingredient.id, amount: String(reference), unitId: unit.unit_id };
     setDraft((prev) => [...prev, row]);
     setNewKey(rowKey(row));
@@ -321,7 +322,7 @@ const IngredientsEditor = ({
       grams: undefined,
       ...(saved && saved.amount > 0
         ? { amount: String(saved.amount), unitId: saved.unitId }
-        : { amount: String(Unit.portion(new Food({ units }).unit(row.unitId)?.unit_id)) }),
+        : { amount: String(new Food({ units }).portion(row.unitId)) }),
     });
   };
 

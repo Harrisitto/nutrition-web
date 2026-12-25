@@ -300,8 +300,8 @@ si se les pone una receta hay que quitarlos a mano.
   guardar (RPC `user_planning_meals_recipe_lines`, `useFetchMealRecipeLines`, con la fecha, la comida, la receta
   (del catálogo o propia) y las macros del objetivo; sin macros, las cantidades de partida), así que lo que se ve es
   lo que se guarda. Mientras llegan, la ficha enseña "Cargando" en vez de las cantidades y los macros.
-  Las cantidades en g o ml se enseñan con un decimal y en las demás unidades con dos (1,75 tazas), aquí, en la vista
-  del ratón y en la celda desplegada (`Unit.round`, en `src/helpers/food.ts`).
+  Las cantidades se enseñan como están guardadas, aquí, en la vista del ratón y en la celda desplegada
+  (`cleanAmount`, en `src/helpers/food.ts`, solo quita el ruido de decimales).
 
   Un toggle encima de la lista cambia entre las recetas de la base de datos (RPC
   `scored_search_recipes_for_type`, `useFetchTopRecipesForUser`, ordenadas por score, con las propias
@@ -320,7 +320,7 @@ si se les pone una receta hay que quitarlos a mano.
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo, cambiar y quitar). Un
   alimento nuevo entra en gramos, los de una ración de su unidad de referencia (1 aguacate son sus gramos), y en su
   unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
-  redondeo que la base de datos (`Food.amountFor`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
+  redondeo que la base de datos (`Food.amountFor`: a la mínima de la unidad, `min_scale`), y volver a la de antes recupera la cantidad exacta. "Volver" descarta el borrador y "Hecho" lo deja en la ficha.
   Va en dos columnas: a la izquierda la comida y, al final, su total y, con la misma condición que en la ficha, la
   diferencia con el objetivo de la comida ([mealPreview/mealTotals.tsx](@components/mealPreview/mealTotals.tsx)): cada
   macro sale en verde si cae dentro de `Macros.tolerance`, la regla de encaje de la base, y en ámbar si no. Sin

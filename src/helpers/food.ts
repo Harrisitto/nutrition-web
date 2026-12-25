@@ -1,33 +1,19 @@
 import { Macros } from "./macros";
 
-/** Unidades fijas de public_recipes.all_units. Solo aquí se sabe qué ids son g y ml */
-export class Unit {
-  static readonly GRAMS = 1;
-  private static readonly MILLILITRES = 2;
+/**
+ * Cantidad sin el ruido de decimales de la coma flotante (las de la base de datos son `real`). Vale para todas las
+ * unidades: no redondea, eso lo hace la mínima de cada una (`Food.amountFor`)
+ */
+export const cleanAmount = (amount: number) => Number(amount.toPrecision(6));
 
-  /** g o ml: se miden; las demás se cuentan (unidades, tazas, lonchas...) */
-  static isMeasure(id: number | undefined) {
-    return id === Unit.GRAMS || id === Unit.MILLILITRES;
-  }
-
-  /** Abreviatura de g y ml; las demás se llaman por su nombre del catálogo */
-  static symbol(id: number | undefined) {
-    return id === Unit.GRAMS ? "g" : id === Unit.MILLILITRES ? "ml" : undefined;
-  }
-
-  /** Una ración en esa unidad: 100 g o ml, o 1 unidad. Sin unidad, como en gramos */
-  static portion(id: number | undefined) {
-    return id === undefined || Unit.isMeasure(id) ? 100 : 1;
-  }
-
-  /** Cantidad para enseñar: en g o ml con un decimal; en las demás unidades con dos (1,75 tazas) */
-  static round(amount: number, id: number | undefined) {
-    const factor = Unit.isMeasure(id) ? 10 : 100;
-    return Math.round(amount * factor) / factor;
-  }
-}
-
-type FoodUnit = { unit_id: number; grams: number | null; min_scale?: number | null };
+/** Unidad de un alimento. Con símbolo (g, ml) se mide; sin él se cuenta. Para los macros bastan id y gramos */
+type FoodUnit = {
+  unit_id: number;
+  grams: number | null;
+  /** La cantidad más pequeña que se planifica en ella */
+  min_scale?: number;
+  unit?: { symbol: string | null } | null;
+};
 
 // Los macros son opcionales: para pasar entre unidades basta con las unidades
 type FoodRow<U> = {
@@ -54,11 +40,17 @@ export class Food<U extends FoodUnit> {
 
   /** Con la que se añade: la primera de contar y, si no tiene, la primera */
   get defaultUnit(): U | undefined {
-    return this.ingredient.units.find((unit) => !Unit.isMeasure(unit.unit_id)) ?? this.unit();
+    return this.ingredient.units.find((unit) => !unit.unit?.symbol) ?? this.unit();
   }
 
-  get hasGrams() {
-    return this.ingredient.units.some((unit) => unit.unit_id === Unit.GRAMS);
+  get gramUnit(): U | undefined {
+    return this.ingredient.units.find((unit) => unit.unit?.symbol === "g");
+  }
+
+  /** Una ración en la unidad `unitId`: 100 si se mide, 1 si se cuenta. Sin unidades, como en gramos */
+  portion(unitId?: number) {
+    const unit = this.unit(unitId);
+    return !unit || unit.unit?.symbol ? 100 : 1;
   }
 
   /** Gramos que son `amount` en la unidad `unitId` (0 si no tiene ninguna) */
@@ -67,16 +59,15 @@ export class Food<U extends FoodUnit> {
   }
 
   /**
-   * `grams` pasados a la unidad `unitId`, redondeados como la base de datos (shared_unit_amount): las de contar,
-   * a su fracción mínima; g y ml, de 5 en 5, de 1 en 1 o de 0,1 en 0,1. undefined si no tiene la unidad
+   * `grams` pasados a la unidad `unitId`, redondeados como la base de datos (shared_unit_amount) a su mínima, que es
+   * también lo menos que da. undefined si no tiene la unidad
    */
   amountFor(grams: number, unitId: number) {
     const unit = this.ingredient.units.find((el) => el.unit_id === unitId);
-    if (!unit?.grams) return undefined;
+    const step = unit?.min_scale;
+    if (!unit?.grams || !step) return undefined;
     if (grams <= 0) return 0;
-    const amount = grams / unit.grams;
-    const step = !Unit.isMeasure(unitId) ? unit.min_scale || 1 : amount >= 25 ? 5 : amount >= 1 ? 1 : 0.1;
-    return Math.round(Math.max(step, Math.round(amount / step) * step) * 100) / 100;
+    return cleanAmount(Math.max(step, Math.round(grams / unit.grams / step) * step));
   }
 
   /** Macros de `amount` en la unidad `unitId` */

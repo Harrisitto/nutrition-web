@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
-import { Unit } from "@src/helpers/food";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { supabase } from "@src/services/supabase/client";
 import { useNotification } from "@src/store/slices/notification/hook";
@@ -26,7 +25,7 @@ const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
 export const selectIngredient = (language: ReturnType<typeof useLanguageCode>) =>
-  `id, kcal, prot: protein, hc: carbs, fat, status, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale)` as const;
+  `id, kcal, prot: protein, hc: carbs, fat, status, name: name->>${language}, units: catalog_ingredient_units(unit_id, grams, min_scale, unit: catalog_units(symbol))` as const;
 
 const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
   // El hint desambigua: hay dos FK hacia el catálogo (ingredient_id y la compuesta ingredient_id+unit_id)
@@ -61,7 +60,7 @@ export const useFetchCustomIngredients = () => {
           // Solo las unidades con gramos sirven para calcular macros; gramos primero
           units: ingredient.units
             .filter((unit) => (unit.grams ?? 0) > 0)
-            .sort((a, b) => Number(b.unit_id === Unit.GRAMS) - Number(a.unit_id === Unit.GRAMS)),
+            .sort((a, b) => Number(b.unit?.symbol === "g") - Number(a.unit?.symbol === "g")),
         }))
         .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
     },
@@ -77,7 +76,7 @@ export const useFetchCustomIngredients = () => {
 export const isSelectableIngredient = (ingredient: Pick<CustomIngredient, "status">) =>
   ingredient.status === "published";
 
-/** Nombres de las unidades (catalog_units) en el idioma actual, por id */
+/** Texto de cada unidad (catalog_units) por id: su símbolo y, si se cuenta, su nombre en el idioma actual */
 export const useFetchUnitNames = () => {
   const language = useLanguageCode();
 
@@ -86,21 +85,21 @@ export const useFetchUnitNames = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("catalog_units")
-        .select(`id, name: name->>${language}`);
+        .select(`id, symbol, name: name->>${language}`);
 
       if (error) {
         throw error;
       }
-      return new Map(data.map((unit) => [unit.id, unit.name ?? ""]));
+      return new Map(data.map((unit) => [unit.id, unit.symbol ?? unit.name ?? ""]));
     },
     staleTime: 30 * 60 * 1000,
   });
 };
 
-/** Texto de una unidad: g y ml abreviados, las demás con su nombre (useFetchUnitNames) */
+/** Texto de una unidad (useFetchUnitNames) */
 export const useUnitLabel = () => {
   const { data: names } = useFetchUnitNames();
-  return (unitId: number | undefined) => Unit.symbol(unitId) ?? names?.get(unitId ?? -1) ?? "";
+  return (unitId: number | undefined) => names?.get(unitId ?? -1) ?? "";
 };
 
 /** Filas (receta y adicionales) de las comidas del cliente seleccionado, en la semana de `date` */

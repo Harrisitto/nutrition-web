@@ -16,11 +16,11 @@ Archivos:
 - `@components/ingredients.tsx`: lista de alimentos con su cantidad, unidad y macros, y buscador del
   catálogo (`catalog_ingredients`, macros por 100 g; solo ofrece los publicados, `isSelectableIngredient`,
   aunque una receta que ya lleva un alimento retirado lo sigue mostrando). La unidad sale de `catalog_ingredient_units`
-  (gramos de cada unidad); un alimento nuevo entra con una ración: 1 unidad si tiene alguna que no sea
-  g ni ml, si no 100 g. Es controlado: el borrador vive en `index.tsx`.
+  (gramos y mínima de cada unidad; las que tienen símbolo, g y ml, se miden y las demás se cuentan); un alimento
+  nuevo entra con una ración: 1 unidad si tiene alguna de contar, si no 100. Es controlado: el borrador vive en `index.tsx`.
 - `helpers.ts`: tipo del borrador de alimentos, `parseAmount` y las macros totales de un borrador (`draftMacros`)
   como `Macros`. Las de una receta guardada (`recipeMacros`) y lo que depende de las unidades están en
-  `src/helpers/food.ts` (`Unit`, `Food`).
+  `src/helpers/food.ts` (`Food`).
 - `@components/macrosChart.tsx`: barras horizontales (HTML, con el nombre encima de cada barra) con los gramos de hc, proteína y grasa, y las
   kcal totales al lado. Se muestra en cada receta de la lista.
 - `list.tsx`: lista de recetas con buscador por nombre (sin distinguir mayúsculas ni acentos),
@@ -51,7 +51,7 @@ nombre y descripción. Si la receta no encaja, el botón
 "Ajustar cantidades" del gráfico llama a `fitAmountsToMacros` (`fitAmounts.ts`): recalcula las
 cantidades de los alimentos elegidos para acercarse al tipo (mínimos cuadrados con cantidades
 positivas, cada macro medido en márgenes, lo más parecido posible a las cantidades actuales) y las
-redondea (g y ml enteros; en otras unidades, `min_scale` o cuartos). Si con esos alimentos no se puede
+redondea a la mínima de cada unidad (`min_scale`). Si con esos alimentos no se puede
 encajar, el gráfico dice qué macro falta o sobra.
 
 `@api/matchType.ts` (RPC vieja `custom_ingredients_match_type`) ya no se usa: se puede borrar.
