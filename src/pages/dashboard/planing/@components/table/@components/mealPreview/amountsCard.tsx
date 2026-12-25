@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type FromDate from "@src/helpers/dates";
-import { Food } from "@src/helpers/food";
 import { Macros } from "@src/helpers/macros";
+import type { MealDraft } from "@src/helpers/mealDraft";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import {
   filterMealIngredients,
@@ -21,17 +21,8 @@ import {
 } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "../../hooks/cardPosition";
-import {
-  amountKey,
-  dropTexts,
-  readAmounts,
-  sameAmounts,
-  toRecipeAmounts,
-  withRestoredRow,
-  withoutRow,
-  type AmountTexts,
-} from "../../hooks/mealAmounts";
 import { useMealGoal } from "../../hooks/mealGoal";
+import { useMealDraft } from "../../hooks/mealDraft";
 import IngredientsEditor from "../inputs/ingredientsSelectInput";
 import LeaveWarning from "../inputs/default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
@@ -92,64 +83,43 @@ const AmountsForm = ({
     endDate: date.thisSunday(),
   });
 
-  // Las filas con las que se abrió: un refresco de la semana no cambia lo que se está escribiendo
-  const [saved] = useState(() => ingredients.map(toDraft));
-  const [rows, setRows] = useState(saved);
-  const [texts, setTexts] = useState<AmountTexts>({});
+  // Las filas de la comida; lo cambiado va encima, así que un refresco de la semana no lo pierde
+  const [draft, setDraft] = useMealDraft(ingredients.map(toDraft));
   const [isFixed, setIsFixed] = useState(wasFixed);
   const [isAdding, setIsAdding] = useState(false);
 
-  const { fields, isInvalid, draft } = readAmounts(rows, texts);
-  const isDirty = isInvalid || isFixed !== wasFixed || !sameAmounts(draft, saved);
+  const isDirty = isFixed !== wasFixed || draft.isDirty;
   const leave = useLeaveGuard(isDirty, onClose);
-  const [foods] = useState(
-    () => new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient])),
-  );
+  const foods = new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient]));
+  const foodOf = (id: number) => foods.get(id);
 
   const { target } = useMealGoal({ typeId, macros: targetMacros });
-  const { data: mealLines } = useFetchMealRecipeLines({ date, mealId, macros: target, recipeId });
-  const resetRows = toRecipeAmounts(draft, mealLines, (id) => foods.get(id));
-  const resetAmounts = (reset: DraftMealIngredient[]) => {
-    setRows(reset);
-    setTexts((prev) => dropTexts(prev, reset.filter((row) => row.recipeId !== null)));
-  };
-  // La papelera y «Volver a poner»: cambian esa fila y quitan lo escrito en ella
-  const changeRow = (
-    row: DraftMealIngredient,
-    next: (rows: DraftMealIngredient[]) => DraftMealIngredient[],
-  ) => {
-    setRows(next);
-    setTexts((prev) => dropTexts(prev, [row]));
-  };
-
-  // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
-  const isModified =
-    resetRows !== null || draft.some((row) => row.recipeId === null && row.amount > 0);
+  const { data: mealLines, isError: linesFailed } = useFetchMealRecipeLines({
+    date,
+    mealId,
+    macros: target,
+    recipeId,
+  });
+  const hasHandAmounts = draft.toRecipe(mealLines, foodOf) !== null;
 
   // Una comida sin receta cuenta sus macros pautadas, que no salen de ninguna fila
   const savedMacros = weekMacros?.find((el) => el.date === date.save() && el.meal_id === mealId);
-  const prescribedMacros =
-    savedMacros && rows.every((row) => row.recipeId === null)
-      ? Macros.from(savedMacros).subtract(
-          Macros.from({
-            kcal: savedMacros.extra_kcal,
-            hc: savedMacros.extra_hc,
-            prot: savedMacros.extra_prot,
-            fat: savedMacros.extra_fat,
-          }),
-        )
-      : new Macros(0, 0, 0);
-  const macros = Macros.sum([
-    prescribedMacros,
-    ...fields.flatMap(({ row, amount }) => {
-      const food = foods.get(row.ingredientId);
-      return food ? [new Food(food).macros(amount ?? 0, row.unitId)] : [];
-    }),
-  ]);
+  const macros = draft.macros(
+    foodOf,
+    savedMacros &&
+      Macros.from(savedMacros).subtract(
+        Macros.from({
+          kcal: savedMacros.extra_kcal,
+          hc: savedMacros.extra_hc,
+          prot: savedMacros.extra_prot,
+          fat: savedMacros.extra_fat,
+        }),
+      ),
+  );
 
-  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, fields.length);
+  const { ref, style } = useCardPosition(anchor, CARD_WIDTH, draft.rows.length);
 
-  const save = async (changed: DraftMealIngredient[]) => {
+  const save = async (changed: MealDraft) => {
     try {
       // Con la misma receta la base de datos no toca las cantidades
       if (isFixed !== wasFixed) {
@@ -158,8 +128,8 @@ const AmountsForm = ({
         ]);
       }
       // Todas las filas, también las que no se ven: los adicionales que falten se borran
-      if (!sameAmounts(changed, saved)) {
-        await saveIngredients({ date, mealId, ingredients: changed, saved });
+      if (changed.isDirty) {
+        await saveIngredients({ date, mealId, ingredients: changed.toSave(), saved: [...changed.base] });
       }
     } catch {
       // El aviso lo dan las mutaciones; la ficha sigue abierta para reintentar
@@ -170,7 +140,7 @@ const AmountsForm = ({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isInvalid || isPending) return;
+    if (!draft.isValid || isPending) return;
     if (isDirty) save(draft);
     else onClose();
   };
@@ -195,7 +165,7 @@ const AmountsForm = ({
           mealLabel={mealLabel}
           target={target}
           mealLines={mealLines}
-          initialIngredients={draft}
+          initial={draft}
           isSaving={isPending}
           onDone={save}
           onClose={() => setIsAdding(false)}
@@ -230,25 +200,30 @@ const AmountsForm = ({
               {t("data:dashboardTable.amountsCard.title")}
             </p>
           </div>
-          <MealTotals total={macros} target={target} showDifference={isModified} />
+          <MealTotals
+            total={macros}
+            target={target}
+            showDifference={draft.isModified(mealLines, foodOf)}
+          />
+          {linesFailed && (
+            <p role="alert" className="text-xs text-red-700">
+              {t("system:messages.error")}
+            </p>
+          )}
 
           <MealAmountFields
             focusFirst
-            fields={fields}
-            nameOf={(id) => foods.get(id)?.name ?? "-"}
-            onChangeText={(row, text) => setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))}
+            draft={draft}
+            onChange={setDraft}
+            foodOf={foodOf}
+            mealLines={mealLines}
             onAdd={() => setIsAdding(true)}
-            onReset={resetRows ? () => resetAmounts(resetRows) : undefined}
-            onRemove={(row) => changeRow(row, (prev) => withoutRow(prev, row))}
-            onRestore={(row) =>
-              changeRow(row, (prev) => withRestoredRow(prev, row, saved, mealLines, (id) => foods.get(id)))
-            }
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 
           {/* Sin candado, si el cliente cambia la receta, la nueva se ajusta a lo que suman estos gramos */}
           {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}
-          {resetRows && !isFixed && recipeId !== null && !leave.isAsking && (
+          {hasHandAmounts && !isFixed && recipeId !== null && !leave.isAsking && (
             <p className="text-[11px] text-amber-700">
               {t("data:dashboardTable.recipePicker.handAmountsNote")}
             </p>
@@ -279,7 +254,7 @@ const AmountsForm = ({
             </button>
             <button
               type="submit"
-              disabled={isInvalid || isPending}
+              disabled={!draft.isValid || isPending}
               className="rounded-md bg-dark-green px-3 py-1.5 text-xs font-semibold text-white-green disabled:opacity-50"
             >
               {t("system:messages.save")}

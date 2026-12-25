@@ -6,16 +6,16 @@ import {
   isSelectableIngredient,
   useFetchCustomIngredients,
   type CustomIngredient,
-  type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "./default/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
-import { toRecipeAmounts } from "../../hooks/mealAmounts";
+import { useMealDraft } from "../../hooks/mealDraft";
+import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
-import { draftMacros, normalizeSearch, parseAmount } from "@src/components/shared/recipes/helpers";
+import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 
@@ -23,24 +23,6 @@ import type { Macros } from "@src/helpers/macros";
 const MAX_RESULTS = 30;
 // Lo que dura resaltado el alimento recién añadido
 const HIGHLIGHT_MS = 1500;
-
-// La cantidad se guarda como texto mientras se escribe ("" o "1." son válidos al teclear).
-// recipeId: línea de la receta de la comida; null: adicional
-type DraftRow = {
-  recipeId: number | null;
-  ingredientId: number;
-  amount: string;
-  unitId: number;
-  /** Gramos de antes de cambiar de unidad: volver a la primera no arrastra el redondeo */
-  grams?: number;
-};
-
-const rowKey = (row: Pick<DraftRow, "recipeId" | "ingredientId">) =>
-  `${row.recipeId ?? "extra"}-${row.ingredientId}`;
-
-/** Cantidad válida de la fila: un adicional > 0; una línea de la receta >= 0 (0 = quitada) */
-const rowAmount = (row: DraftRow) =>
-  row.recipeId !== null && row.amount !== "" && Number(row.amount) === 0 ? 0 : parseAmount(row.amount);
 
 const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-text-muted";
 
@@ -54,7 +36,7 @@ const DraftIngredientRow = ({
   onRestore,
   onEnter,
 }: {
-  row: DraftRow;
+  row: MealDraftRow;
   ingredient?: CustomIngredient;
   /** Recién añadido: se resalta, baja la lista hasta él y el cursor va a su cantidad */
   isNew: boolean;
@@ -68,9 +50,8 @@ const DraftIngredientRow = ({
   const { t } = useTranslation();
   const itemRef = useRef<HTMLLIElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const amount = rowAmount(row);
   // Línea de la receta a 0: quitada, se puede volver a poner
-  const isRemovedLine = row.recipeId !== null && amount === 0;
+  const isRemovedLine = row.recipeId !== null && row.isValid && row.amount === 0;
 
   useEffect(() => {
     if (!isNew) return;
@@ -102,9 +83,9 @@ const DraftIngredientRow = ({
           type="number"
           min={0}
           step="any"
-          value={row.amount}
+          value={row.text}
           aria-label={t("data:dashboardTable.ingredients.amount")}
-          aria-invalid={amount === null}
+          aria-invalid={!row.isValid}
           onChange={(e) => onChangeAmount(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
@@ -114,7 +95,7 @@ const DraftIngredientRow = ({
             onEnter();
           }}
           className={`w-20 shrink-0 rounded-md border px-2 py-1 text-right text-sm text-dark-green outline-none focus:border-dark-green ${
-            amount === null ? "border-nutrition-red" : "border-nutrition-green/30"
+            row.isValid ? "border-nutrition-green/30" : "border-nutrition-red"
           }`}
         />
         {/* Ancho fijo: con una sola unidad sale su nombre, más estrecho que el desplegable */}
@@ -154,14 +135,11 @@ interface IngredientsEditorProps {
   target: Macros | undefined;
   /** Cantidades de la receta en ese objetivo: dicen si hay gramos cambiados a mano */
   mealLines?: MealRecipeLine[];
-  /**
-   * Filas con las que empieza: los adicionales ("Hecho" los reemplaza por los del borrador) y las
-   * líneas de la receta (solo se editan sus cantidades)
-   */
-  initialIngredients?: DraftMealIngredient[];
+  /** El borrador con el que se abre; las líneas de la receta solo cambian de cantidad */
+  initial: MealDraft;
   isSaving?: boolean;
-  /** "Hecho": el padre guarda tipo, receta y estos ingredientes */
-  onDone: (ingredients: DraftMealIngredient[]) => void;
+  /** "Hecho": el padre se queda con el borrador */
+  onDone: (draft: MealDraft) => void;
   /** Cerrar sin guardar */
   onClose: () => void;
 }
@@ -170,13 +148,13 @@ interface IngredientsEditorProps {
  * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
  * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
  * A la izquierda la comida y su total con la diferencia con el objetivo; a la derecha el buscador.
- * No guarda nada por sí mismo: al pulsar "Hecho" entrega la lista al padre.
+ * No guarda nada por sí mismo: al pulsar "Hecho" entrega el borrador al padre.
  */
 const IngredientsEditor = ({
   mealLabel,
   target,
   mealLines,
-  initialIngredients = [],
+  initial,
   isSaving = false,
   onDone,
   onClose,
@@ -187,16 +165,7 @@ const IngredientsEditor = ({
   );
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  // Empieza con los guardados: "Hecho" sustituye los ingredientes por este borrador,
-  // así que empezar vacío los borraría sin avisar
-  const [draft, setDraft] = useState<DraftRow[]>(() =>
-    initialIngredients.map((el) => ({
-      recipeId: el.recipeId,
-      ingredientId: el.ingredientId,
-      amount: String(el.amount),
-      unitId: el.unitId,
-    })),
-  );
+  const [draft, setDraft] = useMealDraft(initial.base, initial.edits);
   // Clave del último añadido, resaltado un momento
   const [newKey, setNewKey] = useState<string | null>(null);
 
@@ -213,13 +182,11 @@ const IngredientsEditor = ({
     [catalog.data],
   );
 
-  const recipeLines = draft.filter((row) => row.recipeId !== null);
-  const extras = draft.filter((row) => row.recipeId === null);
+  const recipeLines = draft.rows.filter((row) => row.recipeId !== null);
+  const extras = draft.rows.filter((row) => row.recipeId === null);
   // Un adicional puede repetir un ingrediente de la receta, pero no otro adicional
-  const addedIds = useMemo(
-    () => new Set(draft.filter((row) => row.recipeId === null).map((row) => row.ingredientId)),
-    [draft],
-  );
+  const addedIds = new Set(extras.map((row) => row.ingredientId));
+  const foodOf = (id: number) => catalogById.get(id);
 
   const results = useMemo(() => {
     const query = normalizeSearch(search.trim());
@@ -230,36 +197,8 @@ const IngredientsEditor = ({
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
-  // Las líneas a 0 no suman (draftMacros solo cuenta cantidades > 0). Sin receta, la comida cuenta
-  // los macros de su objetivo, como en la ficha de cantidades
-  const totals = useMemo(() => {
-    const rows = draftMacros(draft, catalogById);
-    return recipeLines.length === 0 && target ? rows.add(target) : rows;
-  }, [draft, catalogById, recipeLines.length, target]);
-
-  const hasInvalidAmount = draft.some((row) => rowAmount(row) === null);
   // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
-  const isDirty =
-    draft.length !== initialIngredients.length ||
-    draft.some((row, i) => {
-      const el = initialIngredients[i];
-      return (
-        el.recipeId !== row.recipeId ||
-        el.ingredientId !== row.ingredientId ||
-        el.unitId !== row.unitId ||
-        String(el.amount) !== row.amount
-      );
-    });
-  const leave = useLeaveGuard(isDirty, onClose);
-
-  // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
-  const isModified =
-    extras.length > 0 ||
-    toRecipeAmounts(
-      recipeLines.map((row) => ({ ...row, amount: rowAmount(row) ?? 0 })),
-      mealLines,
-      (id) => catalogById.get(id),
-    ) !== null;
+  const leave = useLeaveGuard(!draft.sameAs(initial), onClose);
 
   // Se añade en gramos, los de una ración (1 unidad o 100 g o ml), y luego se ajusta en la lista. Un alimento sin
   // gramos va en su unidad de referencia
@@ -272,12 +211,15 @@ const IngredientsEditor = ({
     const grams = gramUnit
       ? food.amountFor(food.grams(reference, unit.unit_id), gramUnit.unit_id)
       : undefined;
-    const row: DraftRow =
-      gramUnit && grams
-        ? { recipeId: null, ingredientId: ingredient.id, amount: String(grams), unitId: gramUnit.unit_id }
-        : { recipeId: null, ingredientId: ingredient.id, amount: String(reference), unitId: unit.unit_id };
-    setDraft((prev) => [...prev, row]);
-    setNewKey(rowKey(row));
+    const row = {
+      recipeId: null,
+      ingredientId: ingredient.id,
+      ...(gramUnit && grams
+        ? { amount: grams, unitId: gramUnit.unit_id }
+        : { amount: reference, unitId: unit.unit_id }),
+    };
+    setDraft(draft.add(row));
+    setNewKey(MealDraft.key(row));
   };
 
   // Enter en el buscador: el primero de la lista que se pueda añadir
@@ -291,65 +233,23 @@ const IngredientsEditor = ({
     searchRef.current?.select();
   };
 
-  const changeRow = (key: string, change: Partial<DraftRow>) =>
-    setDraft((prev) => prev.map((row) => (rowKey(row) === key ? { ...row, ...change } : row)));
-
-  // La misma cantidad de alimento en la unidad nueva. Si lo escrito no vale, solo cambia la unidad
-  const changeUnit = (row: DraftRow, unitId: number) => {
-    const ingredient = catalogById.get(row.ingredientId);
-    const amount = rowAmount(row);
-    if (!ingredient || amount === null) return changeRow(rowKey(row), { unitId });
-    const food = new Food(ingredient);
-    const grams = row.grams ?? food.grams(amount, row.unitId);
-    const converted = food.amountFor(grams, unitId) ?? amount;
-    changeRow(rowKey(row), { unitId, amount: String(converted), grams });
-  };
-
-  // Un adicional sale del borrador; una línea de la receta se queda a 0 (quitada)
-  const removeRow = (row: DraftRow) =>
-    row.recipeId === null
-      ? setDraft((prev) => prev.filter((el) => rowKey(el) !== rowKey(row)))
-      : changeRow(rowKey(row), { amount: "0", grams: undefined });
-
-  // Al volver a poner una línea quitada, su cantidad guardada (con su unidad); si ya estaba a 0,
-  // una ración de referencia en la unidad actual
-  const restoreRow = (row: DraftRow) => {
-    const saved = initialIngredients.find(
-      (el) => el.recipeId === row.recipeId && el.ingredientId === row.ingredientId,
-    );
-    const units = catalogById.get(row.ingredientId)?.units ?? [];
-    changeRow(rowKey(row), {
-      grams: undefined,
-      ...(saved && saved.amount > 0
-        ? { amount: String(saved.amount), unitId: saved.unitId }
-        : { amount: String(new Food({ units }).portion(row.unitId)) }),
-    });
-  };
-
-  const renderRow = (row: DraftRow) => (
+  const renderRow = (row: MealDraftRow) => (
     <DraftIngredientRow
-      key={rowKey(row)}
+      key={MealDraft.key(row)}
       row={row}
       ingredient={catalogById.get(row.ingredientId)}
-      isNew={rowKey(row) === newKey}
-      onChangeAmount={(amount) => changeRow(rowKey(row), { amount, grams: undefined })}
-      onChangeUnit={(unitId) => changeUnit(row, unitId)}
-      onRemove={() => removeRow(row)}
-      onRestore={() => restoreRow(row)}
+      isNew={MealDraft.key(row) === newKey}
+      onChangeAmount={(text) => setDraft(draft.write(row, text))}
+      onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId, foodOf))}
+      onRemove={() => setDraft(draft.remove(row))}
+      // Vuelve a la cantidad con la que se abrió
+      onRestore={() => setDraft(draft.restore(row, foodOf, undefined, initial))}
       onEnter={backToSearch}
     />
   );
 
   const handleDone = () => {
-    if (hasInvalidAmount || isSaving) return;
-    onDone(
-      draft.map((row) => ({
-        recipeId: row.recipeId,
-        ingredientId: row.ingredientId,
-        amount: rowAmount(row)!,
-        unitId: row.unitId,
-      })),
-    );
+    if (draft.isValid && !isSaving) onDone(draft);
   };
 
   const title = mealLabel
@@ -390,7 +290,12 @@ const IngredientsEditor = ({
                 )}
               </section>
             </div>
-            <MealTotals total={totals} target={target} showDifference={isModified} framed />
+            <MealTotals
+              total={draft.macros(foodOf, target)}
+              target={target}
+              showDifference={draft.isModified(mealLines, foodOf)}
+              framed
+            />
           </div>
 
           {/* Buscador */}
@@ -464,7 +369,7 @@ const IngredientsEditor = ({
           <button
             type="button"
             onClick={handleDone}
-            disabled={hasInvalidAmount || isSaving}
+            disabled={!draft.isValid || isSaving}
             className="rounded-md bg-dark-green px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
             {isSaving ? t("system:messages.loading") : t("data:dashboardTable.ingredients.done")}

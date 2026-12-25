@@ -23,27 +23,17 @@ import {
 import { useFetchCustomRecipesForType } from "@src/services/tanstack/user/customRecipes";
 import { useFetchMealRecipeLines, useFetchMealRecipePreview } from "@src/services/tanstack/user/meals";
 import InputComponent from "@src/components/input";
-import { draftMacros } from "@src/components/shared/recipes/helpers";
 import { useAppSelector } from "@src/store/store";
 import { InDietBadge } from "@src/components/shared/diet/dietBadges";
 import { useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { isPendingRequest } from "@src/services/tanstack/data/diets";
-import {
-  amountKey,
-  dropTexts,
-  readAmounts,
-  sameAmounts,
-  toRecipeAmounts,
-  withRestoredRow,
-  withoutRow,
-  type AmountTexts,
-} from "../../hooks/mealAmounts";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import ModalShell from "./default/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import { useMealGoal } from "../../hooks/mealGoal";
+import { useMealDraft } from "../../hooks/mealDraft";
 import IngredientsEditor from "./ingredientsSelectInput";
 import type { Macros } from "@src/helpers/macros";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
@@ -145,13 +135,8 @@ const RecipeSelectEditor = ({
   const initialId = current?.isFixed ? current.id : NO_RECIPE_ID;
   // null: la primera de la lista
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
-  // Lo cambiado a mano, que se guarda con la comida. Las líneas van por receta; los adicionales son de la comida
-  // y siguen al mirar otra receta
-  const [texts, setTexts] = useState<AmountTexts>({});
   // Abierta, la preparación sigue abierta al pasar de una receta a otra
   const [showSteps, setShowSteps] = useState(false);
-  const [lineDrafts, setLineDrafts] = useState<Record<number, DraftMealIngredient[]>>({});
-  const [extrasDraft, setExtrasDraft] = useState<DraftMealIngredient[] | null>(null);
   const [isEditingIngredients, setIsEditingIngredients] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Receta (id de la opción) en la que se ha pedido soltar la fijada y se está confirmando; al elegir otra se va
@@ -255,7 +240,11 @@ const RecipeSelectEditor = ({
   const isNoRecipe = selected?.id === NO_RECIPE_ID;
   const recipeId = isNoRecipe ? previewId : (selected?.id ?? null);
   // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
-  const { data: mealLines, isPending: isPendingLines } = useFetchMealRecipeLines({
+  const {
+    data: mealLines,
+    isPending: isPendingLines,
+    isError: linesFailed,
+  } = useFetchMealRecipeLines({
     date,
     mealId,
     macros: target,
@@ -293,14 +282,13 @@ const RecipeSelectEditor = ({
         amount,
         unitId,
       }));
-  const savedExtras = savedIngredients.filter((el) => el.recipeId === null);
-  const lineDraft = recipeId === null ? undefined : lineDrafts[recipeId];
-  const { fields, isInvalid, draft } = readAmounts(
-    [...(lineDraft ?? savedLines), ...(extrasDraft ?? savedExtras)],
-    texts,
-  );
-  const saved = [...savedLines, ...savedExtras];
-  const hasChanges = isInvalid || !sameAmounts(draft, saved);
+  // Lo cambiado a mano, que se guarda con la comida: las líneas de cada receta y los adicionales, que son de la
+  // comida y siguen al mirar otra
+  const [draft, setDraft] = useMealDraft([
+    ...savedLines,
+    ...savedIngredients.filter((el) => el.recipeId === null),
+  ]);
+  const hasChanges = draft.isDirty;
   // Al cerrar se avisa si se pierde algo escrito a mano: cantidades, alimentos o comentario. Mirar otra receta no
   // cuenta, para no preguntar cada vez que se recorre la lista
   const leave = useLeaveGuard(hasChanges || hasCommentChanges, onClose);
@@ -308,27 +296,19 @@ const RecipeSelectEditor = ({
     setConfirmFor(null);
     leave.requestClose();
   };
-  const resetRows = toRecipeAmounts(draft, mealLines, (id) => catalogById.get(id));
-  const rowsMacros = draftMacros(
-    fields.map(({ row, amount }) => ({ ...row, amount: String(amount ?? 0) })),
-    catalogById,
-  );
-  // Sin líneas de receta (no encaja ninguna), la comida cuenta los macros de su objetivo, como en el lápiz
-  const macros =
-    target && !fields.some(({ row }) => row.recipeId !== null) ? rowsMacros.add(target) : rowsMacros;
+  const foodOf = (id: number) => catalogById.get(id);
+  const macros = draft.macros(foodOf, target);
 
   // Los gramos cambiados a mano en las líneas pautan lo que suman: sin fijar, si el cliente cambia la receta, la nueva
   // se ajusta a esas macros. Se avisa sin bloquear
-  const hasHandAmounts = resetRows !== null;
-  // La diferencia con el objetivo sale cuando la comida no es la receta tal cual: gramos cambiados o alimentos añadidos
-  const isModified = hasHandAmounts || draft.some((row) => row.recipeId === null && row.amount > 0);
+  const hasHandAmounts = draft.toRecipe(mealLines, foodOf) !== null;
   // Guardar sin fijar suelta el candado: se confirma, porque Enter guarda sin fijar. Elegir «Sin receta fija» ya es
   // soltarla
   const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
   const isConfirming = needsUnfixConfirm && selected !== undefined && confirmFor === selected.id;
 
   const save = (isFixed: boolean, confirmed = false) => {
-    if (!selected || isSaving || isInvalid) return;
+    if (!selected || isSaving || !draft.isValid) return;
     if (!isFixed && !confirmed && needsUnfixConfirm) {
       setConfirmFor(selected.id);
       return;
@@ -338,37 +318,8 @@ const RecipeSelectEditor = ({
     onSave(
       recipeId,
       isFixed && !isNoRecipe,
-      hasChanges ? { ingredients: draft, saved } : undefined,
+      hasChanges ? { ingredients: draft.toSave(), saved: [...draft.base] } : undefined,
     ).finally(() => setIsSaving(false));
-  };
-
-  // Sustituyen a lo escrito en esas filas
-  const applyLines = (rows: DraftMealIngredient[]) => {
-    const lines = rows.filter((el) => el.recipeId !== null);
-    if (recipeId === null || !lines.length) return;
-    setLineDrafts((prev) => ({ ...prev, [recipeId]: lines }));
-    setTexts((prev) => dropTexts(prev, lines));
-  };
-
-  // La papelera y «Volver a poner» de la ficha: cambian esa fila y quitan lo escrito en ella
-  const changeRow = (
-    row: DraftMealIngredient,
-    next: (rows: DraftMealIngredient[]) => DraftMealIngredient[],
-  ) => {
-    if (row.recipeId === null) setExtrasDraft(next(extrasDraft ?? savedExtras));
-    else if (recipeId !== null) {
-      setLineDrafts((prev) => ({ ...prev, [recipeId]: next(lineDraft ?? savedLines) }));
-    }
-    setTexts((prev) => dropTexts(prev, [row]));
-  };
-
-  /** Lo que devuelve «Añadir alimento» */
-  const applyIngredients = (ingredients: DraftMealIngredient[]) => {
-    applyLines(ingredients);
-    const extras = ingredients.filter((el) => el.recipeId === null);
-    setExtrasDraft(extras);
-    setTexts((prev) => dropTexts(prev, [...draft.filter((el) => el.recipeId === null), ...extras]));
-    setIsEditingIngredients(false);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -402,9 +353,12 @@ const RecipeSelectEditor = ({
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
         target={target}
         mealLines={mealLines}
-        initialIngredients={draft}
+        initial={draft}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
-        onDone={applyIngredients}
+        onDone={(next) => {
+          setDraft(next);
+          setIsEditingIngredients(false);
+        }}
         onClose={() => setIsEditingIngredients(false)}
       />
     );
@@ -547,30 +501,27 @@ const RecipeSelectEditor = ({
                 recipeId={recipeId}
                 title={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
                 hint={isNoRecipe ? noRecipeHint : undefined}
-                macros={!isWaitingLines && fields.length > 0 ? macros : undefined}
+                macros={!isWaitingLines && draft.rows.length > 0 ? macros : undefined}
                 target={target}
-                showDifference={isModified}
+                showDifference={draft.isModified(mealLines, foodOf)}
                 showSteps={showSteps}
                 onToggleSteps={() => setShowSteps((prev) => !prev)}
               >
+                {linesFailed && (
+                  <p role="alert" className="text-xs text-red-700">
+                    {t("system:messages.error")}
+                  </p>
+                )}
                 {isWaitingLines ? (
                   <p className="text-xs text-text-muted">{t("system:messages.loading")}</p>
                 ) : (
                   <div data-writing>
                     <MealAmountFields
-                      fields={fields}
-                      nameOf={(id) => catalogById.get(id)?.name ?? "-"}
-                      onChangeText={(row, text) =>
-                        setTexts((prev) => ({ ...prev, [amountKey(row)]: text }))
-                      }
+                      draft={draft}
+                      onChange={setDraft}
+                      foodOf={foodOf}
+                      mealLines={mealLines}
                       onAdd={() => setIsEditingIngredients(true)}
-                      onReset={resetRows ? () => applyLines(resetRows) : undefined}
-                      onRemove={(row) => changeRow(row, (rows) => withoutRow(rows, row))}
-                      onRestore={(row) =>
-                        changeRow(row, (rows) =>
-                          withRestoredRow(rows, row, saved, mealLines, (id) => catalogById.get(id)),
-                        )
-                      }
                     />
                   </div>
                 )}
@@ -642,7 +593,7 @@ const RecipeSelectEditor = ({
               {!isNoRecipe && (
                 <button
                   type="button"
-                  disabled={!selected || isSaving || isInvalid}
+                  disabled={!selected || isSaving || !draft.isValid}
                   title={t("data:dashboardTable.recipePicker.fixHint")}
                   onClick={() => save(true)}
                   className={`${secondaryButtonStyle} flex items-center gap-1.5`}
@@ -654,7 +605,7 @@ const RecipeSelectEditor = ({
               {/* El de la derecha es el de Enter */}
               <button
                 type="button"
-                disabled={!selected || isSaving || isInvalid}
+                disabled={!selected || isSaving || !draft.isValid}
                 title={t("data:dashboardTable.recipePicker.suggestHint")}
                 onClick={() => save(false)}
                 className={`${primaryButtonStyle} flex flex-col items-center leading-tight`}

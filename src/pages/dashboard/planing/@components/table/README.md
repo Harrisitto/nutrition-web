@@ -316,7 +316,7 @@ si se les pone una receta hay que quitarlos a mano.
   llega al objetivo se muestra con sus cantidades de partida. Solo se pide la lista visible. Se abre
   con el valor de `config.defaults.displayDefaultNutritionistRecipes` (configuración de la tabla).
 - [inputs/ingredientsSelectInput.tsx](@components/inputs/ingredientsSelectInput.tsx)
-  es un borrador local con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
+  trabaja sobre el mismo borrador (`MealDraft`, ver abajo) con dos listas: las líneas de la receta (cambiar cantidad o unidad; la
   papelera la pone a 0 y se puede volver a poner) y los adicionales (añadir del catálogo, cambiar y quitar). Un
   alimento nuevo entra en gramos, los de una ración de su unidad de referencia (1 aguacate son sus gramos), y en su
   unidad de referencia si no tiene gramos. Al cambiar la unidad, la cantidad se convierte con el mismo
@@ -329,6 +329,13 @@ si se les pone una receta hay que quitarlos a mano.
   publicados (`isSelectableIngredient`; los retirados siguen viéndose en las comidas que ya los llevan):
   Enter añade el primer resultado que se pueda añadir, el cursor salta a su cantidad y Enter en ella vuelve al
   buscador; lo añadido se resalta un momento. Con cambios, cerrar avisa, y "Volver" descarta sin preguntar.
+- Borrador de cantidades ([src/helpers/mealDraft.ts](../../../../../helpers/mealDraft.ts), `MealDraft`): el mismo
+  en la ventana de recetas, el lápiz y "Añadir alimento", que lo recibe y lo devuelve. Guarda solo lo cambiado (por
+  fila, `recipeId`-alimento) encima de las filas de partida: las líneas que llegan o se refrescan con la ficha abierta
+  aparecen sin perder lo escrito, y cada receta conserva sus cambios al ir y volver. Lee lo escrito (coma o punto) y
+  da las filas, si valen, si hay cambios, los macros y lo que se guarda. El estado es `useMealDraft`
+  ([hooks/mealDraft.ts](hooks/mealDraft.ts)). Si no se pueden pedir las líneas de la receta
+  (`useFetchMealRecipeLines`), la ficha y el lápiz lo dicen.
 - Salir sin guardar ([hooks/leaveGuard.ts](hooks/leaveGuard.ts) y
   [inputs/default/leaveWarning.tsx](@components/inputs/default/leaveWarning.tsx)): en la ventana de recetas, el
   lápiz y "Añadir alimento", si hay cambios sin guardar, Esc (o la tecla de salir configurada), el botón "Esc" de
@@ -370,9 +377,8 @@ si se les pone una receta hay que quitarlos a mano.
   la etiqueta "Añadido". La lista es una rejilla común a todas las filas: la columna de la unidad mide lo que la
   más larga de la lista, hasta 72 px, así que las cantidades quedan alineadas y la papelera junto a la unidad; un
   nombre largo, como "Cacito (scoop)", pasa a dos líneas. La unidad sale con su
-  nombre del catálogo, también en la vista del ratón y en la celda desplegada) y la
-  lectura de lo escrito
-  ([hooks/mealAmounts.ts](hooks/mealAmounts.ts)) son los mismos que en la ventana de recetas. En las dos,
+  nombre del catálogo, también en la vista del ratón y en la celda desplegada)
+  son los mismos que en la ventana de recetas. En las dos,
   "Cantidades del tipo" sale solo si los gramos no son los que lleva la receta en el
   objetivo de la comida (`useFetchMealRecipeLines`: las que guarda la base en esa comida, en la unidad del cliente) y
   vuelve a ellos, también los de un alimento quitado. Cada línea sigue en
