@@ -10,7 +10,9 @@ const headerVisual =
 export const sectionHeaderTdStyle = `${headerVisual} text-center`;
 
 // Same look, usable inside a <div>/<button> (row-label cell, preset-day cell).
-export const sectionHeaderBoxStyle = `${headerVisual} flex h-full w-full flex-col items-center justify-center text-center`;
+// Alto fijo: la etiqueta de la fila y los días miden lo mismo (un h-full no se
+// aplica dentro de un <td>).
+export const sectionHeaderBoxStyle = `${headerVisual} flex h-[50px] w-full flex-col items-center justify-center text-center`;
 
 export const rowLabelStyle =
   "flex h-full min-w-[168px] flex-col justify-center gap-0.5 px-3 py-2 text-text-title";
@@ -42,8 +44,8 @@ export const cellIconButtonStyle =
 export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 
 // Same indicator, for cells on the dark nutrition-green header bar (the
-// preset row). Nutrition-blue and nutrition-green sit at almost the same
-// luminance, so that ring all but disappears there — this uses the
-// palette's lightest tone instead, which actually contrasts against a dark
-// fill.
-export const highlightRingOnDarkStyle = "ring-2 ring-inset ring-gray-blue-200";
+// preset row). The ring goes outside the green box, over the light table
+// background: inside it, a light ring blends with the background and the cell
+// looks smaller than the others.
+export const highlightRingOnDarkStyle =
+  "ring-2 ring-nutrition-blue ring-offset-2 ring-offset-white-green";

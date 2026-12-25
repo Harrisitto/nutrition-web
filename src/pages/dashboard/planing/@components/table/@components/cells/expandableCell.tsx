@@ -11,8 +11,10 @@ interface ExpandableCellProps {
  * (h-7) y pinta el chip encima en `position: absolute`. Así, cuando el
  * contenido se despliega (hover o selección) crece desde el centro, hacia
  * arriba y hacia abajo por igual, tapando las celdas vecinas en lugar de
- * estirar toda la fila. Al expandirse también gana algo de ancho
- * (-inset-x-3) para que el texto necesite menos líneas. El ring exterior
+ * estirar toda la fila. Al expandirse se ensancha solo lo que mide el
+ * padding del <td> (px-1.5, -inset-x-1.5), porque más allá la celda del lunes
+ * queda debajo de la columna de etiquetas sticky y la del domingo fuera de la
+ * tabla, y se ven cortadas. El ring exterior
  * del color de la tabla separa el chip expandido de los que tapa; sin
  * expansión no se ve, porque cae en el hueco entre celdas.
  *
@@ -29,8 +31,8 @@ const ExpandableCell = ({
     <div
       className={`absolute top-1/2 -translate-y-1/2 rounded-lg bg-white-green ring-2 ring-white-green ${
         isExpanded
-          ? "-inset-x-3 z-[5]"
-          : "inset-x-0 hover:-inset-x-4 hover:z-[5]"
+          ? "-inset-x-1.5 z-[5]"
+          : "inset-x-0 hover:-inset-x-1.5 hover:z-[5]"
       }`}
     >
       {children}
