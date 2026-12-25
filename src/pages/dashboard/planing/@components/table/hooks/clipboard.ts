@@ -22,6 +22,8 @@ export interface CopiedCell {
   row: RowInfo;
   date: FromDate;
   value: string | number;
+  /** Ya se ha pegado: ClipboardBadge deja de mostrarlo, pero se puede seguir pegando en otras celdas */
+  isPasted: boolean;
 }
 
 type PasteHandler = (
@@ -32,20 +34,24 @@ type PasteHandler = (
 ) => void;
 
 /**
- * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") la celda resaltada por la
- * navegación de teclado. Solo se copian las filas con un `PasteHandler` y solo se pega en una celda compatible
+ * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") en la celda `target`: la de debajo
+ * del ratón o, si no hay, la resaltada. Solo se copian las filas con un `PasteHandler` y solo se pega en una celda compatible
  * (`RowInfo.isSameCell`). Para que una fila nueva admita copiar/pegar basta con añadir su handler
  */
 const useCellClipboard = ({
   editableRows,
   dayDates,
-  selection,
+  target,
+  selectTarget,
   isEditorOpen,
   cloneDay,
 }: {
   editableRows: RowInfo[];
   dayDates: FromDate[];
-  selection: { row: number; col: number };
+  /** null: ni ratón ni celda resaltada, así que no se copia ni se pega */
+  target: { row: number; col: number } | null;
+  /** Resalta `target` al copiarla o pegar en ella */
+  selectTarget: () => void;
   isEditorOpen: boolean;
   /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay: (clone: { from: string; to: string[] }) => void;
@@ -121,10 +127,10 @@ const useCellClipboard = ({
         setCopied(null);
         return;
       }
-      if (!isKey(copyCell) && !isKey(pasteCell)) return;
+      if (!target || (!isKey(copyCell) && !isKey(pasteCell))) return;
 
-      const row = editableRows[selection.row];
-      const date = dayDates[selection.col];
+      const row = editableRows[target.row];
+      const date = dayDates[target.col];
       if (!row || !date) return;
       e.preventDefault();
 
@@ -135,7 +141,8 @@ const useCellClipboard = ({
         // comida puede no tenerlo
         if (row instanceof MealRowInfo && !row.getMeal(date.save())) return;
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
-        setCopied({ row, date, value });
+        setCopied({ row, date, value, isPasted: false });
+        selectTarget();
         return;
       }
 
@@ -145,8 +152,10 @@ const useCellClipboard = ({
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
+      if (row.getCellId(date.save()) === copied.row.getCellId(copied.date.save())) return;
       paste(copied, { row, date }, e.shiftKey);
+      setCopied({ ...copied, isPasted: true });
+      selectTarget();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -158,8 +167,8 @@ const useCellClipboard = ({
     exitCell,
     editableRows,
     dayDates,
-    selection.row,
-    selection.col,
+    target,
+    selectTarget,
     pasteHandlers,
     addNotification,
     copied,

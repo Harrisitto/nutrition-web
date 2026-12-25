@@ -2,6 +2,9 @@ import { useCallback } from "react";
 import { useCopyPlaningMeal } from "@src/services/tanstack/user/meals";
 import { useNotification } from "@src/store/slices/notification/hook";
 
+/** Corto: la comida ya se ve en su celda */
+const SUCCESS_DURATION = 2500;
+
 export type MealSlot = { date: string; mealId: number };
 
 /**
@@ -34,6 +37,7 @@ export const useCopyMeal = () => {
         message: keepRecipe
           ? "data:dashboardTable.actions.copyMealWithRecipeSuccess"
           : "data:dashboardTable.actions.copyMealSuccess",
+        duration: SUCCESS_DURATION,
       });
     },
     [copyPlaningMeal, addNotification, addMutationError],

@@ -32,6 +32,8 @@ const ExpandableCell = ({
 }: ExpandableCellProps) => (
   <div className={`relative ${isTall ? "h-10" : "h-7"}`}>
     <div
+      // ClipboardBadge se coloca encima de esta caja, que desplegada sobresale de su celda
+      data-cell-box
       className={`absolute top-1/2 -translate-y-1/2 rounded-lg bg-white-green ring-2 ring-white-green ${
         isExpanded
           ? "-inset-x-1.5 z-[5]"

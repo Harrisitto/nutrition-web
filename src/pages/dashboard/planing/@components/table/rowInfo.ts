@@ -75,7 +75,7 @@ export class RowInfo {
 
   /**
    * Texto corto que identifica la celda fuera de la tabla (p. ej. en el portapapeles): la etiqueta de la fila y
-   * su valor. En las comidas el valor es el nombre del tipo de comida (CC1...), no su id
+   * su valor
    */
   getDisplayText(date: string) {
     const raw = this.map.get(date) ?? "";
@@ -124,13 +124,6 @@ export class MealRowInfo extends RowInfo {
   /** La comida de ese día, o undefined si no hay */
   getMeal(date: string) {
     return this.meals.get(date);
-  }
-
-  /** Sin un tipo cercano, el nombre de la receta, como en la celda */
-  override getDisplayText(date: string) {
-    return this.map.get(date)
-      ? super.getDisplayText(date)
-      : [this.label, this.getMeal(date)?.recipeName].filter(Boolean).join(" · ");
   }
 
   /** Si algún día de la semana tiene comida, todas las celdas reservan sus dos líneas para que no se descuadren */

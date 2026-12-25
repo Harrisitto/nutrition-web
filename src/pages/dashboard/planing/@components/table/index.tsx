@@ -17,6 +17,8 @@ import { DayCellContext } from "./context/dayCellContext";
 import useKeyboardNavigation from "./hooks/navigation";
 import { useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
+import useOutsidePress from "./hooks/outsidePress";
+import useHoveredCell from "./hooks/hoveredCell";
 import ClipboardBadge from "./@components/clipboardBadge";
 import DayTotalsBar from "./@components/dayTotalsBar";
 import type { CellDragData } from "./@components/cells/draggableCell";
@@ -30,6 +32,8 @@ import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 interface Selection {
   row: number;
   col: number;
+  /** Tras pinchar fuera de las celdas: no se resalta ninguna, pero se recuerda cuál era */
+  isHidden?: boolean;
 }
 
 export const WeeklyMeals = () => {
@@ -77,42 +81,48 @@ export const WeeklyMeals = () => {
 
   const closeEditor = useCallback(() => setEditingCell(null), []);
 
+  const selectedRow = selection.isHidden ? undefined : editableRows[selection.row];
+  const selectedRowKey = selectedRow?.getCellId("") ?? null;
   const highlightedCellId = useMemo(() => {
-    const row = editableRows[selection.row];
     const date = dayDates[selection.col];
-    if (!row || !date) return null;
-    return row.getCellId(date.save());
-  }, [editableRows, dayDates, selection]);
+    if (!selectedRow || !date) return null;
+    return selectedRow.getCellId(date.save());
+  }, [selectedRow, dayDates, selection.col]);
 
-  const selectedRowKey = useMemo(() => {
-    const row = editableRows[selection.row];
-    return row ? row.getCellId("") : null;
-  }, [editableRows, selection.row]);
-
-  // Centra verticalmente la fila seleccionada al navegar con teclado, pero no
-  // en el primer render (evita un salto de scroll no solicitado al montar).
-  const hasMountedRef = useRef(false);
+  // Centra verticalmente la fila seleccionada al navegar con teclado. Con el ratón no: la fila se movería debajo de él
+  const isKeyboardMoveRef = useRef(false);
   // Contenedor con scroll horizontal: ClipboardBadge se recoloca al desplazarlo
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-    if (!selectedRowKey) return;
+    if (!isKeyboardMoveRef.current || !selectedRowKey) return;
+    isKeyboardMoveRef.current = false;
     const rowElement = document.querySelector<HTMLElement>(
       `tr[data-row-key="${selectedRowKey}"]`,
     );
     rowElement?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [selectedRowKey]);
 
+  // C y V van a la celda de debajo del ratón o, si no hay, a la resaltada
+  const { hovered, releaseHover } = useHoveredCell(tableRef);
+  const target = useMemo(() => {
+    const row = hovered ? editableRows.findIndex((candidate) => candidate.getCellId("") === hovered.rowKey) : -1;
+    if (hovered && row !== -1) return { row, col: hovered.col };
+    return selection.isHidden ? null : { row: selection.row, col: selection.col };
+  }, [hovered, editableRows, selection]);
+  const selectTarget = useCallback(() => {
+    if (target) setSelection(target);
+  }, [target]);
+
   const setTableSelection = useCallback(
     (patch: Partial<Selection & { isEditorOpen: boolean }>) => {
-      if (patch.row !== undefined || patch.col !== undefined) {
+      if (patch.row !== undefined || patch.col !== undefined || patch.isHidden !== undefined) {
+        isKeyboardMoveRef.current = patch.row !== undefined || patch.isHidden === false;
+        releaseHover();
         setSelection((prev) => ({
           row: patch.row ?? prev.row,
           col: patch.col ?? prev.col,
+          isHidden: patch.isHidden ?? prev.isHidden,
         }));
       }
       if (patch.isEditorOpen === true) {
@@ -123,7 +133,7 @@ export const WeeklyMeals = () => {
         setEditingCell(null);
       }
     },
-    [editableRows, dayDates, selection, openCell],
+    [editableRows, dayDates, selection, openCell, releaseHover],
   );
 
   const { requestClone, isOpen: isCloneOpen } = useClone();
@@ -140,22 +150,28 @@ export const WeeklyMeals = () => {
     [requestClone],
   );
 
+  const isEditorOpen = editingCell !== null || isCloneOpen;
+  const hideSelection = useCallback(() => setSelection((prev) => ({ ...prev, isHidden: true })), []);
+  const handlePointerDown = useOutsidePress({
+    tableRef,
+    isDisabled: isEditorOpen,
+    onOutsidePress: hideSelection,
+  });
+
   useKeyboardNavigation({
     editableRows,
-    tableSelection: {
-      ...selection,
-      isEditorOpen: editingCell !== null || isCloneOpen,
-    },
+    tableSelection: { ...selection, isEditorOpen },
     setTableSelection,
     dayDatesLength: dayDates.length,
   });
 
-  // Teclas copyCell/pasteCell (por defecto "c"/"v") sobre la celda resaltada
+  // Teclas copyCell/pasteCell (por defecto "c"/"v")
   const { copied, canPasteInto } = useCellClipboard({
     editableRows,
     dayDates,
-    selection,
-    isEditorOpen: editingCell !== null || isCloneOpen,
+    target,
+    selectTarget,
+    isEditorOpen,
     cloneDay: requestDayClone,
   });
 
@@ -282,10 +298,10 @@ export const WeeklyMeals = () => {
           <div className="relative">
             <ClipboardBadge
               copied={copied}
-              rowKey={selectedRowKey}
-              col={selection.col}
-              canPaste={canPasteInto(editableRows[selection.row])}
-              hidden={editingCell !== null}
+              row={target ? editableRows[target.row] : undefined}
+              date={target ? dayDates[target.col] : undefined}
+              canPasteInto={canPasteInto}
+              hidden={isEditorOpen || dragging !== null}
               scrollRef={scrollRef}
             />
             <div
@@ -294,6 +310,7 @@ export const WeeklyMeals = () => {
             >
               <table
                 ref={tableRef}
+                onPointerDownCapture={handlePointerDown}
                 className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
               >
                 <tbody>
