@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useFetchClientNotes } from "@src/services/tanstack/data/notes";
-import { useAppDispatch, useAppSelector } from "@src/store/store";
-import { setPlaningHeaderExpanded } from "@src/store/slices/config/store";
+import { useAppSelector } from "@src/store/store";
 import { AddNoteForm } from "@src/pages/dashboard/@components/notes/addNoteForm";
 import { NoteItem } from "@src/pages/dashboard/@components/notes/noteItem";
+import { HeaderSection } from "./section";
 
 // Las que se ven sin pedir más, para que la tabla no baje demasiado
 const VISIBLE_NOTES = 3;
@@ -79,30 +78,15 @@ const NotesList = () => {
  * Plegada sigue montada: lo escrito no se pierde al plegarla */
 export const NotesSection = () => {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
   const clientId = useAppSelector((state) => state.config.selectedUserId);
-  const isOpen = useAppSelector((state) => state.config.planingHeaderExpanded.notes);
-  const Chevron = isOpen ? ChevronDown : ChevronRight;
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => dispatch(setPlaningHeaderExpanded({ notes: !isOpen }))}
-          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-dark-green transition-colors hover:bg-dark-green/10"
-        >
-          <Chevron className="size-4" aria-hidden />
-          {t("data:planing.header.notes.title")}
-        </button>
-        {!isOpen && <NotesSummary />}
-      </div>
-      <div className={isOpen ? "flex flex-col gap-3" : "hidden"}>
+    <HeaderSection sectionKey="notes" title={t("data:planing.header.notes.title")} summary={<NotesSummary />} keepMounted>
+      <div className="flex flex-col gap-3">
         <AddNoteForm appointmentId={null} />
         {/* Por cliente: al cambiar vuelve a enseñar solo las últimas */}
         <NotesList key={clientId ?? ""} />
       </div>
-    </section>
+    </HeaderSection>
   );
 };

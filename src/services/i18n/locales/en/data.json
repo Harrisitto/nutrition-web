@@ -890,6 +890,13 @@
         },
         "header": {
             "clientData": "Client data",
+            "foodPreferences": {
+                "title": "Food preferences",
+                "empty": "No preferences",
+                "ingredients": "Foods",
+                "recipes": "Recipes",
+                "loadError": "The preferences could not be loaded. Please try again."
+            },
             "notes": {
                 "title": "Notes",
                 "empty": "No notes",

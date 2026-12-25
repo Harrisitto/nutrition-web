@@ -18,12 +18,14 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 - El desplegable de filas se cierra al pulsar fuera o con Escape. Se abre hacia abajo con el alto que quede hasta el
   borde de la pantalla, o hacia arriba si abajo no hay sitio.
 
-La cabecera de encima sale plegada para que la tabla quede cerca del calendario. Tiene dos apartados, que se abren y se
+La cabecera de encima sale plegada para que la tabla quede cerca del calendario. Tiene tres apartados, que se abren y se
 pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
 (`config.planingHeaderExpanded`, sin persistir):
 
 - **Datos del cliente** ([../header/collapsible.tsx](../header/collapsible.tsx)): plegados enseñan solo una línea con el
   peso, el basal, el factor de actividad, el objetivo y la dieta asignada.
+- **Preferencias alimenticias** ([../header/foodPreferences.tsx](../header/foodPreferences.tsx)): solo para verlas.
+  Plegadas enseñan todas en una línea; abiertas, separadas en alimentos y recetas.
 - **Notas** ([../header/notes.tsx](../header/notes.tsx)): el formulario de nota nueva y, debajo, las 3 últimas del
   cliente, con o sin consulta, y un botón para verlas todas (`useFetchClientNotes`). Se editan, se completan y se eliminan
   ahí mismo. Plegadas enseñan cuántas hay y cuántas tareas quedan pendientes. Solo las ve el nutricionista. Al plegar

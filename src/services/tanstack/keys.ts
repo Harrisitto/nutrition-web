@@ -16,6 +16,7 @@ export const queryKeys = ({
     // Prefijo de la ficha de todos los clientes (p.ej. al borrar una dieta que tenian asignada)
     singleBase: ["user", "single"],
     single: ["user", "single", userId],
+    foodPreferences: ["user", "foodPreferences", userId, language],
     fromNutritionist: ["user", "myUsers", userId],
     formBrand: ["user", "brandUsers"],
     // Planificación de todos los clientes (p.ej. al borrar un documento adjunto a varios)

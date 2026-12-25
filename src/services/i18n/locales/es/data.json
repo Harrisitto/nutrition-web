@@ -892,6 +892,13 @@
         },
         "header": {
             "clientData": "Datos del cliente",
+            "foodPreferences": {
+                "title": "Preferencias alimenticias",
+                "empty": "Sin preferencias",
+                "ingredients": "Alimentos",
+                "recipes": "Recetas",
+                "loadError": "No se han podido cargar las preferencias. Inténtalo de nuevo."
+            },
             "notes": {
                 "title": "Notas",
                 "empty": "Sin notas",

@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight } from "lucide-react";
 import { useFetchDiets } from "@src/services/tanstack/data/diets";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
-import { useAppDispatch, useAppSelector } from "@src/store/store";
-import { setPlaningHeaderExpanded } from "@src/store/slices/config/store";
 import ChartsAppointmentProgress from "../appointmentProgress";
 import { BasalAndFactor, Diet, Email, Goal, LastSeen, Phone, Weight } from "./fields";
 import { useBasalTexts, useThisWeekWeight } from "./hooks";
+import { HeaderSection } from "./section";
 
-// Los datos del cliente y las notas (./notes.tsx) salen plegados al entrar, para que la tabla quede cerca del calendario.
+// Los datos del cliente, las preferencias (./foodPreferences.tsx) y las notas (./notes.tsx) salen plegados al entrar, para
+// que la tabla quede cerca del calendario.
 // Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (config.planingHeaderExpanded, sin persistir)
 
 const SummaryItem = ({ label, title, children }: { label: string; title?: string; children: ReactNode }) => (
@@ -51,41 +50,21 @@ const ClientSummary = () => {
 
 export const ClientDataSection = () => {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
-  const isOpen = useAppSelector((state) => state.config.planingHeaderExpanded.clientData);
-  const Chevron = isOpen ? ChevronDown : ChevronRight;
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={() => dispatch(setPlaningHeaderExpanded({ clientData: !isOpen }))}
-          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-dark-green transition-colors hover:bg-dark-green/10"
-        >
-          <Chevron className="size-4" aria-hidden />
-          {t("data:planing.header.clientData")}
-        </button>
-        {!isOpen && <ClientSummary />}
+    <HeaderSection sectionKey="clientData" title={t("data:planing.header.clientData")} summary={<ClientSummary />}>
+      <div className="flex flex-row flex-wrap justify-between gap-2">
+        <LastSeen />
+        <Email />
+        <Phone />
+        <Weight />
+        <BasalAndFactor />
+        <Goal />
+        <Diet />
       </div>
-
-      {isOpen && (
-        <>
-          <div className="flex flex-row flex-wrap justify-between gap-2">
-            <LastSeen />
-            <Email />
-            <Phone />
-            <Weight />
-            <BasalAndFactor />
-            <Goal />
-            <Diet />
-          </div>
-          <div className="flex flex-row flex-wrap gap-2">
-            <ChartsAppointmentProgress />
-          </div>
-        </>
-      )}
-    </section>
+      <div className="flex flex-row flex-wrap gap-2">
+        <ChartsAppointmentProgress />
+      </div>
+    </HeaderSection>
   );
 };

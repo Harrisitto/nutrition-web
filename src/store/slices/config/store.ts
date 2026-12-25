@@ -7,10 +7,10 @@ export interface ConfigState {
   /** Barra de totales del día con el resumen detallado: dura la sesión (no se persiste) */
   dayTotalsExpanded: boolean;
   /**
-   * Bloques de la cabecera de la planificación desplegados: los datos del cliente y el formulario de nota nueva. Salen
-   * plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
+   * Bloques de la cabecera de la planificación desplegados: los datos del cliente, sus preferencias alimenticias y las
+   * notas. Salen plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
    */
-  planingHeaderExpanded: { clientData: boolean; notes: boolean };
+  planingHeaderExpanded: { clientData: boolean; foodPreferences: boolean; notes: boolean };
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -202,7 +202,7 @@ const initialState: ConfigState = {
    */
   sidebarOpen: false,
   dayTotalsExpanded: false,
-  planingHeaderExpanded: { clientData: false, notes: false },
+  planingHeaderExpanded: { clientData: false, foodPreferences: false, notes: false },
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },
