@@ -19,8 +19,7 @@ const firstError = (error: unknown) => (error instanceof AggregateError ? error.
 /**
  * Copia una comida a una o varias celdas con `useCopyPlaningMeal` (RPC user_planning_meals_copy, en
  * paralelo): la fila de `user_planning_meals` y sus ingredientes, cada copia en su transacción. Lo que
- * hubiera en el destino se sustituye. Sin `keepRecipe`, la receta solo se mantiene si lleva candado. Un solo aviso
- * para todas, con un botón que las deshace
+ * hubiera en el destino se sustituye. Un solo aviso para todas, con un botón que las deshace
  */
 export const useCopyMeal = () => {
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado

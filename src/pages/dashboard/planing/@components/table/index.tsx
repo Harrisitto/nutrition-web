@@ -202,7 +202,7 @@ export const WeeklyMeals = () => {
   const [dragOver, setDragOver] = useState<CellDragData | null>(null);
   const markedRef = useRef(new Map<string, CellDragData>());
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set());
-  // Si se suelta con Mayús: la comida mantiene su receta, como al pegar con el teclado
+  // Si se suelta con Mayús: la comida va tal cual, como al pegar con el teclado
   const dropWithShiftRef = useRef(false);
 
   // Tecla para marcar celdas durante el arrastre (Configuración → Teclado, por defecto espacio)

@@ -29,7 +29,7 @@ export interface CopiedCell {
 type PasteHandler = (
   from: CopiedCell,
   to: { row: RowInfo; date: FromDate },
-  /** Pegado con Mayús: una comida mantiene su receta aunque no lleve candado */
+  /** Pegado con Mayús: una comida se copia tal cual, con su receta y su candado */
   withShift: boolean,
 ) => void;
 
