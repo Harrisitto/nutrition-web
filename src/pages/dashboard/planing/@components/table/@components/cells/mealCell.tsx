@@ -128,7 +128,9 @@ const CellMeal = ({
                     }`}
                   >
                     {isFixedRecipe && <Lock className="size-3 shrink-0" aria-hidden />}
-                    <span className="truncate">{target || meal?.recipeName || "-"}</span>
+                    <span className={`truncate ${target ? "font-extrabold" : ""}`}>
+                      {target || meal?.recipeName || "-"}
+                    </span>
                     {extras.length > 0 && (
                       <span
                         aria-label={t("data:dashboardTable.ingredients.cellBadge", {
