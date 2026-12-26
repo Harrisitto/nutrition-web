@@ -88,6 +88,11 @@ Reglas:
 Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas
 y retraducir textos ya traducidos.
 
+## Común a los formularios
+
+En `@components/`: `languageTabs.tsx` (pestañas de idioma), `chips.tsx` (etiquetas y grupos que se marcan) y
+`errorMessage.ts` (texto de un error).
+
 ## Ingredientes
 
 Datos en `services/tanstack/data/editorIngredients.ts` sobre las vistas `catalog_ingredients`,
@@ -97,9 +102,9 @@ Datos en `services/tanstack/data/editorIngredients.ts` sobre las vistas `catalog
   nombre. Buscador por nombre, filtro por estado y botón de ingrediente nuevo. La lista se pide por páginas de 1000.
 - `editor.tsx` (con `form.ts` y `units.tsx`): selector de idioma como el de las recetas y nombre; «Generar
   traducciones» rellena solo los idiomas vacíos y no guarda. Debajo, nutrición por 100 g, estado de pesaje, fuente
-  (solo si hay alguna), unidades y etiquetas. Las unidades y etiquetas se piden del ingrediente que se abre.
-- `catalogDialog.tsx`: la ventana de unidades o de estados de pesaje (ver «Ventana de catálogos»), que se abre con
-  «Buscar y gestionar unidades / estados».
+  (opcional; las publicadas y la que ya tenga, con «(retirada)» si lo está), unidades y etiquetas. Las unidades y etiquetas se piden del ingrediente que se abre.
+- `catalogDialog.tsx`: la ventana de unidades, de estados de pesaje o de fuentes (ver «Ventana de catálogos»), que se
+  abre con «Buscar y gestionar unidades / estados / fuentes».
 
 Reglas:
 
@@ -126,21 +131,22 @@ Reglas:
 
 ## Ventana de catálogos
 
-Unidades y estados de pesaje (desde el ingrediente) y métodos de cocinado (desde «Avanzado» de cada línea de la
+Unidades, estados de pesaje y fuentes de los datos nutricionales (desde el ingrediente) y métodos de cocinado (desde «Avanzado» de cada línea de la
 receta). Código en `@components/catalog/`; datos en `services/tanstack/data/editorCatalogs.ts` (vistas
-`catalog_units`, `catalog_weighing_states` y `catalog_cooking_methods` y sus RPC `*_transition`).
+`catalog_units`, `catalog_weighing_states`, `catalog_cooking_methods` y `catalog_sources` y sus RPC `*_transition`).
 
-- `catalogDialog.tsx` y `catalogEditor.tsx`: la ventana (`components/global/ModalShell.tsx`), común a los tres. La
+- `catalogDialog.tsx` y `catalogEditor.tsx`: la ventana (`components/global/ModalShell.tsx`), común a los cuatro. La
   lista, el error de carga y, si el formulario no admite más, el aviso se los pasa quien la abre
   (`ingredients/catalogDialog.tsx`, `editor/cookingMethods.tsx`).
   `name.tsx` (con `useName.ts`): nombre con pestañas por idioma y traducciones, compartido con el editor de
-  ingredientes. `status.ts`: color del estado.
-- Buscador por nombre (idioma de la interfaz o español) y símbolo; salen todos, los publicados primero. Intro
+  ingredientes. `options.tsx`: opciones de un desplegable del formulario (los publicados y el ya puesto). `sameName.ts`: aviso de nombre repetido. `source.tsx`: nombre y enlace de las fuentes. `draft.ts`: lo que se edita. `status.ts`: color del estado.
+- Buscador por nombre (idioma de la interfaz o español), símbolo y, en las fuentes, enlace; salen todos, los publicados primero. Intro
   asigna el primer resultado asignable.
 - Solo se asignan los publicados. Asignar solo cambia el formulario, que se guarda con su botón: una unidad añade una
-  fila, un estado queda elegido y un método queda en esa línea de la receta.
-- Crear, renombrar, publicar y retirar se guardan al momento y afectan a todo el catálogo. Nombre en los cinco
-  idiomas; los nuevos son borradores; no se borran. Publicar y retirar, sin cambios pendientes y con confirmación,
+  fila, un estado o una fuente quedan elegidos y un método queda en esa línea de la receta.
+- Crear, editar, publicar y retirar se guardan al momento y afectan a todo el catálogo. Nombre en los cinco
+  idiomas, salvo en las fuentes: un solo nombre (obligatorio) y un enlace opcional, que tiene que empezar por
+  `http://` o `https://` y se abre en otra pestaña; los nuevos son borradores; no se borran. Publicar y retirar, sin cambios pendientes y con confirmación,
   que al retirar dice cuántos lo usan (en los métodos, ingredientes de recetas publicadas y de borradores).
 - Retirar deja de ofrecerlo (quien ya lo usa lo conserva y el desplegable lo marca como retirado). Se puede
   retirar cualquiera, también los gramos y «Sin cocinar» (método 2): los ingredientes nuevos siguen empezando con

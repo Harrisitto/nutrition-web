@@ -1,17 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  CONTENT_LANGUAGES,
   missingLanguages,
+  sourceLanguage,
   type ContentLanguage,
   type PartialTranslatedText,
-  type TranslatedText,
 } from "@src/helpers/translatedText";
 import { useTranslateText } from "@src/services/tanstack/data/editorTranslate";
-
-/** El nombre con los cinco idiomas, sin espacios sobrantes (vacío el que falte) */
-export const trimText = (value: PartialTranslatedText) =>
-  Object.fromEntries(CONTENT_LANGUAGES.map((lng) => [lng, value[lng]?.trim() ?? ""])) as TranslatedText;
 
 export const useLanguageName = () => {
   const { i18n } = useTranslation();
@@ -39,8 +34,7 @@ export const useNameTranslation = ({
   // Nombre actual para aplicar la traducción sin usar el de cuando se pulsó el botón
   const nameRef = useRef(name);
   nameRef.current = name;
-  // Idioma de origen: el activo si tiene nombre; si no, el primero que lo tenga
-  const source = [lng, ...CONTENT_LANGUAGES].find((code) => name[code]?.trim());
+  const source = sourceLanguage(name, lng);
 
   const run = () => {
     if (!source) return;

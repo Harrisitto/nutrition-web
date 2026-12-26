@@ -15,10 +15,12 @@ import {
   type EditorLine,
   type EditorLineMode,
 } from "@src/services/tanstack/data/editorRecipes";
-import type { EditorCatalogItem } from "@src/services/tanstack/data/editorCatalogs";
+import type { EditorNamedItem } from "@src/services/tanstack/data/editorCatalogs";
 import { Food } from "@src/helpers/food";
 import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
 import { fieldStyle, secondaryButtonStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
+import { CatalogOptions } from "../catalog/options";
+import { useLanguageName } from "../catalog/useName";
 import { CookingMethodsDialog } from "./cookingMethods";
 
 // Sin límite el buscador renderizaría cientos de filas a cada tecla
@@ -38,7 +40,7 @@ const LineRow = ({
   lng: ContentLanguage;
   languageName: (code: ContentLanguage) => string;
   ingredient?: CustomIngredient;
-  methods: EditorCatalogItem[];
+  methods: EditorNamedItem[];
   onChange: (line: EditorLine) => void;
   onRemove: () => void;
 }) => {
@@ -46,8 +48,6 @@ const LineRow = ({
   const [open, setOpen] = useState(false);
   // Ventana de métodos de cocinado
   const [managing, setManaging] = useState(false);
-  // Solo se ofrecen los publicados, más el que ya tiene la línea
-  const offered = methods.filter((method) => method.status === "published" || method.id === line.cookingMethodId);
   const scales = line.mode === "scale";
   const commentMissing = missingLanguages(line.comment);
   const hasComment = commentMissing.length < CONTENT_LANGUAGES.length;
@@ -152,17 +152,12 @@ const LineRow = ({
                 className={`${smallFieldStyle} w-48`}
               >
                 {/* Mientras carga, o si el método ya no está en la lista, el valor actual sigue seleccionable */}
-                {!offered.some((method) => method.id === line.cookingMethodId) && (
+                {!methods.some((method) => method.id === line.cookingMethodId) && (
                   <option value={line.cookingMethodId}>
                     {methods.length ? `#${line.cookingMethodId}` : t("data:databaseEditors.editor.lines.cookingMethodLoading")}
                   </option>
                 )}
-                {offered.map((method) => (
-                  <option key={method.id} value={method.id}>
-                    {method.name}
-                    {method.status === "retired" && ` ${t("data:databaseEditors.catalog.cookingMethods.retiredSuffix")}`}
-                  </option>
-                ))}
+                <CatalogOptions kind="cookingMethods" items={methods} currentId={line.cookingMethodId} />
               </select>
             </label>
             <button
@@ -233,11 +228,8 @@ export const EditorLines = ({
   invalid: boolean;
   lng: ContentLanguage;
 }) => {
-  const { t, i18n } = useTranslation();
-  const languageName = useMemo(() => {
-    const names = new Intl.DisplayNames([i18n.language], { type: "language" });
-    return (code: ContentLanguage) => names.of(code) ?? code;
-  }, [i18n.language]);
+  const { t } = useTranslation();
+  const languageName = useLanguageName();
   const { data: methods = [] } = useEditorCookingMethods();
   const [searchStr, setSearchStr] = useState("");
   const byId = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient])), [catalog]);

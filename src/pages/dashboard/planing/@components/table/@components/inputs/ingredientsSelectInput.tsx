@@ -7,34 +7,38 @@ import {
   useFetchCustomIngredients,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import type { FoodProduct } from "@src/services/tanstack/data/foodProducts";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
-import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
 import ProductField from "../mealPreview/productField";
+import ProductPanel from "./productPanel";
 import { useMealDraft } from "../../hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { Food } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
-import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
+import {
+  cancelButtonStyle,
+  confirmButtonStyle,
+  sectionTitle,
+} from "@src/pages/dashboard/planing/@components/shared/styles";
 
 // Sin límite la lista del catálogo renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
 // Lo que dura resaltado el alimento recién añadido
 const HIGHLIGHT_MS = 1500;
 
-const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-text-muted";
-
 const DraftIngredientRow = ({
   row,
   ingredient,
   isNew,
+  isPicking,
   onChangeAmount,
   onChangeUnit,
-  onChangeProduct,
+  onPickProduct,
+  onRemoveProduct,
   onRemove,
   onRestore,
   onEnter,
@@ -45,7 +49,11 @@ const DraftIngredientRow = ({
   isNew: boolean;
   onChangeAmount: (amount: string) => void;
   onChangeUnit: (unitId: number) => void;
-  onChangeProduct: (product: FoodProduct | null) => void;
+  /** Su producto se está eligiendo a la derecha */
+  isPicking: boolean;
+  /** Abre el selector de productos para la fila o, si ya está, lo cierra */
+  onPickProduct: () => void;
+  onRemoveProduct: () => void;
   onRemove: () => void;
   onRestore: () => void;
   /** Enter en la cantidad: vuelta al buscador */
@@ -69,7 +77,7 @@ const DraftIngredientRow = ({
       ref={itemRef}
       className={`rounded-lg border px-3 py-2 transition-colors duration-700 ${
         isNew ? "border-nutrition-green bg-nutrition-green/20" : "border-nutrition-green/20 bg-white-green/40"
-      } ${isRemovedLine ? "opacity-60" : ""}`}
+      } ${isPicking ? "!border-dark-green ring-1 ring-dark-green" : ""} ${isRemovedLine ? "opacity-60" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -107,7 +115,13 @@ const DraftIngredientRow = ({
           <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
         </div>
         {!isRemovedLine && (
-          <ProductField product={row.product} name={ingredient?.name ?? "-"} onChange={onChangeProduct} />
+          <ProductField
+            product={row.product}
+            name={ingredient?.name ?? "-"}
+            isActive={isPicking}
+            onOpen={onPickProduct}
+            onRemove={onRemoveProduct}
+          />
         )}
         {isRemovedLine ? (
           <button
@@ -142,6 +156,8 @@ interface IngredientsEditorProps {
   target: Macros | undefined;
   /** El borrador con el que se abre; las líneas de la receta solo cambian de cantidad */
   opened: MealDraft;
+  /** Fila (MealDraft.key) cuyo producto se elige nada más abrir */
+  initialProductKey?: string;
   isSaving?: boolean;
   /** "Hecho": el borrador de `opened` con lo tocado aquí */
   onDone: (draft: MealDraft) => void;
@@ -152,13 +168,15 @@ interface IngredientsEditorProps {
 /**
  * Borrador de las filas de una comida (user_planning_meal_ingredients): las líneas de su receta
  * (cantidad editable; quitar = ponerla a 0) y los ingredientes adicionales (se añaden y se quitan).
- * A la izquierda la comida y su total con la diferencia con el objetivo; a la derecha el buscador.
+ * A la izquierda la comida y su total con la diferencia con el objetivo; a la derecha el buscador de alimentos o,
+ * al pulsar el código de barras de una fila, el selector de su producto.
  * No guarda nada por sí mismo: al pulsar "Hecho" entrega el borrador al padre.
  */
 const IngredientsEditor = ({
   mealLabel,
   target,
   opened,
+  initialProductKey,
   isSaving = false,
   onDone,
   onClose,
@@ -171,6 +189,8 @@ const IngredientsEditor = ({
   const [search, setSearch] = useState("");
   // Clave del último añadido, resaltado un momento
   const [newKey, setNewKey] = useState<string | null>(null);
+  // Fila cuyo producto se está eligiendo
+  const [productKey, setProductKey] = useState(initialProductKey ?? null);
 
   useEffect(() => {
     if (newKey === null) return;
@@ -203,6 +223,10 @@ const IngredientsEditor = ({
     return filtered.slice(0, MAX_RESULTS);
   }, [catalog.data, search]);
 
+  // También con la línea a 0: al escribir «0.5» pasa por 0, y cerrar el selector llevaría el foco al buscador a mitad
+  // de la cantidad. La papelera sí lo cierra (onRemove)
+  const productRow = draft.rows.find((row) => MealDraft.key(row) === productKey);
+
   // Con cambios, cerrar con Esc o con el clic fuera avisa: se perdería lo escrito
   const leave = useLeaveGuard(draft.isDirty, onClose);
 
@@ -222,6 +246,8 @@ const IngredientsEditor = ({
   };
 
   const backToSearch = () => {
+    // Con el selector de productos abierto se cierra: el buscador coge el foco al volver
+    setProductKey(null);
     searchRef.current?.focus();
     searchRef.current?.select();
   };
@@ -234,8 +260,14 @@ const IngredientsEditor = ({
       isNew={MealDraft.key(row) === newKey}
       onChangeAmount={(text) => setDraft(draft.write(row, text))}
       onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId))}
-      onChangeProduct={(product) => setDraft(draft.setProduct(row, product))}
-      onRemove={() => setDraft(draft.remove(row))}
+      isPicking={row === productRow}
+      onPickProduct={() => setProductKey(row === productRow ? null : MealDraft.key(row))}
+      onRemoveProduct={() => setDraft(draft.setProduct(row, null))}
+      onRemove={() => {
+        setDraft(draft.remove(row));
+        // Si vuelve (reponer o añadir), sin el selector abierto
+        if (row === productRow) setProductKey(null);
+      }}
       onRestore={() => setDraft(draft.restore(row))}
       onEnter={backToSearch}
     />
@@ -291,63 +323,76 @@ const IngredientsEditor = ({
             />
           </div>
 
-          {/* Buscador */}
-          <section className="flex min-h-0 flex-col gap-2">
-            <h4 className={sectionTitle}>{t("data:dashboardTable.ingredients.add")}</h4>
-            <input
-              ref={searchRef}
-              autoFocus
-              type="text"
-              value={search}
-              placeholder={t("data:dashboardTable.ingredients.searchHint")}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                e.preventDefault();
-                e.stopPropagation();
-                addFirstResult();
+          {productRow ? (
+            <ProductPanel
+              // El nombre es lo primero que se busca: si llega después (catálogo sin cargar), se empieza de nuevo
+              key={`${productKey}-${foodOf(productRow.ingredientId)?.name}`}
+              name={foodOf(productRow.ingredientId)?.name ?? ""}
+              onPick={(product) => {
+                setDraft(draft.setProduct(productRow, product));
+                setProductKey(null);
               }}
-              className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
+              onClose={() => setProductKey(null)}
             />
-            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
-              {catalog.isLoading && (
-                <li className="p-2 text-center text-xs text-text-muted">
-                  {t("system:messages.loading")}
-                </li>
-              )}
-              {!catalog.isLoading && results.length === 0 && (
-                <li className="p-2 text-center text-xs text-text-muted">
-                  {t("data:dashboardTable.ingredients.noResults")}
-                </li>
-              )}
-              {results.map((ingredient) => {
-                const isAdded = addedIds.has(ingredient.id);
-                const serving = new Food(ingredient).serving;
-                return (
-                  <li key={ingredient.id}>
-                    <button
-                      type="button"
-                      onClick={() => addIngredient(ingredient)}
-                      disabled={isAdded || !serving}
-                      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
-                    >
-                      <span className="min-w-0 flex-1 truncate text-sm text-dark-green">
-                        {ingredient.name}{" "}
-                        {ingredient.kcal !== null && (
-                          <span className="text-xs text-text-muted">
-                            {Math.round(ingredient.kcal)} {t("data:macronutrients.kcal")}/100 g
-                          </span>
-                        )}
-                      </span>
-                      {!isAdded && (
-                        <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />
-                      )}
-                    </button>
+          ) : (
+            // Buscador de alimentos
+            <section className="flex min-h-0 flex-col gap-2">
+              <h4 className={sectionTitle}>{t("data:dashboardTable.ingredients.add")}</h4>
+              <input
+                ref={searchRef}
+                autoFocus
+                type="text"
+                value={search}
+                placeholder={t("data:dashboardTable.ingredients.searchHint")}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  addFirstResult();
+                }}
+                className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
+              />
+              <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+                {catalog.isLoading && (
+                  <li className="p-2 text-center text-xs text-text-muted">
+                    {t("system:messages.loading")}
                   </li>
-                );
-              })}
-            </ul>
-          </section>
+                )}
+                {!catalog.isLoading && results.length === 0 && (
+                  <li className="p-2 text-center text-xs text-text-muted">
+                    {t("data:dashboardTable.ingredients.noResults")}
+                  </li>
+                )}
+                {results.map((ingredient) => {
+                  const isAdded = addedIds.has(ingredient.id);
+                  const serving = new Food(ingredient).serving;
+                  return (
+                    <li key={ingredient.id}>
+                      <button
+                        type="button"
+                        onClick={() => addIngredient(ingredient)}
+                        disabled={isAdded || !serving}
+                        className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-sm text-dark-green">
+                          {ingredient.name}{" "}
+                          {ingredient.kcal !== null && (
+                            <span className="text-xs text-text-muted">
+                              {Math.round(ingredient.kcal)} {t("data:macronutrients.kcal")}/100 g
+                            </span>
+                          )}
+                        </span>
+                        {!isAdded && (
+                          <Plus className="size-4 shrink-0 text-nutrition-green" aria-hidden />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
         </div>
 
         {leave.isAsking && <LeaveWarning onStay={leave.stay} onLeave={onClose} />}

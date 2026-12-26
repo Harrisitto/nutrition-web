@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ChevronLeft, Loader } from "lucide-react";
 import { primaryButtonStyle } from "@src/components/styles";
-import { normalizeSearch } from "@src/components/shared/recipes/helpers";
-import type { ContentLanguage, PartialTranslatedText } from "@src/helpers/translatedText";
+import { trimText, type ContentLanguage } from "@src/helpers/translatedText";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
   useCatalogUsage,
@@ -14,18 +13,22 @@ import {
   type EditorCatalogItem,
 } from "@src/services/tanstack/data/editorCatalogs";
 import { secondaryButtonStyle } from "../styles";
+import { isHttpUrl, type CatalogDraft } from "./draft";
 import { NameFields, TranslateButton, TranslationStatus } from "./name";
+import { findSameName } from "./sameName";
+import { SourceFields } from "./source";
 import { contentStatusStyle } from "./status";
-import { trimText, useLanguageName, useNameTranslation } from "./useName";
+import { useLanguageName, useNameTranslation } from "./useName";
 
 const errorMessage = (error: unknown, kind: CatalogKind, t: TFunction) => {
   const { code, message } = (error ?? {}) as { code?: string; message?: string };
-  if (code === "23514") return t(`data:databaseEditors.catalog.${kind}.invalid`);
+  // 22023: fuente sin nombre
+  if (code === "23514" || (kind === "sources" && code === "22023")) return t(`data:databaseEditors.catalog.${kind}.invalid`);
   if (code === "42501") return t("data:databaseEditors.catalog.errors.forbidden");
   return message ?? String(error);
 };
 
-// Una unidad, un estado de pesaje o un método (id) o uno nuevo (null): nombre, publicar, retirar y asignar
+// Una unidad, un estado de pesaje, un método o una fuente (id) o uno nuevo (null): datos, publicar, retirar y asignar
 export const CatalogEditor = ({
   kind,
   id,
@@ -44,8 +47,8 @@ export const CatalogEditor = ({
   id: number | null;
   item: EditorCatalogItem | null;
   items: EditorCatalogItem[];
-  draft: PartialTranslatedText;
-  onDraft: (name: PartialTranslatedText) => void;
+  draft: CatalogDraft;
+  onDraft: Dispatch<SetStateAction<CatalogDraft>>;
   dirty: boolean;
   assigned: boolean;
   fullMessage?: string;
@@ -61,7 +64,13 @@ export const CatalogEditor = ({
   const save = useSaveCatalogItem();
   const transition = useTransitionCatalogItem();
   const usage = useCatalogUsage(kind, id);
-  const translation = useNameTranslation({ name: draft, lng, onChange: onDraft, onStart: () => setError(null) });
+  // Las fuentes no tienen idiomas: no se usa
+  const translation = useNameTranslation({
+    name: draft.translated,
+    lng,
+    onChange: (translated) => onDraft((prev) => ({ ...prev, translated })),
+    onStart: () => setError(null),
+  });
   const languageName = useLanguageName();
   const inputRef = useRef<HTMLInputElement>(null);
   const text = `data:databaseEditors.catalog.${kind}`;
@@ -70,29 +79,36 @@ export const CatalogEditor = ({
   // Los botones se desactivan o desaparecen al usarlos: sin esto el foco saldría de la ventana y Esc no la cerraría
   const keepFocus = () => inputRef.current?.focus();
 
-  const spanishName = normalizeSearch(draft.es?.trim() ?? "");
-  const duplicate = spanishName
-    ? items.find(
-        (other) =>
-          other.id !== id && other.status !== "retired" && normalizeSearch(other.fullName.es?.trim() ?? "") === spanishName,
-      )
-    : undefined;
+  const isSource = kind === "sources";
+  const sourceName = draft.plain.trim();
+  const sourceUrl = draft.url.trim();
+  const nameError = isSource && !sourceName;
+  const urlError = isSource && sourceUrl !== "" && !isHttpUrl(sourceUrl);
+  const missing = isSource ? [] : translation.missing;
+
+  // El nombre que no se debe repetir: el de la fuente o el español
+  const duplicate = findSameName(items, id, isSource ? sourceName : draft.translated.es, (other) =>
+    "url" in other ? other.name : other.fullName.es,
+  );
 
   const onSave = () => {
     setError(null);
-    if (translation.missing.length) {
+    if (missing.length || nameError || urlError) {
       setShowMissing(true);
       return;
     }
     setShowMissing(false);
     keepFocus();
-    const name = trimText(draft);
+    const name = trimText(draft.translated);
+    const url = sourceUrl || null;
+    const saved: CatalogDraft = isSource ? { ...draft, plain: sourceName, url: sourceUrl } : { ...draft, translated: name };
     save.mutate(
-      { kind, id, name },
+      kind === "sources" ? { kind, id, name: sourceName, url } : { kind, id, name },
       {
         onSuccess: (savedId) => {
           add({ type: "success", message: `${text}.saved` });
-          onDraft(name);
+          // Lo escrito mientras se guardaba se queda, como cambio sin guardar
+          onDraft((prev) => (prev === draft ? saved : prev));
           translation.reset();
           onCreated(savedId);
         },
@@ -145,21 +161,45 @@ export const CatalogEditor = ({
     );
   }
 
+  const header = (
+    <div className="flex flex-wrap items-center gap-2">
+      {item ? (
+        <>
+          {"symbol" in item && item.symbol && <span className="text-xs text-text-muted">{item.symbol}</span>}
+          <span className={contentStatusStyle[item.status]}>{t(`${text}.status.${item.status}`)}</span>
+        </>
+      ) : (
+        <span className="text-sm font-semibold text-text-title">{t(`${text}.newTitle`)}</span>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-3">
       {back}
-      <NameFields name={draft} lng={lng} onLng={setLng} onChange={onDraft} inputRef={inputRef} autoFocus>
-        <div className="flex flex-wrap items-center gap-2">
-          {item ? (
-            <>
-              {item.symbol && <span className="text-xs text-text-muted">{item.symbol}</span>}
-              <span className={contentStatusStyle[item.status]}>{t(`${text}.status.${item.status}`)}</span>
-            </>
-          ) : (
-            <span className="text-sm font-semibold text-text-title">{t(`${text}.newTitle`)}</span>
-          )}
-        </div>
-      </NameFields>
+      {isSource ? (
+        <SourceFields
+          draft={draft}
+          onChange={onDraft}
+          nameError={showMissing && nameError}
+          urlError={showMissing && urlError}
+          savedUrl={item && "url" in item ? item.url : null}
+          inputRef={inputRef}
+        >
+          {header}
+        </SourceFields>
+      ) : (
+        <NameFields
+          name={draft.translated}
+          lng={lng}
+          onLng={setLng}
+          onChange={(translated) => onDraft({ ...draft, translated })}
+          inputRef={inputRef}
+          autoFocus
+        >
+          {header}
+        </NameFields>
+      )}
       {duplicate && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           {t(`${text}.duplicateName`, { name: duplicate.name })}
@@ -175,28 +215,30 @@ export const CatalogEditor = ({
           {t("data:databaseEditors.editor.error", { message: error })}
         </p>
       )}
-      {showMissing && translation.missing.length > 0 && (
+      {showMissing && missing.length > 0 && (
         <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           {t("data:databaseEditors.ingredients.editor.missingName", {
-            languages: translation.missing.map(languageName).join(", "),
+            languages: missing.map(languageName).join(", "),
           })}
         </p>
       )}
       {item?.status === "published" && !assigned && fullMessage && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{fullMessage}</p>
       )}
-      <TranslationStatus translation={translation} />
+      {!isSource && <TranslationStatus translation={translation} />}
       <div className="flex flex-wrap justify-end gap-2">
-        <TranslateButton
-          translation={{
-            ...translation,
-            run: () => {
-              keepFocus();
-              translation.run();
-            },
-          }}
-          disabled={busy}
-        />
+        {!isSource && (
+          <TranslateButton
+            translation={{
+              ...translation,
+              run: () => {
+                keepFocus();
+                translation.run();
+              },
+            }}
+            disabled={busy}
+          />
+        )}
         {(item?.status === "draft" || item?.status === "retired") && (
           <button type="button" onClick={onPublish} disabled={busy || dirty} className={secondaryButtonStyle}>
             {t("data:databaseEditors.ingredients.editor.publish")}

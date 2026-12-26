@@ -11,6 +11,8 @@ interface MealAmountFieldsProps {
   foodOf: (ingredientId: number) => CustomIngredient | null | undefined;
   /** «Añadir alimento», debajo de las cantidades */
   onAdd: () => void;
+  /** Código de barras de una fila (MealDraft.key): el selector de productos está en el editor de ingredientes */
+  onPickProduct: (key: string) => void;
   /** Sin alimentos */
   emptyText?: string;
   /** Al abrirse, el foco va a la primera cantidad */
@@ -34,6 +36,7 @@ const MealAmountFields = ({
   onChange,
   foodOf,
   onAdd,
+  onPickProduct,
   emptyText,
   focusFirst = false,
 }: MealAmountFieldsProps) => {
@@ -96,7 +99,8 @@ const MealAmountFields = ({
                   <ProductField
                     product={row.product}
                     name={name}
-                    onChange={(product) => onChange(draft.setProduct(row, product))}
+                    onOpen={() => onPickProduct(MealDraft.key(row))}
+                    onRemove={() => onChange(draft.setProduct(row, null))}
                     skipTab
                   />
                 )}

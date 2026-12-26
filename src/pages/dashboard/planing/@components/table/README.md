@@ -243,8 +243,13 @@ si se les pone una receta hay que quitarlos a mano.
 
 A cualquier línea (de la receta o adicional) se le puede poner un producto concreto de Open Food Facts
 (`product_id`, su código de barras) con el botón del código de barras
-([mealPreview/productField.tsx](@components/mealPreview/productField.tsx)): se escribe o se lee el código, se busca en
-`catalog_food_products` (`services/tanstack/data/foodProducts.ts`) y "Usar producto" (o Enter otra vez) lo pone. Solo
+([mealPreview/productField.tsx](@components/mealPreview/productField.tsx)). Abre el selector
+([inputs/productPanel.tsx](@components/inputs/productPanel.tsx)) en la columna derecha del editor de ingredientes, en
+lugar de la lista de alimentos; desde la ficha de la receta y la del lápiz, abre el editor con ese selector. Busca en
+`catalog_food_products` (`services/tanstack/data/foodProducts.ts`) según se escribe, empezando por el nombre del
+alimento: con un código de barras, ese producto; con otro texto, por nombre o marca (RPC
+`scored_search_food_products`, mínimo 3 letras). Enseña la foto de Open Food Facts (CC BY-SA; su dominio está en la
+CSP de `index.html`) y los macros por 100 g; al pulsar uno se pone. Solo
 cambia los macros, que pasan a ser los del producto por 100 g: las cantidades, las unidades y lo pautado no cambian. Al
 cambiar o volver a poner la receta, sus líneas lo pierden (la base de datos las copia de nuevo); los adicionales lo
 conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".

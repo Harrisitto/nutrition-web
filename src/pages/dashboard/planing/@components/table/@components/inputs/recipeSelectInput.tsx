@@ -30,7 +30,7 @@ import { isPendingRequest } from "@src/services/tanstack/data/diets";
 import MealAmountFields from "../mealPreview/amountFields";
 import RecipeSheet from "../mealPreview/recipeSheet";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
-import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import { useMealGoal } from "../../hooks/mealGoal";
@@ -135,7 +135,8 @@ const RecipeSelectEditor = ({
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
   // Abierta, la preparación sigue abierta al pasar de una receta a otra
   const [showSteps, setShowSteps] = useState(false);
-  const [isEditingIngredients, setIsEditingIngredients] = useState(false);
+  // Editor de ingredientes abierto, con el selector de producto de una fila si viene su clave; null: cerrado
+  const [editor, setEditor] = useState<{ productKey?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   // Receta (id de la opción) en la que se ha pedido soltar la fijada y se está confirmando; al elegir otra se va
   const [confirmFor, setConfirmFor] = useState<number | null>(null);
@@ -345,18 +346,19 @@ const RecipeSelectEditor = ({
     }
   };
 
-  if (isEditingIngredients && selected) {
+  if (editor && selected) {
     return (
       <IngredientsEditor
         mealLabel={isNoRecipe ? (previewRecipe?.name ?? selected.name) : selected.name}
         target={target}
         opened={draft}
+        initialProductKey={editor.productKey}
         // Vuelve a la ficha con lo tocado: se guarda allí, con la receta
         onDone={(next) => {
           setDraft(next);
-          setIsEditingIngredients(false);
+          setEditor(null);
         }}
-        onClose={() => setIsEditingIngredients(false)}
+        onClose={() => setEditor(null)}
       />
     );
   }
@@ -517,7 +519,8 @@ const RecipeSelectEditor = ({
                       draft={draft}
                       onChange={setDraft}
                       foodOf={foodOf}
-                      onAdd={() => setIsEditingIngredients(true)}
+                      onAdd={() => setEditor({})}
+                      onPickProduct={(productKey) => setEditor({ productKey })}
                     />
                   </div>
                 )}

@@ -7,7 +7,7 @@ import type { ContentStatus } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
 import { signRecipeImages } from "./recipes";
-import type { EditorCatalogItem } from "./editorCatalogs";
+import type { EditorNamedItem } from "./editorCatalogs";
 import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLanguage, type PartialTranslatedText, type TranslatedText } from "@src/helpers/translatedText";
 
 /*
@@ -155,6 +155,21 @@ export const toPartial = (value: Json | null | undefined): PartialTranslatedText
   }
   return result;
 };
+
+/** Nombre en el idioma de la interfaz; si falta, en español, y si no, su id */
+export const itemLabel = (row: { id: number; name: string | null; es: string | null }) =>
+  row.name || row.es || String(row.id);
+
+/** Fila de catalog_units, catalog_weighing_states o catalog_cooking_methods; `symbol` solo lo tienen las unidades */
+export const toNamedItem = (
+  row: Parameters<typeof itemLabel>[0] & { fullName: Json; status: ContentStatus; symbol?: string | null },
+): EditorNamedItem => ({
+  id: row.id,
+  name: itemLabel(row),
+  fullName: toPartial(row.fullName),
+  status: row.status,
+  symbol: row.symbol ?? null,
+});
 
 const trimmedComment = (comment: PartialTranslatedText) =>
   CONTENT_LANGUAGES.map((lng) => comment[lng]?.trim() ?? "");
@@ -424,15 +439,7 @@ export const useEditorCookingMethods = () => {
         .select(`id, status, fullName: name, name: name->>${language}, es: name->>es`)
         .order("id");
       if (error) throw error;
-      return data.map(
-        (method): EditorCatalogItem => ({
-          id: method.id,
-          name: method.name || method.es || String(method.id),
-          fullName: toPartial(method.fullName),
-          status: method.status,
-          symbol: null,
-        }),
-      );
+      return data.map(toNamedItem);
     },
     staleTime: 30 * 60 * 1000,
     // Son compartidos: al abrir la receta o la ventana se ve lo que han cambiado otros editores

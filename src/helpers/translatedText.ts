@@ -20,3 +20,11 @@ export const missingLanguages = (text: PartialTranslatedText | null | undefined)
 
 export const isFullyTranslated = (text: PartialTranslatedText | null | undefined): text is TranslatedText =>
   missingLanguages(text).length === 0;
+
+/** Los cinco idiomas sin espacios sobrantes (vacío el que falte): para guardar, o comparar sin que importe un idioma ausente */
+export const trimText = (text: PartialTranslatedText) =>
+  Object.fromEntries(CONTENT_LANGUAGES.map((lng) => [lng, text[lng]?.trim() ?? ""])) as TranslatedText;
+
+/** Idioma de origen para traducir: el activo si tiene texto; si no, el primero de CONTENT_LANGUAGES que lo tenga */
+export const sourceLanguage = (text: PartialTranslatedText, active: ContentLanguage) =>
+  [active, ...CONTENT_LANGUAGES].find((code) => text[code]?.trim());

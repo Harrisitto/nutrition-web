@@ -1,15 +1,16 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, ChevronLeft, Copy, Languages, Loader } from "lucide-react";
+import { ChevronLeft, Copy, Languages, Loader } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
   CONTENT_LANGUAGES,
   missingLanguages,
+  sourceLanguage,
+  trimText,
   type ContentLanguage,
   type PartialTranslatedText,
-  type TranslatedText,
 } from "@src/helpers/translatedText";
 import { useTranslateText, type TranslateRequestItem } from "@src/services/tanstack/data/editorTranslate";
 import {
@@ -24,6 +25,9 @@ import {
   type TypeMacros,
 } from "@src/services/tanstack/data/editorRecipeTypes";
 import { actionBarStyle, fieldStyle, secondaryButtonStyle, statusBadgeStyle } from "../styles";
+import { errorMessage } from "../errorMessage";
+import { LanguageTabs } from "../languageTabs";
+import { useLanguageName } from "../catalog/useName";
 
 const TEXT_FIELDS = ["name", "comment"] as const;
 type TextField = (typeof TEXT_FIELDS)[number];
@@ -48,10 +52,6 @@ const toForm = (type: EditorType): FormState => ({
   fat: String(type.fat),
 });
 
-// Textos con todos los idiomas recortados, para comparar sin que importe un idioma ausente o en blanco
-const trimText = (text: PartialTranslatedText) =>
-  Object.fromEntries(CONTENT_LANGUAGES.map((lng) => [lng, text[lng]?.trim() ?? ""])) as TranslatedText;
-
 const formKey = (form: FormState) => JSON.stringify({ ...form, name: trimText(form.name), comment: trimText(form.comment) });
 
 const parseMacro = (value: string) => {
@@ -70,12 +70,6 @@ const parseMacros = (form: FormState): TypeMacros | null => {
   return { hc, prot, fat };
 };
 
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error));
-
-// Idioma de origen de un texto: el activo si lo tiene; si no, el primero de CONTENT_LANGUAGES que lo tenga
-const sourceLanguage = (text: PartialTranslatedText, active: ContentLanguage) =>
-  [active, ...CONTENT_LANGUAGES].find((code) => text[code]?.trim());
-
 const EditorForm = ({
   type,
   types,
@@ -87,7 +81,7 @@ const EditorForm = ({
   onSaved: (id: number) => void;
   goBack: () => void;
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const language = useLanguageCode();
   const { add } = useNotification();
   const initial = type ? toForm(type) : EMPTY_FORM;
@@ -105,10 +99,7 @@ const EditorForm = ({
   const formRef = useRef(form);
   formRef.current = form;
 
-  const languageName = useMemo(() => {
-    const names = new Intl.DisplayNames([i18n.language], { type: "language" });
-    return (code: ContentLanguage) => names.of(code) ?? code;
-  }, [i18n.language]);
+  const languageName = useLanguageName();
 
   const dirty = formKey(form) !== formKey(initial);
   const macros = parseMacros(form);
@@ -259,31 +250,7 @@ const EditorForm = ({
       </button>
 
       <div className={`${cardStyle} space-y-4 p-5`}>
-        <div role="tablist" aria-label={t("data:databaseEditors.editor.languages.label")} className="flex flex-wrap gap-1 rounded-xl bg-white-green/60 p-1">
-          {CONTENT_LANGUAGES.map((code) => {
-            const selected = code === lng;
-            const warn = languageIncomplete(code);
-            return (
-              <button
-                key={code}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setLng(code)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition ${
-                  selected ? "bg-white text-dark-green shadow-sm" : "text-text-muted hover:text-dark-green"
-                }`}
-              >
-                {languageName(code)}
-                {warn ? (
-                  <AlertTriangle size={14} className="text-amber-700" aria-label={t("data:databaseEditors.editor.languages.incomplete")} />
-                ) : (
-                  <Check size={14} className="text-nutrition-green" aria-label={t("data:databaseEditors.editor.languages.complete")} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <LanguageTabs lng={lng} onLng={setLng} isIncomplete={languageIncomplete} />
 
         <div className="flex flex-wrap items-center gap-2">
           {type ? (

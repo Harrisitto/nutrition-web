@@ -126,9 +126,14 @@ export class MealDraft {
     return new MealDraft(this.base, this.context, { changes: { ...this.edits.changes, ...changes }, added });
   }
 
+  /** Lo cambiado en una fila sustituye a lo anterior, salvo el producto, que se conserva */
+  private withAmount(row: MealDraftRow, change: Omit<Change, "product">): Change {
+    return { ...change, product: this.edits.changes[keyOf(row)]?.product };
+  }
+
   write(row: MealDraftRow, text: string) {
-    const { amount, unitId, product } = this.edits.changes[keyOf(row)] ?? {};
-    return this.with({ [keyOf(row)]: { amount, unitId, product, text } });
+    const { amount, unitId } = this.edits.changes[keyOf(row)] ?? {};
+    return this.with({ [keyOf(row)]: this.withAmount(row, { amount, unitId, text }) });
   }
 
   /** Pone o quita (null) el producto de una fila, sin tocar lo demás cambiado en ella */
@@ -145,14 +150,14 @@ export class MealDraft {
     if (!food || !row.isValid) return this.with({ [key]: { ...change, unitId } });
     const grams = change?.grams ?? food.grams(row.amount, row.unitId);
     const amount = food.amountFor(grams, unitId) ?? row.amount;
-    return this.with({ [key]: { amount, unitId, grams, product: change?.product } });
+    return this.with({ [key]: this.withAmount(row, { amount, unitId, grams }) });
   }
 
   remove(row: MealDraftRow) {
     const key = keyOf(row);
     return row.recipeId === null
       ? this.with({ [key]: { removed: true } }, this.edits.added.filter((el) => keyOf(el) !== key))
-      : this.with({ [key]: { amount: 0, unitId: row.unitId, product: this.edits.changes[key]?.product } });
+      : this.with({ [key]: this.withAmount(row, { amount: 0, unitId: row.unitId }) });
   }
 
   /**
@@ -164,9 +169,7 @@ export class MealDraft {
     const amount = source?.amount ?? this.food(row.ingredientId)?.unit(row.unitId)?.default_amount;
     // Sin el alimento no se sabe cuánto ponerle
     if (amount === undefined) return this;
-    const key = keyOf(row);
-    const product = this.edits.changes[key]?.product;
-    return this.with({ [key]: { amount, unitId: source?.unitId ?? row.unitId, product } });
+    return this.with({ [keyOf(row)]: this.withAmount(row, { amount, unitId: source?.unitId ?? row.unitId }) });
   }
 
   add(row: DraftMealIngredient) {
@@ -184,18 +187,17 @@ export class MealDraft {
       const row = editor.rows.find((el) => keyOf(el) === key);
       // La fila entera: en el editor, lo que no se ha tocado sale de las filas de este, no de su `base`
       const whole = row && { amount: row.amount, unitId: row.unitId, text: row.text, product: row.product };
-      return [key, whole ? { ...change, ...whole } : change];
+      return [key, { ...change, ...whole }];
     });
     return withAdded.with(Object.fromEntries(changes));
   }
 
   /** Las líneas de la receta, con las cantidades que lleva en el objetivo y cada una en su unidad */
   applyRecipe() {
-    const changes = this.recipeRows.map((row) => {
-      const key = keyOf(row);
-      const product = this.edits.changes[key]?.product;
-      return [key, { amount: this.recipeAmount(row), unitId: row.unitId, product }];
-    });
+    const changes = this.recipeRows.map((row) => [
+      keyOf(row),
+      this.withAmount(row, { amount: this.recipeAmount(row), unitId: row.unitId }),
+    ]);
     return this.with(Object.fromEntries(changes));
   }
 

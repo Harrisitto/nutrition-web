@@ -78,7 +78,8 @@ const AmountsForm = ({
   });
 
   const [isFixed, setIsFixed] = useState(wasFixed);
-  const [isAdding, setIsAdding] = useState(false);
+  // Editor de ingredientes abierto, con el selector de producto de una fila si viene su clave; null: cerrado
+  const [editor, setEditor] = useState<{ productKey?: string } | null>(null);
 
   const foods = new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient]));
   const foodOf = (id: number) => foods.get(id);
@@ -150,21 +151,22 @@ const AmountsForm = ({
 
   const LockIcon = isFixed ? Lock : LockOpen;
 
-  if (isAdding) {
+  if (editor) {
     return (
       <div className="contents" onKeyDown={(e) => e.stopPropagation()}>
         <IngredientsEditor
           mealLabel={mealLabel}
           target={target}
           opened={draft}
+          initialProductKey={editor.productKey}
           isSaving={isPending}
           onDone={(next) => {
             // Una cantidad mal escrita en la ficha sigue sin valer: se vuelve a ella en vez de guardar
             if (next.isValid) return save(next);
             setDraft(next);
-            setIsAdding(false);
+            setEditor(null);
           }}
-          onClose={() => setIsAdding(false)}
+          onClose={() => setEditor(null)}
         />
       </div>
     );
@@ -212,7 +214,8 @@ const AmountsForm = ({
             draft={draft}
             onChange={setDraft}
             foodOf={foodOf}
-            onAdd={() => setIsAdding(true)}
+            onAdd={() => setEditor({})}
+            onPickProduct={(productKey) => setEditor({ productKey })}
             emptyText={t("data:dashboardTable.ingredients.empty")}
           />
 

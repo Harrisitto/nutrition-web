@@ -236,12 +236,13 @@
             "difference": "Diferencia",
             "differenceHint": "En verde, dentro del margen con el que una receta encaja en el tipo: ±10 %, mínimo ±2 g",
             "product": {
-                "button": "Producto por código de barras: {{name}}",
-                "barcode": "Código de barras",
-                "search": "Buscar",
-                "invalid": "El código de barras tiene entre 8 y 14 números",
-                "notFound": "El producto {{barcode}} no está en la tabla de productos",
-                "use": "Usar producto",
+                "button": "Producto de Open Food Facts: {{name}}",
+                "title": "Producto para {{name}}",
+                "back": "Volver a los alimentos",
+                "query": "Nombre, marca o código de barras",
+                "tooShort": "Escribe al menos 3 letras",
+                "noResults": "No hay productos con «{{search}}»",
+                "per100g": "por 100 g",
                 "remove": "Quitar producto"
             }
         },
@@ -1196,6 +1197,37 @@
                 "formNote": "Asignar solo cambia el formulario: el ingrediente se guarda con su botón «Guardar». Crear, renombrar, publicar y retirar se guardan al momento y afectan a todos los ingredientes.",
                 "usageError": "No se ha podido saber cuántos ingredientes lo usan, así que no se puede retirar. Vuelve a abrirlo.",
                 "invalid": "La base de datos ha rechazado el cambio: el nombre tiene que estar en los cinco idiomas."
+            },
+            "sources": {
+                "manage": "Buscar y gestionar fuentes",
+                "title": "Fuentes",
+                "search": "Buscar fuente por nombre o enlace...",
+                "new": "Nueva fuente",
+                "newTitle": "Nueva fuente",
+                "empty": "No hay fuentes",
+                "assigned": "Asignada",
+                "retiredSuffix": "(retirada)",
+                "status": {
+                    "published": "Publicada",
+                    "draft": "Borrador",
+                    "retired": "Retirada",
+                    "in_review": "En revisión",
+                    "rejected": "Rechazada"
+                },
+                "duplicateName": "Ya hay una fuente con este nombre: {{name}}.",
+                "saved": "Fuente guardada",
+                "publishedOk": "Fuente publicada",
+                "retiredOk": "Fuente retirada",
+                "publishConfirm": "Se podrá asignar a los ingredientes. ¿Publicarla?",
+                "retireConfirm_zero": "Dejará de ofrecerse. Ningún ingrediente la usa. Se puede volver a publicar. ¿Retirarla?",
+                "retireConfirm_one": "Dejará de ofrecerse, pero {{count}} ingrediente que la usa la conserva. Se puede volver a publicar. ¿Retirarla?",
+                "retireConfirm_other": "Dejará de ofrecerse, pero los {{count}} ingredientes que la usan la conservan. Se puede volver a publicar. ¿Retirarla?",
+                "formNote": "Asignar solo cambia el formulario: el ingrediente se guarda con su botón «Guardar». Crear, editar, publicar y retirar se guardan al momento y afectan a todos los ingredientes.",
+                "usageError": "No se ha podido saber cuántos ingredientes la usan, así que no se puede retirar. Vuelve a abrirla.",
+                "invalid": "La base de datos ha rechazado el cambio: la fuente necesita un nombre.",
+                "link": "Enlace (opcional)",
+                "nameRequired": "El nombre es obligatorio.",
+                "linkInvalid": "El enlace tiene que empezar por http:// o https://."
             },
             "cookingMethods": {
                 "manage": "Buscar y gestionar métodos",

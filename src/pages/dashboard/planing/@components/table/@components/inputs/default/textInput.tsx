@@ -1,7 +1,7 @@
 import { useAppSelector } from "@src/store/store";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 
 const TextEditor = ({

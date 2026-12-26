@@ -5,8 +5,8 @@ import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { PartialTranslatedText, TranslatedText } from "@src/helpers/translatedText";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
-import { toPartial } from "./editorRecipes";
-import type { EditorCatalogItem } from "./editorCatalogs";
+import { itemLabel, toNamedItem, toPartial } from "./editorRecipes";
+import type { EditorSourceItem } from "./editorCatalogs";
 
 /*
  * Editor de ingredientes del catálogo, solo para los editores de la base de datos (public_users.database_editors).
@@ -121,8 +121,8 @@ export const useEditorIngredientDetail = (id: number | null) =>
   });
 
 /**
- * Unidades, etiquetas, estados de pesaje y fuentes entre los que elige el formulario. Unidades y estados vienen en
- * todos los estados de publicación: quien los usa filtra
+ * Unidades, etiquetas, estados de pesaje y fuentes entre los que elige el formulario. Unidades, estados y fuentes
+ * vienen en todos los estados de publicación: quien los usa filtra
  */
 export const useEditorIngredientOptions = () => {
   const language = useLanguageCode();
@@ -133,28 +133,21 @@ export const useEditorIngredientOptions = () => {
         supabase.from("catalog_units").select(`id, symbol, status, fullName: name, name: name->>${language}, es: name->>es`).order("id"),
         supabase.from("catalog_ingredient_tags").select(`id, name: ingredient_name->>${language}, es: ingredient_name->>es`),
         supabase.from("catalog_weighing_states").select(`id, status, fullName: name, name: name->>${language}, es: name->>es`).order("id"),
-        supabase.from("catalog_sources").select("id, name").order("name"),
+        supabase.from("catalog_sources").select("id, name, url, status").order("name"),
       ]);
       if (units.error) throw units.error;
       if (tags.error) throw tags.error;
       if (states.error) throw states.error;
       if (sources.error) throw sources.error;
-      const label = (row: { id: number | null; name: string | null; es: string | null }) =>
-        row.name || row.es || String(row.id);
-      const item = (row: (typeof states.data)[number], symbol: string | null): EditorCatalogItem => ({
-        id: row.id as number,
-        symbol,
-        name: label(row),
-        fullName: toPartial(row.fullName),
-        status: row.status,
-      });
       return {
-        units: units.data.map((unit) => item(unit, unit.symbol)),
+        units: units.data.map(toNamedItem),
         tags: tags.data
-          .map((tag) => ({ id: tag.id as number, name: label(tag) }))
+          .map((tag) => ({ id: tag.id as number, name: itemLabel(tag) }))
           .sort((a, b) => a.name.localeCompare(b.name)),
-        weighingStates: states.data.map((state) => item(state, null)),
-        sources: sources.data.map((source) => ({ id: source.id as number, name: source.name ?? String(source.id) })),
+        weighingStates: states.data.map(toNamedItem),
+        sources: sources.data.map(
+          (source): EditorSourceItem => ({ id: source.id, name: source.name, url: source.url, status: source.status }),
+        ),
       };
     },
     staleTime: 30 * 60 * 1000,
@@ -165,32 +158,32 @@ export const useEditorIngredientOptions = () => {
 
 // Sin devolver la promesa: la mutación no espera a las consultas, así los onSuccess de la pantalla se ejecutan antes
 // de que el formulario se remonte con los datos nuevos
-const invalidateIngredients = () => {
+const invalidateIngredients = (isNew = false) => {
   const { data, user } = queryKeys();
-  [
-    data.editorIngredientsBase,
-    data.customIngredientsBase,
+  const lists = [data.editorIngredientsBase, data.customIngredientsBase];
+  const usedIn = [
     // Macros, cantidades y encaje por tipo de las recetas que lo usan
     data.editorRecipesBase,
     data.editorScaleDraftBase,
-    // Claves sin idioma ni id: el prefijo de todas sus variantes
-    data.recipesBase.slice(0, 2),
-    data.singleRecipe(0).slice(0, 2),
-    data.mealRecipe(0).slice(0, 2),
-    data.recipeIngredientsForType(null, [], null).slice(0, 2),
-    data.dietRecipeSearch(false).slice(0, 2),
+    data.recipesAllLanguages,
+    data.singleRecipeBase,
+    data.mealRecipeBase,
+    data.recipeIngredientsForTypeBase,
+    data.dietRecipeSearchBase,
     data.dietRecipesBase,
     data.topRecipesBase,
     data.recipeTypesBase,
     // Comidas planificadas de todos los clientes, que la base recalcula
     user.planingAllUsers,
     user.mealsAllUsers,
-    user.mealIngredientsBase.slice(0, 2),
-    user.macrosBase.slice(0, 2),
-    user.mealRecipePreview("", 0, null).slice(0, 2),
+    user.mealIngredientsAllUsers,
+    user.macrosAllUsers,
+    user.mealRecipePreviewAllUsers,
     user.customRecipesAll,
     user.presetsBase,
-  ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+  ];
+  // Uno recién creado aún no está en ninguna receta ni comida
+  (isNew ? lists : [...lists, ...usedIn]).forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
 };
 
 export type SaveEditorIngredient = {
@@ -219,7 +212,7 @@ export const useSaveEditorIngredient = () =>
       if (error) throw error;
       return data;
     },
-    onSuccess: () => invalidateIngredients(),
+    onSuccess: (_, { id }) => invalidateIngredients(id === null),
   });
 
 /** Publica o retira un ingrediente (RPC ingredient_transition) */

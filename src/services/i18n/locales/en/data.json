@@ -235,12 +235,13 @@
             "difference": "Difference",
             "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g",
             "product": {
-                "button": "Product by barcode: {{name}}",
-                "barcode": "Barcode",
-                "search": "Search",
-                "invalid": "A barcode has 8 to 14 digits",
-                "notFound": "Product {{barcode}} is not in the products table",
-                "use": "Use product",
+                "button": "Open Food Facts product: {{name}}",
+                "title": "Product for {{name}}",
+                "back": "Back to foods",
+                "query": "Name, brand or barcode",
+                "tooShort": "Type at least 3 letters",
+                "noResults": "No products match “{{search}}”",
+                "per100g": "per 100 g",
                 "remove": "Remove product"
             }
         },
@@ -1194,6 +1195,37 @@
                 "formNote": "Assigning only changes the form: the ingredient is saved with its \"Save\" button. Creating, renaming, publishing and retiring are saved at once and affect every ingredient.",
                 "usageError": "It could not be checked how many ingredients use it, so it can't be retired. Open it again.",
                 "invalid": "The database rejected the change: the name must be in all five languages."
+            },
+            "sources": {
+                "manage": "Search and manage sources",
+                "title": "Sources",
+                "search": "Search source by name or link...",
+                "new": "New source",
+                "newTitle": "New source",
+                "empty": "No sources",
+                "assigned": "Assigned",
+                "retiredSuffix": "(retired)",
+                "status": {
+                    "published": "Published",
+                    "draft": "Draft",
+                    "retired": "Retired",
+                    "in_review": "In review",
+                    "rejected": "Rejected"
+                },
+                "duplicateName": "There is already a source with this name: {{name}}.",
+                "saved": "Source saved",
+                "publishedOk": "Source published",
+                "retiredOk": "Source retired",
+                "publishConfirm": "It will be possible to assign it to ingredients. Publish it?",
+                "retireConfirm_zero": "It will no longer be offered. No ingredient uses it. It can be published again. Retire it?",
+                "retireConfirm_one": "It will no longer be offered, but {{count}} ingredient that uses it keeps it. It can be published again. Retire it?",
+                "retireConfirm_other": "It will no longer be offered, but the {{count}} ingredients that use it keep it. It can be published again. Retire it?",
+                "formNote": "Assigning only changes the form: the ingredient is saved with its \"Save\" button. Creating, editing, publishing and retiring are saved at once and affect every ingredient.",
+                "usageError": "It could not be checked how many ingredients use it, so it can't be retired. Open it again.",
+                "invalid": "The database rejected the change: the source needs a name.",
+                "link": "Link (optional)",
+                "nameRequired": "The name is required.",
+                "linkInvalid": "The link must start with http:// or https://."
             },
             "cookingMethods": {
                 "manage": "Search and manage methods",

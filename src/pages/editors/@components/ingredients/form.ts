@@ -1,11 +1,10 @@
-import type { PartialTranslatedText } from "@src/helpers/translatedText";
+import { trimText, type PartialTranslatedText } from "@src/helpers/translatedText";
 import type {
   EditorIngredient,
   EditorIngredientDetail,
   EditorIngredientNutrients,
 } from "@src/services/tanstack/data/editorIngredients";
 import { parseNumber } from "@src/services/tanstack/data/editorRecipes";
-import { trimText } from "../catalog/useName";
 
 export const NUTRIENT_FIELDS = [
   "kcal",
@@ -30,6 +29,13 @@ const MAX_MACRO_SUM = 105;
 
 /** Fila de unidad: gramos de 1 unidad y cantidad mínima que se puede planificar, como texto */
 export type UnitRow = { unitId: number; grams: string; minScale: string };
+
+/** Fila nueva: los gramos de «g» son siempre 1; los de las demás, por rellenar */
+export const newUnitRow = (unitId: number, gramUnitId: number | undefined): UnitRow => ({
+  unitId,
+  grams: unitId === gramUnitId ? "1" : "",
+  minScale: "1",
+});
 
 export type FormState = {
   name: PartialTranslatedText;
@@ -63,7 +69,7 @@ export const toForm = (
       }))
     : gramUnitId === undefined
       ? []
-      : [{ unitId: gramUnitId, grams: "1", minScale: "1" }],
+      : [newUnitRow(gramUnitId, gramUnitId)],
   tagIds: detail?.tagIds ?? [],
 });
 

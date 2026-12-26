@@ -7,7 +7,7 @@ import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingr
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useClonePlanning, type CloneRequest } from "@src/services/tanstack/user/clone";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
-import ModalShell from "../shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import CloneGrid from "./@components/cloneGrid";
 import CloneEmptySource from "./@components/emptySource";
 import CloneQuestion from "./@components/question";

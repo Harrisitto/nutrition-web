@@ -3,7 +3,6 @@
 Lo que usan la [tabla](../table/README.md) y la [ventana de clonar](../cloneDialog/README.md), más lo que necesitan
 esas piezas.
 
-- **[portal.tsx](portal.tsx)**: `ModalShell`, la ventana. Se queda con el foco, lo devuelve al cerrar y cierra con Esc.
 - **[hoverCard.tsx](hoverCard.tsx)**: ficha con las cantidades y los macros de una comida al pasar el ratón. Sus datos
   salen de [hooks/mealPreview.ts](hooks/mealPreview.ts) y la pintan [macrosLine.tsx](macrosLine.tsx) e
   [ingredientLines.tsx](ingredientLines.tsx).

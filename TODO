@@ -102,3 +102,58 @@ NO se borran: all_recipes.user_id no tiene FK y conserva el uuid del usuario bor
 
 
 6. IMPORTANTE! Generar una lista con comprobaciones en la base de datos local antes de subir la migracion para ver que todo funciona, tanto en la web como en la app.
+
+
+==========================================================================================
+Crear un día predeterminado desde la planificación (pedido por Josep el 2026-12-24, sin empezar)
+==========================================================================================
+Idea: una fila nueva en la tabla de la planificación, algo como "Crear predeterminada de este día".
+El nutricionista elige si está disponible para todos sus clientes o solo para el actual. Con esto se
+podría eliminar la página de crear predeterminadas (src/pages/dashboard/preset). Se gana simplicidad
+y eficiencia.
+
+La base ya distingue los dos casos: nutri_predefined_days.client_id es null para todos los clientes
+del nutricionista, y lleva el id del cliente si es solo para uno. Se elige al crear: después no se
+puede cambiar (no hay permiso de UPDATE sobre client_id).
+
+Decidido por Josep (2026-12-24):
+- La predeterminada guarda los macros de cada comida y, si están fijados, su colección de
+  ingredientes. Lo entendemos así: si la comida tiene la receta fijada, se guardan sus ingredientes
+  con sus cantidades.
+- El modal enseña lo que se va a guardar antes de aceptar.
+- El tipo guardado (nutri_predefined_meals.type_id) pasa a ser legacy.
+
+Necesita antes un cambio en ../supabase, aunque la pantalla sea de la web: hoy nutri_predefined_meals
+solo guarda day_id, meal_id y type_id, y type_id es obligatorio. Hacerlo junto con "Recetas en los
+días predefinidos" de ../supabase/TODO.md, que pedía un recipe_id opcional y reglas ligadas al tipo:
+hay que revisarlo con esta decisión. La web publicada sigue leyendo type_id, así que no se quita hasta
+que nadie use esa versión.
+
+Por decidir:
+- Antes de quitar la página hace falta otro sitio para renombrar, editar y borrar las predeterminadas.
+  Hoy la web solo las crea y las borra (src/services/tanstack/user/preset.ts), también las de todos
+  los clientes, desde Configuración (APP_ROUTES.GLOBAL_USER_PRESETS).
+
+
+==========================================================================================
+Achicar el archivo inicial de la web con imports lazy (pedido por Josep el 2026-12-25, sin empezar)
+==========================================================================================
+    dist/assets/index-zTmpvRm_.js                           510.21 kB │ gzip: 156.41 kB
+
+Es lo que se descarga al entrar, antes de ver ninguna página. Hay que ver cómo hacer imports lazy
+para achicarlo.
+
+Qué lleva (stats.html del build del 2026-12-25, en kB antes de minificar, 1.322 en total):
+- Supabase, unos 720: auth-js 349, postgrest 128, storage 96, realtime 82 + phoenix 54...
+- Traducciones, 126: src/services/i18n/config.ts importa los dos idiomas enteros.
+- react-router 83, i18next 83, TanStack Query 72, redux y redux-persist unos 65.
+Las páginas ya son lazy (App.tsx), así que ahí no queda casi nada que ganar.
+
+Por dónde empezar:
+1. Traducciones: cargar solo el idioma activo, y `data`, `forms` y `home` cuando se usen. Es lo más claro.
+2. Supabase: hace falta al arrancar para la sesión, así que lazy no sirve tal cual. Mirar si se puede
+   prescindir de realtime y storage al inicio (createClient los incluye siempre).
+3. Separar Supabase en su propio archivo (manualChunks en vite.config.ts) no baja lo que se descarga la
+   primera vez, pero el navegador lo guarda entre publicaciones.
+
+Medirlo con el tamaño gzip del build, antes y después.

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { AlertTriangle, Check, ChevronLeft, Languages, Loader } from "lucide-react";
+import { ChevronLeft, Languages, Loader } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { useNotification } from "@src/store/slices/notification/hook";
@@ -28,10 +28,14 @@ import { EditorLines } from "./lines";
 import {
   CONTENT_LANGUAGES,
   missingLanguages,
+  sourceLanguage,
+  trimText,
   type ContentLanguage,
   type PartialTranslatedText,
-  type TranslatedText,
 } from "@src/helpers/translatedText";
+import { errorMessage } from "../errorMessage";
+import { LanguageTabs } from "../languageTabs";
+import { useLanguageName } from "../catalog/useName";
 import { TypesTable } from "./typesTable";
 import { RecipePhoto } from "./photo";
 import { GroupsTags } from "./groupsTags";
@@ -47,25 +51,17 @@ type TextField = "name" | "description";
 
 const EMPTY_FORM: FormState = { name: {}, description: {}, lines: [], groupIds: [], tagIds: [] };
 
-// Textos con todos los idiomas recortados, para comparar sin que importe un idioma ausente o en blanco
-const normalizeText = (text: PartialTranslatedText) =>
-  Object.fromEntries(CONTENT_LANGUAGES.map((lng) => [lng, text[lng]?.trim() ?? ""]));
-
 // Para saber si hay cambios sin guardar: mismo contenido, sin importar el orden de grupos y etiquetas
 const formKey = (form: FormState) =>
   JSON.stringify({
     ...form,
     // Comentarios de línea normalizados: escribir y borrar no cuenta como cambio
-    lines: form.lines.map((line) => ({ ...line, comment: normalizeText(line.comment) })),
-    name: normalizeText(form.name),
-    description: normalizeText(form.description),
+    lines: form.lines.map((line) => ({ ...line, comment: trimText(line.comment) })),
+    name: trimText(form.name),
+    description: trimText(form.description),
     groupIds: [...form.groupIds].sort((a, b) => a - b),
     tagIds: [...form.tagIds].sort((a, b) => a - b),
   });
-
-const trimText = (text: PartialTranslatedText) => normalizeText(text) as TranslatedText;
-
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error));
 
 // 22023 (campo con tipo incorrecto o comentario sin los cinco idiomas) y 23503 (método de cocinado inexistente) del guardado
 const saveErrorMessage = (error: unknown, t: TFunction) => {
@@ -74,10 +70,6 @@ const saveErrorMessage = (error: unknown, t: TFunction) => {
   if (code === "22023") return t("data:databaseEditors.editor.errors.invalidInput", { message: errorMessage(error) });
   return errorMessage(error);
 };
-
-// Idioma de origen de un texto: el activo si lo tiene; si no, el primero de CONTENT_LANGUAGES que lo tenga
-const sourceLanguage = (text: PartialTranslatedText, active: ContentLanguage) =>
-  [active, ...CONTENT_LANGUAGES].find((code) => text[code]?.trim());
 
 // Un texto necesita traducción si tiene algo escrito y le falta algún idioma (el nombre, siempre que falte alguno)
 const needsTranslation = (text: PartialTranslatedText) => missingLanguages(text).length > 0 && !!sourceLanguage(text, "es");
@@ -95,7 +87,7 @@ const EditorForm = ({
   onSaved: (id: number) => void;
   goBack: () => void;
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { add } = useNotification();
   const [form, setForm] = useState<FormState>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -166,10 +158,7 @@ const EditorForm = ({
     setForm((prev) => ({ ...prev, [field]: { ...prev[field], [language]: value } }));
   };
 
-  const languageName = useMemo(() => {
-    const names = new Intl.DisplayNames([i18n.language], { type: "language" });
-    return (code: ContentLanguage) => names.of(code) ?? code;
-  }, [i18n.language]);
+  const languageName = useLanguageName();
   const nameMissing = missingLanguages(form.name);
   const descriptionMissing = missingLanguages(form.description);
   // La preparación es opcional, pero si se empieza en un idioma hay que completarla en todos
@@ -316,31 +305,7 @@ const EditorForm = ({
       </button>
 
       <div className={`${cardStyle} space-y-4 p-5`}>
-        <div role="tablist" aria-label={t("data:databaseEditors.editor.languages.label")} className="flex flex-wrap gap-1 rounded-xl bg-white-green/60 p-1">
-          {CONTENT_LANGUAGES.map((code) => {
-            const selected = code === lng;
-            const warn = languageIncomplete(code);
-            return (
-              <button
-                key={code}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setLng(code)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition ${
-                  selected ? "bg-white text-dark-green shadow-sm" : "text-text-muted hover:text-dark-green"
-                }`}
-              >
-                {languageName(code)}
-                {warn ? (
-                  <AlertTriangle size={14} className="text-amber-700" aria-label={t("data:databaseEditors.editor.languages.incomplete")} />
-                ) : (
-                  <Check size={14} className="text-nutrition-green" aria-label={t("data:databaseEditors.editor.languages.complete")} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <LanguageTabs lng={lng} onLng={setLng} isIncomplete={languageIncomplete} />
         <div className="flex flex-wrap items-center gap-2">
           {recipeId !== null && <span className="text-xs text-text-muted">{t("data:databaseEditors.recipes.id")} {recipeId}</span>}
           {status ? (

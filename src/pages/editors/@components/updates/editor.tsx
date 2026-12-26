@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, ChevronLeft, Languages, Loader, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, Languages, Loader, Plus, Trash2 } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
 import { useNotification } from "@src/store/slices/notification/hook";
-import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
+import { CONTENT_LANGUAGES, missingLanguages, sourceLanguage, type ContentLanguage } from "@src/helpers/translatedText";
 import { useTranslateText, type TranslateRequestItem } from "@src/services/tanstack/data/editorTranslate";
 import {
   missingChangeLanguages,
@@ -14,6 +14,8 @@ import {
   type EditorUpdate,
 } from "@src/services/tanstack/data/editorUpdates";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
+import { LanguageTabs } from "../languageTabs";
+import { useLanguageName } from "../catalog/useName";
 import { UpdateFeedbackList } from "./feedback";
 
 // <input type="datetime-local"> trabaja en hora local sin zona
@@ -29,10 +31,6 @@ type Field = (typeof FIELDS)[number];
 const fieldTexts = (change: DraftChange, field: Field) =>
   Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, change.text[code]?.[field]]));
 
-// Idioma de origen: el activo si lo tiene; si no, el primero de CONTENT_LANGUAGES que lo tenga
-const sourceLanguage = (texts: Partial<Record<ContentLanguage, string>>, active: ContentLanguage) =>
-  [active, ...CONTENT_LANGUAGES].find((code) => texts[code]?.trim());
-
 const emptyChange = (): DraftChange => ({ id: null, text: {} });
 
 const EditorForm = ({
@@ -44,7 +42,7 @@ const EditorForm = ({
   onSaved: (id: number) => void;
   goBack: () => void;
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { add } = useNotification();
   const [lng, setLng] = useState<ContentLanguage>("es");
   const [publishedAt, setPublishedAt] = useState(toLocalInput(update?.publishedAt ?? new Date().toISOString()));
@@ -59,10 +57,7 @@ const EditorForm = ({
   const changesRef = useRef(changes);
   changesRef.current = changes;
 
-  const languageName = useMemo(() => {
-    const names = new Intl.DisplayNames([i18n.language], { type: "language" });
-    return (code: ContentLanguage) => names.of(code) ?? code;
-  }, [i18n.language]);
+  const languageName = useLanguageName();
 
   // Idiomas con algún cambio incompleto
   const incomplete = CONTENT_LANGUAGES.filter((code) =>
@@ -162,31 +157,7 @@ const EditorForm = ({
           />
         </label>
 
-        <div role="tablist" aria-label={t("data:databaseEditors.editor.languages.label")} className="flex flex-wrap gap-1 rounded-xl bg-white-green/60 p-1">
-          {CONTENT_LANGUAGES.map((code) => {
-            const selected = code === lng;
-            const warn = incomplete.includes(code);
-            return (
-              <button
-                key={code}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setLng(code)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition ${
-                  selected ? "bg-white text-dark-green shadow-sm" : "text-text-muted hover:text-dark-green"
-                }`}
-              >
-                {languageName(code)}
-                {warn ? (
-                  <AlertTriangle size={14} className="text-amber-700" aria-label={t("data:databaseEditors.editor.languages.incomplete")} />
-                ) : (
-                  <Check size={14} className="text-nutrition-green" aria-label={t("data:databaseEditors.editor.languages.complete")} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <LanguageTabs lng={lng} onLng={setLng} isIncomplete={(code) => incomplete.includes(code)} />
 
         <ul className="space-y-4">
           {changes.map((change, index) => (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";

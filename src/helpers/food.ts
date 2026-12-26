@@ -75,10 +75,9 @@ export class Food<U extends FoodUnit> {
     return String(this.amountFor(this.grams(amount, from), to) ?? text);
   }
 
-  /** Macros de `amount` en la unidad `unitId`; con `product`, los suyos por 100 g en vez de los del alimento */
-  macros(amount: number, unitId?: number, product?: ProductMacros | null) {
-    const per100g = product ? Macros.from(product) : this.per100g;
-    return per100g.scale(this.grams(amount, unitId) / 100);
+  /** Macros de `amount` en la unidad `unitId` */
+  macros(amount: number, unitId?: number) {
+    return this.per100g.scale(this.grams(amount, unitId) / 100);
   }
 }
 
@@ -91,7 +90,14 @@ export const parseAmount = (text: string, allowZero = false) => {
   return value > 0 || allowZero ? value : null;
 };
 
-/** Macros totales de unas filas de alimentos (de una receta, una comida o un borrador), con sus cantidades */
+/** El alimento con los macros por 100 g del producto, si lleva uno; las unidades son las suyas */
+const withProduct = (ingredient: FoodRow<FoodUnit>, product?: ProductMacros | null) =>
+  new Food(product ? { ...product, units: ingredient.units } : ingredient);
+
+/**
+ * Macros totales de unas filas de alimentos (de una receta, una comida o un borrador), con sus cantidades. Con
+ * `product`, los suyos por 100 g en vez de los del alimento
+ */
 export const recipeMacros = (
   rows: {
     amount: number;
@@ -102,6 +108,6 @@ export const recipeMacros = (
 ) =>
   Macros.sum(
     rows.flatMap(({ amount, unit_id, ingredient, product }) =>
-      ingredient ? [new Food(ingredient).macros(amount, unit_id, product)] : [],
+      ingredient ? [withProduct(ingredient, product).macros(amount, unit_id)] : [],
     ),
   );

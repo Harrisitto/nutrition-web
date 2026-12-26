@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ChevronLeft, Loader, Search } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
-import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useNotification } from "@src/store/slices/notification/hook";
-import type { ContentLanguage } from "@src/helpers/translatedText";
+import { trimText, type ContentLanguage } from "@src/helpers/translatedText";
 import { Macros } from "@src/helpers/macros";
 import {
   useEditorIngredientDetail,
@@ -23,6 +22,7 @@ import {
   checkNutrients,
   formKey,
   isRequiredNutrient,
+  newUnitRow,
   NUTRIENT_FIELDS,
   nutrientsKey,
   toForm,
@@ -32,13 +32,15 @@ import {
 } from "./form";
 import { IngredientCatalogDialog, type IngredientCatalogKind } from "./catalogDialog";
 import { NameFields, TranslateButton, TranslationStatus } from "../catalog/name";
-import { trimText, useLanguageName, useNameTranslation } from "../catalog/useName";
+import { useLanguageName, useNameTranslation } from "../catalog/useName";
+import { CatalogOptions } from "../catalog/options";
+import { findSameName } from "../catalog/sameName";
+import { Chips } from "../chips";
+import { errorMessage } from "../errorMessage";
 import { contentStatusStyle } from "../catalog/status";
 import { Units } from "./units";
 
 type Options = NonNullable<ReturnType<typeof useEditorIngredientOptions>["data"]>;
-
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error));
 
 // Errores de catalog_ingredients_upsert e ingredient_transition con mensaje propio
 const saveErrorMessage = (error: unknown, t: TFunction) => {
@@ -56,6 +58,7 @@ const EditorForm = ({
   detail,
   ingredients,
   options,
+  gramUnitId,
   initial,
   refreshing,
   onSaved,
@@ -65,6 +68,7 @@ const EditorForm = ({
   detail: EditorIngredientDetail | null;
   ingredients: EditorIngredient[];
   options: Options;
+  gramUnitId: number | undefined;
   initial: FormState;
   // Se está volviendo a pedir lo guardado
   refreshing: boolean;
@@ -77,7 +81,7 @@ const EditorForm = ({
   const [form, setForm] = useState<FormState>(initial);
   const [error, setError] = useState<string | null>(null);
   const [lng, setLng] = useState<ContentLanguage>("es");
-  // Ventana de unidades o de estados de pesaje
+  // Ventana de unidades, de estados de pesaje o de fuentes
   const [dialog, setDialog] = useState<IngredientCatalogKind | null>(null);
   const [focusUnitId, setFocusUnitId] = useState<number | null>(null);
   const onUnitFocused = useCallback(() => setFocusUnitId(null), []);
@@ -93,7 +97,6 @@ const EditorForm = ({
   });
   const languageName = useLanguageName();
 
-  const gramUnitId = options.units.find((unit) => unit.symbol === "g")?.id;
   const dirty = formKey(form) !== formKey(initial);
   const nameMissing = translation.missing;
 
@@ -118,19 +121,13 @@ const EditorForm = ({
   const weighingMissing = weighingRequired && form.weighingStateId === null;
   const units = toRpcUnits(form.units);
 
-  const spanishName = normalizeSearch(form.name.es?.trim() ?? "");
-  const duplicate = spanishName
-    ? ingredients.find(
-        (other) =>
-          other.id !== ingredient?.id &&
-          other.status !== "retired" &&
-          normalizeSearch(other.name.es?.trim() ?? "") === spanishName,
-      )
-    : undefined;
+  const duplicate = findSameName(ingredients, ingredient?.id ?? null, form.name.es, (other) => other.name.es);
+  const incomplete = nameMissing.length > 0 || !nutrients || weighingMissing || !units;
 
   const onSave = () => {
     setError(null);
-    if (nameMissing.length || !nutrients || weighingMissing || !units) {
+    // Los dos últimos ya van en `incomplete`: TypeScript no lo deduce
+    if (incomplete || !nutrients || !units) {
       setShowMissing(true);
       return;
     }
@@ -187,10 +184,12 @@ const EditorForm = ({
   const onAssign = (id: number) => {
     if (dialog === "weighingStates") {
       setForm((prev) => ({ ...prev, weighingStateId: id }));
+    } else if (dialog === "sources") {
+      setForm((prev) => ({ ...prev, sourceId: id }));
     } else {
       setForm((prev) => ({
         ...prev,
-        units: [...prev.units, { unitId: id, grams: id === gramUnitId ? "1" : "", minScale: "1" }],
+        units: [...prev.units, newUnitRow(id, gramUnitId)],
       }));
       setFocusUnitId(id);
     }
@@ -299,15 +298,7 @@ const EditorForm = ({
                 <option value="" disabled={weighingRequired}>
                   {t("data:databaseEditors.ingredients.editor.weighingStateChoose")}
                 </option>
-                {options.weighingStates
-                  .filter((state) => state.status === "published" || state.id === form.weighingStateId)
-                  .map((state) => (
-                    <option key={state.id} value={state.id}>
-                      {state.name}
-                      {state.status === "retired" &&
-                        ` ${t("data:databaseEditors.catalog.weighingStates.retiredSuffix")}`}
-                    </option>
-                  ))}
+                <CatalogOptions kind="weighingStates" items={options.weighingStates} currentId={form.weighingStateId} />
               </select>
             </label>
             <button type="button" onClick={() => setDialog("weighingStates")} className={secondaryButtonStyle}>
@@ -315,7 +306,7 @@ const EditorForm = ({
               {t("data:databaseEditors.catalog.weighingStates.manage")}
             </button>
           </div>
-          {options.sources.length > 0 && (
+          <div className="space-y-2">
             <label className="block space-y-1">
               <span className="text-sm font-medium text-text-title">{t("data:databaseEditors.ingredients.editor.source")}</span>
               <select
@@ -324,14 +315,14 @@ const EditorForm = ({
                 className={`${fieldStyle} w-full`}
               >
                 <option value="">{t("data:databaseEditors.ingredients.editor.sourceNone")}</option>
-                {options.sources.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+                <CatalogOptions kind="sources" items={options.sources} currentId={form.sourceId} />
               </select>
             </label>
-          )}
+            <button type="button" onClick={() => setDialog("sources")} className={secondaryButtonStyle}>
+              <Search size={16} />
+              {t("data:databaseEditors.catalog.sources.manage")}
+            </button>
+          </div>
         </div>
         {showMissing && weighingMissing && (
           <p role="alert" className="text-sm text-amber-800">
@@ -357,31 +348,11 @@ const EditorForm = ({
         <section className="space-y-2">
           <h3 className={sectionTitleStyle}>{t("data:databaseEditors.ingredients.editor.tagsTitle")}</h3>
           <p className="text-xs text-text-muted">{t("data:databaseEditors.ingredients.editor.tagsHelp")}</p>
-          <div className="flex flex-wrap gap-2">
-            {options.tags.map((tag) => {
-              const isOn = form.tagIds.includes(tag.id);
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
-                  aria-pressed={isOn}
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      tagIds: isOn ? prev.tagIds.filter((id) => id !== tag.id) : [...prev.tagIds, tag.id],
-                    }))
-                  }
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    isOn
-                      ? "border-nutrition-green bg-nutrition-green text-white"
-                      : "border-nutrition-green/30 bg-white text-dark-green hover:bg-white-green/60"
-                  }`}
-                >
-                  {tag.name}
-                </button>
-              );
-            })}
-          </div>
+          <Chips
+            options={options.tags}
+            selected={form.tagIds}
+            onChange={(tagIds) => setForm((prev) => ({ ...prev, tagIds }))}
+          />
         </section>
       </div>
 
@@ -391,7 +362,7 @@ const EditorForm = ({
             {t("data:databaseEditors.editor.error", { message: error })}
           </p>
         )}
-        {showMissing && (nameMissing.length > 0 || !nutrients || weighingMissing || !units) && (
+        {showMissing && incomplete && (
           <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             {t("data:databaseEditors.ingredients.editor.cannotSave")}{" "}
             {nameMissing.length > 0 &&
@@ -425,9 +396,7 @@ const EditorForm = ({
           assignedIds={
             dialog === "units"
               ? form.units.map((unit) => unit.unitId)
-              : form.weighingStateId === null
-                ? []
-                : [form.weighingStateId]
+              : [dialog === "sources" ? form.sourceId : form.weighingStateId].filter((id) => id !== null)
           }
           onAssign={onAssign}
           onClose={() => setDialog(null)}
@@ -474,7 +443,8 @@ export const IngredientEditor = ({
     );
   }
 
-  const initial = toForm(ingredient, detailData, options.data.units.find((unit) => unit.symbol === "g")?.id);
+  const gramUnitId = options.data.units.find((unit) => unit.symbol === "g")?.id;
+  const initial = toForm(ingredient, detailData, gramUnitId);
 
   // La key remonta el formulario con lo guardado cuando cambia el ingrediente o su estado
   return (
@@ -484,6 +454,7 @@ export const IngredientEditor = ({
       detail={detailData}
       ingredients={list.data}
       options={options.data}
+      gramUnitId={gramUnitId}
       initial={initial}
       refreshing={ingredientId !== null && (list.isFetching || detail.isFetching)}
       onSaved={onSaved}

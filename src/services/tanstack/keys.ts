@@ -43,6 +43,7 @@ export const queryKeys = ({
       end,
     ],
     // Ingredientes añadidos a las comidas planificadas (user_planning_meal_ingredients)
+    mealIngredientsAllUsers: ["user", "mealIngredients"],
     mealIngredientsBase: ["user", "mealIngredients", userId],
     // Líneas que guardaría la base al poner una receta en una comida (ficha de la receta). Bajo mealIngredientsBase:
     // la unidad de cada alimento sale de las otras comidas del cliente, así que se refrescan al guardar cualquiera
@@ -66,6 +67,7 @@ export const queryKeys = ({
       end,
     ],
     // Kcal y macros diarios calculados por la RPC user_planning_days_macros
+    macrosAllUsers: ["user", "macros"],
     macrosBase: ["user", "macros", userId],
     macros: (start: string, end: string) => [
       "user",
@@ -84,6 +86,7 @@ export const queryKeys = ({
       end,
     ],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
+    mealRecipePreviewAllUsers: ["user", "mealRecipePreview"],
     mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
       "user",
       "mealRecipePreview",
@@ -199,9 +202,12 @@ export const queryKeys = ({
     // Bajo updatesBase: marcar una novedad como vista la refresca junto al resto
     unseenUpdates: ["data", "updates", userId, "unseen"],
     documents: ["data", "documents", userId],
+    singleRecipeBase: ["data", "recipe"],
     singleRecipe: (id: number) => ["data", "recipe", id, language],
     // Foto y preparación de la receta de una comida (vista rápida de la tabla)
+    mealRecipeBase: ["data", "mealRecipe"],
     mealRecipe: (id: number) => ["data", "mealRecipe", id, language],
+    recipesAllLanguages: ["data", "recipes"],
     // Prefijo de todas las busquedas de recetas del idioma
     recipesBase: ["data", "recipes", language],
     recipes: (typeIds: number[]) => ["data", "recipes", language, searchStr, [...typeIds].sort((a, b) => a - b)],
@@ -212,6 +218,7 @@ export const queryKeys = ({
     // Prefijo de las recetas de un cliente (in_diet depende de su dieta)
     topRecipesForClient: ["data", "topRecipes", userId],
     // Alimentos de recetas del catálogo en un tipo (selector de recetas), o en `macros` para el cliente
+    recipeIngredientsForTypeBase: ["data", "recipeIngredientsForType"],
     recipeIngredientsForType: (typeId: number | null, recipeIds: number[], macros: TargetMacros | null) => ["data", "recipeIngredientsForType", language, typeId, macros ? [userId, macros] : null, recipeIds],
     // Dietas (plantillas) del nutricionista `userId` (nutri_diets)
     diets: ["data", "diets", userId],
@@ -223,6 +230,7 @@ export const queryKeys = ({
     // Solo (comida, receta, revisada), sin nombres ni fotos: contador de pendientes y marca de las recetas propias
     dietRecipeIds: (dietId: number, clientId: string) => ["data", "dietRecipes", dietId, clientId, "ids"],
     // Busqueda de recetas para añadir a una dieta (InfiniteData). userId: cliente que da el score
+    dietRecipeSearchBase: ["data", "dietRecipeSearch"],
     dietRecipeSearch: (showOwn: boolean) => ["data", "dietRecipeSearch", userId, language, searchStr, showOwn],
     raceIngredients: ["data", "raceIngredients", userId],
     // RPC scored_search_race_ingredients_for_user. userId: cliente de la carrera ("" sin cliente)
@@ -230,8 +238,9 @@ export const queryKeys = ({
     scoredRaceIngredients: ["data", "scoredRaceIngredients", userId, searchStr],
     customIngredientsBase: ["data", "customIngredients"],
     customIngredients: ["data", "customIngredients", language],
-    // Producto de Open Food Facts buscado por su código de barras
-    foodProduct: (barcode: string) => ["data", "foodProduct", language, barcode],
+    // Productos de Open Food Facts buscados por código de barras, nombre o marca
+    foodProducts: (search: string) => ["data", "foodProducts", language, search],
+    unitsBase: ["data", "units"],
     units: ["data", "units", language],
     raceLandmarks: ["data", "raceLandmarks", language],
     // Editor de recetas del catálogo (database editors): prefijo de la lista, cada receta y sus tipos
@@ -250,12 +259,14 @@ export const queryKeys = ({
     editorRecipeTypes: ["data", "editorRecipeTypes", language],
     // Tipos de comida tal como los gestionan los editores (todos los idiomas y estados)
     editorTypes: ["data", "editorTypes"],
+    editorCookingMethodsBase: ["data", "editorCookingMethods"],
     editorCookingMethods: ["data", "editorCookingMethods", language],
     // Ingredientes del catálogo tal como los gestionan los editores: la lista y, de cada uno, unidades y etiquetas
     editorIngredientsBase: ["data", "editorIngredients"],
     editorIngredients: ["data", "editorIngredients", "list"],
     editorIngredient: (id: number) => ["data", "editorIngredients", "ingredient", id],
     // Unidades, etiquetas, estados de pesaje y fuentes para el formulario
+    editorIngredientOptionsBase: ["data", "editorIngredientOptions"],
     editorIngredientOptions: ["data", "editorIngredientOptions", language],
     // Cuántos ingredientes usan una unidad o un estado de pesaje, o cuántos ingredientes de recetas un método
     editorCatalogUsage: (kind: string, id: number) => ["data", "editorCatalogUsage", kind, id],

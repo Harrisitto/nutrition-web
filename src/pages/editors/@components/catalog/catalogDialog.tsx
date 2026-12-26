@@ -4,19 +4,19 @@ import { Loader, Pencil, Plus } from "lucide-react";
 import ModalShell from "@src/components/global/ModalShell";
 import { iconButtonStyle, primaryButtonStyle } from "@src/components/styles";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
-import type { PartialTranslatedText } from "@src/helpers/translatedText";
 import type { CatalogKind, EditorCatalogItem } from "@src/services/tanstack/data/editorCatalogs";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
 import { CatalogEditor } from "./catalogEditor";
+import { draftKey, toDraft } from "./draft";
+import { SourceLink } from "./source";
 import { contentStatusStyle } from "./status";
-import { trimText } from "./useName";
 
 // El portal deja pasar los eventos de React al formulario que hay detrás
 const stop = (e: SyntheticEvent) => e.stopPropagation();
 
 /*
- * Ventana de unidades, de estados de pesaje o de métodos de cocinado: buscar y asignar en el formulario que la abre, y
- * crear, renombrar, publicar y retirar
+ * Ventana de unidades, de estados de pesaje, de métodos de cocinado o de fuentes: buscar y asignar en el formulario
+ * que la abre, y crear, editar, publicar y retirar
  */
 export const CatalogDialog = ({
   kind,
@@ -43,25 +43,25 @@ export const CatalogDialog = ({
   const [searchStr, setSearchStr] = useState("");
   // null: la lista
   const [view, setView] = useState<number | "new" | null>(null);
-  // Nombre que se está editando
-  const [draft, setDraft] = useState<PartialTranslatedText>({});
+  // Lo que se está editando
+  const [draft, setDraft] = useState(() => toDraft(null));
   const text = `data:databaseEditors.catalog.${kind}`;
 
   const current = typeof view === "number" ? (items?.find((item) => item.id === view) ?? null) : null;
-  const dirty = view !== null && JSON.stringify(trimText(draft)) !== JSON.stringify(trimText(current?.fullName ?? {}));
+  const dirty = view !== null && draftKey(draft) !== draftKey(toDraft(current));
   const canLeave = () => !dirty || window.confirm(t("data:databaseEditors.editor.unsavedChanges"));
 
   const open = (item: EditorCatalogItem | null) => {
-    setDraft(item?.fullName ?? {});
+    setDraft(toDraft(item));
     setView(item?.id ?? "new");
   };
 
   const search = normalizeSearch(searchStr.trim());
   const filtered = (items ?? [])
-    .filter(
-      (item) =>
-        !search || [item.name, item.fullName.es, item.symbol].some((value) => value && normalizeSearch(value).includes(search)),
-    )
+    .filter((item) => {
+      const values = "url" in item ? [item.name, item.url] : [item.name, item.fullName.es, item.symbol];
+      return !search || values.some((value) => value && normalizeSearch(value).includes(search));
+    })
     .sort(
       (a, b) => Number(a.status !== "published") - Number(b.status !== "published") || a.name.localeCompare(b.name),
     );
@@ -130,7 +130,14 @@ export const CatalogDialog = ({
                     <li key={item.id} className="flex items-center gap-2 py-2">
                       <span className="min-w-0 flex-1 break-words text-sm font-medium text-text-title">
                         {item.name}
-                        {item.symbol && <span className="font-normal text-text-muted"> ({item.symbol})</span>}
+                        {"symbol" in item && item.symbol && (
+                          <span className="font-normal text-text-muted"> ({item.symbol})</span>
+                        )}
+                        {"url" in item && item.url && (
+                          <span className="block font-normal">
+                            <SourceLink url={item.url} />
+                          </span>
+                        )}
                       </span>
                       <span className={contentStatusStyle[item.status]}>{t(`${text}.status.${item.status}`)}</span>
                       {assignedIds.includes(item.id) ? (

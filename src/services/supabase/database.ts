@@ -218,6 +218,14 @@ type ViewOverrides = {
                 Insert: { name: Json; status?: ContentStatus }
                 Update: { name?: Json }
             }
+            // status and url in Insert/Update: pending migration 20261226200000_source_status.sql in ../supabase (by
+            // hand, not generated yet): REMOVE it when types.ts is regenerated. name is plain text. Only editors write;
+            // the status only changes with catalog_sources_transition
+            catalog_sources: {
+                Row: { id: number; name: string; url: string | null; status: ContentStatus }
+                Insert: { name: string; url?: string | null; status?: ContentStatus }
+                Update: { name?: string; url?: string | null }
+            }
             // grams of 1 unit of that ingredient; min_scale = smallest amount that can be planned; default_amount = the
             // usual amount in that unit (last times it was prescribed, or catalog recipes)
             catalog_ingredient_units: {
@@ -521,6 +529,14 @@ type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
 
 type FunctionOverrides = {
+    // Pending migration 20261226210000_scored_search_food_products.sql in ../supabase (by hand, not generated yet):
+    // REMOVE this entry when types.ts is regenerated. Food products by name or brand, most popular first: every word
+    // must match by prefix, ignoring accents and case; nothing with fewer than 3 letters
+    scored_search_food_products: {
+        Args: { p_search: string; p_limit?: number }
+        Returns: ViewsWithOverrides['catalog_food_products']['Row'][]
+        SetofOptions: { from: "*"; to: "catalog_food_products"; isOneToOne: false; isSetofReturn: true }
+    }
     // Pending migration 20261226160000_catalog_ingredients_upsert.sql in ../supabase (by hand, not generated yet):
     // REMOVE this entry when types.ts is regenerated. Editors save a catalog ingredient in one transaction:
     // p_id null creates a draft (the status never changes); p_nutrients per 100 g { kcal, protein, carbs, fat,
@@ -551,6 +567,13 @@ type FunctionOverrides = {
     // editor; 23514 invalid change
     catalog_cooking_methods_transition: {
         Args: { p_cooking_method_id: number; p_to: "published" | "retired"; p_comment?: string }
+        Returns: undefined
+    }
+    // Pending migration 20261226200000_source_status.sql in ../supabase (by hand, not generated yet): REMOVE this
+    // entry when types.ts is regenerated. Editors publish or retire an ingredient source. 42501 not an editor; 23514
+    // invalid change
+    catalog_sources_transition: {
+        Args: { p_source_id: number; p_to: "published" | "retired"; p_comment?: string }
         Returns: undefined
     }
     // Pending migration in ../supabase (not written or applied yet): REMOVE these two entries when types.ts is

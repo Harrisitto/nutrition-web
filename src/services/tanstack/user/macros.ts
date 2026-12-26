@@ -97,5 +97,5 @@ export const invalidateMacros = (userId?: string | null) =>
   queryClient.invalidateQueries({
     queryKey: userId
       ? queryKeys({ userId }).user.macrosBase
-      : queryKeys().user.macrosBase.slice(0, 2),
+      : queryKeys().user.macrosAllUsers,
   });

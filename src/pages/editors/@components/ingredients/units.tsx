@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { iconButtonStyle } from "@src/components/styles";
-import type { EditorCatalogItem } from "@src/services/tanstack/data/editorCatalogs";
+import type { EditorNamedItem } from "@src/services/tanstack/data/editorCatalogs";
 import { fieldStyle, secondaryButtonStyle, sectionTitleStyle } from "../styles";
-import { MAX_UNITS, type UnitRow } from "./form";
+import { MAX_UNITS, newUnitRow, type UnitRow } from "./form";
 
 // Unidades en las que se puede pautar el ingrediente, sin repetir
 export const Units = ({
@@ -17,7 +17,7 @@ export const Units = ({
   onFocused,
 }: {
   rows: UnitRow[];
-  options: EditorCatalogItem[];
+  options: EditorNamedItem[];
   gramUnitId: number | undefined;
   onChange: (rows: UnitRow[]) => void;
   onManage: () => void;
@@ -115,7 +115,7 @@ export const Units = ({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={() => next && onChange([...rows, { unitId: next.id, grams: next.id === gramUnitId ? "1" : "", minScale: "1" }])}
+          onClick={() => next && onChange([...rows, newUnitRow(next.id, gramUnitId)])}
           disabled={!next || rows.length >= MAX_UNITS}
           className={secondaryButtonStyle}
         >

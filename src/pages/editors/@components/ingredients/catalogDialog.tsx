@@ -3,9 +3,9 @@ import { useEditorIngredientOptions } from "@src/services/tanstack/data/editorIn
 import { CatalogDialog } from "../catalog/catalogDialog";
 import { MAX_UNITS } from "./form";
 
-export type IngredientCatalogKind = "units" | "weighingStates";
+export type IngredientCatalogKind = "units" | "weighingStates" | "sources";
 
-// La ventana de unidades o de estados de pesaje, con su lista: al abrirla se vuelve a pedir
+// La ventana de unidades, de estados de pesaje o de fuentes, con su lista: al abrirla se vuelve a pedir
 export const IngredientCatalogDialog = ({
   kind,
   assignedIds,

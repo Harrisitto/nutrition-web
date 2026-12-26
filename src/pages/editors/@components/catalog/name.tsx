@@ -1,14 +1,14 @@
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, Languages, Loader } from "lucide-react";
+import { Languages, Loader } from "lucide-react";
 import {
-  CONTENT_LANGUAGES,
   missingLanguages,
   type ContentLanguage,
   type PartialTranslatedText,
 } from "@src/helpers/translatedText";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
-import { useLanguageName, type NameTranslation } from "./useName";
+import { LanguageTabs } from "../languageTabs";
+import type { NameTranslation } from "./useName";
 
 // Nombre en los cinco idiomas, común al ingrediente, las unidades, los estados de pesaje y los métodos de cocinado
 
@@ -31,35 +31,11 @@ export const NameFields = ({
   children?: ReactNode;
 }) => {
   const { t } = useTranslation();
-  const languageName = useLanguageName();
   const missing = missingLanguages(name);
 
   return (
     <>
-      <div role="tablist" aria-label={t("data:databaseEditors.editor.languages.label")} className="flex flex-wrap gap-1 rounded-xl bg-white-green/60 p-1">
-        {CONTENT_LANGUAGES.map((code) => {
-          const selected = code === lng;
-          return (
-            <button
-              key={code}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => onLng(code)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition ${
-                selected ? "bg-white text-dark-green shadow-sm" : "text-text-muted hover:text-dark-green"
-              }`}
-            >
-              {languageName(code)}
-              {missing.includes(code) ? (
-                <AlertTriangle size={14} className="text-amber-700" aria-label={t("data:databaseEditors.editor.languages.incomplete")} />
-              ) : (
-                <Check size={14} className="text-nutrition-green" aria-label={t("data:databaseEditors.editor.languages.complete")} />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <LanguageTabs lng={lng} onLng={onLng} isIncomplete={(code) => missing.includes(code)} />
 
       {children}
 
