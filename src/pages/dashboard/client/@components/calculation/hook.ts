@@ -12,9 +12,6 @@ import {
 import type { EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import { MEASURE_IDS, type useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
 
-/** El que usa get_bmr en la base de datos cuando el cliente no tiene factor registrado */
-export const DEFAULT_ACTIVITY_FACTOR = 1.4;
-
 // Valores de partida mientras no hay pauta. Son opcionales: se pueden dejar vacíos
 const DEFAULT_PROTEIN_PER_KG = 1.5;
 const DEFAULT_FAT_PER_KG = 0.8;
@@ -37,7 +34,7 @@ type FormState = Omit<EnergyPlanInput, "formula"> & {
   isAthlete: boolean;
 };
 
-const initialState = (plan: EnergyPlan | undefined, measures: LatestMeasures): FormState =>
+const initialState = (plan: EnergyPlan | undefined, factor: number): FormState =>
   plan
     ? {
         formula: plan.formula,
@@ -52,7 +49,7 @@ const initialState = (plan: EnergyPlan | undefined, measures: LatestMeasures): F
     : {
         formula: null,
         basalOffset: 0,
-        activityFactor: measures[MEASURE_IDS.activityFactor]?.value ?? DEFAULT_ACTIVITY_FACTOR,
+        activityFactor: factor,
         goal: "maintain",
         adjustment: null,
         proteinPerKg: DEFAULT_PROTEIN_PER_KG,
@@ -63,14 +60,15 @@ const initialState = (plan: EnergyPlan | undefined, measures: LatestMeasures): F
 /** Estado del cálculo: parte de la pauta vigente, si la hay, y recalcula con cada cambio */
 export const useCalculation = ({
   body,
-  measures,
+  factor,
   plan,
 }: {
   body: BodyData;
-  measures: LatestMeasures;
+  /** El de partida, si no hay pauta: el registrado o el que pone la base por defecto */
+  factor: number;
   plan: EnergyPlan | undefined;
 }) => {
-  const [state, setState] = useState(() => initialState(plan, measures));
+  const [state, setState] = useState(() => initialState(plan, factor));
   const recommended = recommendedFormula(body, state.isAthlete);
 
   const input: EnergyPlanInput & { isAthlete: boolean } = useMemo(

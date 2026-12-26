@@ -726,7 +726,7 @@
             "overFormula": "{{kcal}} sobre la fórmula",
             "backToFormula": "Volver a la fórmula",
             "factor": "Factor de actividad",
-            "factorDefault": "Sin registrar: 1,4 por defecto",
+            "factorDefault": "Sin registrar: {{factor}} por defecto",
             "expenditure": "Gasto sin entreno",
             "goal": "Objetivo",
             "goals": {

@@ -160,7 +160,6 @@ export const ClientData = ({
             value={draft === null ? null : Number(draft)}
             onChange={setDraft}
             maxDecimals={1}
-            positive
             className="w-20"
           />
         )}

@@ -53,7 +53,6 @@ export const Macros = ({ calculation }: { calculation: CalculationState }) => {
               value={input.proteinPerKg}
               onChange={(proteinPerKg) => update({ proteinPerKg })}
               maxDecimals={2}
-              positive
               className="w-20"
             />,
           )}
@@ -65,7 +64,6 @@ export const Macros = ({ calculation }: { calculation: CalculationState }) => {
               value={input.fatPerKg}
               onChange={(fatPerKg) => update({ fatPerKg })}
               maxDecimals={2}
-              positive
               className="w-20"
             />,
           )}

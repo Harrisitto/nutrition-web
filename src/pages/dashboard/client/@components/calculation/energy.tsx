@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import { ENERGY_GOALS, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
-import { MEASURE_IDS } from "@src/services/tanstack/user/measures";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
-import type { CalculationState, LatestMeasures } from "./hook";
+import type { CalculationState } from "./hook";
 import { NumberField } from "./numberField";
 
 const Row = ({
@@ -53,10 +52,11 @@ const ResetButton = ({ onClick, children }: { onClick: () => void; children: Rea
 /** De la fórmula a la base del día, paso a paso. El valor de la fórmula siempre queda a la vista */
 export const Energy = ({
   calculation,
-  measures,
+  defaultFactor,
 }: {
   calculation: CalculationState;
-  measures: LatestMeasures;
+  /** El que pone la base si el cliente no tiene ninguno registrado; null si lo tiene */
+  defaultFactor: number | null;
 }) => {
   const { t } = useTranslation();
   const format = useFormat();
@@ -106,14 +106,17 @@ export const Energy = ({
             value={result.basalKcal}
             onChange={setBasal}
             disabled={!canCalculate}
-            positive
           />
         </Row>
         <Row
           label={t("data:clientPage.energy.factor")}
           note={
-            !measures[MEASURE_IDS.activityFactor] && (
-              <span className={hintStyle}>{t("data:clientPage.energy.factorDefault")}</span>
+            defaultFactor !== null && (
+              <span className={hintStyle}>
+                {t("data:clientPage.energy.factorDefault", {
+                  factor: format.number(defaultFactor, 2),
+                })}
+              </span>
             )
           }
         >
@@ -123,7 +126,6 @@ export const Energy = ({
             value={input.activityFactor}
             onChange={(activityFactor) => update({ activityFactor })}
             maxDecimals={2}
-            positive
           />
         </Row>
         <Row label={t("data:clientPage.energy.expenditure")} isTotal>
@@ -191,7 +193,6 @@ export const Energy = ({
             value={result.baseKcal}
             onChange={setBase}
             disabled={result.expenditureKcal === null}
-            positive
             className="w-24 text-lg"
           />
         </Row>

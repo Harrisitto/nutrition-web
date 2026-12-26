@@ -1,3 +1,5 @@
+import { KCAL_PER_GRAM } from "./macros";
+
 /**
  * Gasto sin entreno y objetivo de kcal de un cliente. Funciones puras: las usa la pestaña Cálculo
  * (pages/dashboard/client). Todas las kcal son por día y sin contar el entrenamiento, que se suma aparte.
@@ -15,8 +17,6 @@ export const SUGGESTED_ADJUSTMENT: Record<EnergyGoal, number> = {
   maintain: 0,
   gain: 300,
 };
-
-export const KCAL_PER_GRAM = { carbs: 4, protein: 4, fat: 9 } as const;
 
 export type Gender = "male" | "female";
 
@@ -154,15 +154,15 @@ export const macroTargets = (
   });
 
   const protein =
-    proteinPerKg === null ? null : fromGrams(proteinPerKg * weightKg, KCAL_PER_GRAM.protein);
+    proteinPerKg === null ? null : fromGrams(proteinPerKg * weightKg, KCAL_PER_GRAM.prot);
   const fat = fatPerKg === null ? null : fromGrams(fatPerKg * weightKg, KCAL_PER_GRAM.fat);
   const carbs =
     protein === null || fat === null
       ? null
       : fromGrams(
-          (baseKcal - protein.grams * KCAL_PER_GRAM.protein - fat.grams * KCAL_PER_GRAM.fat) /
-            KCAL_PER_GRAM.carbs,
-          KCAL_PER_GRAM.carbs,
+          (baseKcal - protein.grams * KCAL_PER_GRAM.prot - fat.grams * KCAL_PER_GRAM.fat) /
+            KCAL_PER_GRAM.hc,
+          KCAL_PER_GRAM.hc,
         );
 
   return { protein, fat, carbs };

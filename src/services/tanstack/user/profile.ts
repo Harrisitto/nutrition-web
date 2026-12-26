@@ -6,6 +6,7 @@ import { queryKeys } from '../keys'
 import { queryClient } from '../queryClient'
 import { useGetAuthSession } from '../auth/get'
 import { invalidateMacros } from './macros'
+import { invalidateMeasures } from './measures'
 import { useAppDispatch, useAppSelector } from '@src/store/store'
 import { setSelectedUserId } from '@src/store/slices/config/store'
 import { useCallback } from 'react'
@@ -185,9 +186,7 @@ export const useUpdateClientBasics = () => {
       })
       // El BMR de la planificacion tambien sale de estos datos
       invalidateMacros(clientId)
-      queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId: clientId }).user.measuresBase,
-      })
+      invalidateMeasures(clientId)
     },
     onError: addMutationError,
   })

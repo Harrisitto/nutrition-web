@@ -6,7 +6,7 @@ import {
   useFetchEnergyPlans,
   type EnergyPlan,
 } from "@src/services/tanstack/user/energyPlans";
-import { useFetchBmr } from "@src/services/tanstack/user/info";
+import { useFetchBmr, useFetchBmrBreakdown } from "@src/services/tanstack/user/info";
 import { useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { useFormat } from "../format";
@@ -24,14 +24,16 @@ export const Calculation = () => {
   const clientQuery = useFetchSingleUser();
   const measuresQuery = useFetchLatestMeasures();
   const plansQuery = useFetchEnergyPlans();
+  const today = new FromDate();
+  const basalQuery = useFetchBmrBreakdown({ startDate: today, endDate: today });
 
-  if (clientQuery.isError || measuresQuery.isError)
+  if (clientQuery.isError || measuresQuery.isError || basalQuery.isError)
     return (
       <p className="p-4 text-sm text-red-700" role="alert">
         {t("data:clientPage.loadError")}
       </p>
     );
-  if (!clientQuery.data || !measuresQuery.data || !plansQuery.data)
+  if (!clientQuery.data || !measuresQuery.data || !plansQuery.data || !basalQuery.data)
     return (
       <div className="flex w-full justify-center py-16">
         <AnimationLoading size={80} />
@@ -43,6 +45,7 @@ export const Calculation = () => {
       client={clientQuery.data}
       measures={measuresQuery.data}
       plans={plansQuery.data}
+      activityFactor={basalQuery.data}
     />
   );
 };
@@ -51,14 +54,16 @@ const CalculationForm = ({
   client,
   measures,
   plans,
+  activityFactor: { factor, isDefaultFactor },
 }: {
   client: ClientBasics;
   measures: LatestMeasures;
   plans: EnergyPlan[];
+  activityFactor: { factor: number; isDefaultFactor: boolean };
 }) => {
   const calculation = useCalculation({
     body: toBodyData(client, measures),
-    measures,
+    factor,
     plan: planInForce(plans),
   });
 
@@ -68,7 +73,7 @@ const CalculationForm = ({
       <ClientData client={client} measures={measures} body={calculation.body} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Formulas calculation={calculation} />
-        <Energy calculation={calculation} measures={measures} />
+        <Energy calculation={calculation} defaultFactor={isDefaultFactor ? factor : null} />
         <Macros calculation={calculation} />
         <SavePlan calculation={calculation} />
       </div>

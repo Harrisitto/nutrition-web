@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { parseAmount } from "@src/helpers/food";
 import { inputStyle } from "../../styles";
 import { useFormat } from "../format";
 
-/** "1,4", "1.4" o "-300"; null si está vacío y undefined si aún no es un número ("-", "1,") */
-const parse = (text: string): number | null | undefined => {
-  const clean = text.trim().replace(",", ".").replace("−", "-");
+/** Lo escrito: null si está vacío y undefined si no vale. Solo con `signed` admite el 0 y el signo ("-300") */
+const parse = (text: string, signed: boolean): number | null | undefined => {
+  const clean = text.trim();
   if (clean === "") return null;
-  const value = Number(clean);
-  return Number.isFinite(value) ? value : undefined;
+  const amount = parseAmount(signed ? clean.replace(/^[+−-]/, "") : clean, signed);
+  if (amount === null) return undefined;
+  return signed && /^[−-]/.test(clean) ? -amount : amount;
 };
 
 /**
@@ -19,7 +21,6 @@ export const NumberField = ({
   label,
   unit,
   signed = false,
-  positive = false,
   maxDecimals = 0,
   disabled,
   placeholder,
@@ -29,9 +30,8 @@ export const NumberField = ({
   onChange: (value: number | null) => void;
   label: string;
   unit?: string;
+  /** Admite cero y negativos, y enseña el signo */
   signed?: boolean;
-  /** No admite cero ni negativos */
-  positive?: boolean;
   maxDecimals?: number;
   disabled?: boolean;
   placeholder?: string;
@@ -45,23 +45,20 @@ export const NumberField = ({
     draft ??
     `${signed && value !== null && value > 0 ? "+" : ""}${text.replace(".", format.decimalSeparator)}`;
 
-  const isValid = (parsed: number | null | undefined) =>
-    parsed !== undefined && !(positive && parsed !== null && parsed <= 0);
-
   return (
     <span className="inline-flex items-center gap-1.5">
       <input
         type="text"
         inputMode={signed ? "text" : "decimal"}
         aria-label={label}
-        aria-invalid={draft !== null && !isValid(parse(draft))}
+        aria-invalid={draft !== null && parse(draft, signed) === undefined}
         value={shown}
         disabled={disabled}
         placeholder={placeholder}
         onChange={(event) => {
           setDraft(event.target.value);
-          const parsed = parse(event.target.value);
-          if (parsed !== undefined && isValid(parsed)) onChange(parsed);
+          const parsed = parse(event.target.value, signed);
+          if (parsed !== undefined) onChange(parsed);
         }}
         onBlur={() => setDraft(null)}
         className={`${inputStyle} ${className} text-right font-semibold tabular-nums`}

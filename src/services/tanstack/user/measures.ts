@@ -46,7 +46,7 @@ const updateMeasuresQueries = (
 };
 
 // El peso, el basal y el factor de actividad salen de las mediciones: se vuelven a pedir
-const invalidateMeasures = (userId: string | null) =>
+export const invalidateMeasures = (userId: string | null) =>
   queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.measuresBase });
 
 const upsertUserMeasureInQueries = (
@@ -129,11 +129,11 @@ export const useFetchUserMeasuresForDateRange = ({
   });
 };
 
-// Ids de catalog_measurements que usa el calculo de energia
+// Ids de catalog_measurements que usa el calculo de energia. PROVISIONAL: la base solo da el del factor de
+// actividad (catalog_measurements_select_activity_factor); estos tres deberian salir tambien de ella
 export const MEASURE_IDS = {
   weight: 1,
   height: 2,
-  activityFactor: 5,
   bodyFat: 7,
 } as const;
 

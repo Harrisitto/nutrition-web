@@ -5,6 +5,8 @@ export type MacroKey = "hc" | "prot" | "fat";
 
 export const MACRO_KEYS: readonly MacroKey[] = ["hc", "prot", "fat"];
 
+export const KCAL_PER_GRAM: Record<MacroKey, number> = { hc: KCAL_PER_HC_GRAM, prot: 4, fat: 9 };
+
 /**
  * Gramos de proteína, grasa e hidratos, con sus kcal.
  *
@@ -51,7 +53,10 @@ export class Macros {
   }
 
   get kcal(): number {
-    return this.explicitKcal ?? this.prot * 4 + this.fat * 9 + this.hc * KCAL_PER_HC_GRAM;
+    return (
+      this.explicitKcal ??
+      this.prot * KCAL_PER_GRAM.prot + this.fat * KCAL_PER_GRAM.fat + this.hc * KCAL_PER_GRAM.hc
+    );
   }
 
   /** La forma en la que se mandan a la base de datos */
