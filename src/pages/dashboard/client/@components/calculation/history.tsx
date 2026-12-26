@@ -1,6 +1,14 @@
 import { useTranslation } from "react-i18next";
-import FromDate from "@src/helpers/dates";
-import { planInForce, sortPlans, type EnergyPlan } from "@src/services/tanstack/user/energyPlans";
+import { Trash2 } from "lucide-react";
+import { deleteButtonStyle } from "@src/components/styles";
+import {
+  hasStarted,
+  planInForce,
+  sortPlans,
+  useDeleteEnergyPlan,
+  type EnergyPlan,
+} from "@src/services/tanstack/user/energyPlans";
+import { useNotification } from "@src/store/slices/notification/hook";
 import {
   hintStyle,
   mutedTagStyle,
@@ -12,12 +20,21 @@ import { useFormat } from "../format";
 
 const cellStyle = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
 
-/** Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una */
+/**
+ * Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una. Las que aún no han
+ * empezado se pueden borrar
+ */
 export const History = ({ plans }: { plans: EnergyPlan[] }) => {
   const { t } = useTranslation();
   const format = useFormat();
   const current = planInForce(plans);
-  const today = new FromDate().save();
+  const deletePlan = useDeleteEnergyPlan();
+  const { addMutationError } = useNotification();
+
+  const remove = (plan: EnergyPlan) => {
+    const message = t("data:clientPage.history.deleteConfirm", { date: format.date(plan.from) });
+    if (window.confirm(message)) deletePlan.mutate(plan.id, { onError: addMutationError });
+  };
 
   return (
     <section className={sectionStyle} aria-labelledby="calculation-history">
@@ -46,6 +63,7 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
                 <th scope="col" className="px-3 py-1 text-left font-medium">
                   {t("data:clientPage.history.reason")}
                 </th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -57,7 +75,7 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
                       {plan.id === current?.id && (
                         <span className={tagStyle}>{t("data:clientPage.history.inForce")}</span>
                       )}
-                      {plan.from > today && (
+                      {!hasStarted(plan) && (
                         <span className={mutedTagStyle}>{t("data:clientPage.history.scheduled")}</span>
                       )}
                     </span>
@@ -91,6 +109,20 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
                     {plan.fatPerKg === null ? "–" : format.number(plan.fatPerKg, 2)}
                   </td>
                   <td className="min-w-40 px-3 py-2">{plan.reason || "–"}</td>
+                  <td className="px-1 text-right">
+                    {!hasStarted(plan) && (
+                      <button
+                        type="button"
+                        className={deleteButtonStyle}
+                        disabled={deletePlan.isPending}
+                        onClick={() => remove(plan)}
+                        aria-label={t("data:clientPage.history.delete")}
+                        title={t("data:clientPage.history.delete")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

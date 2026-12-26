@@ -753,7 +753,7 @@
             "none": "Sin pauta guardada",
             "inForceSince": "Pauta desde",
             "saveTitle": "Guardar como pauta",
-            "saveHint": "Vale desde la fecha que pongas hasta la siguiente. Las semanas anteriores no cambian.",
+            "saveHint": "Vale desde la fecha que pongas, hoy o más adelante, hasta la siguiente. Las semanas anteriores no cambian.",
             "from": "Desde",
             "reason": "Motivo (opcional)",
             "reasonPlaceholder": "Por ejemplo: no baja de peso en tres semanas",
@@ -774,7 +774,9 @@
             "fat": "G (g/kg)",
             "reason": "Motivo",
             "inForce": "Vigente",
-            "scheduled": "Programada"
+            "scheduled": "Programada",
+      "delete": "Borrar pauta",
+      "deleteConfirm": "¿Borrar la pauta que empieza el {{date}}?"
         }
     },
     "macronutrients": {

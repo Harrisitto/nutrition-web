@@ -13,7 +13,8 @@ export const SavePlan = ({ calculation }: { calculation: CalculationState }) => 
   const { t } = useTranslation();
   const insertPlan = useInsertEnergyPlan();
   const { addFormSubmitSucess, addMutationError } = useNotification();
-  const [from, setFrom] = useState(() => new FromDate().save());
+  const today = new FromDate().save();
+  const [from, setFrom] = useState(today);
   const [reason, setReason] = useState("");
 
   const { input, result, body } = calculation;
@@ -23,7 +24,7 @@ export const SavePlan = ({ calculation }: { calculation: CalculationState }) => 
     baseKcal !== null &&
     baseKcal > 0 &&
     isActivityFactorValid(input.activityFactor) &&
-    from !== "";
+    from >= today;
 
   const save = () => {
     if (!canSave) return;
@@ -66,6 +67,7 @@ export const SavePlan = ({ calculation }: { calculation: CalculationState }) => 
           <input
             type="date"
             required
+            min={today}
             value={from}
             onChange={(event) => setFrom(event.target.value)}
             className={inputStyle}

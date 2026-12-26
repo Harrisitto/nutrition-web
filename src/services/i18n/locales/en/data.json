@@ -751,7 +751,7 @@
             "none": "No saved plan",
             "inForceSince": "Plan since",
             "saveTitle": "Save as plan",
-            "saveHint": "Valid from the date you set until the next one. Previous weeks do not change.",
+            "saveHint": "Valid from the date you set, today or later, until the next one. Previous weeks do not change.",
             "from": "From",
             "reason": "Reason (optional)",
             "reasonPlaceholder": "For example: no weight loss in three weeks",
@@ -772,7 +772,9 @@
             "fat": "F (g/kg)",
             "reason": "Reason",
             "inForce": "In force",
-            "scheduled": "Scheduled"
+            "scheduled": "Scheduled",
+      "delete": "Delete plan",
+      "deleteConfirm": "Delete the plan that starts on {{date}}?"
         }
     },
     "macronutrients": {
