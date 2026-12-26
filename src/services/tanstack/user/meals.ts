@@ -464,8 +464,8 @@ export type CopiedMeals = { clientId: string; copies: Json[] };
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
  * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
- * La receta se copia con sus cantidades y su candado si lo lleva o con `keepRecipe`; si no, la base de datos elige otra
- * para los mismos macros. Devuelve lo que necesita `useUndoCopyMeal`
+ * Con `keepRecipe` se copia tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige otra
+ * receta para los mismos macros, sin candado. Devuelve lo que necesita `useUndoCopyMeal`
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);

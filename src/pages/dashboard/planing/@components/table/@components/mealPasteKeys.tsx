@@ -6,7 +6,7 @@ import { useMealTarget } from "../hooks/mealTarget";
 
 /**
  * Qué se copia al pegar una comida o, con `isDrop`, al soltarla: sin más, otra receta para el mismo objetivo; con
- * Mayús, la misma. Con candado la receta se mantiene siempre, así que solo hay una opción
+ * Mayús, la misma. Igual con candado que sin él
  */
 const MealPasteKeys = ({ meal, isDrop }: { meal: PlannedMeal; isDrop: boolean }) => {
   const { t } = useTranslation();
@@ -16,20 +16,17 @@ const MealPasteKeys = ({ meal, isDrop }: { meal: PlannedMeal; isDrop: boolean })
   const shift = t("data:dashboardTable.actions.shift");
   const plain = isDrop ? t("data:dashboardTable.actions.drop") : pasteKey;
 
-  const sameRecipe = {
-    shortcut: isDrop ? shift : `${shift} ${pasteKey}`,
-    // Sin receta, "Comida libre"
-    text: meal.recipeId === null ? meal.recipeName : t("data:dashboardTable.actions.pasteSameRecipe"),
-  };
-  const options = meal.isFixed
-    ? [{ ...sameRecipe, shortcut: plain }]
-    : [
-        {
-          shortcut: plain,
-          text: [t("data:dashboardTable.actions.pasteOtherRecipe"), mealTarget(meal)].filter(Boolean).join(" · "),
-        },
-        sameRecipe,
-      ];
+  const options = [
+    {
+      shortcut: plain,
+      text: [t("data:dashboardTable.actions.pasteOtherRecipe"), mealTarget(meal)].filter(Boolean).join(" · "),
+    },
+    {
+      shortcut: isDrop ? shift : `${shift} ${pasteKey}`,
+      // Sin receta, "Comida libre"
+      text: meal.recipeId === null ? meal.recipeName : t("data:dashboardTable.actions.pasteSameRecipe"),
+    },
+  ];
 
   return (
     <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5">

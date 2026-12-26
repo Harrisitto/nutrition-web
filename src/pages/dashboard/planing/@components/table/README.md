@@ -106,7 +106,7 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   clicks y se oculta con un editor abierto y donde no se puede pegar (`canPasteInto`). En la celda
   copiada dice "Copiado". En otra, si es una comida, qué pega cada tecla
   ([@components/mealPasteKeys.tsx](@components/mealPasteKeys.tsx)): sola, otra receta para el mismo objetivo; con
-  Mayús, la misma; con candado, solo la misma. En las demás filas, el texto de
+  Mayús, la misma. Igual con candado que sin él. En las demás filas, el texto de
   `RowInfo.getDisplayText(date)`: etiqueta de la fila y valor. Una fila cuyo valor no es legible le pasa un
   conversor con `addDisplayFormat` (la de documento convierte el id en el nombre).
   Al arrastrar una comida sale la misma etiqueta sobre la celda de debajo, con lo que pasa al soltarla y al soltarla
@@ -415,9 +415,9 @@ si se les pone una receta hay que quitarlos a mano.
   (una sola transacción: si algo falla no se guarda nada), en
   [hooks/copyMeal.ts](hooks/copyMeal.ts) y `services/tanstack/user/{meals,clone}.ts`:
   - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta, el
-    comentario y los adicionales; lo que tuviera el destino se sustituye. La receta se copia con sus cantidades si
-    lleva candado (que se mantiene) o si se suelta o se pega con Mayús (`keepRecipe`); si no, la base de datos elige
-    otra para la misma pauta. El aviso lleva 5 s un botón «Deshacer» (`useUndoCopyMeal` →
+    comentario y los adicionales; lo que tuviera el destino se sustituye. Si se suelta o se pega con Mayús
+    (`keepRecipe`) va tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige otra receta
+    para la misma pauta y queda sin candado, aunque el origen lo lleve. El aviso lleva 5 s un botón «Deshacer» (`useUndoCopyMeal` →
     `user_planning_meals_undo_copy`): cada comida de destino vuelve a estar como antes de copiar (receta, cantidades,
     candado, comentario y pauta) o se quita si no la había. Solo se deshace la última copia, y si la comida ha
     cambiado después la base de datos no la toca y sale un error.
