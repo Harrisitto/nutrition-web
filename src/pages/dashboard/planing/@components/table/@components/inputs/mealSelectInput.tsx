@@ -12,6 +12,7 @@ import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
   useSaveMealIngredients,
+  toDraftIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "./default/selectInput";
@@ -101,12 +102,7 @@ const MealTypeForm = ({
   const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   const savedIngredients = useMemo<DraftMealIngredient[]>(
     () =>
-      filterMealIngredients(weekIngredients, { date: date.save(), mealId }).map((el) => ({
-        recipeId: el.recipe_id,
-        ingredientId: el.ingredient_id,
-        amount: el.amount,
-        unitId: el.unit_id,
-      })),
+      filterMealIngredients(weekIngredients, { date: date.save(), mealId }).map(toDraftIngredient),
     [weekIngredients, date, mealId],
   );
 

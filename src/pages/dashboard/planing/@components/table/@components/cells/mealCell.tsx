@@ -3,7 +3,7 @@ import type FromDate from "@src/helpers/dates";
 import { cleanAmount } from "@src/helpers/food";
 import { Lock, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useUnitLabel } from "@src/services/tanstack/data/ingredients";
+import { mealIngredientName, useUnitLabel } from "@src/services/tanstack/data/ingredients";
 import { useHoverAnchor } from "@src/pages/dashboard/planing/@components/shared/hooks/hoverAnchor";
 import type { MealRowInfo } from "../../rowInfo";
 import MealTypeEditor from "../inputs/mealSelectInput";
@@ -54,10 +54,9 @@ const CellMeal = ({
   const extras = meal?.extras ?? [];
   const recipeName = meal?.recipeName;
   const recipeComment = meal?.comment;
-  const ingredientLines = extras.map((el) => {
-    const name = el.ingredient?.name ?? "-";
-    return `${name} · ${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`;
-  });
+  const ingredientLines = extras.map(
+    (el) => `${mealIngredientName(el)} · ${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`,
+  );
   const isFixedRecipe = !!meal?.isFixed;
   const colorClass = meal
     ? getKcalColorClass(meal.kcal)

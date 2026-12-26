@@ -279,6 +279,7 @@ const RecipeSelectEditor = ({
         ingredientId,
         amount,
         unitId,
+        product: null,
       }));
   // Lo cambiado a mano, que se guarda con la comida: las líneas de cada receta y los adicionales, que son de la
   // comida y siguen al mirar otra

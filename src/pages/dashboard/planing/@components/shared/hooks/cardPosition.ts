@@ -19,9 +19,18 @@ export const useCardPosition = (
   const [top, setTop] = useState(anchor.top);
 
   useLayoutEffect(() => {
-    const height = ref.current?.offsetHeight ?? 0;
-    const centered = anchor.top + anchor.height / 2 - height / 2;
-    setTop(Math.max(MARGIN, Math.min(centered, window.innerHeight - height - MARGIN)));
+    const card = ref.current;
+    if (!card) return;
+    const place = () => {
+      const height = card.offsetHeight;
+      const centered = anchor.top + anchor.height / 2 - height / 2;
+      setTop(Math.max(MARGIN, Math.min(centered, window.innerHeight - height - MARGIN)));
+    };
+    place();
+    // También al crecer sin que cambie `contentKey`: abrir la búsqueda de un producto sacaría los botones de la ventana
+    const observer = new ResizeObserver(place);
+    observer.observe(card);
+    return () => observer.disconnect();
   }, [anchor, contentKey]);
 
   const fitsRight = anchor.right + GAP + width + MARGIN <= window.innerWidth;

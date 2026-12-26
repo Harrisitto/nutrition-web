@@ -241,6 +241,14 @@ catálogo (las recetas del catálogo no valen en ese tipo). La receta se copia c
 escala); las macros de la comida son las de la receta. Las 54 comidas viejas del tipo 23 conservan sus adicionales:
 si se les pone una receta hay que quitarlos a mano.
 
+A cualquier línea (de la receta o adicional) se le puede poner un producto concreto de Open Food Facts
+(`product_id`, su código de barras) con el botón del código de barras
+([mealPreview/productField.tsx](@components/mealPreview/productField.tsx)): se escribe o se lee el código, se busca en
+`catalog_food_products` (`services/tanstack/data/foodProducts.ts`) y "Usar producto" (o Enter otra vez) lo pone. Solo
+cambia los macros, que pasan a ser los del producto por 100 g: las cantidades, las unidades y lo pautado no cambian. Al
+cambiar o volver a poner la receta, sus líneas lo pierden (la base de datos las copia de nuevo); los adicionales lo
+conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
+
 - [inputs/mealSelectInput.tsx](@components/inputs/mealSelectInput.tsx) es el editor de la comida: una vacía se
   abre en la lista de tipos y una ya puesta, en las recetas de su opción ("Cambiar tipo" vuelve a la lista). El clic
   derecho en la celda la abre siempre en la lista (`startInTypes`). La opción que ya tiene la comida (su tipo más
@@ -338,7 +346,8 @@ si se les pone una receta hay que quitarlos a mano.
   en la ventana de recetas, el lápiz y "Añadir alimento". Guarda solo lo cambiado (por
   fila, `recipeId`-alimento) encima de las filas de partida: las líneas que llegan o se refrescan con la ficha abierta
   aparecen sin perder lo escrito, y cada receta conserva sus cambios al ir y volver. Lee lo escrito (coma o punto,
-  `parseAmount`) y da las filas (cada una con su `initial`, como era de partida), si valen, si hay cambios, si difiere
+  `parseAmount`) y el producto puesto en cada fila (`setProduct`; no se pierde al cambiar la cantidad o la unidad), y
+  da las filas (cada una con su `initial`, como era de partida), si valen, si hay cambios, si difiere
   de la receta, los macros y lo que se guarda. Recibe al crearse de dónde salen los alimentos (`foodOf`) y las líneas
   de la receta (`mealLines`). El estado es `useMealDraft`
   ([hooks/mealDraft.ts](hooks/mealDraft.ts)). Si no se pueden pedir las líneas de la receta

@@ -7,11 +7,13 @@ import {
   useFetchCustomIngredients,
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
+import type { FoodProduct } from "@src/services/tanstack/data/foodProducts";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
 import LeaveWarning from "./default/leaveWarning";
 import { useLeaveGuard } from "../../hooks/leaveGuard";
 import MealTotals from "../mealPreview/mealTotals";
+import ProductField from "../mealPreview/productField";
 import { useMealDraft } from "../../hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
@@ -32,6 +34,7 @@ const DraftIngredientRow = ({
   isNew,
   onChangeAmount,
   onChangeUnit,
+  onChangeProduct,
   onRemove,
   onRestore,
   onEnter,
@@ -42,6 +45,7 @@ const DraftIngredientRow = ({
   isNew: boolean;
   onChangeAmount: (amount: string) => void;
   onChangeUnit: (unitId: number) => void;
+  onChangeProduct: (product: FoodProduct | null) => void;
   onRemove: () => void;
   onRestore: () => void;
   /** Enter en la cantidad: vuelta al buscador */
@@ -67,7 +71,7 @@ const DraftIngredientRow = ({
         isNew ? "border-nutrition-green bg-nutrition-green/20" : "border-nutrition-green/20 bg-white-green/40"
       } ${isRemovedLine ? "opacity-60" : ""}`}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold text-dark-green">
             {ingredient?.name ?? "-"}
@@ -102,6 +106,9 @@ const DraftIngredientRow = ({
         <div className="flex w-24 shrink-0">
           <UnitSelect ingredient={ingredient} unitId={row.unitId} onChange={onChangeUnit} />
         </div>
+        {!isRemovedLine && (
+          <ProductField product={row.product} name={ingredient?.name ?? "-"} onChange={onChangeProduct} />
+        )}
         {isRemovedLine ? (
           <button
             type="button"
@@ -203,7 +210,7 @@ const IngredientsEditor = ({
   const addIngredient = (ingredient: CustomIngredient) => {
     const serving = new Food(ingredient).serving;
     if (addedIds.has(ingredient.id) || !serving) return;
-    const row = { recipeId: null, ingredientId: ingredient.id, ...serving };
+    const row = { recipeId: null, ingredientId: ingredient.id, product: null, ...serving };
     setDraft(draft.add(row));
     setNewKey(MealDraft.key(row));
   };
@@ -227,6 +234,7 @@ const IngredientsEditor = ({
       isNew={MealDraft.key(row) === newKey}
       onChangeAmount={(text) => setDraft(draft.write(row, text))}
       onChangeUnit={(unitId) => setDraft(draft.setUnit(row, unitId))}
+      onChangeProduct={(product) => setDraft(draft.setProduct(row, product))}
       onRemove={() => setDraft(draft.remove(row))}
       onRestore={() => setDraft(draft.restore(row))}
       onEnter={backToSearch}

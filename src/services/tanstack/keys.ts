@@ -230,6 +230,8 @@ export const queryKeys = ({
     scoredRaceIngredients: ["data", "scoredRaceIngredients", userId, searchStr],
     customIngredientsBase: ["data", "customIngredients"],
     customIngredients: ["data", "customIngredients", language],
+    // Producto de Open Food Facts buscado por su código de barras
+    foodProduct: (barcode: string) => ["data", "foodProduct", language, barcode],
     units: ["data", "units", language],
     raceLandmarks: ["data", "raceLandmarks", language],
     // Editor de recetas del catálogo (database editors): prefijo de la lista, cada receta y sus tipos

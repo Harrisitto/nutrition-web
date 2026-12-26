@@ -233,7 +233,16 @@
             "searchHint": "Search food (Enter adds the first one)",
             "mealTotal": "Meal",
             "difference": "Difference",
-            "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g"
+            "differenceHint": "Green: within the margin a recipe needs to fit the type, ±10 %, at least ±2 g",
+            "product": {
+                "button": "Product by barcode: {{name}}",
+                "barcode": "Barcode",
+                "search": "Search",
+                "invalid": "A barcode has 8 to 14 digits",
+                "notFound": "Product {{barcode}} is not in the products table",
+                "use": "Use product",
+                "remove": "Remove product"
+            }
         },
         "currentMacros": "Meal macros",
         "recipeComment": {

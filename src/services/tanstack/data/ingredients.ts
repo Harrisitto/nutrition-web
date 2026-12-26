@@ -5,6 +5,7 @@ import { supabase } from "@src/services/supabase/client";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import { queryKeys } from "../keys";
+import { selectFoodProduct, toFoodProduct, type FoodProduct } from "./foodProducts";
 import { invalidateMacros } from "../user/macros";
 
 const INGREDIENTS_TABLE = "catalog_ingredients" as const;
@@ -21,6 +22,8 @@ const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
  * Un adicional y una línea pueden tener el mismo ingrediente: se distinguen por recipe_id.
  * El catálogo (catalog_ingredients) da los macros por 100 g y catalog_ingredient_units los
  * gramos de cada unidad, así que los de la fila se calculan con `Food.macros` (helpers/food.ts).
+ * Una fila puede llevar además un producto concreto (`product_id`, código de barras): sus macros por
+ * 100 g mandan sobre los del alimento; las unidades, los gramos y las cantidades siguen siendo los del alimento.
  */
 
 // `name` es JSON por idioma: se pide ya traducido. prot/hc con los nombres de Macros
@@ -29,7 +32,7 @@ export const selectIngredient = (language: ReturnType<typeof useLanguageCode>) =
 
 const selectMealIngredient = (language: ReturnType<typeof useLanguageCode>) =>
   // El hint desambigua: hay dos FK hacia el catálogo (ingredient_id y la compuesta ingredient_id+unit_id)
-  `*, ingredient: ${INGREDIENTS_TABLE}!client_meal_ingredients_ingredient_id_fkey(${selectIngredient(language)})` as const;
+  `*, ingredient: ${INGREDIENTS_TABLE}!client_meal_ingredients_ingredient_id_fkey(${selectIngredient(language)}), product: catalog_food_products!client_meal_ingredients_product_id_fkey(${selectFoodProduct})` as const;
 
 export type CustomIngredient = NonNullable<
   ReturnType<typeof useFetchCustomIngredients>["data"]
@@ -127,7 +130,10 @@ export const useFetchMealIngredientsForDate = ({ date }: { date?: FromDate } = {
       if (error) {
         throw error;
       }
-      return data;
+      return data.map(({ product, ...row }) => ({
+        ...row,
+        product: product ? toFoodProduct(product, language) : null,
+      }));
     },
     enabled: !!userId,
   });
@@ -163,6 +169,23 @@ export type DraftMealIngredient = {
   ingredientId: number;
   amount: number;
   unitId: number;
+  /** Producto concreto: sus macros mandan sobre los del alimento; la cantidad no cambia */
+  product: FoodProduct | null;
+};
+
+/** La fila guardada como fila del borrador */
+export const toDraftIngredient = (row: MealIngredient): DraftMealIngredient => ({
+  recipeId: row.recipe_id,
+  ingredientId: row.ingredient_id,
+  amount: row.amount,
+  unitId: row.unit_id,
+  product: row.product,
+});
+
+/** Nombre de una fila guardada, con su producto si lo lleva */
+export const mealIngredientName = ({ ingredient, product }: Pick<MealIngredient, "ingredient" | "product">) => {
+  const name = ingredient?.name ?? "-";
+  return product ? `${name} (${product.label})` : name;
 };
 
 const sameRow = (a: DraftMealIngredient, b: DraftMealIngredient) =>
@@ -203,13 +226,18 @@ export const useSaveMealIngredients = () => {
       const changedLines = ingredients.filter((row) => {
         if (row.recipeId === null) return false;
         const before = saved.find((s) => sameRow(s, row));
-        return !before || before.amount !== row.amount || before.unitId !== row.unitId;
+        return (
+          !before ||
+          before.amount !== row.amount ||
+          before.unitId !== row.unitId ||
+          before.product?.barcode !== row.product?.barcode
+        );
       });
       const updates = await Promise.all(
         changedLines.map((row) =>
           supabase
             .from(MEAL_INGREDIENTS_TABLE)
-            .update({ amount: row.amount, unit_id: row.unitId })
+            .update({ amount: row.amount, unit_id: row.unitId, product_id: row.product?.barcode ?? null })
             .eq("client_id", userId)
             .eq("date", day)
             .eq("meal_id", mealId)
@@ -236,13 +264,14 @@ export const useSaveMealIngredients = () => {
       const { data, error } = await supabase
         .from(MEAL_INGREDIENTS_TABLE)
         .insert(
-          extras.map(({ ingredientId, amount, unitId }) => ({
+          extras.map(({ ingredientId, amount, unitId, product }) => ({
             client_id: userId,
             date: day,
             meal_id: mealId,
             ingredient_id: ingredientId,
             amount,
             unit_id: unitId,
+            product_id: product?.barcode ?? null,
           })),
         )
         .select("*");

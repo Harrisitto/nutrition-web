@@ -3,6 +3,7 @@ import type FromDate from "@src/helpers/dates";
 import { cleanAmount } from "@src/helpers/food";
 import {
   filterMealIngredients,
+  mealIngredientName,
   useFetchMealIngredientsForDate,
   useUnitLabel,
   type MealIngredient,
@@ -33,7 +34,7 @@ export const useMealPreview = ({ date, mealId }: { date: FromDate; mealId: numbe
   );
 
   const toLine = (el: MealIngredient): MealPreviewLine => {
-    const name = el.ingredient?.name ?? "-";
+    const name = mealIngredientName(el);
     const amount = `${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`;
     return { id: el.ingredient_id, name, amount };
   };

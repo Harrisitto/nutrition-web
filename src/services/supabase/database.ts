@@ -277,16 +277,28 @@ type ViewOverrides = {
             }
             // amount in unit_id of that ingredient (catalog_ingredient_units). recipe_id (read-only): line of the
             // meal's recipe, removed with amount 0; NULL = extra. Only extras are inserted or deleted
+            // product_id (and its relationship): by hand until types.ts is regenerated; migration
+            // 20261226150000_client_meal_product.sql. The product only changes the macros
             user_planning_meal_ingredients: {
                 Row: {
                     client_id: string; date: string; meal_id: number; ingredient_id: number
                     amount: number; unit_id: number; cooking_method_id: number; recipe_id: number | null
+                    product_id: string | null
                 }
                 Insert: {
                     client_id: string; date: string; meal_id: number; ingredient_id: number
-                    amount: number; unit_id?: number; cooking_method_id?: number
+                    amount: number; unit_id?: number; cooking_method_id?: number; product_id?: string | null
                 }
-                Update: { amount?: number; unit_id?: number; cooking_method_id?: number }
+                Update: { amount?: number; unit_id?: number; cooking_method_id?: number; product_id?: string | null }
+                Relationships: [
+                    ...Views['user_planning_meal_ingredients']['Relationships'],
+                    { foreignKeyName: "client_meal_ingredients_product_id_fkey"; columns: ["product_id"]; isOneToOne: false
+                      referencedRelation: "catalog_food_products"; referencedColumns: ["barcode"] },
+                ]
+            }
+            // name is jsonb by language
+            catalog_food_products: {
+                Row: { name: LocalizedText }
             }
             nutri_predefined_days: {
                 Row: {

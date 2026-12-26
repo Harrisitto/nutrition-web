@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { MealDraft } from "@src/helpers/mealDraft";
 import { useUnitLabel, type CustomIngredient } from "@src/services/tanstack/data/ingredients";
+import ProductField from "./productField";
 
 interface MealAmountFieldsProps {
   draft: MealDraft;
@@ -43,15 +44,15 @@ const MealAmountFields = ({
   return (
     <div className="space-y-2">
       {rows.length > 0 ? (
-        // Una rejilla para toda la lista (nombre, cantidad, unidad, botón): la columna de la unidad mide lo que la más
-        // larga de la lista, hasta 72 px ("Cacito (scoop)" pasa a dos líneas). Las cantidades quedan alineadas y la
+        // Una rejilla para toda la lista (nombre, cantidad, unidad, producto, botón): la columna de la unidad mide lo
+        // que la más larga de la lista, hasta 72 px ("Cacito (scoop)" pasa a dos líneas). Las cantidades quedan alineadas y la
         // papelera junto a la unidad, sin el hueco de un ancho fijo
-        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-1 divide-y divide-nutrition-green/10 text-xs text-text-body">
+        <ul className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] gap-x-1 divide-y divide-nutrition-green/10 text-xs text-text-body">
           {rows.map((row, index) => {
             const name = foodOf(row.ingredientId)?.name ?? "-";
             const isRemoved = row.recipeId !== null && row.isValid && row.amount === 0;
             return (
-              <li key={MealDraft.key(row)} className="col-span-4 grid grid-cols-subgrid items-center py-1">
+              <li key={MealDraft.key(row)} className="col-span-5 grid grid-cols-subgrid items-center py-1">
                 <span className="flex min-w-0 items-center gap-1.5 pr-2">
                   <span className={`min-w-0 truncate ${isRemoved ? "opacity-60" : ""}`}>{name}</span>
                   {isRemoved && (
@@ -91,6 +92,14 @@ const MealAmountFields = ({
                     {unitLabel(row.unitId)}
                   </span>
                 </label>
+                {!isRemoved && (
+                  <ProductField
+                    product={row.product}
+                    name={name}
+                    onChange={(product) => onChange(draft.setProduct(row, product))}
+                    skipTab
+                  />
+                )}
                 {isRemoved ? (
                       <button
                         type="button"
@@ -99,7 +108,8 @@ const MealAmountFields = ({
                         onClick={() => onChange(draft.restore(row))}
                         title={t("data:dashboardTable.ingredients.restore")}
                         aria-label={`${t("data:dashboardTable.ingredients.restore")}: ${name}`}
-                        className={`${rowButtonStyle} text-dark-green hover:bg-nutrition-green/10`}
+                        // Sin botón de producto, sigue en la última columna
+                        className={`${rowButtonStyle} col-start-5 text-dark-green hover:bg-nutrition-green/10`}
                       >
                         <RotateCcw className="size-3.5" aria-hidden />
                       </button>

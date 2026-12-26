@@ -1,5 +1,6 @@
 import { cleanAmount, Food, parseAmount, recipeMacros } from "./food";
 import type { Macros } from "./macros";
+import type { FoodProduct } from "@src/services/tanstack/data/foodProducts";
 import type { CustomIngredient, DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import type { MealRecipeLine } from "@src/services/tanstack/user/meals";
 
@@ -14,6 +15,8 @@ type Change = {
   grams?: number;
   /** Adicional quitado */
   removed?: boolean;
+  /** Producto puesto o quitado (null); undefined: el de partida */
+  product?: FoodProduct | null;
 };
 
 export type MealDraftEdits = {
@@ -27,7 +30,7 @@ export type MealDraftRow = DraftMealIngredient & {
   /** false: lo escrito no vale y `amount` es la de antes de escribir */
   isValid: boolean;
   /** La fila de partida; un alimento añadido no la tiene */
-  initial?: { amount: number; unitId: number };
+  initial?: { amount: number; unitId: number; product: FoodProduct | null };
 };
 
 /** Lo que el borrador no cambia pero necesita saber de la comida */
@@ -53,7 +56,8 @@ const toRow = (from: DraftMealIngredient, change: Change, initial?: DraftMealIng
     amount: written ?? amount,
     text,
     isValid: written !== null,
-    initial: initial && { amount: initial.amount, unitId: initial.unitId },
+    product: change.product === undefined ? from.product : change.product,
+    initial: initial && { amount: initial.amount, unitId: initial.unitId, product: initial.product },
   };
 };
 
@@ -62,7 +66,8 @@ const toRow = (from: DraftMealIngredient, change: Change, initial?: DraftMealIng
  * cambiado (`edits`). Inmutable: cada cambio devuelve otro borrador. Como solo guarda los cambios, las líneas que
  * llegan o se refrescan después aparecen sin perderlos, y los de otra receta se conservan aunque no estén en `base`.
  * Las líneas de la receta van en la unidad de cada una, que puede ser la que eligió el cliente.
- * Una línea de la receta quitada se queda a 0; un adicional quitado desaparece
+ * Una línea de la receta quitada se queda a 0; un adicional quitado desaparece.
+ * Una fila puede llevar un producto concreto: solo cambia sus macros y se conserva con el resto de cambios
  */
 export class MealDraft {
   static readonly key = keyOf;
@@ -122,8 +127,14 @@ export class MealDraft {
   }
 
   write(row: MealDraftRow, text: string) {
-    const { amount, unitId } = this.edits.changes[keyOf(row)] ?? {};
-    return this.with({ [keyOf(row)]: { amount, unitId, text } });
+    const { amount, unitId, product } = this.edits.changes[keyOf(row)] ?? {};
+    return this.with({ [keyOf(row)]: { amount, unitId, product, text } });
+  }
+
+  /** Pone o quita (null) el producto de una fila, sin tocar lo demás cambiado en ella */
+  setProduct(row: MealDraftRow, product: FoodProduct | null) {
+    const key = keyOf(row);
+    return this.with({ [key]: { ...this.edits.changes[key], product } });
   }
 
   /** La misma cantidad de alimento en otra unidad. Si lo escrito no vale, solo cambia la unidad */
@@ -134,14 +145,14 @@ export class MealDraft {
     if (!food || !row.isValid) return this.with({ [key]: { ...change, unitId } });
     const grams = change?.grams ?? food.grams(row.amount, row.unitId);
     const amount = food.amountFor(grams, unitId) ?? row.amount;
-    return this.with({ [key]: { amount, unitId, grams } });
+    return this.with({ [key]: { amount, unitId, grams, product: change?.product } });
   }
 
   remove(row: MealDraftRow) {
     const key = keyOf(row);
     return row.recipeId === null
       ? this.with({ [key]: { removed: true } }, this.edits.added.filter((el) => keyOf(el) !== key))
-      : this.with({ [key]: { amount: 0, unitId: row.unitId } });
+      : this.with({ [key]: { amount: 0, unitId: row.unitId, product: this.edits.changes[key]?.product } });
   }
 
   /**
@@ -153,7 +164,9 @@ export class MealDraft {
     const amount = source?.amount ?? this.food(row.ingredientId)?.unit(row.unitId)?.default_amount;
     // Sin el alimento no se sabe cuánto ponerle
     if (amount === undefined) return this;
-    return this.with({ [keyOf(row)]: { amount, unitId: source?.unitId ?? row.unitId } });
+    const key = keyOf(row);
+    const product = this.edits.changes[key]?.product;
+    return this.with({ [key]: { amount, unitId: source?.unitId ?? row.unitId, product } });
   }
 
   add(row: DraftMealIngredient) {
@@ -170,20 +183,25 @@ export class MealDraft {
     const changes = Object.entries(editor.edits.changes).map(([key, change]) => {
       const row = editor.rows.find((el) => keyOf(el) === key);
       // La fila entera: en el editor, lo que no se ha tocado sale de las filas de este, no de su `base`
-      return [key, row ? { ...change, amount: row.amount, unitId: row.unitId, text: row.text } : change];
+      const whole = row && { amount: row.amount, unitId: row.unitId, text: row.text, product: row.product };
+      return [key, whole ? { ...change, ...whole } : change];
     });
     return withAdded.with(Object.fromEntries(changes));
   }
 
   /** Las líneas de la receta, con las cantidades que lleva en el objetivo y cada una en su unidad */
   applyRecipe() {
-    const changes = this.recipeRows.map((row) => [keyOf(row), { amount: this.recipeAmount(row), unitId: row.unitId }]);
+    const changes = this.recipeRows.map((row) => {
+      const key = keyOf(row);
+      const product = this.edits.changes[key]?.product;
+      return [key, { amount: this.recipeAmount(row), unitId: row.unitId, product }];
+    });
     return this.with(Object.fromEntries(changes));
   }
 
-  /** La comida no es la receta tal cual: gramos cambiados o alimentos añadidos */
+  /** La comida no es la receta tal cual: gramos cambiados, alimentos añadidos o productos puestos */
   get isModified() {
-    return this.differsFromRecipe || this.rows.some((row) => row.recipeId === null);
+    return this.differsFromRecipe || this.rows.some((row) => row.recipeId === null || !!row.product);
   }
 
   get isValid() {
@@ -195,7 +213,11 @@ export class MealDraft {
     return (
       this.rows.length !== this.base.length ||
       this.rows.some(
-        (row) => !row.isValid || row.amount !== row.initial?.amount || row.unitId !== row.initial.unitId,
+        (row) =>
+          !row.isValid ||
+          row.amount !== row.initial?.amount ||
+          row.unitId !== row.initial.unitId ||
+          row.product?.barcode !== row.initial.product?.barcode,
       )
     );
   }
@@ -208,18 +230,24 @@ export class MealDraft {
     const sum = recipeMacros(
       this.rows
         .filter((row) => row.isValid)
-        .map((row) => ({ amount: row.amount, unit_id: row.unitId, ingredient: this.context.foodOf(row.ingredientId) })),
+        .map((row) => ({
+          amount: row.amount,
+          unit_id: row.unitId,
+          ingredient: this.context.foodOf(row.ingredientId),
+          product: row.product,
+        })),
     );
     return withoutLines && this.recipeRows.length === 0 ? sum.add(withoutLines) : sum;
   }
 
   /** Las filas que se guardan */
   toSave(): DraftMealIngredient[] {
-    return this.rows.map(({ recipeId, ingredientId, amount, unitId }) => ({
+    return this.rows.map(({ recipeId, ingredientId, amount, unitId, product }) => ({
       recipeId,
       ingredientId,
       amount,
       unitId,
+      product,
     }));
   }
 }

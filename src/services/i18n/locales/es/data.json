@@ -234,7 +234,16 @@
             "searchHint": "Buscar alimento (Enter añade el primero)",
             "mealTotal": "Comida",
             "difference": "Diferencia",
-            "differenceHint": "En verde, dentro del margen con el que una receta encaja en el tipo: ±10 %, mínimo ±2 g"
+            "differenceHint": "En verde, dentro del margen con el que una receta encaja en el tipo: ±10 %, mínimo ±2 g",
+            "product": {
+                "button": "Producto por código de barras: {{name}}",
+                "barcode": "Código de barras",
+                "search": "Buscar",
+                "invalid": "El código de barras tiene entre 8 y 14 números",
+                "notFound": "El producto {{barcode}} no está en la tabla de productos",
+                "use": "Usar producto",
+                "remove": "Quitar producto"
+            }
         },
         "currentMacros": "Macros de la comida",
         "recipeComment": {

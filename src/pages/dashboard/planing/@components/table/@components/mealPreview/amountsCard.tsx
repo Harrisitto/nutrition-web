@@ -10,7 +10,7 @@ import {
   filterMealIngredients,
   useFetchMealIngredientsForDate,
   useSaveMealIngredients,
-  type DraftMealIngredient,
+  toDraftIngredient,
   type MealIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
@@ -42,13 +42,6 @@ interface MealAmountsCardProps {
   anchor: DOMRect;
   onClose: () => void;
 }
-
-const toDraft = (row: MealIngredient): DraftMealIngredient => ({
-  recipeId: row.recipe_id,
-  ingredientId: row.ingredient_id,
-  amount: row.amount,
-  unitId: row.unit_id,
-});
 
 const AmountsForm = ({
   date,
@@ -98,7 +91,7 @@ const AmountsForm = ({
     recipeId,
   });
   // Las filas de la comida; lo cambiado va encima, así que un refresco de la semana no lo pierde
-  const [draft, setDraft] = useMealDraft(ingredients.map(toDraft), { foodOf, mealLines });
+  const [draft, setDraft] = useMealDraft(ingredients.map(toDraftIngredient), { foodOf, mealLines });
   const isDirty = isFixed !== wasFixed || draft.isDirty;
   const leave = useLeaveGuard(isDirty, onClose);
 
