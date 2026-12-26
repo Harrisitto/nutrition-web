@@ -7,11 +7,12 @@ import { RecipesList } from "./@components/list";
 import { RecipeEditor } from "./@components/editor";
 import { Updates } from "./@components/updates";
 import { Types } from "./@components/types";
+import { Ingredients } from "./@components/ingredients";
 
-const SECTIONS = ["recipes", "types", "updates"] as const;
+const SECTIONS = ["recipes", "ingredients", "types", "updates"] as const;
 
 // Página de los editores de la base de datos. ProtectedRoute (databaseEditorRequired) ya deja fuera al resto.
-// Tres secciones: recetas, tipos de comida y novedades de la app. En recetas alterna la lista de recetas y el editor de una receta (su id) o de una nueva ("new")
+// Cuatro secciones: recetas, ingredientes, tipos de comida y novedades de la app. En recetas alterna la lista de recetas y el editor de una receta (su id) o de una nueva ("new")
 const PageDatabaseEditors = () => {
   const { t } = useTranslation();
   const { navigateTo } = useAppNavigation();
@@ -53,6 +54,8 @@ const PageDatabaseEditors = () => {
 
       {section === "updates" ? (
         <Updates />
+      ) : section === "ingredients" ? (
+        <Ingredients />
       ) : section === "types" ? (
         <Types />
       ) : selected === null ? (

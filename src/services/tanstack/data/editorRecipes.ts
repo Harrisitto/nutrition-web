@@ -7,6 +7,7 @@ import type { ContentStatus } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
 import { queryKeys } from "../keys";
 import { signRecipeImages } from "./recipes";
+import type { EditorCatalogItem } from "./editorCatalogs";
 import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLanguage, type PartialTranslatedText, type TranslatedText } from "@src/helpers/translatedText";
 
 /*
@@ -409,17 +410,33 @@ export const useEditorRecipeGroups = () => {
   });
 };
 
-/** Métodos de cocinado (catalog_cooking_methods) con el nombre en el idioma de la interfaz, o en español si falta */
+/**
+ * Métodos de cocinado (catalog_cooking_methods) en todos los estados de publicación (quien los usa filtra), con el
+ * nombre en el idioma de la interfaz, o en español si falta
+ */
 export const useEditorCookingMethods = () => {
   const language = useLanguageCode();
   return useQuery({
     queryKey: queryKeys({ language }).data.editorCookingMethods,
     queryFn: async () => {
-      const { data, error } = await supabase.from("catalog_cooking_methods").select(`id, name: name->>${language}, es: name->>es`).order("id");
+      const { data, error } = await supabase
+        .from("catalog_cooking_methods")
+        .select(`id, status, fullName: name, name: name->>${language}, es: name->>es`)
+        .order("id");
       if (error) throw error;
-      return data.map((method) => ({ id: method.id, name: method.name ?? method.es ?? String(method.id) }));
+      return data.map(
+        (method): EditorCatalogItem => ({
+          id: method.id,
+          name: method.name || method.es || String(method.id),
+          fullName: toPartial(method.fullName),
+          status: method.status,
+          symbol: null,
+        }),
+      );
     },
     staleTime: 30 * 60 * 1000,
+    // Son compartidos: al abrir la receta o la ventana se ve lo que han cambiado otros editores
+    refetchOnMount: "always",
   });
 };
 

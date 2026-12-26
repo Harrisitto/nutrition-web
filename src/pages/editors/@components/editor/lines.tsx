@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
@@ -15,9 +15,11 @@ import {
   type EditorLine,
   type EditorLineMode,
 } from "@src/services/tanstack/data/editorRecipes";
+import type { EditorCatalogItem } from "@src/services/tanstack/data/editorCatalogs";
 import { Food } from "@src/helpers/food";
 import { CONTENT_LANGUAGES, missingLanguages, type ContentLanguage } from "@src/helpers/translatedText";
-import { fieldStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
+import { fieldStyle, secondaryButtonStyle, sectionTitleStyle, smallFieldStyle } from "../styles";
+import { CookingMethodsDialog } from "./cookingMethods";
 
 // Sin límite el buscador renderizaría cientos de filas a cada tecla
 const MAX_RESULTS = 30;
@@ -36,12 +38,16 @@ const LineRow = ({
   lng: ContentLanguage;
   languageName: (code: ContentLanguage) => string;
   ingredient?: CustomIngredient;
-  methods: { id: number; name: string }[];
+  methods: EditorCatalogItem[];
   onChange: (line: EditorLine) => void;
   onRemove: () => void;
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // Ventana de métodos de cocinado
+  const [managing, setManaging] = useState(false);
+  // Solo se ofrecen los publicados, más el que ya tiene la línea
+  const offered = methods.filter((method) => method.status === "published" || method.id === line.cookingMethodId);
   const scales = line.mode === "scale";
   const commentMissing = missingLanguages(line.comment);
   const hasComment = commentMissing.length < CONTENT_LANGUAGES.length;
@@ -137,26 +143,51 @@ const LineRow = ({
       </button>
       {open && (
         <div className="w-full space-y-3 rounded-lg bg-white-green/40 p-3">
-          <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-            {t("data:databaseEditors.editor.lines.cookingMethod")}
-            <select
-              value={line.cookingMethodId}
-              onChange={(e) => onChange({ ...line, cookingMethodId: Number(e.target.value) })}
-              className={`${smallFieldStyle} w-48`}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              {t("data:databaseEditors.editor.lines.cookingMethod")}
+              <select
+                value={line.cookingMethodId}
+                onChange={(e) => onChange({ ...line, cookingMethodId: Number(e.target.value) })}
+                className={`${smallFieldStyle} w-48`}
+              >
+                {/* Mientras carga, o si el método ya no está en la lista, el valor actual sigue seleccionable */}
+                {!offered.some((method) => method.id === line.cookingMethodId) && (
+                  <option value={line.cookingMethodId}>
+                    {methods.length ? `#${line.cookingMethodId}` : t("data:databaseEditors.editor.lines.cookingMethodLoading")}
+                  </option>
+                )}
+                {offered.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {method.name}
+                    {method.status === "retired" && ` ${t("data:databaseEditors.catalog.cookingMethods.retiredSuffix")}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={(e) => {
+                // La ventana devuelve el foco a quien lo tenía al abrirse, y Safari no lo da a un botón al pulsarlo
+                e.currentTarget.focus();
+                setManaging(true);
+              }}
+              className={secondaryButtonStyle}
             >
-              {/* Mientras carga, o si el método ya no está en la lista, el valor actual sigue seleccionable */}
-              {!methods.some((method) => method.id === line.cookingMethodId) && (
-                <option value={line.cookingMethodId}>
-                  {methods.length ? `#${line.cookingMethodId}` : t("data:databaseEditors.editor.lines.cookingMethodLoading")}
-                </option>
-              )}
-              {methods.map((method) => (
-                <option key={method.id} value={method.id}>
-                  {method.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Search size={16} />
+              {t("data:databaseEditors.catalog.cookingMethods.manage")}
+            </button>
+          </div>
+          {managing && (
+            <CookingMethodsDialog
+              assignedId={line.cookingMethodId}
+              onAssign={(cookingMethodId) => {
+                onChange({ ...line, cookingMethodId });
+                setManaging(false);
+              }}
+              onClose={() => setManaging(false)}
+            />
+          )}
           <fieldset className="space-y-1">
             <legend className="text-xs text-text-muted">
               {t("data:databaseEditors.editor.lines.comment")} · {t("data:databaseEditors.editor.lines.commentHint")}

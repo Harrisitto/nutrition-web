@@ -205,8 +205,18 @@ type ViewOverrides = {
                     fat_saturated: number | null; fiber: number | null; salt: number | null
                 }
             }
+            // status and Insert/Update: pending migration 20261226170000_unit_weighing_state_status.sql in ../supabase
+            // (by hand, not generated yet): REMOVE them (and catalog_weighing_states) when types.ts is regenerated.
+            // Only editors write; the status only changes with the *_transition RPCs
             catalog_units: {
-                Row: { id: number; name: LocalizedText; symbol: string | null }
+                Row: { id: number; name: LocalizedText; symbol: string | null; status: ContentStatus }
+                Insert: { name: Json; status?: ContentStatus }
+                Update: { name?: Json }
+            }
+            catalog_weighing_states: {
+                Row: { id: number; name: LocalizedText; status: ContentStatus }
+                Insert: { name: Json; status?: ContentStatus }
+                Update: { name?: Json }
             }
             // grams of 1 unit of that ingredient; min_scale = smallest amount that can be planned; default_amount = the
             // usual amount in that unit (last times it was prescribed, or catalog recipes)
@@ -214,8 +224,13 @@ type ViewOverrides = {
                 Row: { ingredient_id: number; unit_id: number; grams: number | null; min_scale: number; default_amount: number }
             }
             // weight_factor = cooked / raw weight
+            // status and Insert/Update: pending migration 20261226180000_cooking_method_status.sql in ../supabase
+            // (by hand, not generated yet): REMOVE them when types.ts is regenerated. Only editors write; the status
+            // only changes with catalog_cooking_methods_transition
             catalog_cooking_methods: {
-                Row: { id: number; name: LocalizedText; weight_factor: number | null }
+                Row: { id: number; name: LocalizedText; weight_factor: number | null; status: ContentStatus }
+                Insert: { name: Json; status?: ContentStatus }
+                Update: { name?: Json }
             }
             // Views of nutrition-proton/supabase/migrations/20261119120100_schema_planning.sql and
             // 20261119120200_schema_planning_recipes.sql. Written through INSTEAD OF triggers and the
@@ -494,6 +509,38 @@ type GeneratedFunctions = GeneratedDatabase['public']['Functions']
 export type ContentStatus = "draft" | "in_review" | "published" | "rejected" | "retired"
 
 type FunctionOverrides = {
+    // Pending migration 20261226160000_catalog_ingredients_upsert.sql in ../supabase (by hand, not generated yet):
+    // REMOVE this entry when types.ts is regenerated. Editors save a catalog ingredient in one transaction:
+    // p_id null creates a draft (the status never changes); p_nutrients per 100 g { kcal, protein, carbs, fat,
+    // sugars, fat_saturated, fiber, salt } (the last four nullable); p_units the full list, 1 to 20,
+    // [{ unit_id, grams, min_scale }]; p_tag_ids the full list. 42501 not an editor; 22023 bad input; 23514 invalid
+    // data or a published recipe would stop fitting every meal type; 23503 a removed unit is in use (or unknown id).
+    // Returns the ingredient id
+    catalog_ingredients_upsert: {
+        Args: {
+            p_id: number | null; p_name: Json; p_nutrients: Json; p_weighing_state_id: number | null
+            p_source_id: number | null; p_units: Json; p_tag_ids: number[]
+        }
+        Returns: number
+    }
+    // Pending migration 20261226170000_unit_weighing_state_status.sql in ../supabase (by hand, not generated yet):
+    // REMOVE these two entries when types.ts is regenerated. Editors publish or retire a unit or a weighing state.
+    // 42501 not an editor; 23514 invalid change
+    catalog_units_transition: {
+        Args: { p_unit_id: number; p_to: "published" | "retired"; p_comment?: string }
+        Returns: undefined
+    }
+    catalog_weighing_states_transition: {
+        Args: { p_weighing_state_id: number; p_to: "published" | "retired"; p_comment?: string }
+        Returns: undefined
+    }
+    // Pending migration 20261226180000_cooking_method_status.sql in ../supabase (by hand, not generated yet):
+    // REMOVE this entry when types.ts is regenerated. Editors publish or retire a cooking method. 42501 not an
+    // editor; 23514 invalid change
+    catalog_cooking_methods_transition: {
+        Args: { p_cooking_method_id: number; p_to: "published" | "retired"; p_comment?: string }
+        Returns: undefined
+    }
     // Pending migration in ../supabase (not written or applied yet): REMOVE these two entries when types.ts is
     // regenerated. nutri_clients_export: everything the accepted nutritionist holds about one client, one key
     // per table plus `files` (GPX, race images, documents to download from Storage). 42501 if the caller is not

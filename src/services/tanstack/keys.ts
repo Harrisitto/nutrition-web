@@ -228,6 +228,7 @@ export const queryKeys = ({
     // RPC scored_search_race_ingredients_for_user. userId: cliente de la carrera ("" sin cliente)
     scoredRaceIngredientsBase: ["data", "scoredRaceIngredients"],
     scoredRaceIngredients: ["data", "scoredRaceIngredients", userId, searchStr],
+    customIngredientsBase: ["data", "customIngredients"],
     customIngredients: ["data", "customIngredients", language],
     units: ["data", "units", language],
     raceLandmarks: ["data", "raceLandmarks", language],
@@ -248,6 +249,14 @@ export const queryKeys = ({
     // Tipos de comida tal como los gestionan los editores (todos los idiomas y estados)
     editorTypes: ["data", "editorTypes"],
     editorCookingMethods: ["data", "editorCookingMethods", language],
+    // Ingredientes del catálogo tal como los gestionan los editores: la lista y, de cada uno, unidades y etiquetas
+    editorIngredientsBase: ["data", "editorIngredients"],
+    editorIngredients: ["data", "editorIngredients", "list"],
+    editorIngredient: (id: number) => ["data", "editorIngredients", "ingredient", id],
+    // Unidades, etiquetas, estados de pesaje y fuentes para el formulario
+    editorIngredientOptions: ["data", "editorIngredientOptions", language],
+    // Cuántos ingredientes usan una unidad o un estado de pesaje, o cuántos ingredientes de recetas un método
+    editorCatalogUsage: (kind: string, id: number) => ["data", "editorCatalogUsage", kind, id],
     // Novedades de la app para los editores: novedades con sus cambios y el feedback
     editorUpdatesBase: ["data", "editorUpdates"],
     editorUpdates: ["data", "editorUpdates", "list"],

@@ -15,7 +15,7 @@ El hook solo sirve para la UI: los permisos de escritura los comprueba la base d
 
 ## Recetas del catálogo
 
-`index.tsx` tiene tres secciones con pestañas arriba: Recetas, Tipos y Novedades. Cada una alterna su lista y su editor.
+`index.tsx` tiene cuatro secciones con pestañas arriba: Recetas, Ingredientes, Tipos y Novedades. Cada una alterna su lista y su editor.
 
 Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
 
@@ -40,7 +40,8 @@ Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
     avisa en la línea y no deja guardar.
     Al cambiar la unidad la cantidad se convierte, redondeada a la mínima de la nueva (`Food.convert`); los límites no cambian porque van en gramos.
     Cada línea tiene una fila plegable «Avanzado» con el método de cocinado (`catalog_cooking_methods`; las
-    nuevas llevan 2, «Sin cocinar») y el comentario, que muestra un solo input: el del idioma activo (`lng`), como nombre y preparación; el resto
+    nuevas llevan 2, «Sin cocinar»; el desplegable ofrece los publicados y el que ya tenga la línea, y «Buscar y
+    gestionar métodos» abre la ventana de catálogos, ver abajo) y el comentario, que muestra un solo input: el del idioma activo (`lng`), como nombre y preparación; el resto
     de idiomas se rellenan con «Generar traducciones». Un punto verde marca las líneas con comentario; botón para quitarlo en todos los idiomas. Al guardar, `toSaveLines` envía `cooking_method_id` siempre y `comment` solo si se ha tocado
     (vaciado: `null`; escrito: los cinco idiomas; a medias: no se guarda y se dice qué idiomas faltan en qué
     línea). `weight_factor` no se edita ni se envía: la base lo conserva o lo recalcula al cambiar el método.
@@ -84,8 +85,67 @@ Reglas:
 - El editor espera al catálogo de alimentos antes de mostrarse, para que las líneas y la tabla tengan los
   nombres.
 
-Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas,
-alimentos y retraducir textos ya traducidos.
+Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas
+y retraducir textos ya traducidos.
+
+## Ingredientes
+
+Datos en `services/tanstack/data/editorIngredients.ts` sobre las vistas `catalog_ingredients`,
+`catalog_ingredient_units` y `catalog_ingredient_tag_assignments`. Código en `@components/ingredients/`.
+
+- `list.tsx`: id, nombre (idioma de la interfaz, o español si falta), hidratos, proteína, grasa, kcal y estado, por
+  nombre. Buscador por nombre, filtro por estado y botón de ingrediente nuevo. La lista se pide por páginas de 1000.
+- `editor.tsx` (con `form.ts` y `units.tsx`): selector de idioma como el de las recetas y nombre; «Generar
+  traducciones» rellena solo los idiomas vacíos y no guarda. Debajo, nutrición por 100 g, estado de pesaje, fuente
+  (solo si hay alguna), unidades y etiquetas. Las unidades y etiquetas se piden del ingrediente que se abre.
+- `catalogDialog.tsx`: la ventana de unidades o de estados de pesaje (ver «Ventana de catálogos»), que se abre con
+  «Buscar y gestionar unidades / estados».
+
+Reglas:
+
+- Se guarda todo de una vez con la RPC `catalog_ingredients_upsert`: las unidades y las etiquetas van enteras.
+- Guardar exige el nombre en los cinco idiomas, kcal, proteína, hidratos y grasa. Azúcares, saturadas, fibra y sal
+  son opcionales (vacío: `null`). Se admite coma o punto y 2 decimales; kcal hasta 900, cada valor en gramos hasta
+  100, proteína + hidratos + grasa hasta 105 (margen de redondeo), azúcares no más que hidratos y saturadas no más
+  que grasa.
+- Debajo de las kcal salen las calculadas con las macros (4/4/9). Si difieren más del 20 % y más de 20 kcal se
+  avisa, sin bloquear (fibra, alcohol y polialcoholes pueden explicarlo).
+- El estado de pesaje es obligatorio en un ingrediente nuevo; uno antiguo sin él se puede guardar así.
+- De 1 a 20 unidades, sin repetir, con los gramos de 1 unidad y la cantidad mínima que se puede planificar. Un
+  ingrediente nuevo empieza con gramos, cuyos gramos son siempre 1.
+- Las dietas e intolerancias de los clientes filtran por las etiquetas: solo las que el ingrediente cumple.
+- Si otro ingrediente no retirado tiene el mismo nombre en español se avisa, sin bloquear.
+- Un ingrediente nuevo es un borrador. Se publica (desde borrador o retirado) y se retira con
+  `ingredient_transition`, sin cambios pendientes y con confirmación. No se borra.
+- Retirar lo quita de las búsquedas y de los cambios; las recetas publicadas (se dice cuántas) y las comidas que ya
+  lo usan lo conservan.
+- Cambiar nutrientes o unidades de uno publicado pide confirmación al guardar: se recalculan las recetas y las
+  comidas planificadas que lo usan.
+- La base da 23514 (valor no válido o una receta publicada dejaría de encajar en sus tipos), 23503 (se quita una
+  unidad en uso) y 22023; cada uno con su mensaje.
+
+## Ventana de catálogos
+
+Unidades y estados de pesaje (desde el ingrediente) y métodos de cocinado (desde «Avanzado» de cada línea de la
+receta). Código en `@components/catalog/`; datos en `services/tanstack/data/editorCatalogs.ts` (vistas
+`catalog_units`, `catalog_weighing_states` y `catalog_cooking_methods` y sus RPC `*_transition`).
+
+- `catalogDialog.tsx` y `catalogEditor.tsx`: la ventana (`components/global/ModalShell.tsx`), común a los tres. La
+  lista, el error de carga y, si el formulario no admite más, el aviso se los pasa quien la abre
+  (`ingredients/catalogDialog.tsx`, `editor/cookingMethods.tsx`).
+  `name.tsx` (con `useName.ts`): nombre con pestañas por idioma y traducciones, compartido con el editor de
+  ingredientes. `status.ts`: color del estado.
+- Buscador por nombre (idioma de la interfaz o español) y símbolo; salen todos, los publicados primero. Intro
+  asigna el primer resultado asignable.
+- Solo se asignan los publicados. Asignar solo cambia el formulario, que se guarda con su botón: una unidad añade una
+  fila, un estado queda elegido y un método queda en esa línea de la receta.
+- Crear, renombrar, publicar y retirar se guardan al momento y afectan a todo el catálogo. Nombre en los cinco
+  idiomas; los nuevos son borradores; no se borran. Publicar y retirar, sin cambios pendientes y con confirmación,
+  que al retirar dice cuántos lo usan (en los métodos, ingredientes de recetas publicadas y de borradores).
+- Retirar deja de ofrecerlo (quien ya lo usa lo conserva y el desplegable lo marca como retirado). Se puede
+  retirar cualquiera, también los gramos y «Sin cocinar» (método 2): los ingredientes nuevos siguen empezando con
+  gramos y las líneas nuevas con el método 2.
+- Los métodos solo refrescan su lista: la receta abierta conserva los cambios sin guardar.
 
 ## Tipos de comida
 

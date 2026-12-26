@@ -37,7 +37,7 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
 - **[@components/cells/](@components/cells)** — un componente de celda por
   tipo de dato (preset, comida, numérico, texto, solo-lectura).
 - **[@components/inputs/](@components/inputs)** — los editores que se abren
-  en modal ([portal.tsx](../shared/portal.tsx)) al pulsar/seleccionar una celda editable.
+  en modal ([ModalShell.tsx](../../../../../components/global/ModalShell.tsx)) al pulsar/seleccionar una celda editable.
 - **[context/](context)** — los contextos de la tabla: el render de las celdas de día y las celdas marcadas al
   arrastrar.
 - Lo que también usa la ventana de clonar (ventana, ficha al pasar el ratón, chips de macros...) está en
@@ -153,7 +153,7 @@ perderían su estado (p.ej. el paso de receta a ingredientes).
 
 Cada celda editable recibe `isEditing`/`isHighlighted` para su estilo y
 `openEditor`/`closeEditor` para disparar el modal. El modal en sí vive en
-[portal.tsx](../shared/portal.tsx) y se renderiza en un portal; cada input usa
+[ModalShell.tsx](../../../../../components/global/ModalShell.tsx) y se renderiza en un portal; cada input usa
 las mismas teclas de guardar/cerrar que la navegación de la tabla
 (`saveData`/`exitCell`) para mantener el flujo 100% accesible por teclado.
 
@@ -351,7 +351,7 @@ si se les pone una receta hay que quitarlos a mano.
   donde estaba; "Guardar" sigue a mano. Cuentan como cambio las cantidades, los alimentos añadidos o quitados, el
   candado del lápiz y el comentario de la receta; mirar otras recetas de la lista, no. "Cancelar" y "Volver"
   cierran sin preguntar, porque ya dicen que se descarta. El clic fuera y el botón "Esc" no sacan el foco del
-  contenido de la ventana ([portal.tsx](../shared/portal.tsx)): si lo sacaran, las
+  contenido de la ventana ([ModalShell.tsx](../../../../../components/global/ModalShell.tsx)): si lo sacaran, las
   teclas dejarían de llegarle.
   Al guardar la comida van, en este orden: la comida con su pauta y receta (`useMutatePlaningMeals`) y, si se han
   tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
