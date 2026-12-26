@@ -724,7 +724,8 @@
             "overFormula": "{{kcal}} over the formula",
             "backToFormula": "Back to the formula",
             "factor": "Activity factor",
-            "factorDefault": "Not recorded: {{factor}} by default",
+            "factorRange": "From {{min}} to {{max}}",
+      "factorDefault": "not recorded: {{factor}} by default",
             "expenditure": "Expenditure without training",
             "goal": "Goal",
             "goals": {

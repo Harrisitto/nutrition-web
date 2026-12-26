@@ -21,6 +21,8 @@ export const NumberField = ({
   label,
   unit,
   signed = false,
+  min = -Infinity,
+  max = Infinity,
   maxDecimals = 0,
   disabled,
   placeholder,
@@ -32,6 +34,9 @@ export const NumberField = ({
   unit?: string;
   /** Admite cero y negativos, y enseña el signo */
   signed?: boolean;
+  /** Fuera de min y max se queda escrito, en rojo: así no se guarda otro valor sin que se note */
+  min?: number;
+  max?: number;
   maxDecimals?: number;
   disabled?: boolean;
   placeholder?: string;
@@ -45,13 +50,16 @@ export const NumberField = ({
     draft ??
     `${signed && value !== null && value > 0 ? "+" : ""}${text.replace(".", format.decimalSeparator)}`;
 
+  const typed = draft === null ? value : parse(draft, signed);
+  const isInvalid = typed === undefined || (typed !== null && (typed < min || typed > max));
+
   return (
     <span className="inline-flex items-center gap-1.5">
       <input
         type="text"
         inputMode={signed ? "text" : "decimal"}
         aria-label={label}
-        aria-invalid={draft !== null && parse(draft, signed) === undefined}
+        aria-invalid={isInvalid}
         value={shown}
         disabled={disabled}
         placeholder={placeholder}

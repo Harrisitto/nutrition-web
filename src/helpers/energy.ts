@@ -20,6 +20,12 @@ export const SUGGESTED_ADJUSTMENT: Record<EnergyGoal, number> = {
 
 export type Gender = "male" | "female";
 
+/** Factor de actividad que se admite, sin contar el entreno */
+export const ACTIVITY_FACTOR_RANGE = { min: 1, max: 2.5 } as const;
+
+export const isActivityFactorValid = (factor: number | null): factor is number =>
+  factor !== null && factor >= ACTIVITY_FACTOR_RANGE.min && factor <= ACTIVITY_FACTOR_RANGE.max;
+
 /** null = dato sin registrar. No se sustituye por ninguno por defecto: la fórmula queda sin calcular */
 export type BodyData = {
   weightKg: number | null;

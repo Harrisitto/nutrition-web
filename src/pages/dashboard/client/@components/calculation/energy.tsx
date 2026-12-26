@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
-import { ENERGY_GOALS, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
+import { ACTIVITY_FACTOR_RANGE, ENERGY_GOALS, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
 import type { CalculationState } from "./hook";
@@ -111,13 +111,16 @@ export const Energy = ({
         <Row
           label={t("data:clientPage.energy.factor")}
           note={
-            defaultFactor !== null && (
-              <span className={hintStyle}>
-                {t("data:clientPage.energy.factorDefault", {
+            <span className={hintStyle}>
+              {t("data:clientPage.energy.factorRange", {
+                min: format.number(ACTIVITY_FACTOR_RANGE.min, 1),
+                max: format.number(ACTIVITY_FACTOR_RANGE.max, 1),
+              })}
+              {defaultFactor !== null &&
+                ` · ${t("data:clientPage.energy.factorDefault", {
                   factor: format.number(defaultFactor, 2),
-                })}
-              </span>
-            )
+                })}`}
+            </span>
           }
         >
           <NumberField
@@ -125,6 +128,7 @@ export const Energy = ({
             unit="×"
             value={input.activityFactor}
             onChange={(activityFactor) => update({ activityFactor })}
+            {...ACTIVITY_FACTOR_RANGE}
             maxDecimals={2}
           />
         </Row>

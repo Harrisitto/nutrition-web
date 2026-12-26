@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
+import { isActivityFactorValid } from "@src/helpers/energy";
 import { useInsertEnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { hintStyle, inputStyle, sectionStyle, sectionTitleStyle } from "../../styles";
@@ -17,7 +18,12 @@ export const SavePlan = ({ calculation }: { calculation: CalculationState }) => 
 
   const { input, result, body } = calculation;
   const { formulaKcal, baseKcal } = result;
-  const canSave = formulaKcal !== null && baseKcal !== null && baseKcal > 0 && from !== "";
+  const canSave =
+    formulaKcal !== null &&
+    baseKcal !== null &&
+    baseKcal > 0 &&
+    isActivityFactorValid(input.activityFactor) &&
+    from !== "";
 
   const save = () => {
     if (!canSave) return;
