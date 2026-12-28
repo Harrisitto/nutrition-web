@@ -1,8 +1,6 @@
 import type { EditorRecipeStatus } from "@src/services/tanstack/data/editorRecipes";
 
-// Campos de texto y desplegables de la página de editores
-export const fieldStyle =
-  "rounded-lg border border-nutrition-green/20 bg-white px-3 py-2 text-sm text-dark-green outline-none transition-all placeholder:text-text-muted/80 focus:border-nutrition-green/50 focus:ring-2 focus:ring-light-green/40";
+export { fieldStyle } from "@src/components/styles";
 
 // Campo pequeño dentro de una línea de la receta
 export const smallFieldStyle =

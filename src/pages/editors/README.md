@@ -97,8 +97,9 @@ y retraducir textos ya traducidos.
 
 ## Común a los formularios
 
-En `@components/`: `languageTabs.tsx` (pestañas de idioma), `chips.tsx` (etiquetas y grupos que se marcan) y
-`errorMessage.ts` (texto de un error).
+En `@components/`: `languageTabs.tsx` (pestañas de idioma), `chips.tsx` (etiquetas y grupos que se marcan),
+`errorMessage.ts` (texto de un error). El texto en los cinco idiomas es `components/shared/translatedText/formInput.tsx` (tipo de
+campo `translatedText` de `useForm`). Las novedades y los tipos de comida usan `useForm`; las recetas y los ingredientes, aún no.
 
 ## Ingredientes
 

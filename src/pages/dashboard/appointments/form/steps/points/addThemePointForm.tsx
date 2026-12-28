@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText, Plus } from "lucide-react";
 import FromDate from "@src/helpers/dates";
@@ -7,6 +6,9 @@ import { primaryButtonStyle } from "@src/components/styles";
 import { SelectField } from "../../../../races/components/selectField";
 import { emptyTextStyle } from "../../../../races/components/formStyles";
 import type { Points } from "../../configPoints";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
   openDocumentInNewTab,
@@ -15,6 +17,19 @@ import {
 
 // Próximo punto pendiente de la temática (el sugerido)
 const nextPointStyle = "font-bold text-nutrition-green";
+
+const config = [
+  defineField({
+    id: "clientTheme",
+    type: "selectOne",
+    currentValue: "",
+    inputProps: {},
+    // Los puntos son de la temática: al cambiarla se vuelve al sugerido
+    controllers: [{ subscribedIds: [], update: () => [{ id: "themePoint", currentValue: "" }] }],
+  }),
+  // "" = el sugerido
+  defineField({ id: "themePoint", type: "selectOne", currentValue: "", inputProps: {} }),
+];
 
 // Punto de una tematica asignada al cliente: solo ofrece los que aun no estan en ninguna consulta
 export const AddThemePointForm = ({
@@ -26,8 +41,9 @@ export const AddThemePointForm = ({
   const language = useLanguageCode();
   // Las terminadas no tienen nada que añadir
   const themes = allThemes.filter((option) => !option.isFinished);
-  const [clientThemeId, setClientThemeId] = useState("");
-  const [themePointId, setThemePointId] = useState("");
+  const { form } = useForm({ config });
+  const clientTheme = useField(form, "clientTheme");
+  const themePoint = useField(form, "themePoint");
   // Nombre y ruta del documento del punto elegido
   const { data: documents } = useFetchMyDocuments();
   const { addFormSubmitError } = useNotification();
@@ -42,12 +58,12 @@ export const AddThemePointForm = ({
     );
   }
 
-  const theme = themes.find((option) => option.id === Number(clientThemeId));
+  const theme = themes.find((option) => option.id === Number(clientTheme.value));
   const availablePoints = theme?.availablePoints ?? [];
   // Sin elegir ninguno se sugiere el próximo pendiente: al cambiar de temática y tras añadir uno
   // (el refetch lo quita de los pendientes y el siguiente pasa a ser el próximo)
   const selectedPointId =
-    themePointId || (theme?.nextPointId ? String(theme.nextPointId) : "");
+    themePoint.value || (theme?.nextPointId ? String(theme.nextPointId) : "");
   const canAdd = !!theme && !!selectedPointId && !isAdding;
   const selectedPoint = availablePoints.find((point) => point.id === Number(selectedPointId));
   const selectedDocument = selectedPoint?.document_id
@@ -56,16 +72,15 @@ export const AddThemePointForm = ({
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    const themePoint = selectedPoint;
-    if (!theme || !themePoint) return;
+    if (!theme || !selectedPoint) return;
     addPoint(
       {
-        point: themePoint.point,
+        point: selectedPoint.point,
         client_theme_id: theme.id,
         // El grupo y el documento no se guardan en el punto: salen del de la plantilla
-        theme_point_id: themePoint.id,
+        theme_point_id: selectedPoint.id,
       },
-      () => setThemePointId(""),
+      () => themePoint.onChange(""),
     );
   };
 
@@ -78,7 +93,7 @@ export const AddThemePointForm = ({
         label={t("data:appointments.form.points.theme")}
         placeholder={t("data:appointments.form.points.selectTheme")}
         // La elegida sale de la lista al terminarse (al añadir su último punto): vuelve al placeholder
-        value={theme ? clientThemeId : ""}
+        value={theme ? clientTheme.value : ""}
         // Con su fecha de inicio: la misma temática puede estar asignada más de una vez
         options={themes.map((option) => ({
           value: option.id,
@@ -87,10 +102,7 @@ export const AddThemePointForm = ({
             { day: "numeric", month: "short", year: "numeric" },
           )}`,
         }))}
-        onChange={(value) => {
-          setClientThemeId(value);
-          setThemePointId("");
-        }}
+        onChange={clientTheme.onChange}
       />
       <SelectField
         label={t("data:appointments.form.points.themePoint")}
@@ -111,7 +123,7 @@ export const AddThemePointForm = ({
               }
             : { value: point.id, label };
         })}
-        onChange={setThemePointId}
+        onChange={themePoint.onChange}
       />
       <button type="submit" disabled={!canAdd} className={primaryButtonStyle}>
         <Plus size={16} />

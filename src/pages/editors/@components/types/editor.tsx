@@ -1,11 +1,15 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, Copy, Languages, Loader } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
   CONTENT_LANGUAGES,
+  fillMissingLanguages,
   missingLanguages,
   sourceLanguage,
   trimText,
@@ -24,6 +28,7 @@ import {
   type EditorType,
   type TypeMacros,
 } from "@src/services/tanstack/data/editorRecipeTypes";
+import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
 import { actionBarStyle, fieldStyle, secondaryButtonStyle, statusBadgeStyle } from "../styles";
 import { errorMessage } from "../errorMessage";
 import { LanguageTabs } from "../languageTabs";
@@ -51,6 +56,17 @@ const toForm = (type: EditorType): FormState => ({
   prot: String(type.prot),
   fat: String(type.fat),
 });
+
+const toConfig = (initial: FormState) => [
+  defineField({ id: "name", type: "translatedText", currentValue: initial.name, inputProps: {} }),
+  defineField({ id: "comment", type: "translatedText", currentValue: initial.comment, inputProps: { rows: 3 } }),
+  defineField({ id: "hc", type: "text", currentValue: initial.hc, inputProps: {} }),
+  defineField({ id: "prot", type: "text", currentValue: initial.prot, inputProps: {} }),
+  defineField({ id: "fat", type: "text", currentValue: initial.fat, inputProps: {} }),
+];
+
+// La página usa casi todos los valores: se leen juntos
+const getValues = (values: FormState) => values;
 
 const formKey = (form: FormState) => JSON.stringify({ ...form, name: trimText(form.name), comment: trimText(form.comment) });
 
@@ -85,7 +101,10 @@ const EditorForm = ({
   const language = useLanguageCode();
   const { add } = useNotification();
   const initial = type ? toForm(type) : EMPTY_FORM;
-  const [form, setForm] = useState<FormState>(initial);
+  const [config] = useState(() => toConfig(initial));
+  const { form, derivedState: values } = useForm({ config, calculateDerivedState: getValues });
+  const name = useField(form, "name");
+  const comment = useField(form, "comment");
   const [error, setError] = useState<string | null>(null);
   const [lng, setLng] = useState<ContentLanguage>("es");
   // Textos rellenados por la última traducción
@@ -95,36 +114,33 @@ const EditorForm = ({
   const save = useSaveEditorType();
   const transition = useTransitionEditorType();
   const translate = useTranslateText();
-  // Estado actual para aplicar la traducción sin usar el de cuando se pulsó el botón
-  const formRef = useRef(form);
-  formRef.current = form;
 
   const languageName = useLanguageName();
 
-  const dirty = formKey(form) !== formKey(initial);
-  const macros = parseMacros(form);
-  const hc = parseMacro(form.hc);
-  const prot = parseMacro(form.prot);
-  const fat = parseMacro(form.fat);
+  const dirty = formKey(values) !== formKey(initial);
+  const macros = parseMacros(values);
+  const hc = parseMacro(values.hc);
+  const prot = parseMacro(values.prot);
+  const fat = parseMacro(values.fat);
   const kcal = hc === null || prot === null || fat === null ? null : typeKcal(hc, prot, fat);
   // Mientras se rellenan no se avisa; sí en cuanto hay algo mal escrito, las tres son 0 o se intenta guardar
   const macrosWrong =
     !macros &&
     (showMissing ||
-      MACRO_FIELDS.some(([key]) => form[key].trim() !== "" && parseMacro(form[key]) === null) ||
-      MACRO_FIELDS.every(([key]) => parseMacro(form[key]) === 0));
+      MACRO_FIELDS.some(([key]) => values[key].trim() !== "" && parseMacro(values[key]) === null) ||
+      MACRO_FIELDS.every(([key]) => parseMacro(values[key]) === 0));
 
-  const nameMissing = missingLanguages(form.name);
-  const commentMissing = missingLanguages(form.comment);
+  const nameMissing = missingLanguages(values.name);
+  const commentMissing = missingLanguages(values.comment);
   // El comentario es opcional, pero si se empieza en un idioma hay que completarlo en todos
   const commentStarted = commentMissing.length < CONTENT_LANGUAGES.length;
   const languageIncomplete = (code: ContentLanguage) =>
     nameMissing.includes(code) || (commentStarted && commentMissing.includes(code));
   const pendingTranslation = nameMissing.length > 0 || (commentStarted && commentMissing.length > 0);
   const translatable = TEXT_FIELDS.flatMap((field) => {
-    const source = sourceLanguage(form[field], lng);
-    return source && missingLanguages(form[field]).length
-      ? [{ id: field, language: source, text: form[field][source]!.trim() }]
+    const source = sourceLanguage(values[field], lng);
+    return source && missingLanguages(values[field]).length
+      ? [{ id: field, language: source, text: values[field][source]!.trim() }]
       : [];
   });
 
@@ -132,17 +148,11 @@ const EditorForm = ({
   const sameType = macros ? sameMacrosType(macros, types, type?.id) : null;
   const sameWarning = sameType ? t("data:databaseEditors.types.editor.sameMacros", { type: displayName(sameType) }) : null;
 
-  const setText = (field: TextField, value: string) =>
-    setForm((prev) => ({ ...prev, [field]: { ...prev[field], [lng]: value } }));
-
   // Los nombres suelen ser códigos, iguales en todos los idiomas
-  const activeName = form.name[lng]?.trim();
+  const activeName = values.name[lng]?.trim();
   const fillName = () => {
     if (!activeName) return;
-    setForm((prev) => ({
-      ...prev,
-      name: { ...prev.name, ...Object.fromEntries(missingLanguages(prev.name).map((code) => [code, activeName])) },
-    }));
+    name.onChange(fillMissingLanguages(name.value, Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, activeName]))).text);
   };
 
   const onTranslate = () => {
@@ -152,22 +162,15 @@ const EditorForm = ({
     setTranslated(null);
     translate.mutate(items, {
       onSuccess: (result) => {
-        // Solo se rellenan los idiomas que siguen vacíos: nunca se pisa texto
-        const current = formRef.current;
-        let filled = 0;
-        const fill = (field: TextField) => {
-          const next = { ...current[field] };
-          for (const code of missingLanguages(current[field])) {
-            const value = result[field]?.[code];
-            if (value?.trim()) {
-              next[code] = value;
-              filled++;
-            }
-          }
-          return next;
-        };
-        setForm({ ...current, name: fill("name"), comment: fill("comment") });
-        setTranslated(filled);
+        // Sobre lo escrito ahora, no lo de cuando se pulsó el botón
+        const current = form.getState();
+        let count = 0;
+        for (const field of TEXT_FIELDS) {
+          const { text, filled } = fillMissingLanguages(current[field], result[field]);
+          form.requestUpdate(field, text);
+          count += filled;
+        }
+        setTranslated(count);
       },
     });
   };
@@ -186,8 +189,8 @@ const EditorForm = ({
     save.mutate(
       {
         id: type?.id ?? null,
-        name: trimText(form.name),
-        comment: commentStarted ? trimText(form.comment) : null,
+        name: trimText(values.name),
+        comment: commentStarted ? trimText(values.comment) : null,
         ...macros,
         kcal: typeKcal(macros.hc, macros.prot, macros.fat),
       },
@@ -265,16 +268,11 @@ const EditorForm = ({
           )}
         </div>
 
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-text-title">{t("data:databaseEditors.types.editor.name")}</span>
-          <input
-            type="text"
-            lang={lng}
-            value={form.name[lng] ?? ""}
-            onChange={(e) => setText("name", e.target.value)}
-            className={`${fieldStyle} w-full`}
-          />
-        </label>
+        <TranslatedInput
+          value={name.value}
+          onChange={name.onChange}
+          inputProps={{ ...name.inputProps, lng, label: t("data:databaseEditors.types.editor.name") }}
+        />
         <button
           type="button"
           onClick={fillName}
@@ -284,16 +282,11 @@ const EditorForm = ({
           <Copy size={16} />
           {t("data:databaseEditors.types.editor.sameName")}
         </button>
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-text-title">{t("data:databaseEditors.types.editor.comment")}</span>
-          <textarea
-            lang={lng}
-            rows={3}
-            value={form.comment[lng] ?? ""}
-            onChange={(e) => setText("comment", e.target.value)}
-            className={`${fieldStyle} w-full`}
-          />
-        </label>
+        <TranslatedInput
+          value={comment.value}
+          onChange={comment.onChange}
+          inputProps={{ ...comment.inputProps, lng, label: t("data:databaseEditors.types.editor.comment") }}
+        />
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {MACRO_FIELDS.map(([key, label]) => (
@@ -302,8 +295,8 @@ const EditorForm = ({
               <input
                 type="text"
                 inputMode="numeric"
-                value={form[key]}
-                onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
+                value={values[key]}
+                onChange={(e) => form.requestUpdate(key, e.target.value)}
                 className={`${fieldStyle} w-full tabular-nums`}
               />
             </label>

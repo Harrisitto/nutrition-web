@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
 import { RecipeTypeInput } from "@src/components/shared/recipeTypes/formInput";
+import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
+import { CheckboxInput } from "./inputs/checkbox";
 import { DateInput } from "./inputs/date";
 import { DateRangeInput } from "./inputs/dateRange";
 import { FileFormInput } from "./inputs/file";
@@ -18,7 +20,9 @@ export const inputs = {
   textarea: TextareaInput,
   selectOne: SelectOneInput,
   numeric: NumericInput,
+  checkbox: CheckboxInput,
   recipeType: RecipeTypeInput,
+  translatedText: TranslatedInput,
   date: DateInput,
   time: TimeInput,
   dateRange: DateRangeInput,

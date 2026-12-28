@@ -12,6 +12,7 @@ export const TextareaInput = ({
   const { t } = useTranslation();
   return (
     <InputComponent.Text.MultiLine
+      {...inputProps}
       label={t(inputProps.label ?? "")}
       {...aria}
       value={value}

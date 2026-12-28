@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ModalShell from "@src/components/global/ModalShell";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import type { Form } from "@src/hooks/form/class";
+import { defineField, type FormValues } from "@src/hooks/form/types";
 import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
@@ -8,6 +12,27 @@ import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
 import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
+
+// Un campo por comida, con su id: todas marcadas al abrir
+const mealField = (meal: { id: number }) =>
+  defineField({ id: `${meal.id}` as const, type: "checkbox", currentValue: true, inputProps: {} });
+
+type MealsConfig = ReturnType<typeof mealField>[];
+
+const getSelectedIds = (values: FormValues<MealsConfig>) =>
+  new Set(Object.entries(values).flatMap(([id, isSelected]) => (isSelected ? [Number(id)] : [])));
+
+const MealCheckbox = ({ form, mealId }: { form: Form<MealsConfig>; mealId: number }) => {
+  const { value, onChange } = useField(form, `${mealId}`);
+  return (
+    <input
+      type="checkbox"
+      checked={value}
+      onChange={(event) => onChange(event.target.checked)}
+      className="accent-dark-green"
+    />
+  );
+};
 
 interface AutoGenerateEditorProps {
   date: FromDate;
@@ -23,15 +48,15 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
   const mealMacros = useFetchMealMacrosForDateRange();
   const generate = useGeneratePlaningDay();
   const [message, setMessage] = useState<string | null>(null);
-  // `null` hasta que el usuario toque algo: por defecto todas las comidas
-  // visibles, sin tener que sincronizar el estado cuando carga la query.
-  const [selected, setSelected] = useState<Set<number> | null>(null);
 
   const meals = useMemo(() => mealsQuery.data ?? [], [mealsQuery.data]);
-  const selectedIds = useMemo(
-    () => selected ?? new Set(meals.map((meal) => meal.id)),
-    [selected, meals],
+  // Depende de los ids y no de `meals`: un refetch que solo cambie nombres u orden no borra lo marcado
+  const mealIds = meals.map(({ id }) => id).sort((a, b) => a - b).join(",");
+  const config = useMemo(
+    () => (mealIds ? mealIds.split(",").map((id) => mealField({ id: Number(id) })) : []),
+    [mealIds],
   );
+  const { form, derivedState: selectedIds } = useForm({ config, calculateDerivedState: getSelectedIds });
 
   const day = useMemo(
     () => planingQuery.data?.find((el) => el.date === date.save()),
@@ -51,12 +76,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
 
   const isReady = !!mealsQuery.data;
 
-  const toggleMeal = (mealId: number) => {
-    const next = new Set(selectedIds);
-    if (next.has(mealId)) next.delete(mealId);
-    else next.add(mealId);
-    setSelected(next);
-  };
+  const setAll = (isSelected: boolean) => meals.forEach(({ id }) => form.requestUpdate(`${id}`, isSelected));
 
   const handleGenerate = async () => {
     if (selectedIds.size === 0) return;
@@ -136,14 +156,14 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelected(new Set(meals.map((m) => m.id)))}
+                  onClick={() => setAll(true)}
                   className="rounded-md px-2 py-1 text-xs font-semibold text-dark-green hover:bg-nutrition-green/20"
                 >
                   {t("data:dashboardTable.autoGenerate.selectAll")}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelected(new Set())}
+                  onClick={() => setAll(false)}
                   className="rounded-md px-2 py-1 text-xs font-semibold text-dark-green hover:bg-nutrition-green/20"
                 >
                   {t("data:dashboardTable.autoGenerate.selectNone")}
@@ -157,12 +177,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
                 return (
                   <li key={meal.id}>
                     <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-fade-green/10">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(meal.id)}
-                        onChange={() => toggleMeal(meal.id)}
-                        className="accent-dark-green"
-                      />
+                      <MealCheckbox form={form} mealId={meal.id} />
                       <span className="flex-1 text-sm font-semibold text-dark-green">
                         {String(meal.name)}
                       </span>

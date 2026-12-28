@@ -7,6 +7,7 @@ export const TextInput = ({ value, inputProps, aria, onChange }: FormInputProps<
   const { t } = useTranslation();
   return (
     <InputComponent.Text.SingleLine
+      {...inputProps}
       label={t(inputProps.label ?? "")}
       {...aria}
       value={value}

@@ -8,6 +8,9 @@ import {
   iconButtonStyle,
   primaryIconButtonStyle,
 } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import {
   type Diet,
   useDeleteDiet,
@@ -22,20 +25,25 @@ type Props = {
   onSelect: (dietId: number | null) => void;
 };
 
+const nameField = (name: string) => defineField({ id: "name", type: "text", currentValue: name, inputProps: {} });
+
+const newDietConfig = [nameField("")];
+
 // Columna izquierda: crear, elegir, renombrar y borrar dietas (plantillas)
 export const DietList = ({ selectedId, onSelect }: Props) => {
   const { t } = useTranslation();
   const { data: diets, isLoading } = useFetchDiets();
   const insertDiet = useInsertDiet();
-  const [newName, setNewName] = useState("");
+  const { form } = useForm({ config: newDietConfig });
+  const newName = useField(form, "name");
 
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
-    const name = newName.trim();
+    const name = newName.value.trim();
     if (!name) return;
     insertDiet.mutate(name, {
       onSuccess: (diet) => {
-        setNewName("");
+        form.reset();
         onSelect(diet.id);
       },
     });
@@ -47,14 +55,14 @@ export const DietList = ({ selectedId, onSelect }: Props) => {
 
       <form onSubmit={onCreate} className="flex gap-2">
         <input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
+          value={newName.value}
+          onChange={(e) => newName.onChange(e.target.value)}
           placeholder={t("data:diets.list.newPlaceholder")}
           className={inputStyle}
         />
         <button
           type="submit"
-          disabled={!newName.trim() || insertDiet.isPending}
+          disabled={!newName.value.trim() || insertDiet.isPending}
           title={t("data:diets.list.create")} aria-label={t("data:diets.list.create")}
           className={primaryIconButtonStyle}
         >
@@ -82,6 +90,45 @@ export const DietList = ({ selectedId, onSelect }: Props) => {
   );
 };
 
+// Nombre de una dieta en edición. Se monta al empezar a editar, con el nombre de ese momento
+const RenameDiet = ({ diet, onClose }: { diet: Diet; onClose: () => void }) => {
+  const { t } = useTranslation();
+  const renameDiet = useMutateDiet();
+  const [config] = useState(() => [nameField(diet.name)]);
+  const { form } = useForm({ config });
+  const name = useField(form, "name");
+
+  const onRename = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.value.trim();
+    if (!trimmed || trimmed === diet.name) {
+      onClose();
+      return;
+    }
+    renameDiet.mutate({ dietId: diet.id, name: trimmed }, { onSuccess: onClose });
+  };
+
+  return (
+    <li>
+      <form onSubmit={onRename} className="flex items-center gap-1">
+        <input
+          autoFocus
+          value={name.value}
+          onChange={(e) => name.onChange(e.target.value)}
+          onKeyDown={(e) => e.key === "Escape" && onClose()}
+          className={inputStyle}
+        />
+        <button type="submit" disabled={renameDiet.isPending} className={iconButtonStyle} title={t("data:diets.list.save")} aria-label={t("data:diets.list.save")}>
+          <Check size={16} />
+        </button>
+        <button type="button" onClick={onClose} className={iconButtonStyle} title={t("data:diets.list.cancel")} aria-label={t("data:diets.list.cancel")}>
+          <X size={16} />
+        </button>
+      </form>
+    </li>
+  );
+};
+
 const DietItem = ({
   diet,
   selected,
@@ -92,48 +139,15 @@ const DietItem = ({
   onSelect: () => void;
 }) => {
   const { t } = useTranslation();
-  const renameDiet = useMutateDiet();
   const deleteDiet = useDeleteDiet();
   const [editing, setEditing] = useState(false);
-  // Se rellena al empezar a editar
-  const [name, setName] = useState("");
-
-  const onRename = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed || trimmed === diet.name) {
-      setEditing(false);
-      return;
-    }
-    renameDiet.mutate({ dietId: diet.id, name: trimmed }, { onSuccess: () => setEditing(false) });
-  };
 
   const onDelete = () => {
     if (!window.confirm(t("data:diets.list.confirmDelete", { name: diet.name }))) return;
     deleteDiet.mutate(diet.id);
   };
 
-  if (editing) {
-    return (
-      <li>
-        <form onSubmit={onRename} className="flex items-center gap-1">
-          <input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
-            className={inputStyle}
-          />
-          <button type="submit" disabled={renameDiet.isPending} className={iconButtonStyle} title={t("data:diets.list.save")} aria-label={t("data:diets.list.save")}>
-            <Check size={16} />
-          </button>
-          <button type="button" onClick={() => setEditing(false)} className={iconButtonStyle} title={t("data:diets.list.cancel")} aria-label={t("data:diets.list.cancel")}>
-            <X size={16} />
-          </button>
-        </form>
-      </li>
-    );
-  }
+  if (editing) return <RenameDiet diet={diet} onClose={() => setEditing(false)} />;
 
   return (
     <li
@@ -152,10 +166,7 @@ const DietItem = ({
       </button>
       <button
         type="button"
-        onClick={() => {
-          setName(diet.name);
-          setEditing(true);
-        }}
+        onClick={() => setEditing(true)}
         title={t("data:diets.list.rename")} aria-label={t("data:diets.list.rename")}
         className={`${iconButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
       >

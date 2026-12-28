@@ -1,5 +1,8 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { CheckboxInput } from "@src/hooks/form/input/inputs/checkbox";
+import { defineField } from "@src/hooks/form/types";
 import { useFetchTxt } from "@src/hooks/helpers/text";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useAcceptProcessingAgreement } from "@src/services/tanstack/auth/mutate";
@@ -9,6 +12,15 @@ import {
   SignOut,
 } from "@src/pages/configuration/authManagement/components/buttons";
 import { PROCESSING_AGREEMENT_VERSION } from "./agreement";
+
+const config = [
+  defineField({
+    id: "accepted",
+    type: "checkbox",
+    currentValue: false,
+    inputProps: { label: "data:processingAgreement.accept" },
+  }),
+];
 
 /**
  * Screen shown to a nutritionist who has not accepted the current data processing agreement (GDPR art. 28).
@@ -20,7 +32,8 @@ const ScreenProcessingAgreement = () => {
   const text = useFetchTxt({
     relativePath: `processingAgreement/${language === "es" ? "langEs" : "langEn"}`,
   });
-  const [accepted, setAccepted] = useState(false);
+  const { form } = useForm({ config });
+  const accepted = useField(form, "accepted");
   const accept = useAcceptProcessingAgreement();
   const prefix = "data:processingAgreement";
   const hasText = text.trim().length > 0;
@@ -41,20 +54,14 @@ const ScreenProcessingAgreement = () => {
           {hasText ? text : t(`${prefix}.loading`)}
         </div>
 
-        <label className="mt-4 flex items-start gap-2 text-sm font-medium text-text-title">
-          <input
-            type="checkbox"
-            checked={accepted}
-            onChange={(e) => setAccepted(e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>{t(`${prefix}.accept`)}</span>
-        </label>
+        <div className="mt-4 font-medium">
+          <CheckboxInput value={accepted.value} onChange={accepted.onChange} inputProps={accepted.inputProps} />
+        </div>
 
         <button
           type="button"
           onClick={() => version !== null && accept.mutate(version)}
-          disabled={!accepted || !hasText || version === null || accept.isPending}
+          disabled={!accepted.value || !hasText || version === null || accept.isPending}
           className="mt-4 w-full rounded-lg bg-nutrition-green px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {accept.isPending ? t(`${prefix}.accepting`) : t(`${prefix}.continue`)}

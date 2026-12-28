@@ -1,19 +1,31 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, Languages, Loader, Plus, Trash2 } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import useGroup from "@src/hooks/form/useGroup";
+import type { Form } from "@src/hooks/form/class";
+import { defineField, defineGroup, type FormValues } from "@src/hooks/form/types";
 import { useNotification } from "@src/store/slices/notification/hook";
-import { CONTENT_LANGUAGES, missingLanguages, sourceLanguage, type ContentLanguage } from "@src/helpers/translatedText";
+import {
+  CONTENT_LANGUAGES,
+  fillMissingLanguages,
+  missingLanguages,
+  sourceLanguage,
+  type ContentLanguage,
+  type PartialTranslatedText,
+} from "@src/helpers/translatedText";
 import { useTranslateText, type TranslateRequestItem } from "@src/services/tanstack/data/editorTranslate";
 import {
-  missingChangeLanguages,
   useDeleteEditorUpdate,
   useEditorUpdates,
   useSaveEditorUpdate,
-  type DraftChange,
   type EditorUpdate,
+  type EditorUpdateChange,
 } from "@src/services/tanstack/data/editorUpdates";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
+import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
 import { LanguageTabs } from "../languageTabs";
 import { useLanguageName } from "../catalog/useName";
 import { UpdateFeedbackList } from "./feedback";
@@ -28,10 +40,73 @@ const FIELDS = ["title", "body"] as const;
 type Field = (typeof FIELDS)[number];
 
 // Textos de un campo de un cambio en los cinco idiomas, en el formato de los helpers de traducción
-const fieldTexts = (change: DraftChange, field: Field) =>
+const fieldTexts = (change: EditorUpdateChange, field: Field): PartialTranslatedText =>
   Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, change.text[code]?.[field]]));
 
-const emptyChange = (): DraftChange => ({ id: null, text: {} });
+const changeConfig = (change: EditorUpdateChange | null) => [
+  defineField({
+    id: "title",
+    type: "translatedText",
+    currentValue: change ? fieldTexts(change, "title") : {},
+    inputProps: { compact: true },
+  }),
+  defineField({
+    id: "body",
+    type: "translatedText",
+    currentValue: change ? fieldTexts(change, "body") : {},
+    inputProps: { compact: true, rows: 4 },
+  }),
+];
+
+type ChangeConfig = ReturnType<typeof changeConfig>;
+
+// Un cambio guardado tiene su id por key; uno nuevo (null), un texto
+let newChanges = 0;
+const createChange = (change: EditorUpdateChange | null) => ({
+  key: change?.id ?? `new-${++newChanges}`,
+  config: changeConfig(change),
+});
+
+const toForm = (update: EditorUpdate | null) => ({
+  config: [
+    // Fecha y hora locales (toLocalInput)
+    defineField({
+      id: "publishedAt",
+      type: "text",
+      currentValue: toLocalInput(update?.publishedAt ?? new Date().toISOString()),
+      inputProps: {},
+    }),
+  ],
+  groups: { changes: defineGroup({ createRow: createChange, initialRows: update?.changes ?? [null] }) },
+});
+
+type Values = FormValues<ReturnType<typeof toForm>["config"], ReturnType<typeof toForm>["groups"]>;
+
+const getChanges = ({ changes }: Values) => changes;
+
+const missingChangeLanguages = ({ title, body }: FormValues<ChangeConfig>) =>
+  CONTENT_LANGUAGES.filter((code) => !title[code]?.trim() || !body[code]?.trim());
+
+const ChangeFields = ({ form, lng }: { form: Form<ChangeConfig>; lng: ContentLanguage }) => {
+  const { t } = useTranslation();
+  const title = useField(form, "title");
+  const body = useField(form, "body");
+
+  return (
+    <>
+      <TranslatedInput
+        value={title.value}
+        onChange={title.onChange}
+        inputProps={{ ...title.inputProps, lng, label: t("data:databaseEditors.updates.changeTitle") }}
+      />
+      <TranslatedInput
+        value={body.value}
+        onChange={body.onChange}
+        inputProps={{ ...body.inputProps, lng, label: t("data:databaseEditors.updates.changeBody") }}
+      />
+    </>
+  );
+};
 
 const EditorForm = ({
   update,
@@ -45,37 +120,21 @@ const EditorForm = ({
   const { t } = useTranslation();
   const { add } = useNotification();
   const [lng, setLng] = useState<ContentLanguage>("es");
-  const [publishedAt, setPublishedAt] = useState(toLocalInput(update?.publishedAt ?? new Date().toISOString()));
-  const [changes, setChanges] = useState<DraftChange[]>(update?.changes.map((c) => ({ ...c })) ?? [emptyChange()]);
-  const [deletedChangeIds, setDeletedChangeIds] = useState<number[]>([]);
+  const [initial] = useState(() => toForm(update));
+  const { form, derivedState: changes } = useForm({ ...initial, calculateDerivedState: getChanges });
+  const publishedAt = useField(form, "publishedAt");
+  const { rows, addRow, removeRow } = useGroup(form, "changes");
   const [showMissing, setShowMissing] = useState(false);
   const saveMutation = useSaveEditorUpdate();
   const deleteMutation = useDeleteEditorUpdate();
   const translate = useTranslateText();
   const [translated, setTranslated] = useState<number | null>(null);
-  // Estado actual para aplicar la respuesta sin usar el de cuando se pulsó el botón
-  const changesRef = useRef(changes);
-  changesRef.current = changes;
-
   const languageName = useLanguageName();
 
   // Idiomas con algún cambio incompleto
   const incomplete = CONTENT_LANGUAGES.filter((code) =>
-    changes.some((c) => missingChangeLanguages(c.text).includes(code)),
+    changes.some((c) => missingChangeLanguages(c.values).includes(code)),
   );
-
-  const setField = (index: number, field: "title" | "body", value: string) =>
-    setChanges((prev) =>
-      prev.map((c, i) =>
-        i === index ? { ...c, text: { ...c.text, [lng]: { ...c.text[lng], [field]: value } } } : c,
-      ),
-    );
-
-  const removeChange = (index: number) => {
-    const removed = changes[index];
-    if (removed.id !== null) setDeletedChangeIds((prev) => [...prev, removed.id!]);
-    setChanges((prev) => prev.filter((_, i) => i !== index));
-  };
 
   const handleSave = () => {
     if (!changes.length || incomplete.length) {
@@ -84,20 +143,32 @@ const EditorForm = ({
     }
     setShowMissing(false);
     saveMutation.mutate(
-      { id: update?.id ?? null, publishedAt: new Date(publishedAt).toISOString(), changes, deletedChangeIds },
+      {
+        id: update?.id ?? null,
+        publishedAt: new Date(publishedAt.value).toISOString(),
+        changes: changes.map(({ key, values: { title, body } }) => ({
+          id: typeof key === "number" ? key : null,
+          text: Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, { title: title[code], body: body[code] }])),
+        })),
+        // Los que había al abrir la novedad y se han quitado
+        deletedChangeIds: (initial.groups.changes.initialRows ?? []).flatMap((change) =>
+          change && !changes.some(({ key }) => key === change.id) ? [change.id] : [],
+        ),
+      },
       { onSuccess: (id) => { add({ type: "success", message: "data:databaseEditors.updates.saved" }); onSaved(id); } },
     );
   };
 
   // Campos con algo escrito en algún idioma y algún idioma vacío
-  const translatable = changes.flatMap((change, index) =>
+  const translatable = changes.flatMap(({ key, values }) =>
     FIELDS.flatMap((field) => {
-      const texts = fieldTexts(change, field);
-      const source = sourceLanguage(texts, lng);
-      return source && missingLanguages(texts).length ? [{ id: `change:${index}:${field}`, text: texts[source]!.trim(), source }] : [];
+      const source = sourceLanguage(values[field], lng);
+      return source && missingLanguages(values[field]).length
+        ? [{ id: `change:${key}:${field}`, text: values[field][source]!.trim(), source }]
+        : [];
     }),
   );
-  const hasSource = changes.some((change) => FIELDS.some((field) => sourceLanguage(fieldTexts(change, field), lng)));
+  const hasSource = changes.some(({ values }) => FIELDS.some((field) => sourceLanguage(values[field], lng)));
 
   const handleTranslate = () => {
     if (!translatable.length) return;
@@ -105,25 +176,16 @@ const EditorForm = ({
     setTranslated(null);
     translate.mutate(items, {
       onSuccess: (result) => {
-        // Solo se rellenan los idiomas que siguen vacíos: nunca se pisa texto
-        const current = changesRef.current;
-        let filled = 0;
-        const next = current.map((change, index) => {
-          const text = { ...change.text };
+        // Sobre lo escrito ahora, no lo de cuando se pulsó el botón
+        let count = 0;
+        for (const { key, form: row } of form.group("changes").getRows()) {
           for (const field of FIELDS) {
-            const translations = result[`change:${index}:${field}`];
-            for (const code of missingLanguages(fieldTexts(change, field))) {
-              const value = translations?.[code];
-              if (value?.trim()) {
-                text[code] = { ...text[code], [field]: value };
-                filled++;
-              }
-            }
+            const { text, filled } = fillMissingLanguages(row.getState()[field], result[`change:${key}:${field}`]);
+            row.requestUpdate(field, text);
+            count += filled;
           }
-          return { ...change, text };
-        });
-        setChanges(next);
-        setTranslated(filled);
+        }
+        setTranslated(count);
       },
     });
   };
@@ -151,8 +213,8 @@ const EditorForm = ({
           <span className="text-sm font-medium text-text-title">{t("data:databaseEditors.updates.publishedAt")}</span>
           <input
             type="datetime-local"
-            value={publishedAt}
-            onChange={(e) => setPublishedAt(e.target.value)}
+            value={publishedAt.value}
+            onChange={(e) => publishedAt.onChange(e.target.value)}
             className={`${fieldStyle} block`}
           />
         </label>
@@ -160,15 +222,15 @@ const EditorForm = ({
         <LanguageTabs lng={lng} onLng={setLng} isIncomplete={(code) => incomplete.includes(code)} />
 
         <ul className="space-y-4">
-          {changes.map((change, index) => (
-            <li key={change.id ?? `new-${index}`} className="space-y-2 rounded-xl border border-nutrition-green/20 p-3">
+          {rows.map(({ key, form: row }, index) => (
+            <li key={key} className="space-y-2 rounded-xl border border-nutrition-green/20 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-text-title">
                   {t("data:databaseEditors.updates.change", { n: index + 1 })}
                 </span>
                 <button
                   type="button"
-                  onClick={() => removeChange(index)}
+                  onClick={() => removeRow(key)}
                   disabled={translate.isPending}
                   aria-label={t("data:databaseEditors.updates.removeChange")}
                   className="rounded-md p-1 text-text-muted transition hover:bg-white-green/60 hover:text-red-700"
@@ -176,31 +238,14 @@ const EditorForm = ({
                   <Trash2 size={16} />
                 </button>
               </div>
-              <input
-                type="text"
-                lang={lng}
-                value={change.text[lng]?.title ?? ""}
-                onChange={(e) => setField(index, "title", e.target.value)}
-                placeholder={t("data:databaseEditors.updates.changeTitle")}
-                aria-label={t("data:databaseEditors.updates.changeTitle")}
-                className={`${fieldStyle} w-full`}
-              />
-              <textarea
-                lang={lng}
-                rows={4}
-                value={change.text[lng]?.body ?? ""}
-                onChange={(e) => setField(index, "body", e.target.value)}
-                placeholder={t("data:databaseEditors.updates.changeBody")}
-                aria-label={t("data:databaseEditors.updates.changeBody")}
-                className={`${fieldStyle} w-full`}
-              />
+              <ChangeFields form={row} lng={lng} />
             </li>
           ))}
         </ul>
 
         <button
           type="button"
-          onClick={() => setChanges((prev) => [...prev, emptyChange()])}
+          onClick={() => addRow(null)}
           className={`${secondaryButtonStyle} gap-1`}
         >
           <Plus size={16} />

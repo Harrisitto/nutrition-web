@@ -1,10 +1,17 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDownToLine } from "lucide-react";
 import { primaryButtonStyle } from "@src/components/styles";
 import { SelectField } from "../../../../races/components/selectField";
 import { emptyTextStyle } from "../../../../races/components/formStyles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import type { Points } from "../../configPoints";
+
+const config = [
+  // "<kind>-<id>": los ids de las dos tablas pueden coincidir
+  defineField({ id: "pendingPoint", type: "selectOne", currentValue: "", inputProps: {} }),
+];
 
 // Trae a esta consulta un punto pendiente (de la consulta sin fecha o un tema del cliente sin
 // consulta). Se mueve: deja de estar pendiente
@@ -14,21 +21,21 @@ export const AddPendingPointForm = ({
   isAdding,
 }: Pick<Points, "pendingPoints" | "bringPendingPoint" | "isAdding">) => {
   const { t } = useTranslation();
-  // "<kind>-<id>": los ids de las dos tablas pueden coincidir
-  const [selected, setSelected] = useState("");
+  const { form } = useForm({ config });
+  const selected = useField(form, "pendingPoint");
 
   if (!pendingPoints.length) {
     return <p className={emptyTextStyle}>{t("data:appointments.form.points.noPending")}</p>;
   }
 
   const keyOf = (point: { kind: string; id: number }) => `${point.kind}-${point.id}`;
-  const pendingPoint = pendingPoints.find((point) => keyOf(point) === selected);
+  const pendingPoint = pendingPoints.find((point) => keyOf(point) === selected.value);
   const canAdd = !!pendingPoint && !isAdding;
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingPoint) return;
-    bringPendingPoint(pendingPoint, () => setSelected(""));
+    bringPendingPoint(pendingPoint, () => form.reset());
   };
 
   return (
@@ -36,7 +43,7 @@ export const AddPendingPointForm = ({
       <SelectField
         label={t("data:appointments.form.points.pending")}
         placeholder={t("data:appointments.form.points.selectPending")}
-        value={selected}
+        value={selected.value}
         options={pendingPoints.map((point) => {
           const tag =
             point.kind === "client"
@@ -44,7 +51,7 @@ export const AddPendingPointForm = ({
               : point.themeName;
           return { value: keyOf(point), label: tag ? `${point.point} · ${tag}` : point.point };
         })}
-        onChange={setSelected}
+        onChange={selected.onChange}
       />
       <button type="submit" disabled={!canAdd} className={primaryButtonStyle}>
         <ArrowDownToLine size={16} />

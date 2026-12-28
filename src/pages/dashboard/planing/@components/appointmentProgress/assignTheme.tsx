@@ -4,6 +4,9 @@ import { Plus } from "lucide-react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import FromDate from "@src/helpers/dates";
 import { primaryIconButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import { useFetchAppointmentThemes } from "@src/services/tanstack/data/appointments";
 import { useAssignAppointmentTheme } from "@src/services/tanstack/user/appointments";
 import { isNoSubscriptionError } from "@src/services/supabase/errors";
@@ -21,18 +24,24 @@ export const AssignThemeCard = () => {
     const { t } = useTranslation();
     const themesQuery = useFetchAppointmentThemes();
     const assignTheme = useAssignAppointmentTheme();
-    const [themeId, setThemeId] = useState("");
-    const [startDate, setStartDate] = useState(() => new FromDate().save());
+    // Al montar, para que la fecha sea la de hoy y no la de cuando se cargó la web
+    const [config] = useState(() => [
+        defineField({ id: "theme", type: "selectOne", currentValue: "", inputProps: {} }),
+        defineField({ id: "startDate", type: "date", currentValue: new FromDate().save(), inputProps: {} }),
+    ]);
+    const { form } = useForm({ config });
+    const theme = useField(form, "theme");
+    const startDate = useField(form, "startDate");
 
     const themes = themesQuery.data ?? [];
-    const canAssign = !!themeId && !!startDate && !assignTheme.isPending;
+    const canAssign = !!theme.value && !!startDate.value && !assignTheme.isPending;
 
     const onAssign = (e: React.FormEvent) => {
         e.preventDefault();
         if (!canAssign) return;
         assignTheme.mutate(
-            { theme_id: Number(themeId), start_date: startDate },
-            { onSuccess: () => setThemeId("") },
+            { theme_id: Number(theme.value), start_date: startDate.value },
+            { onSuccess: () => theme.onChange("") },
         );
     };
 
@@ -46,17 +55,17 @@ export const AssignThemeCard = () => {
                 <>
                     <select
                         required
-                        value={themeId}
+                        value={theme.value}
                         aria-label={t("data:appointments.assign.theme")}
-                        onChange={(e) => setThemeId(e.target.value)}
+                        onChange={(e) => theme.onChange(e.target.value)}
                         className={assignStyles.input}
                     >
                         <option value="" disabled>
                             {t("data:appointments.assign.selectTheme")}
                         </option>
-                        {themes.map((theme) => (
-                            <option key={theme.id} value={theme.id}>
-                                {theme.name}
+                        {themes.map((option) => (
+                            <option key={option.id} value={option.id}>
+                                {option.name}
                             </option>
                         ))}
                     </select>
@@ -65,10 +74,10 @@ export const AssignThemeCard = () => {
                         <input
                             type="date"
                             required
-                            value={startDate}
+                            value={startDate.value}
                             aria-label={t("data:appointments.assign.startDate")}
                             title={t("data:appointments.assign.startDate")}
-                            onChange={(e) => setStartDate(e.target.value)}
+                            onChange={(e) => startDate.onChange(e.target.value)}
                             className={assignStyles.input}
                         />
                         <button

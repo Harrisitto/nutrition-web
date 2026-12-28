@@ -38,7 +38,7 @@ export type EditorUpdate = {
 export type DraftChange = { id: number | null; text: PartialChangeText };
 
 /** Idiomas en los que falta el título o el texto de un cambio */
-export const missingChangeLanguages = (text: PartialChangeText): ContentLanguage[] =>
+const missingChangeLanguages = (text: PartialChangeText): ContentLanguage[] =>
   CONTENT_LANGUAGES.filter((lng) => !text[lng]?.title?.trim() || !text[lng]?.body?.trim());
 
 /** Valoración media (1-100) y número de valoraciones de una novedad; null si nadie ha valorado */

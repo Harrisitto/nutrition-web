@@ -10,6 +10,10 @@ La config es una lista de campos. `useForm` crea un `Form` (una clase fuera de R
 `config` y `groups` tienen que ser estables (fuera del componente o con `useMemo`): si cambian, el formulario se
 reinicia. `calculateDerivedState` también, para no recalcular en cada render. `customValidation` no hace falta.
 
+La config, con sus ids, va en el mismo archivo que el formulario (o en un `form.ts` al lado si la comparten varios). Si los
+valores iniciales salen de datos ya cargados, `const [config] = useState(() => [...])` la fija al montar: así un refetch no
+borra lo escrito.
+
 ## Tipos
 
 Cada campo se define con `defineField`, que comprueba el valor y los `inputProps` de su tipo y conserva el id. Así
@@ -17,6 +21,9 @@ Cada campo se define con `defineField`, que comprueba el valor y los `inputProps
 
 Los tipos de campo están en `input/registry.ts`. Para uno nuevo: un componente con `FormInputProps<Valor, Props>`, que
 puede vivir junto a lo que usa (`components/shared/recipeTypes/formInput.tsx`), y una línea en el registro.
+
+Las `inputProps` llegan al input (`placeholder`, `rows`, `min`, `max`...). El `label` de `text`, `textarea`, `file` y
+`checkbox` es una clave de `t()`; el de los demás va ya traducido.
 
 ## Inputs fuera de `Fields`: `useField`
 

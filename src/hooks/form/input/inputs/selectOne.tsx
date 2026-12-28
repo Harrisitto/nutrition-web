@@ -3,7 +3,7 @@ import type { FormInputProps } from "../props";
 
 type SelectOneProps = {
   label?: string;
-  options: { value: string; label: string }[];
+  options?: { value: string; label: string }[];
 };
 
 export const SelectOneInput = ({ value, inputProps, aria, onChange }: FormInputProps<string, SelectOneProps>) => (
@@ -11,7 +11,7 @@ export const SelectOneInput = ({ value, inputProps, aria, onChange }: FormInputP
     label={inputProps.label ?? ""}
     {...aria}
     value={value}
-    options={inputProps.options}
+    options={inputProps.options ?? []}
     onChange={(option) => onChange(option.value)}
   />
 );

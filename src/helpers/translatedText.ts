@@ -28,3 +28,12 @@ export const trimText = (text: PartialTranslatedText) =>
 /** Idioma de origen para traducir: el activo si tiene texto; si no, el primero de CONTENT_LANGUAGES que lo tenga */
 export const sourceLanguage = (text: PartialTranslatedText, active: ContentLanguage) =>
   [active, ...CONTENT_LANGUAGES].find((code) => text[code]?.trim());
+
+/** Rellena con una traducción los idiomas que siguen vacíos (nunca pisa texto). `filled`: cuántos ha rellenado */
+export const fillMissingLanguages = (text: PartialTranslatedText, translation: PartialTranslatedText | undefined) => {
+  const languages = missingLanguages(text).filter((lng) => translation?.[lng]?.trim());
+  return {
+    text: { ...text, ...Object.fromEntries(languages.map((lng) => [lng, translation?.[lng]])) } as PartialTranslatedText,
+    filled: languages.length,
+  };
+};

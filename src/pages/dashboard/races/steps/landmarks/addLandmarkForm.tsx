@@ -1,11 +1,20 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import InputComponent from "@src/components/input";
 import { primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { NumericInput } from "@src/hooks/form/input/inputs/numeric";
+import { defineField } from "@src/hooks/form/types";
 import { usePendingForm, useRaceDraft } from "../../context/raceDraftContext";
 import { SelectField } from "../../components/selectField";
-import { toNumberInput, useKmField } from "../../hooks";
+import { useValidKm } from "../../hooks";
+
+const config = [
+  defineField({ id: "landmark", type: "selectOne", currentValue: "", inputProps: {} }),
+  defineField({ id: "km", type: "numeric", currentValue: "", inputProps: { required: true, min: 0, step: "any" } }),
+  defineField({ id: "name", type: "text", currentValue: "", inputProps: {} }),
+];
 
 export const AddLandmarkForm = ({
   options,
@@ -14,27 +23,28 @@ export const AddLandmarkForm = ({
 }) => {
   const { t } = useTranslation();
   const { updateDraft } = useRaceDraft();
-  const kmField = useKmField();
-  const [landmarkId, setLandmarkId] = useState("");
-  const [name, setName] = useState("");
+  const { form } = useForm({ config });
+  const landmark = useField(form, "landmark");
+  const kmField = useField(form, "km");
+  const name = useField(form, "name");
 
   // El tipo se conserva tras añadir: no cuenta como dato sin añadir
-  usePendingForm("landmarks", kmField.value !== "" || name.trim() !== "");
+  usePendingForm("landmarks", kmField.value !== "" || name.value.trim() !== "");
 
-  const { km } = kmField;
-  const canAdd = !!landmarkId && km !== null;
+  const { km, maxKm } = useValidKm(kmField.value);
+  const canAdd = !!landmark.value && km !== null;
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!landmarkId || km === null) return;
+    if (!landmark.value || km === null) return;
     updateDraft((prev) => ({
       landmarks: [
         ...prev.landmarks,
-        { landmark_id: Number(landmarkId), km, name: name.trim() },
+        { landmark_id: Number(landmark.value), km, name: name.value.trim() },
       ],
     }));
-    kmField.setValue("");
-    setName("");
+    kmField.onChange("");
+    name.onChange("");
   };
 
   return (
@@ -45,24 +55,20 @@ export const AddLandmarkForm = ({
       <SelectField
         label={t("data:races.landmarks.type")}
         placeholder={t("data:races.landmarks.selectType")}
-        value={landmarkId}
+        value={landmark.value}
         options={options.map((option) => ({ value: option.id, label: option.name }))}
-        onChange={setLandmarkId}
+        onChange={landmark.onChange}
       />
-      <InputComponent.Numeric
-        label={t("data:races.landmarks.km")}
-        required
-        min={0}
-        max={kmField.maxKm}
-        step="any"
+      <NumericInput
         value={kmField.value}
-        onChange={(e) => kmField.setValue(toNumberInput(e.target.value))}
+        onChange={kmField.onChange}
+        inputProps={{ ...kmField.inputProps, label: t("data:races.landmarks.km"), max: maxKm }}
       />
       <InputComponent.Text.SingleLine
         label={t("data:races.landmarks.name")}
         placeholder={t("data:races.landmarks.namePlaceholder")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
+        value={name.value}
+        onChange={(e) => name.onChange(e.target.value)}
       />
       <button type="submit" disabled={!canAdd} className={primaryButtonStyle}>
         <Plus size={16} />

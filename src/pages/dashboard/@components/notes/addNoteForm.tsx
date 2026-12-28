@@ -1,12 +1,11 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { primaryButtonStyle } from "@src/components/styles";
-import {
-  useMutateNutritionistNote,
-  type NoteFields,
-} from "@src/services/tanstack/data/notes";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { useMutateNutritionistNote } from "@src/services/tanstack/data/notes";
 import { useAppSelector } from "@src/store/store";
+import { noteConfig, toNoteFields } from "./form";
 import { NoteFieldsInputs } from "./noteFields";
 
 type AddNoteFormProps = {
@@ -14,26 +13,27 @@ type AddNoteFormProps = {
   appointmentId: number | null;
 };
 
-const EMPTY_NOTE: NoteFields = { note: "", priority: 0, scheduled_date: null, status: "note" };
+const config = noteConfig({ note: "", priority: 0, scheduled_date: null, status: "note" });
 
 const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
   const { t } = useTranslation();
-  const [fields, setFields] = useState<NoteFields>(EMPTY_NOTE);
+  const { form } = useForm({ config });
+  const note = useField(form, "note");
   const saveNote = useMutateNutritionistNote();
-  const canAdd = fields.note.trim() !== "" && !saveNote.isPending;
+  const canAdd = note.value.trim() !== "" && !saveNote.isPending;
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canAdd) return;
     saveNote.mutate(
-      { ...fields, id: null, note: fields.note.trim(), appointment_id: appointmentId },
-      { onSuccess: () => setFields(EMPTY_NOTE) },
+      { ...toNoteFields(form.getState()), id: null, appointment_id: appointmentId },
+      { onSuccess: () => form.reset() },
     );
   };
 
   return (
     <form onSubmit={onAdd} className="flex flex-col gap-3">
-      <NoteFieldsInputs label={t("data:notes.new")} value={fields} onChange={setFields} />
+      <NoteFieldsInputs label={t("data:notes.new")} form={form} />
       {saveNote.isError && (
         <p className="text-sm text-red-700" role="alert">
           {t("data:notes.error")}

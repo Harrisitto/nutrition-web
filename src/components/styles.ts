@@ -19,3 +19,7 @@ export const primaryIconButtonStyle =
 // Botón de solo icono, sin fondo (acciones secundarias: editar, guardar, cancelar)
 export const iconButtonStyle =
   "shrink-0 rounded-md p-1.5 text-nutrition-green transition hover:bg-white-green/60 disabled:opacity-50";
+
+// Campos de texto y desplegables de la página de editores
+export const fieldStyle =
+  "rounded-lg border border-nutrition-green/20 bg-white px-3 py-2 text-sm text-dark-green outline-none transition-all placeholder:text-text-muted/80 focus:border-nutrition-green/50 focus:ring-2 focus:ring-light-green/40";

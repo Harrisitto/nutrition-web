@@ -2,69 +2,95 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import InputComponent from "@src/components/input";
 import { fileInputStyle, primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import type { Form } from "@src/hooks/form/class";
+import { NumericInput } from "@src/hooks/form/input/inputs/numeric";
+import { defineField } from "@src/hooks/form/types";
 import {
   useAddRaceIngredient,
   RaceIngredientImageError,
 } from "@src/services/tanstack/data/raceIngredients";
-import {
-  ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE,
-  amountFields,
-  emptyIngredient,
-  type AmountKey,
-} from "./constants";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, amountFields } from "./constants";
+
+const validateImage = (file: File | null) => {
+  if (file && !ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    return "data:configuration.sections.raceIngredients.imageTypeError";
+  }
+  if (file && file.size > MAX_IMAGE_SIZE) return "data:configuration.sections.raceIngredients.imageSizeError";
+  return "";
+};
+
+const config = [
+  defineField({ id: "name", type: "text", currentValue: "", inputProps: {} }),
+  ...amountFields.map(({ key }) =>
+    defineField({ id: key, type: "numeric", currentValue: "", inputProps: { min: 0, step: "any" } }),
+  ),
+  defineField({
+    id: "image",
+    type: "file",
+    currentValue: null,
+    inputProps: {},
+    validation: [validateImage],
+    // Una imagen que no vale no se queda: se avisa y el ingrediente se puede añadir sin ella
+    modifiers: [(file) => (validateImage(file) ? null : file)],
+  }),
+];
+
+const AmountInput = ({ form, amount: { key, unit } }: { form: Form<typeof config>; amount: (typeof amountFields)[number] }) => {
+  const { t } = useTranslation();
+  const { value, onChange, inputProps } = useField(form, key);
+  const label = `${t(`data:configuration.sections.raceIngredients.fields.${key}`)} (${unit})`;
+  return <NumericInput value={value} onChange={onChange} inputProps={{ ...inputProps, label }} />;
+};
 
 export const AddIngredientForm = () => {
   const { t } = useTranslation();
-  const [ingredient, setIngredient] = useState(emptyIngredient);
-  const [image, setImage] = useState<File | null>(null);
+  const { form } = useForm({ config });
+  const name = useField(form, "name");
+  const image = useField(form, "image");
   const [preview, setPreview] = useState<string | null>(null);
   // Cambiar la key remonta el input de fichero: es la única forma de vaciarlo
   const [fileInputKey, setFileInputKey] = useState(0);
-  const [imageError, setImageError] = useState<string | null>(null);
   const { mutate: addIngredient, isPending, error } = useAddRaceIngredient();
 
   useEffect(() => {
-    if (!image) {
+    if (!image.value) {
       setPreview(null);
       return;
     }
-    const url = URL.createObjectURL(image);
+    const url = URL.createObjectURL(image.value);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [image]);
+  }, [image.value]);
 
   const onSelectImage = (file: File | null) => {
-    setImageError(null);
-    if (file && !ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      setImageError(t("data:configuration.sections.raceIngredients.imageTypeError"));
-    } else if (file && file.size > MAX_IMAGE_SIZE) {
-      setImageError(t("data:configuration.sections.raceIngredients.imageSizeError"));
-    } else {
-      setImage(file);
-      return;
-    }
-    setImage(null);
-    setFileInputKey((key) => key + 1);
+    image.onChange(file);
+    if (validateImage(file)) setFileInputKey((key) => key + 1);
   };
 
   const reset = () => {
-    setIngredient(emptyIngredient);
-    setImage(null);
+    form.reset();
     setFileInputKey((key) => key + 1);
   };
 
-  const setAmount = (key: AmountKey, value: string) =>
-    setIngredient((prev) => ({
-      ...prev,
-      [key]: value === "" ? null : Number(value),
-    }));
-
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ingredient.name.trim()) return;
+    const { image, ...ingredient } = form.getState();
+    const name = ingredient.name.trim();
+    if (!name) return;
+    const amount = (value: number | "") => (value === "" ? null : value);
     addIngredient(
-      { ingredient: { ...ingredient, name: ingredient.name.trim() }, image },
+      {
+        ingredient: {
+          name,
+          hc_amount: amount(ingredient.hc_amount),
+          sodium_amount: amount(ingredient.sodium_amount),
+          caffeine_amount: amount(ingredient.caffeine_amount),
+          liquid_amount: amount(ingredient.liquid_amount),
+        },
+        image,
+      },
       {
         onSuccess: reset,
         // El ingrediente ya se ha creado (sin imagen): reintentar lo duplicaría
@@ -79,21 +105,12 @@ export const AddIngredientForm = () => {
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
       <InputComponent.Text.SingleLine
         label={t("data:configuration.sections.raceIngredients.fields.name")}
-        value={ingredient.name}
+        value={name.value}
         required
-        onChange={(e) =>
-          setIngredient((prev) => ({ ...prev, name: e.target.value }))
-        }
+        onChange={(e) => name.onChange(e.target.value)}
       />
-      {amountFields.map(({ key, unit }) => (
-        <InputComponent.Numeric
-          key={key}
-          label={`${t(`data:configuration.sections.raceIngredients.fields.${key}`)} (${unit})`}
-          value={ingredient[key] ?? ""}
-          min={0}
-          step="any"
-          onChange={(e) => setAmount(key, e.target.value)}
-        />
+      {amountFields.map((amount) => (
+        <AmountInput key={amount.key} form={form} amount={amount} />
       ))}
       <label className="flex flex-col gap-2">
         <span className="text-sm text-gray-blue-600">
@@ -116,7 +133,7 @@ export const AddIngredientForm = () => {
           />
         </div>
       </label>
-      {imageError && <p className="text-sm text-red-700">{imageError}</p>}
+      {image.errorMsg && <p className="text-sm text-red-700">{t(image.errorMsg)}</p>}
       {error && (
         <p className="text-sm text-red-700">
           {error instanceof RaceIngredientImageError
@@ -126,7 +143,7 @@ export const AddIngredientForm = () => {
       )}
       <button
         type="submit"
-        disabled={isPending || !ingredient.name.trim()}
+        disabled={isPending || !name.value.trim()}
         className={`${primaryButtonStyle} mt-2`}
       >
         {t("data:configuration.sections.raceIngredients.add")}

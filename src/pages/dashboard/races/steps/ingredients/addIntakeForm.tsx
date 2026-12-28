@@ -1,13 +1,22 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
-import InputComponent from "@src/components/input";
 import { primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { NumericInput } from "@src/hooks/form/input/inputs/numeric";
+import { defineField } from "@src/hooks/form/types";
 import { usePendingForm, useRaceDraft } from "../../context/raceDraftContext";
 import type { RaceIngredient } from "@src/services/tanstack/data/raceIngredients";
 import { IngredientSelect } from "./@components/ingredientSelect";
-import { toNumberInput, useKmField, type NumberInput } from "../../hooks";
+import { useValidKm } from "../../hooks";
 import { roundKm } from "../../validation";
+
+const config = [
+  defineField({ id: "km", type: "numeric", currentValue: "", inputProps: { required: true, min: 0, step: "any" } }),
+  defineField({ id: "ingredient", type: "selectOne", currentValue: "", inputProps: {} }),
+  defineField({ id: "amount", type: "numeric", currentValue: 1, inputProps: { required: true, min: 0, step: "any" } }),
+  defineField({ id: "kmSpan", type: "numeric", currentValue: "", inputProps: { min: 0, step: "any" } }),
+];
 
 export const AddIntakeForm = ({
   clientId,
@@ -20,10 +29,13 @@ export const AddIntakeForm = ({
 }) => {
   const { t } = useTranslation();
   const { updateDraft } = useRaceDraft();
-  const kmField = useKmField();
-  const [ingredientId, setIngredientId] = useState("");
-  const [amount, setAmount] = useState<NumberInput>(1);
-  const [kmSpan, setKmSpan] = useState<NumberInput>("");
+  const { form } = useForm({ config });
+  const kmField = useField(form, "km");
+  const ingredient = useField(form, "ingredient");
+  const amountField = useField(form, "amount");
+  const kmSpanField = useField(form, "kmSpan");
+  const amount = amountField.value;
+  const kmSpan = kmSpanField.value;
 
   // El ingrediente se conserva tras añadir: no cuenta como dato sin añadir
   usePendingForm(
@@ -32,13 +44,13 @@ export const AddIntakeForm = ({
   );
 
   // save_race_plan exige km + km_span <= distancia
-  const { km, maxKm } = kmField;
+  const { km, maxKm } = useValidKm(kmField.value);
   const maxKmSpan = km !== null && maxKm !== undefined ? roundKm(maxKm - km) : undefined;
   const isKmSpanValid =
     kmSpan === "" ||
     (kmSpan > 0 &&
       (km === null || maxKm === undefined || roundKm(km + kmSpan) <= roundKm(maxKm)));
-  const canAdd = km !== null && !!ingredientId && amount !== "" && amount > 0 && isKmSpanValid;
+  const canAdd = km !== null && !!ingredient.value && amount !== "" && amount > 0 && isKmSpanValid;
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +59,7 @@ export const AddIntakeForm = ({
       ingredients: [
         ...prev.ingredients,
         {
-          ingredient_id: Number(ingredientId),
+          ingredient_id: Number(ingredient.value),
           km,
           amount,
           km_span: kmSpan === "" ? null : kmSpan,
@@ -55,9 +67,9 @@ export const AddIntakeForm = ({
       ],
     }));
     // Se conserva el ingrediente para añadir rápido la misma toma en otro km
-    kmField.setValue("");
-    setAmount(1);
-    setKmSpan("");
+    kmField.onChange("");
+    amountField.onChange(1);
+    kmSpanField.onChange("");
   };
 
   return (
@@ -65,36 +77,26 @@ export const AddIntakeForm = ({
       onSubmit={onAdd}
       className="grid grid-cols-1 items-end gap-3 md:grid-cols-[7rem_1fr_6rem_7rem_auto]"
     >
-      <InputComponent.Numeric
-        label={t("data:races.ingredients.km")}
-        required
-        min={0}
-        max={maxKm}
-        step="any"
+      <NumericInput
         value={kmField.value}
-        onChange={(e) => kmField.setValue(toNumberInput(e.target.value))}
+        onChange={kmField.onChange}
+        inputProps={{ ...kmField.inputProps, label: t("data:races.ingredients.km"), max: maxKm }}
       />
       <IngredientSelect
         clientId={clientId}
-        value={ingredientId}
-        onChange={setIngredientId}
+        value={ingredient.value}
+        onChange={ingredient.onChange}
         catalog={catalog}
       />
-      <InputComponent.Numeric
-        label={t("data:races.ingredients.amount")}
-        required
-        min={0}
-        step="any"
+      <NumericInput
         value={amount}
-        onChange={(e) => setAmount(toNumberInput(e.target.value))}
+        onChange={amountField.onChange}
+        inputProps={{ ...amountField.inputProps, label: t("data:races.ingredients.amount") }}
       />
-      <InputComponent.Numeric
-        label={t("data:races.ingredients.kmSpan")}
-        min={0}
-        max={maxKmSpan}
-        step="any"
+      <NumericInput
         value={kmSpan}
-        onChange={(e) => setKmSpan(toNumberInput(e.target.value))}
+        onChange={kmSpanField.onChange}
+        inputProps={{ ...kmSpanField.inputProps, label: t("data:races.ingredients.kmSpan"), max: maxKmSpan }}
       />
       <button type="submit" disabled={!canAdd} className={primaryButtonStyle}>
         <Plus size={16} />

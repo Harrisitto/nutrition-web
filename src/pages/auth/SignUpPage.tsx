@@ -7,14 +7,70 @@ import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
 import { Disclaimer, Title as TitleSignIn } from "@src/pages/auth/components/text";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import type { Form } from "@src/hooks/form/class";
+import { defineField, type FormValues } from "@src/hooks/form/types";
 
+// Un campo por casilla del código de 6 dígitos
+const DIGITS = [0, 1, 2, 3, 4, 5] as const;
+const digitId = (index: (typeof DIGITS)[number]) => `digit-${index}` as const;
+
+const config = [
+  defineField({ id: "email", type: "text", currentValue: "", inputProps: {} }),
+  ...DIGITS.map((index) =>
+    defineField({
+      id: digitId(index),
+      type: "text",
+      currentValue: "",
+      inputProps: {},
+      // Al escribir sobre un dígito se queda el nuevo
+      modifiers: [(value) => value.slice(-1)],
+    }),
+  ),
+];
+
+const getValues = (values: FormValues<typeof config>) => ({
+  email: values.email,
+  token: DIGITS.map((index) => values[digitId(index)]).join(""),
+});
+
+const focusDigit = (index: number) => document.getElementById(`otp-digit-${index}`)?.focus();
+
+const DigitInput = ({ form, index }: { form: Form<typeof config>; index: (typeof DIGITS)[number] }) => {
+  const { t } = useTranslation();
+  const digit = useField(form, digitId(index));
+
+  return (
+    <input
+      id={`otp-digit-${index}`}
+      type="text"
+      inputMode="numeric"
+      autoComplete={index === 0 ? "one-time-code" : "off"}
+      aria-label={t("auth:form.digitLabel", { n: index + 1 })}
+      maxLength={1}
+      value={digit.value}
+      onChange={(e) => {
+        digit.onChange(e.target.value);
+        // Avanza automáticamente al siguiente campo
+        if (e.target.value) focusDigit(index + 1);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Backspace" && !digit.value) focusDigit(index - 1);
+      }}
+      className="w-11 h-12 text-center text-lg font-bold rounded-xl border border-gray-blue-200 bg-gray-blue-50/50 text-text-title focus:bg-white focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-transparent transition-all duration-200"
+    />
+  );
+};
 
 const SignUpPage = () => {
   const { t } = useTranslation();
   const [isNutritionist, setIsNutritionist] = useState(false);
   const [isPendingOtp, setIsPendingOtp] = useState(false);
-  const [email, setEmail] = useState("");
-  const [tokenDigits, setTokenDigits] = useState(["", "", "", "", "", ""]);
+  const {
+    form,
+    derivedState: { email, token },
+  } = useForm({ config, calculateDerivedState: getValues });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const notify = useNotification();
   const verification = useVerifyAuth({ email });
@@ -62,7 +118,7 @@ const SignUpPage = () => {
   const handleVerification = useCallback((e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    verification.mutate({ token: tokenDigits.join("") }, {
+    verification.mutate({ token }, {
       onSuccess: async () => {
         setIsSubmitting(false);
         const { error } = await infoQuery.refetch();
@@ -75,28 +131,7 @@ const SignUpPage = () => {
         navigateTo(APP_ROUTES.DASHBOARD, { replace: true });
       }
     })
-  }, [verification, tokenDigits, email, notify, navigateTo])
-
-  // Manejo de casillas de token de 6 dígitos
-  const handleDigitChange = (index: number, value: string) => {
-    if (value.length > 1) value = value.slice(-1);
-    const updatedToken = [...tokenDigits];
-    updatedToken[index] = value;
-    setTokenDigits(updatedToken);
-
-    // Avanza automáticamente al siguiente campo
-    if (value && index < 5) {
-      const nextInput = document.getElementById(`otp-digit-${index + 1}`);
-      nextInput?.focus();
-    }
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !tokenDigits[index] && index > 0) {
-      const prevInput = document.getElementById(`otp-digit-${index - 1}`);
-      prevInput?.focus();
-    }
-  };
+  }, [verification, token, infoQuery, notify, navigateTo])
 
   // 1. Pantalla de Selección de Rol (Cliente vs Nutricionista)
   if (!isNutritionist) {
@@ -159,7 +194,7 @@ const SignUpPage = () => {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => form.requestUpdate("email", e.target.value)}
                   placeholder={"xyz@example.com"}
                   className="w-full px-4 py-3 rounded-xl border border-gray-blue-200 bg-gray-blue-50/50 text-text-body placeholder:text-gray-blue-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-transparent transition-all duration-200"
                 />
@@ -214,27 +249,15 @@ const SignUpPage = () => {
                   aria-labelledby="otp-label"
                   className="flex justify-between gap-2 my-3 border-0 p-0 min-w-0"
                 >
-                  {tokenDigits.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      id={`otp-digit-${idx}`}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete={idx === 0 ? "one-time-code" : "off"}
-                      aria-label={t("auth:form.digitLabel", { n: idx + 1 })}
-                      maxLength={1}
-                      value={digit}
-                      onChange={(e) => handleDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(idx, e)}
-                      className="w-11 h-12 text-center text-lg font-bold rounded-xl border border-gray-blue-200 bg-gray-blue-50/50 text-text-title focus:bg-white focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:border-transparent transition-all duration-200"
-                    />
+                  {DIGITS.map((index) => (
+                    <DigitInput key={index} form={form} index={index} />
                   ))}
                 </fieldset>
               </div>
 
               <button
                 type="submit"
-                disabled={isSubmitting || tokenDigits.join("").length !== 6}
+                disabled={isSubmitting || token.length !== DIGITS.length}
                 className="w-full py-3.5 px-4 bg-dark-green hover:bg-nutrition-green active:scale-[0.99] text-text-light font-medium rounded-xl shadow-md hover:shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-nutrition-green focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isSubmitting && (

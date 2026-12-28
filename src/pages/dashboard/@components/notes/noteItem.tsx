@@ -4,6 +4,8 @@ import { CalendarClock, Check, Pencil, Trash2, X } from "lucide-react";
 import FromDate from "@src/helpers/dates";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { deleteButtonStyle, primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
 import type { ViewRow } from "@src/services/supabase/database";
 import {
   useCompleteNutritionistNote,
@@ -16,6 +18,7 @@ import {
   pointTagStyle,
   secondaryButtonStyle,
 } from "../../races/components/formStyles";
+import { noteConfig, toNoteFields } from "./form";
 import { NoteFieldsInputs } from "./noteFields";
 import { PriorityTag } from "./priorityTag";
 
@@ -32,6 +35,48 @@ const toFields = (note: Note): NoteFields => ({
 const iconButtonStyle =
   "shrink-0 rounded-md p-1.5 text-text-muted transition hover:bg-white-green hover:text-text-title disabled:opacity-50";
 
+const EditNote = ({ note, onClose }: { note: Note; onClose: () => void }) => {
+  const { t } = useTranslation();
+  const [config] = useState(() => noteConfig(toFields(note)));
+  const { form } = useForm({ config });
+  const text = useField(form, "note");
+  const saveNote = useMutateNutritionistNote();
+
+  const onSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (text.value.trim() === "") return;
+    saveNote.mutate(
+      { ...toNoteFields(form.getState()), id: note.id, done: note.status === "done" },
+      { onSuccess: onClose },
+    );
+  };
+
+  return (
+    <form onSubmit={onSave} className={`flex flex-col gap-3 ${listItemStyle()}`}>
+      <NoteFieldsInputs form={form} />
+      {saveNote.isError && (
+        <p className="text-sm text-red-700" role="alert">
+          {t("data:notes.error")}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button type="button" className={secondaryButtonStyle} onClick={onClose}>
+          <X size={16} />
+          {t("data:notes.cancel")}
+        </button>
+        <button
+          type="submit"
+          className={primaryButtonStyle}
+          disabled={text.value.trim() === "" || saveNote.isPending}
+        >
+          <Check size={16} />
+          {t("data:notes.save")}
+        </button>
+      </div>
+    </form>
+  );
+};
+
 // Nota con su prioridad y fecha programada; se puede editar o eliminar (con confirmacion).
 // Si es una tarea, el tick la marca como completada (o la vuelve a dejar pendiente)
 export const NoteItem = ({
@@ -45,54 +90,13 @@ export const NoteItem = ({
   const { t } = useTranslation();
   const language = useLanguageCode();
   const [mode, setMode] = useState<"view" | "edit" | "confirmDelete">("view");
-  const [fields, setFields] = useState<NoteFields>(() => toFields(note));
-  const saveNote = useMutateNutritionistNote();
   const deleteNote = useDeleteNutritionistNote();
   const completeNote = useCompleteNutritionistNote();
   const isTask = note.status !== null;
   const isDone = note.status === "done";
 
-  const startEdit = () => {
-    // Parte siempre de lo guardado, no de una edicion cancelada
-    setFields(toFields(note));
-    setMode("edit");
-  };
-
-  const onSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (fields.note.trim() === "") return;
-    saveNote.mutate(
-      { ...fields, id: note.id, note: fields.note.trim(), done: isDone },
-      { onSuccess: () => setMode("view") },
-    );
-  };
-
-  if (mode === "edit") {
-    return (
-      <form onSubmit={onSave} className={`flex flex-col gap-3 ${listItemStyle()}`}>
-        <NoteFieldsInputs value={fields} onChange={setFields} />
-        {saveNote.isError && (
-          <p className="text-sm text-red-700" role="alert">
-            {t("data:notes.error")}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <button type="button" className={secondaryButtonStyle} onClick={() => setMode("view")}>
-            <X size={16} />
-            {t("data:notes.cancel")}
-          </button>
-          <button
-            type="submit"
-            className={primaryButtonStyle}
-            disabled={fields.note.trim() === "" || saveNote.isPending}
-          >
-            <Check size={16} />
-            {t("data:notes.save")}
-          </button>
-        </div>
-      </form>
-    );
-  }
+  // El formulario se monta al empezar a editar: parte siempre de lo guardado, no de una edicion cancelada
+  if (mode === "edit") return <EditNote note={note} onClose={() => setMode("view")} />;
 
   return (
     <div className={`flex flex-col gap-1 ${listItemStyle()}`}>
@@ -166,7 +170,7 @@ export const NoteItem = ({
               <button
                 type="button"
                 className={iconButtonStyle}
-                onClick={startEdit}
+                onClick={() => setMode("edit")}
                 aria-label={t("data:notes.edit")}
                 title={t("data:notes.edit")}
               >

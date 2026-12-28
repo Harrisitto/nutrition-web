@@ -8,6 +8,10 @@ import {
 import { useGetAuthSession } from "@src/services/tanstack/auth/get";
 import { useFetchNutritionistUsers } from "@src/services/tanstack/user/profile";
 import { useExportAllClients } from "@src/services/tanstack/user/clientExport";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { CheckboxInput } from "@src/hooks/form/input/inputs/checkbox";
+import { defineField } from "@src/hooks/form/types";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { supabase } from "@src/services/supabase/client";
 import { legalOwner } from "@src/pages/legalNotice/owner";
@@ -166,6 +170,16 @@ const ClientsData = ({
   );
 };
 
+const deleteAccountConfig = [
+  defineField({ id: "typedEmail", type: "text", currentValue: "", inputProps: {} }),
+  defineField({
+    id: "understood",
+    type: "checkbox",
+    currentValue: false,
+    inputProps: { label: "data:configuration.sections.authManagement.dataRights.clients.understand" },
+  }),
+];
+
 /**
  * GDPR art. 17: deletes the account. Nothing is requested until the user has typed their own email in
  * the confirmation dialog.
@@ -176,8 +190,9 @@ export const DeleteAccount = () => {
   const { mutate, isPending, isError, reset } = useDeleteAccount();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const [typedEmail, setTypedEmail] = useState("");
-  const [understood, setUnderstood] = useState(false);
+  const { form } = useForm({ config: deleteAccountConfig });
+  const typedEmail = useField(form, "typedEmail");
+  const understood = useField(form, "understood");
   const clientsQuery = useFetchNutritionistUsers();
   const bulk = useExportAllClients();
 
@@ -193,7 +208,7 @@ export const DeleteAccount = () => {
 
   const email = session?.user?.email ?? "";
   const confirmed =
-    !!email && typedEmail.trim().toLowerCase() === email.toLowerCase();
+    !!email && typedEmail.value.trim().toLowerCase() === email.toLowerCase();
   const prefix = "data:configuration.sections.authManagement.dataRights";
 
   useEffect(() => {
@@ -205,8 +220,7 @@ export const DeleteAccount = () => {
 
   const close = () => {
     setOpen(false);
-    setTypedEmail("");
-    setUnderstood(false);
+    form.reset();
     reset();
   };
 
@@ -254,16 +268,13 @@ export const DeleteAccount = () => {
         )}
 
         {needsAck && (
-          <label className="mt-4 flex items-start gap-2 text-sm text-text-title">
-            <input
-              type="checkbox"
-              checked={understood}
-              onChange={(e) => setUnderstood(e.target.checked)}
-              disabled={isPending || bulk.isRunning}
-              className="mt-0.5"
+          <div className="mt-4">
+            <CheckboxInput
+              value={understood.value}
+              onChange={understood.onChange}
+              inputProps={{ ...understood.inputProps, disabled: isPending || bulk.isRunning }}
             />
-            <span>{t(`${prefix}.clients.understand`)}</span>
-          </label>
+          </div>
         )}
 
         <label className="mt-4 block text-sm font-medium text-text-title">
@@ -271,8 +282,8 @@ export const DeleteAccount = () => {
           <input
             type="email"
             autoComplete="off"
-            value={typedEmail}
-            onChange={(e) => setTypedEmail(e.target.value)}
+            value={typedEmail.value}
+            onChange={(e) => typedEmail.onChange(e.target.value)}
             disabled={isPending}
             className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
@@ -308,7 +319,7 @@ export const DeleteAccount = () => {
               isPending ||
               bulk.isRunning ||
               clientsLoading ||
-              (needsAck && !understood)
+              (needsAck && !understood.value)
             }
             className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors"
           >

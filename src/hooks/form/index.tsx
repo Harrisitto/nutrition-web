@@ -70,5 +70,6 @@ export default function useForm<C extends FormConfig, G extends FormGroups = NoG
   const formErrors = useFormErrors(form);
 
   // Return form instance, derived state, rendered fields and errors of the whole form
-  return { form, derivedState, Fields, formErrors };
+  // (DS is undefined only without calculateDerivedState)
+  return { form, derivedState: derivedState as DS, Fields, formErrors };
 }

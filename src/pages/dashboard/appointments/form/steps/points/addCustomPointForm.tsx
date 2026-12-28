@@ -1,9 +1,13 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import InputComponent from "@src/components/input";
 import { primaryButtonStyle } from "@src/components/styles";
+import useForm from "@src/hooks/form";
+import useField from "@src/hooks/form/useField";
+import { defineField } from "@src/hooks/form/types";
 import type { Points } from "../../configPoints";
+
+const config = [defineField({ id: "point", type: "text", currentValue: "", inputProps: {} })];
 
 // Punto personalizado: sin tematica (client_theme_id null)
 export const AddCustomPointForm = ({
@@ -11,13 +15,14 @@ export const AddCustomPointForm = ({
   isAdding,
 }: Pick<Points, "addPoint" | "isAdding">) => {
   const { t } = useTranslation();
-  const [point, setPoint] = useState("");
-  const canAdd = point.trim() !== "" && !isAdding;
+  const { form } = useForm({ config });
+  const point = useField(form, "point");
+  const canAdd = point.value.trim() !== "" && !isAdding;
 
   const onAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canAdd) return;
-    addPoint({ point: point.trim() }, () => setPoint(""));
+    addPoint({ point: point.value.trim() }, () => form.reset());
   };
 
   return (
@@ -26,8 +31,8 @@ export const AddCustomPointForm = ({
         label={t("data:appointments.form.points.customPoint")}
         placeholder={t("data:appointments.form.points.customPlaceholder")}
         maxLength={200}
-        value={point}
-        onChange={(e) => setPoint(e.target.value)}
+        value={point.value}
+        onChange={(e) => point.onChange(e.target.value)}
       />
       <button type="submit" disabled={!canAdd} className={primaryButtonStyle}>
         <Plus size={16} />
