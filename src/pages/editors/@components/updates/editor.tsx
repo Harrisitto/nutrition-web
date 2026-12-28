@@ -23,6 +23,7 @@ import {
   useSaveEditorUpdate,
   type EditorUpdate,
   type EditorUpdateChange,
+  type SavedUpdate,
 } from "@src/services/tanstack/data/editorUpdates";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
 import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
@@ -124,6 +125,11 @@ const EditorForm = ({
   const { form, derivedState: changes } = useForm({ ...initial, calculateDerivedState: getChanges });
   const publishedAt = useField(form, "publishedAt");
   const { rows, addRow, removeRow } = useGroup(form, "changes");
+  // Lo actualiza el propio guardado (SavedUpdate)
+  const [saved] = useState<SavedUpdate>(() => ({
+    id: update?.id ?? null,
+    changeIds: new Map(update?.changes.map(({ id }) => [id, id])),
+  }));
   const [showMissing, setShowMissing] = useState(false);
   const saveMutation = useSaveEditorUpdate();
   const deleteMutation = useDeleteEditorUpdate();
@@ -144,16 +150,12 @@ const EditorForm = ({
     setShowMissing(false);
     saveMutation.mutate(
       {
-        id: update?.id ?? null,
+        saved,
         publishedAt: new Date(publishedAt.value).toISOString(),
         changes: changes.map(({ key, values: { title, body } }) => ({
-          id: typeof key === "number" ? key : null,
+          key,
           text: Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, { title: title[code], body: body[code] }])),
         })),
-        // Los que había al abrir la novedad y se han quitado
-        deletedChangeIds: (initial.groups.changes.initialRows ?? []).flatMap((change) =>
-          change && !changes.some(({ key }) => key === change.id) ? [change.id] : [],
-        ),
       },
       { onSuccess: (id) => { add({ type: "success", message: "data:databaseEditors.updates.saved" }); onSaved(id); } },
     );

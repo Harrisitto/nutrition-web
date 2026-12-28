@@ -34,8 +34,8 @@ export type EditorUpdate = {
   feedback: EditorUpdateFeedback[];
 };
 
-/** Cambio del formulario: `id` null si es nuevo */
-export type DraftChange = { id: number | null; text: PartialChangeText };
+/** Cambio del formulario. `key` identifica su fila */
+export type DraftChange = { key: string | number; text: PartialChangeText };
 
 /** Idiomas en los que falta el título o el texto de un cambio */
 const missingChangeLanguages = (text: PartialChangeText): ContentLanguage[] =>
@@ -100,12 +100,17 @@ export const useEditorUpdates = () =>
 const invalidateUpdates = () =>
   queryClient.invalidateQueries({ queryKey: queryKeys().data.editorUpdatesBase });
 
+/**
+ * Lo que ya está en la base: el id de la novedad (null si es nueva) y el de cada cambio, por la key de su fila en el
+ * formulario. Guardar lo actualiza con cada escritura, aunque falle después: así repetirlo no duplica nada.
+ */
+export type SavedUpdate = { id: number | null; changeIds: Map<DraftChange["key"], number> };
+
 export type SaveEditorUpdate = {
-  id: number | null;
+  saved: SavedUpdate;
   publishedAt: string;
+  // Los que están en `saved` y no aquí se borran
   changes: DraftChange[];
-  // Cambios que existían y ya no están en el formulario
-  deletedChangeIds: number[];
 };
 
 // Los cinco idiomas con título y texto, como exige el jsonschema de la base
@@ -122,13 +127,13 @@ export const useSaveEditorUpdate = () => {
   const { addMutationError } = useNotification();
 
   return useMutation({
-    mutationFn: async (update: SaveEditorUpdate) => {
+    mutationFn: async ({ saved, ...update }: SaveEditorUpdate) => {
       if (!update.changes.length) throw new Error("La novedad necesita al menos un cambio");
       if (update.changes.some((c) => missingChangeLanguages(c.text).length)) {
         throw new Error("Falta título o texto en algún idioma");
       }
 
-      let id = update.id;
+      let { id } = saved;
       if (id === null) {
         const { data, error } = await supabase
           .from("catalog_updates")
@@ -137,6 +142,7 @@ export const useSaveEditorUpdate = () => {
           .single();
         if (error) throw error;
         id = data.id;
+        saved.id = id;
       } else {
         const { error } = await supabase
           .from("catalog_updates")
@@ -146,19 +152,30 @@ export const useSaveEditorUpdate = () => {
       }
 
       for (const change of update.changes) {
-        const { error } =
-          change.id === null
-            ? await supabase.from("catalog_update_changes").insert({ update_id: id, change: toJsonChange(change.text) })
-            : await supabase.from("catalog_update_changes").update({ change: toJsonChange(change.text) }).eq("id", change.id);
-        if (error) throw error;
+        const json = toJsonChange(change.text);
+        const changeId = saved.changeIds.get(change.key);
+        if (changeId === undefined) {
+          const { data, error } = await supabase
+            .from("catalog_update_changes")
+            .insert({ update_id: id, change: json })
+            .select("id")
+            .single();
+          if (error) throw error;
+          saved.changeIds.set(change.key, data.id);
+        } else {
+          const { error } = await supabase.from("catalog_update_changes").update({ change: json }).eq("id", changeId);
+          if (error) throw error;
+        }
       }
 
-      if (update.deletedChangeIds.length) {
+      const deleted = [...saved.changeIds].filter(([key]) => !update.changes.some((change) => change.key === key));
+      if (deleted.length) {
         const { error } = await supabase
           .from("catalog_update_changes")
           .delete()
-          .in("id", update.deletedChangeIds);
+          .in("id", deleted.map(([, changeId]) => changeId));
         if (error) throw error;
+        deleted.forEach(([key]) => saved.changeIds.delete(key));
       }
       return id;
     },

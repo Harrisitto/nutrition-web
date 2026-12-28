@@ -209,4 +209,5 @@ nutricionista no las pide). Código en `@components/updates/`.
   nombre: la vista no lo da).
 
 Guardar no es transaccional (no hay RPC): escribe la novedad, luego cada cambio y al final borra los quitados.
-Si falla a medias se avisa y se recarga la lista.
+Si falla a medias se avisa y se recarga la lista. El formulario se queda con los ids ya creados: volver a guardar los
+actualiza, no los duplica.
