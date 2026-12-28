@@ -79,7 +79,7 @@ export const DisplayNotification = () => {
     });
 
   return (
-    <div className="fixed top-4 right-4 space-y-2 z-50 shadow-sm">
+    <div className="fixed top-4 right-4 space-y-2 z-[1400] shadow-sm">
       <div role="status" aria-live="polite" className="space-y-2">
         {render(notifications.filter((n) => n.type !== "error"))}
       </div>
