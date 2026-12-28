@@ -913,6 +913,7 @@
             "rows": "Filas visibles",
             "rowsHint": "Mostrar u ocultar comidas y filas de la tabla",
             "meals": "Comidas",
+            "showAll": "Mostrar todas",
             "moreOptions": "Orden y más opciones en Configuración"
         },
         "header": {

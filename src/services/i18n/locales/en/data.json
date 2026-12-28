@@ -911,6 +911,7 @@
             "rows": "Visible rows",
             "rowsHint": "Show or hide meals and rows of the table",
             "meals": "Meals",
+            "showAll": "Show all",
             "moreOptions": "Order and more options in Settings"
         },
         "header": {

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Settings } from "lucide-react";
-import InputComponent from "@src/components/input";
+import { matchesCommand } from "@src/helpers/keyboard";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
@@ -14,7 +14,7 @@ import {
   type TableRowKey,
   type TableRowSection,
 } from "@src/store/slices/config/store";
-import { toolbarButtonStyle } from "../styles";
+import { rowChipStyle, rowsMenuLinkStyle, toolbarButtonStyle } from "../styles";
 import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 
 // La barra fija tiene sus propios botones en la botonera
@@ -22,19 +22,45 @@ const SECTIONS = (Object.entries(TABLE_ROW_SECTIONS) as [TableRowSection, readon
   ([section]) => section !== "summaryBar",
 );
 
-const ToggleRow = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) => (
-  <li>
-    <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-1.5 hover:bg-white-green">
-      <span className={`truncate text-sm ${checked ? "text-dark-green" : "text-text-muted line-through"}`}>{label}</span>
-      <InputComponent.Toggle checked={checked} onChange={onChange} />
-    </label>
-  </li>
+// Alto aproximado del panel en una pantalla ancha: con menos sitio debajo se abre hacia arriba
+const PANEL_HEIGHT = 270;
+
+/** El botón más cercano de la línea de arriba (-1) o de abajo (1); undefined si no hay más líneas */
+const closestInLine = (buttons: HTMLElement[], from: HTMLElement, direction: 1 | -1) => {
+  const center = (el: HTMLElement) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  };
+  const origin = center(from);
+  return buttons
+    .map((button) => {
+      const { x, y } = center(button);
+      return { button, lines: (y - origin.y) * direction, side: Math.abs(x - origin.x) };
+    })
+    .filter(({ lines }) => lines > 1)
+    .sort((a, b) => a.lines - b.lines || a.side - b.side)[0]?.button;
+};
+
+interface RowChipProps {
+  kind: "meal" | "row";
+  label: string;
+  isVisible: boolean;
+  onToggle: () => void;
+}
+
+const RowChip = ({ kind, label, isVisible, onToggle }: RowChipProps) => (
+  <button type="button" aria-pressed={isVisible} onClick={onToggle} className={rowChipStyle(kind, isVisible)}>
+    {label}
+  </button>
 );
 
-const SectionTitle = ({ children }: { children: string }) => (
-  <p className="border-y border-nutrition-green/10 bg-white-green px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-    {children}
-  </p>
+const Section = ({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) => (
+  <div role="group" aria-label={title} className={`flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:gap-3 ${className}`}>
+    <span aria-hidden className="shrink-0 text-[10px] font-semibold uppercase leading-7 tracking-wider text-dark-green sm:w-28">
+      {title}
+    </span>
+    <div className="flex flex-wrap gap-1.5">{children}</div>
+  </div>
 );
 
 /**
@@ -47,56 +73,92 @@ const RowsMenu = () => {
   const { navigateTo } = useAppNavigation();
   const [isOpen, setIsOpen] = useState(false);
   // Alto disponible y si se abre hacia arriba: la botonera puede quedar cerca del borde de abajo de la pantalla
-  const [placement, setPlacement] = useState({ up: false, maxHeight: 480 });
+  const [placement, setPlacement] = useState({ up: false, maxHeight: PANEL_HEIGHT });
   const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const shortcut = useAppSelector((state) => state.config.keyboardCommands.planingToolbar.toggleRowsMenu);
+  const { moveUp, moveDown, moveLeft, moveRight } = useAppSelector(
+    (state) => state.config.keyboardCommands.tableNavigation,
+  );
   const showMealsInTable = useAppSelector((state) => state.config.showMealsInTable);
   const showRowsInTable = useAppSelector((state) => state.config.showRowsInTable);
   // Con las ocultas, para poder volver a mostrarlas; el hook ya las ordena
-  const { data: meals = [] } = useFetchMeals({ onlyVisible: false });
+  const { data = [] } = useFetchMeals({ onlyVisible: false });
 
-  const mealConfig = (mealId: number, position: number | null) => {
-    const config = showMealsInTable.find(([id]) => id === mealId)?.[1];
-    return { isVisible: config?.isVisible ?? true, order: config?.order ?? position ?? 0 };
-  };
+  const meals = data.map(({ id, name, position }) => {
+    const config = showMealsInTable.find(([mealId]) => mealId === id)?.[1];
+    return { id, name, isVisible: config?.isVisible ?? true, order: config?.order ?? position ?? 0 };
+  });
   const rows = SECTIONS.flatMap(([, keys]) => keys);
+  const total = meals.length + rows.length;
   const visibleCount =
-    meals.filter((meal) => mealConfig(meal.id, meal.position).isVisible).length +
-    rows.filter((row) => showRowsInTable[row]).length;
+    meals.filter((meal) => meal.isVisible).length + rows.filter((row) => showRowsInTable[row]).length;
+
+  const setMeal = ({ id, order }: (typeof meals)[number], isVisible: boolean) =>
+    dispatch(setMealDisplay({ mealId: id, isVisible, order }));
+  const showAll = () => {
+    meals.filter((meal) => !meal.isVisible).forEach((meal) => setMeal(meal, true));
+    rows
+      .filter((row) => !showRowsInTable[row])
+      .forEach((row) => dispatch(setRowVisibility({ row, isVisible: true })));
+    // El botón se desactiva y perdería el foco
+    panelRef.current?.focus();
+  };
 
   const toggle = () => {
-    const rect = buttonRef.current?.getBoundingClientRect();
+    // La botonera, respecto a la que se coloca el panel
+    const rect = rootRef.current?.offsetParent?.getBoundingClientRect();
     if (!rect) return;
     const below = window.innerHeight - rect.bottom - 16;
     const above = rect.top - 16;
-    const up = below < 320 && above > below;
-    setPlacement({ up, maxHeight: Math.min(480, up ? above : below) });
+    const up = below < PANEL_HEIGHT && above > below;
+    setPlacement({ up, maxHeight: up ? above : below });
     setIsOpen((open) => !open);
   };
   useShortcut(shortcut, toggle);
 
-  // Se cierra al pulsar fuera o con Escape
+  // El foco pasa al primer botón: el teclado es del panel y no de la tabla
+  useEffect(() => {
+    if (isOpen) panelRef.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [isOpen]);
+
+  // Se cierra al pulsar fuera
   useEffect(() => {
     if (!isOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setIsOpen(false);
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [isOpen]);
 
+  // Y al salir con el tabulador
+  const handleBlur = (e: FocusEvent) => {
+    if (e.relatedTarget && !rootRef.current?.contains(e.relatedTarget)) setIsOpen(false);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!isOpen || matchesCommand(e.nativeEvent, shortcut)) return;
+    // Lo demás no llega a la tabla, que escucha en window: ni mueve su celda ni copia o pega
+    e.stopPropagation();
+    if (e.key === "Escape") return setIsOpen(false);
+    if (![moveUp, moveDown, moveLeft, moveRight].includes(e.key)) return;
+    e.preventDefault();
+    const buttons = [...(panelRef.current?.querySelectorAll<HTMLElement>("button:enabled") ?? [])];
+    const current = buttons.findIndex((button) => button === document.activeElement);
+    if (current === -1) return buttons[0]?.focus();
+    const next = {
+      [moveLeft]: buttons.at(current - 1),
+      [moveRight]: buttons[(current + 1) % buttons.length],
+      [moveUp]: closestInLine(buttons, buttons[current], -1),
+      [moveDown]: closestInLine(buttons, buttons[current], 1),
+    }[e.key];
+    next?.focus();
+  };
+
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} onKeyDown={handleKeyDown} onBlur={handleBlur}>
       <button
-        ref={buttonRef}
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
@@ -108,59 +170,60 @@ const RowsMenu = () => {
         <Eye className="size-4" aria-hidden />
         {t("data:planing.toolbar.rows")}
         <span className="tabular-nums opacity-70">
-          {visibleCount}/{meals.length + rows.length}
+          {visibleCount}/{total}
         </span>
         <ShortcutKey shortcut={shortcut} />
       </button>
 
       {isOpen && (
+        // Colocado respecto a la botonera, para que quepa a lo ancho también en el móvil
         <div
+          ref={panelRef}
           role="dialog"
           aria-label={t("data:planing.toolbar.rows")}
+          // Al pulsar un hueco del panel el foco se queda en él
+          tabIndex={-1}
           style={{ maxHeight: placement.maxHeight }}
-          className={`absolute left-0 z-30 flex w-72 flex-col overflow-hidden rounded-xl border border-nutrition-green/20 bg-white shadow-lg ${
-            placement.up ? "bottom-full mb-1" : "top-full mt-1"
+          className={`absolute inset-x-0 z-30 flex max-w-3xl flex-col overflow-hidden rounded-2xl border-2 border-dark-green bg-white shadow-2xl shadow-dark-green/50 outline-none ${
+            placement.up ? "bottom-full mb-1.5" : "top-full mt-1.5"
           }`}
         >
-          <div className="overflow-y-auto">
-            <SectionTitle>{t("data:planing.toolbar.meals")}</SectionTitle>
-            <ul>
-              {meals.map((meal) => {
-                const { isVisible, order } = mealConfig(meal.id, meal.position);
-                return (
-                  <ToggleRow
-                    key={meal.id}
-                    label={meal.name}
-                    checked={isVisible}
-                    onChange={(visible) => dispatch(setMealDisplay({ mealId: meal.id, isVisible: visible, order }))}
-                  />
-                );
-              })}
-            </ul>
+          <div className="divide-y divide-dark-green/25 overflow-y-auto">
+            <Section title={t("data:planing.toolbar.meals")} className="bg-nutrition-green/15">
+              {meals.map((meal) => (
+                <RowChip
+                  key={meal.id}
+                  kind="meal"
+                  label={meal.name}
+                  isVisible={meal.isVisible}
+                  onToggle={() => setMeal(meal, !meal.isVisible)}
+                />
+              ))}
+            </Section>
             {SECTIONS.map(([section, keys]) => (
-              <div key={section}>
-                <SectionTitle>{t(`forms:dashboardRows.sections.${section}`)}</SectionTitle>
-                <ul>
-                  {keys.map((row) => (
-                    <ToggleRow
-                      key={row}
-                      label={t(`forms:dashboardRows.rows.${row}`)}
-                      checked={showRowsInTable[row]}
-                      onChange={(visible) => dispatch(setRowVisibility({ row, isVisible: visible }))}
-                    />
-                  ))}
-                </ul>
-              </div>
+              <Section key={section} title={t(`forms:dashboardRows.sections.${section}`)}>
+                {keys.map((row) => (
+                  <RowChip
+                    key={row}
+                    kind="row"
+                    label={t(`forms:dashboardRows.rows.${row}`)}
+                    isVisible={showRowsInTable[row]}
+                    onToggle={() => dispatch(setRowVisibility({ row, isVisible: !showRowsInTable[row] }))}
+                  />
+                ))}
+              </Section>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => navigateTo(APP_ROUTES.KEYBOARD)}
-            className="flex items-center gap-1.5 border-t border-nutrition-green/15 px-3 py-2 text-xs font-semibold text-nutrition-green hover:bg-white-green"
-          >
-            <Settings className="size-3.5" aria-hidden />
-            {t("data:planing.toolbar.moreOptions")}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-dark-green/25 px-1.5 py-1">
+            <button type="button" onClick={showAll} disabled={visibleCount === total} className={rowsMenuLinkStyle}>
+              <Eye className="size-3.5" aria-hidden />
+              {t("data:planing.toolbar.showAll")}
+            </button>
+            <button type="button" onClick={() => navigateTo(APP_ROUTES.KEYBOARD)} className={rowsMenuLinkStyle}>
+              <Settings className="size-3.5" aria-hidden />
+              {t("data:planing.toolbar.moreOptions")}
+            </button>
+          </div>
         </div>
       )}
     </div>
