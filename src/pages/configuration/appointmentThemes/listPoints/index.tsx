@@ -44,7 +44,7 @@ export const ListPointsFrom = ({ themeId }: { themeId: number }) => {
     changeAppointmentPoint.mutate(
       {
         id: point.id,
-        point: state[fieldIds.point] as string,
+        point: state[fieldIds.point],
         in_days: inDays,
         // Pasa al grupo del día de destino; si sigue solo en su día conserva el suyo
         group_name:

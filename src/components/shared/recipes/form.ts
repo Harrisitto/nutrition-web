@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import useForm from "@src/hooks/form";
 import { ValidateMaxLength, ValidateStringRequired } from "@src/hooks/form/service/validate";
-import type { InputState } from "@src/hooks/form/types";
+import { defineField } from "@src/hooks/form/types";
 import type { CustomRecipe } from "@src/services/tanstack/user/customRecipes";
 
 export const fieldIds = {
@@ -11,30 +11,30 @@ export const fieldIds = {
 
 const buildConfig = (recipe: CustomRecipe | null | undefined) =>
   [
-    {
+    defineField({
       id: fieldIds.name,
       type: "text",
       currentValue: recipe?.name ?? "",
       validation: [
-        (value) => ValidateStringRequired(value as string),
-        (value) => ValidateMaxLength(value as string, 120),
+        (value) => ValidateStringRequired(value),
+        (value) => ValidateMaxLength(value, 120),
       ],
       inputProps: {
         label: "forms:customRecipes.fields.name",
         placeholder: "...",
       },
-    } as InputState<"text">,
-    {
+    }),
+    defineField({
       id: fieldIds.description,
       type: "textarea",
       currentValue: recipe?.description ?? "",
-      validation: [(value) => ValidateMaxLength(value as string, 2000)],
+      validation: [(value) => ValidateMaxLength(value, 2000)],
       inputProps: {
         label: "forms:customRecipes.fields.description",
         placeholder: "...",
       },
-    } as InputState<"textarea">,
-  ] as InputState<"text" | "textarea">[];
+    }),
+  ];
 
 /**
  * Nombre y descripción de una receta propia. Los alimentos no caben en useForm (lista variable)

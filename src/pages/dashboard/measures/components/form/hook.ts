@@ -1,8 +1,9 @@
 import FromDate from "@src/helpers/dates";
 import useForm from "@src/hooks/form";
-import type { InputState } from "@src/hooks/form/types";
+import createFormContext from "@src/hooks/form/createFormContext";
+import { defineField } from "@src/hooks/form/types";
 import { useFetchAllMeasures } from "@src/services/tanstack/user/measures";
-import { createContext, useContext, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 type MeasureType = NonNullable<
@@ -13,7 +14,7 @@ export const fieldIds = {
   date: "date",
   selectMeasure: "choose-measure",
   measure: {
-    generateId: (measureId: number) => `measure-${measureId}`,
+    generateId: (measureId: number) => `measure-${measureId}` as const,
     parseId: (id: string) => {
       const prefix = "measure-";
       if (!id.startsWith(prefix)) return null;
@@ -25,7 +26,7 @@ export const fieldIds = {
 } as const;
 
 const createDateField = (label: string) =>
-  ({
+  defineField({
     id: fieldIds.date,
     type: "date",
     currentValue: new FromDate().save(),
@@ -34,10 +35,10 @@ const createDateField = (label: string) =>
     },
     explanation: "",
     isHidden: false,
-  }) as InputState<"date">;
+  });
 
 const createMeasureField = (measure: MeasureType) => {
-  return {
+  return defineField({
     id: fieldIds.measure.generateId(measure.id),
     type: "numeric",
     currentValue: "",
@@ -46,7 +47,7 @@ const createMeasureField = (measure: MeasureType) => {
     },
     explanation: measure.description,
     isHidden: true,
-  } as InputState<"numeric">;
+  });
 };
 
 const createSelectMeasureField = (label: string, measures: MeasureType[]) => {
@@ -60,7 +61,7 @@ const createSelectMeasureField = (label: string, measures: MeasureType[]) => {
     value: "",
   };
 
-  return {
+  return defineField({
     id: fieldIds.selectMeasure,
     type: "selectOne",
     currentValue: "",
@@ -96,34 +97,29 @@ const createSelectMeasureField = (label: string, measures: MeasureType[]) => {
           : "system:messages.error";
       },
     ],
-  } as InputState<"selectOne">;
+  });
 };
 
 const useConfig = () => {
   const measures = useFetchAllMeasures();
   const { t } = useTranslation();
 
-  const measureFields = useMemo(() => {
-    if (!measures.data) return [];
-    return measures.data.map(createMeasureField);
-  }, [measures.data]);
-
-  const selectMeasureField = useMemo(() => {
-    if (!measures.data) return null;
-    return createSelectMeasureField(
-      t("forms:measures.fields.selectMeasure"),
-      measures.data,
-    );
+  // useForm recrea el Form cuando cambia la config: sin memo se perderían los datos en cada render
+  return useMemo(() => {
+    const dateField = createDateField(t("forms:measures.fields.date"));
+    if (!measures.data) return [dateField];
+    return [
+      dateField,
+      createSelectMeasureField(
+        t("forms:measures.fields.selectMeasure"),
+        measures.data,
+      ),
+      ...measures.data.map(createMeasureField),
+    ];
   }, [measures.data, t]);
-
-  return [
-    createDateField(t("forms:measures.fields.date")),
-    ...(selectMeasureField ? [selectMeasureField] : []),
-    ...measureFields,
-  ] as InputState<"date" | "numeric" | "selectOne">[];
 };
 
-export const useMeasuresForm = () => {
+const useMeasuresForm = () => {
   const config = useConfig();
 
   const form = useForm({
@@ -133,16 +129,7 @@ export const useMeasuresForm = () => {
   return form;
 };
 
-export const Context = createContext<ReturnType<typeof useMeasuresForm> | null>(
-  null,
-);
-
-export const useContextMeasuresForm = () => {
-  const context = useContext(Context);
-  if (!context) {
-    throw new Error(
-      "useContextMeasuresForm must be used within a MeasuresFormProvider",
-    );
-  }
-  return context;
-};
+export const {
+  Provider: MeasuresFormProvider,
+  useFormContext: useContextMeasuresForm,
+} = createFormContext(useMeasuresForm);

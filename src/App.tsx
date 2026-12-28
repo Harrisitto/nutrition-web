@@ -12,6 +12,7 @@ const PageReferences = lazy(() => import("./pages/references"));
 const NotFoundPage = lazy(() => import("./pages/error/NotFoundPage"));
 const PageInfo = lazy(() => import("./pages/info/info"));
 const PageDatabaseEditors = lazy(() => import("./pages/editors"));
+const PageEditorsTests = lazy(() => import("./pages/editors/tests"));
 
 function App() {
   return (
@@ -51,6 +52,14 @@ function App() {
             element={
               <ProtectedRoute databaseEditorRequired={true}>
                 <PageDatabaseEditors />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path={APP_ROUTES.DATABASE_EDITORS_TESTS}
+            element={
+              <ProtectedRoute databaseEditorRequired={true}>
+                <PageEditorsTests />
               </ProtectedRoute>
             }
           />

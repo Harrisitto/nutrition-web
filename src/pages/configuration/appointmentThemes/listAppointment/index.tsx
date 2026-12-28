@@ -38,7 +38,7 @@ export const ListAppointmentThemes = ({
         if (!form.form.validateForm()) return;
         const state = form.form.getState();
         changeAppointmentTheme.mutate(
-            { id, name: state[fieldIds.name] as string },
+            { id, name: state[fieldIds.name] },
             {
                 onSuccess: cancelEditing,
                 onError: addMutationError,

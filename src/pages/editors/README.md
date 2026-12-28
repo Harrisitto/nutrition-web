@@ -13,6 +13,13 @@ Acceso:
 
 El hook solo sirve para la UI: los permisos de escritura los comprueba la base de datos.
 
+## Pruebas
+
+`tests/`, en `APP_ROUTES.DATABASE_EDITORS_TESTS` (`/database-editors/tests`): banco de pruebas de implementaciones
+nuevas. Se entra por la URL (no hay enlace) y solo pueden los editores. Su contenido se borra y se reescribe, y sus
+textos no se traducen. Ahora prueba `useForm`: los campos dinámicos y una copia del formulario de recetas propias con
+grupos, `useField` y `customValidation` (no guarda, enseña lo que enviaría).
+
 ## Recetas del catálogo
 
 `index.tsx` tiene cuatro secciones con pestañas arriba: Recetas, Ingredientes, Tipos y Novedades. Cada una alterna su lista y su editor.

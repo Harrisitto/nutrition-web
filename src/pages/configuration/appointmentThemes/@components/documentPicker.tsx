@@ -98,7 +98,7 @@ const NewDocumentPanel = ({
     // Los valores viven en la instancia de Form: se leen al pulsar
     if (!documentForm.form.validateForm()) return;
     const state = documentForm.form.getState();
-    const name = (state[fieldIds.name] as string).trim();
+    const name = state[fieldIds.name].trim();
     uploadDocument.mutate(
       { file: state[fieldIds.file] as File, name },
       { onSuccess: (id) => onCreated(id, name) },

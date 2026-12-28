@@ -5,8 +5,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { primaryIconButtonStyle } from "@src/components/styles";
-import type { Form } from "@src/hooks/form/class";
-import { fieldIds } from "./form";
+import { fieldIds, type useNewPointForm } from "./form";
 import { groupNameOfDay } from "../listPoints/groups";
 import { useNotification } from "@src/store/slices/notification/hook";
 
@@ -16,7 +15,7 @@ export const BtnInsertAppointmentPoint = ({
     documentId,
     onInserted,
 }: {
-    form: Form;
+    form: ReturnType<typeof useNewPointForm>["form"];
     theme_id: number;
     documentId: string; // "" = sin documento
     onInserted: () => void;
@@ -36,7 +35,7 @@ export const BtnInsertAppointmentPoint = ({
         insertAppointmentPoint.mutate(
             {
                 theme_id,
-                point: state[fieldIds.point] as string,
+                point: state[fieldIds.point],
                 in_days: inDays,
                 group_name: groupNameOfDay(points ?? [], inDays),
                 document_id: documentId || null,

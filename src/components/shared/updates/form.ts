@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import useForm from "@src/hooks/form";
 import { ValidateMaxLength } from "@src/hooks/form/service/validate";
-import type { InputState } from "@src/hooks/form/types";
+import { defineField } from "@src/hooks/form/types";
 
 export const fieldIds = {
   comment: "comment",
-};
+} as const;
 
 export const MAX_COMMENT_LENGTH = 1000;
 
@@ -13,19 +13,19 @@ export const MAX_COMMENT_LENGTH = 1000;
 export const useFeedbackForm = (initialComment: string) => {
   const config = useMemo(
     () => [
-      {
+      defineField({
         id: fieldIds.comment,
         type: "textarea",
         currentValue: initialComment,
         validation: [
-          (value) => ValidateMaxLength(value as string, MAX_COMMENT_LENGTH),
+          (value) => ValidateMaxLength(value, MAX_COMMENT_LENGTH),
         ],
         inputProps: {
           label: "data:updates.feedback.comment",
           placeholder: "...",
           rows: 4,
         },
-      } as InputState<"textarea">,
+      }),
     ],
     [],
   );

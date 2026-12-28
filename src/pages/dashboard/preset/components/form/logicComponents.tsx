@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
 import {
-  Context,
   fieldIds,
+  PresetFormProvider,
   ScopeContext,
   useContextFormPreset,
-  useFormPreset,
   useIsGlobalPreset,
 } from "./hook";
 import { useInsert } from "./insert";
@@ -22,19 +21,17 @@ export const Provider = ({
   children: React.ReactNode;
   global?: boolean;
 }) => {
-  const value = useFormPreset({ global });
   const scope = useMemo(() => ({ global }), [global]);
 
   return (
     <ScopeContext.Provider value={scope}>
-      <Context.Provider value={value}>{children}</Context.Provider>
+      <PresetFormProvider global={global}>{children}</PresetFormProvider>
     </ScopeContext.Provider>
   );
 };
 
 export const FieldMeal = () => {
   const formPreset = useContextFormPreset();
-  if (!formPreset) return null;
   return formPreset.Fields.filter((field) =>
     fieldIds.meal.isId(field.key ?? ""),
   );
@@ -42,7 +39,6 @@ export const FieldMeal = () => {
 
 export const FieldTrainingHc = () => {
   const formPreset = useContextFormPreset();
-  if (!formPreset) return null;
   return formPreset.Fields.filter((field) =>
     fieldIds.trainingHc.isId(field.key ?? ""),
   );
@@ -50,7 +46,6 @@ export const FieldTrainingHc = () => {
 
 export const FieldText = () => {
   const formPreset = useContextFormPreset();
-  if (!formPreset) return null;
   return formPreset.Fields.filter((field) => {
     const key = field.key ?? "";
     return key === fieldIds.name || key === fieldIds.comment;
@@ -74,7 +69,6 @@ export const Resume = () => {
   });
 
   const { t } = useTranslation();
-  if (!formPreset) return null;
   const data = formPreset.derivedState;
   if (!data) return null;
 
@@ -158,10 +152,8 @@ export const Resume = () => {
 };
 
 export const InsertData = () => {
-  const formPreset = useContextFormPreset();
   const { onSubmit } = useInsert();
   const { t } = useTranslation();
-  if (!formPreset) return null;
   return (
     <button
       type="button"

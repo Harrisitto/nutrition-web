@@ -1,5 +1,6 @@
 import useForm from "@src/hooks/form";
-import type { InputState } from "@src/hooks/form/types";
+import createFormContext from "@src/hooks/form/createFormContext";
+import { defineField, type InputState } from "@src/hooks/form/types";
 import { Macros } from "@src/helpers/macros";
 import { hcToKcal } from "@src/helpers/nutrition";
 import {
@@ -40,28 +41,28 @@ export const fieldIds = {
   },
 } as const;
 
-const nameField = {
+const nameField = defineField({
   id: fieldIds.name,
   type: "text",
   currentValue: "",
   inputProps: {
     label: "forms:preset.fields.name",
   },
-} as InputState<"text">;
+});
 
-const commentField = {
+const commentField = defineField({
   id: fieldIds.comment,
   type: "textarea",
   currentValue: "",
   inputProps: {
     label: "forms:preset.fields.comment",
   },
-} as InputState<"textarea">;
+});
 
 // El selector carga sus propias opciones (búsqueda paginada), el config no depende de ellas. Ordena por los
 // usos en esa comida; en un preset del cliente, por su planificación (en uno global no hay cliente)
 const createFieldForMeal = (meal: Meal, global: boolean) => {
-  return {
+  return defineField({
     id: fieldIds.meal.generateId(meal.id),
     type: "recipeType",
     currentValue: null,
@@ -70,13 +71,13 @@ const createFieldForMeal = (meal: Meal, global: boolean) => {
       mealId: meal.id,
       scoreByClient: !global,
     },
-  } as InputState<"recipeType">;
+  });
 };
 
 const createFieldForTrainingHc = (hcData: number[]) => {
   return hcData.map(
     (hcId, index) =>
-      ({
+      defineField({
         id: fieldIds.trainingHc.generateId(index),
         type: "numeric",
         currentValue: hcId || "",
@@ -86,6 +87,7 @@ const createFieldForTrainingHc = (hcData: number[]) => {
         isHidden: index > 4, // only show up to 5 HC fields by default
         controllers: [
           {
+            // the last hour has no next field, so its controller never runs
             subscribedIds: [
               fieldIds.trainingHc.generateId(index),
               fieldIds.trainingHc.generateId(index + 1),
@@ -94,12 +96,11 @@ const createFieldForTrainingHc = (hcData: number[]) => {
               if (!hc1.currentValue) {
                 return []; // if current HC is empty, do nothing
               }
-              hc2.isHidden = false; // show next HC field
-              return [hc2];
+              return [{ ...hc2, isHidden: false }]; // show next HC field
             },
           },
         ],
-      }) as InputState<"numeric">,
+      }),
   );
 };
 
@@ -164,7 +165,7 @@ const useCreateConfig = (global: boolean) => {
   );
 };
 
-export const useFormPreset = ({ global = false }: { global?: boolean } = {}) => {
+const useFormPreset = ({ global = false }: { global?: boolean }) => {
   const config = useCreateConfig(global);
 
   const types = useFetchAllMealTypes();
@@ -194,13 +195,10 @@ export const useFormPreset = ({ global = false }: { global?: boolean } = {}) => 
   return formPreset;
 };
 
-export const Context = createContext<ReturnType<typeof useFormPreset> | null>(
-  null,
-);
-
-export const useContextFormPreset = () => {
-  return useContext(Context);
-};
+export const {
+  Provider: PresetFormProvider,
+  useFormContext: useContextFormPreset,
+} = createFormContext(useFormPreset);
 
 // Presets globales (user_id null): se crean desde configuración y los ven todos los clientes
 export const ScopeContext = createContext<{ global: boolean }>({ global: false });

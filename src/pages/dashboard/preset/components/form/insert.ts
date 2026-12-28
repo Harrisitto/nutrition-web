@@ -12,12 +12,12 @@ export const useInsert = () => {
     const insertPreset = useInsertPreset({ global: useIsGlobalPreset() });
 
     const hadleSubmit = useCallback(async () => {
-        if (!formPreset || !userId) return;
+        if (!userId) return;
         const isValid = formPreset.form.validateForm();
         if (!isValid) return;
         const data = formPreset.form.getState();
-        const name = data[fieldIds.name] as InputState<'text'>['currentValue'];
-        const comment = data[fieldIds.comment] as InputState<'text'>['currentValue'];
+        const name = data[fieldIds.name];
+        const comment = data[fieldIds.comment];
 
         const multiValue = Object.entries(data).reduce((acc, [key, value]) => {
             if (fieldIds.meal.isId(key)) {

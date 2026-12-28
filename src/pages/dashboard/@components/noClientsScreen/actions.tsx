@@ -10,13 +10,12 @@ export const ConfirmSetup = () => {
   const { t } = useTranslation();
   const { data } = useGetAuthSession();
   const userId = data?.userId;
-  const { setupForm } = useFormSetupContext();
+  const { form } = useFormSetupContext();
   const { mutateAsync: insertInfo, isPending: isPendindInfo } =
     useInsertAuthInfo();
   const { navigateTo } = useAppNavigation();
 
   const handleConfirm = useCallback(() => {
-    const form = setupForm.form;
     if (!form.validateForm()) return;
     const state = form.getState();
     if (!state[fieldIds.name]) return;
@@ -26,7 +25,7 @@ export const ConfirmSetup = () => {
     }
     insertInfo(
       {
-        name: state[fieldIds.name] as string,
+        name: state[fieldIds.name],
       },
       {
         onSuccess: () => {
@@ -34,7 +33,7 @@ export const ConfirmSetup = () => {
         },
       },
     );
-  }, [insertInfo, setupForm.form, userId, navigateTo]);
+  }, [insertInfo, form, userId, navigateTo]);
 
   return (
     <button

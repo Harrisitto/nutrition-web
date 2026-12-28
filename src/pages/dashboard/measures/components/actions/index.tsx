@@ -15,10 +15,10 @@ export const BtnInsertMeasure = ({
     const insertMeasure = useCallback(async () => {
         if (!form.validateForm()) return;
         const values = form.getState();
-        const date = values[fieldIds.date] as string;
-        const measureId = values[fieldIds.selectMeasure] as string;
-        const measureValue = values[fieldIds.measure.generateId(parseInt(measureId))] as number;
-        if (!date || !measureId || measureValue === undefined) return;
+        const date = values[fieldIds.date];
+        const measureId = values[fieldIds.selectMeasure];
+        const measureValue = values[fieldIds.measure.generateId(parseInt(measureId))];
+        if (!date || !measureId || typeof measureValue !== "number") return;
         try {
             const data = await insertQuery.mutateAsync({
                 date,

@@ -2,14 +2,13 @@ import { useInsertAppointmentTheme } from "../../../../services/tanstack/data/ap
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { primaryIconButtonStyle } from "@src/components/styles";
-import type { Form } from "@src/hooks/form/class";
-import { fieldIds } from "./form";
+import { fieldIds, type useNewAppointmentForm } from "./form";
 import { useNotification } from "@src/store/slices/notification/hook";
 
 export const BtnInsertAppointment = ({
     form,
 }: {
-    form: Form;
+    form: ReturnType<typeof useNewAppointmentForm>["form"];
 }) => {
     const { t } = useTranslation();
     const { addMutationError } = useNotification();
@@ -21,7 +20,7 @@ export const BtnInsertAppointment = ({
         if (!form.validateForm()) return;
         const state = form.getState();
         insertAppointmentTheme.mutate(
-            { name: state[fieldIds.name] as string },
+            { name: state[fieldIds.name] },
             {
                 onSuccess: () => form.reset(),
                 onError: addMutationError,

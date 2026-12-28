@@ -1,34 +1,147 @@
-import type { DerivedStateUpdaterType, FormConfig, FormFieldUpdate, InputState, KeyofInputTypes, ValueOfInputTypes } from "./types";
+import type {
+    ArgOf,
+    CustomError,
+    FieldId,
+    FieldOf,
+    FormConfig,
+    FormDefinition,
+    FormGroups,
+    FormValues,
+    GroupDefinition,
+    GroupsOf,
+    InputState,
+    KeyofInputTypes,
+    NoGroups,
+    RowDefinition,
+    RowOf,
+} from "./types";
+
+type AnyField = InputState<KeyofInputTypes>;
+
+const NO_ERRORS: CustomError[] = [];
 
 /**
  * Central form manager — keeps a map of field metadata and values,
- * and notifies registered controllers / field subscribers on changes.
+ * and notifies controllers and subscribed components on changes.
+ * The rows of its groups are forms too, and notify it of their changes.
  */
-export class Form {
-    private config: Map<string, FormFieldUpdate<KeyofInputTypes>>;   // map of field id to field state
-    private initialValues: Map<string, unknown>; // map of field id to initial value (for reset)
-    derivedStateUpdater?: DerivedStateUpdaterType;  // optional derived state updater function
+export class Form<C extends FormConfig = FormConfig, G extends FormGroups = NoGroups> {
+    private config: Map<string, AnyField>;          // map of field id to field state
+    private readonly initialConfig: FormConfig;     // fields restored by reset
+    private readonly groups: Map<string, FormGroup<unknown, RowDefinition>>;
+    private readonly parent?: Form;                 // form that has this one as a row
+    private readonly customIds = new Set<string>(); // fields rendered by the page with useField
+    private fieldIds: string[] = [];                // same reference until the structure changes
+    private listeners = new Set<() => void>();
+    private values: FormValues<C, G> | null = null; // cache of getState, null when outdated
+    private customErrors: CustomError[] | null = null; // cache of getCustomErrors, null when outdated
+    private showCustomErrors = false;               // from the first validateForm until reset
+    private customValidation?: FormDefinition<C, G>["customValidation"];
 
     /**
-     * Builds a new Form instance from config data.
-     * Maps config array into internal Map for easy access.
-     * 
-     * @param c Form config data
+     * Builds a new Form instance.
+     *
+     * @param definition Fields, groups and validation of the form
+     * @param parent Form to notify of the changes, for the rows of a group
      */
-    constructor(c: FormConfig) {
-        this.config = new Map(c.map((field) => [field.id, field]));
-        this.initialValues = new Map(c.map((field) => [field.id, field.currentValue]));
+    constructor({ config, groups, customValidation }: FormDefinition<C, G>, parent?: Form) {
+        this.config = new Map(config.map((field) => [field.id, field]));
+        this.initialConfig = config;
+        this.customValidation = customValidation;
+        this.parent = parent;
+        this.groups = new Map(
+            Object.entries<GroupDefinition<unknown, RowDefinition>>(groups ?? {}).map(([name, group]) => [
+                name,
+                new FormGroup(
+                    group,
+                    // A row only needs its parent to notify it
+                    (row) => new Form(row, this as unknown as Form),
+                    () => this.notifyValues(),
+                ),
+            ]),
+        );
+        this.updateFieldIds();
     }
 
     /**
-     * Register a field with the form instance.
-     * 
-     * @param field Current field state and change handler
+     * Registers a listener called on every field or structure change, also in the rows of the groups.
+     * Arrow function: useSyncExternalStore receives it detached from the instance.
+     *
+     * @returns Unsubscribe function
      */
-    addField(field: FormFieldUpdate<KeyofInputTypes> & { id: string }) {
-        const prev = this.config.get(field.id) || {};
-        const merged = { ...prev, ...field };
-        this.config.set(field.id, merged);
+    subscribe = (listener: () => void) => {
+        this.listeners.add(listener);
+        return () => {
+            this.listeners.delete(listener);
+        };
+    };
+
+    /**
+     * Ids of the fields to render in Fields, in display order: all but the ones in customIds.
+     */
+    getFieldIds = () => this.fieldIds;
+
+    private updateFieldIds() {
+        this.fieldIds = [...this.config.keys()].filter((id) => !this.customIds.has(id));
+    }
+
+    /**
+     * Takes a field out of Fields because the page renders it (useField).
+     */
+    markAsCustom(id: string) {
+        if (this.customIds.has(id)) return;
+        this.customIds.add(id);
+        this.updateFieldIds();
+        this.notifyListeners();
+    }
+
+    /**
+     * Adds a field at the end of the form. Does nothing if the id already exists.
+     *
+     * @param field Full state of the new field
+     */
+    addField(field: C[number]) {
+        if (this.config.has(field.id)) return;
+        this.config.set(field.id, field);
+        this.updateFieldIds();
+        this.notifyValues();
+    }
+
+    /**
+     * Removes a field: it is no longer rendered, validated nor included in the state.
+     *
+     * @param id Field Id to remove
+     */
+    removeField(id: FieldId<C>) {
+        if (!this.config.delete(id)) return;
+        this.updateFieldIds();
+        this.notifyValues();
+    }
+
+    /**
+     * Rows of a group, to add, remove and read them.
+     *
+     * @param name Name of the group in the form definition
+     */
+    group<Name extends keyof G & string>(name: Name) {
+        return this.groups.get(name) as unknown as FormGroup<ArgOf<G[Name]>, RowOf<G[Name]>>;
+    }
+
+    private notifyListeners() {
+        this.listeners.forEach((listener) => listener());
+        this.parent?.notifyListeners();
+    }
+
+    /** Drops the caches that depend on the values, here and in the parents */
+    private invalidateValues() {
+        this.values = null;
+        this.customErrors = null;
+        this.parent?.invalidateValues();
+    }
+
+    private notifyValues() {
+        this.invalidateValues();
+        this.notifyListeners();
     }
 
     /**
@@ -42,114 +155,107 @@ export class Form {
     }
 
     /**
-     * Returns the current form state as a record of inputId to currentValue.
-     * 
-     * @returns Form Record<inputId, currentValue>
+     * Error to show in a field: its own one or, if it has none, the one from customValidation.
      */
-    getState() {
-        const state: Record<string, unknown> = {};
-        this.config.forEach((field, id) => {
-            state[id] = field.currentValue;
-        });
-        return state;
+    getFieldError(id: string) {
+        return this.config.get(id)?.errorMsg || this.getCustomErrors().find((error) => error.id === id)?.errorMsg;
     }
 
     /**
-     * Validates all fields in the form.
+     * Current values: the ones of the fields by id, and the rows of the groups by name.
+     * Keeps the reference until a value changes (useSyncExternalStore needs it).
+     */
+    getState = (): FormValues<C, G> =>
+        (this.values ??= Object.fromEntries([
+            ...[...this.config].map(([id, field]) => [id, field.currentValue]),
+            ...[...this.groups].map(([name, group]) => [
+                name,
+                group.getRows().map(({ key, form }) => ({ key, values: form.getState() })),
+            ]),
+        ]) as FormValues<C, G>);
+
+    /**
+     * Errors from customValidation. Empty until the first validateForm.
+     * Keeps the reference until a field changes (useSyncExternalStore needs it).
+     */
+    getCustomErrors = (): CustomError[] => {
+        if (!this.showCustomErrors || !this.customValidation) return NO_ERRORS;
+        return (this.customErrors ??= this.customValidation([...this.config.values()], this.getState()));
+    };
+
+    /**
+     * Replaces customValidation. It may depend on data from outside the form, so the errors already shown are
+     * calculated again; only a real change is notified, because an inline function is a new one on every render.
+     */
+    setCustomValidation(customValidation: FormDefinition<C, G>["customValidation"]) {
+        this.customValidation = customValidation;
+        const previous = this.customErrors;
+        if (!previous) return;
+        this.customErrors = null;
+        const next = this.getCustomErrors();
+        const isSame =
+            next.length === previous.length &&
+            next.every(({ id, errorMsg }, i) => id === previous[i].id && errorMsg === previous[i].errorMsg);
+        if (isSame) this.customErrors = previous; // same reference: nothing to render
+        else this.notifyListeners();
+    }
+
+    /**
+     * Validates all fields in the form, the rows of its groups and customValidation.
      * 
-     * @returns True or false based on errorMsgs in inputs
+     * @returns True if there are no errors
      */
     validateForm(): boolean {
-        let isValid = true;
-        this.config.forEach((field, id) => {
-            const valid = this.validateField(id, field.currentValue);
-            if (!valid) {
-                isValid = false;
-                return;
-            }
+        // No short circuit: every field and row has to show its error
+        const fields = [...this.config].map(([id, field]) => {
+            const errorMsg = this.getValidationError(field, field.currentValue);
+            this.setField(id, { errorMsg });
+            return errorMsg === "";
         });
+        const rows = [...this.groups.values()].flatMap((group) =>
+            group.getRows().map(({ form }) => form.validateForm()),
+        );
+        this.showCustomErrors = true;
+        this.customErrors = null;
+        const isValid = [...fields, ...rows].every(Boolean) && this.getCustomErrors().length === 0;
+        this.notifyListeners();
         return isValid;
     }
 
     /**
-     * Updates the derived state by calling the registered updater function.
-     * 
-     * @returns void
-     */
-    private updateDerivedState() {
-        if (!this.derivedStateUpdater) return;
-        this.derivedStateUpdater(this.getState());
-    }
-
-    /**
-     * Changes the field state and notifies the field via its change handler.
+     * Changes the field state and notifies the listeners.
      * 
      * @param id field Id to update
      * @param newState New state to overRide
      * @returns void
      */
-    updateField(
-        id: string,
-        newState: Partial<InputState<KeyofInputTypes>>
-    ) {
+    updateField<Id extends FieldId<C>>(id: Id, newState: Partial<FieldOf<C, Id>>) {
+        this.setField(id, newState);
+    }
+
+    private setField(id: string, newState: Partial<AnyField>) {
         const field = this.config.get(id);      // get current field state
         if (!field) return;                     // field not found  
-        const updatedField: FormFieldUpdate<KeyofInputTypes> = { // merge new state
-            ...field,
-            ...newState
-        };
+        const updatedField = { ...field, ...newState };
         this.config.set(id, updatedField);       // save updated state
-        if (!updatedField.changeState) return;   // no change handler registered
-        updatedField.changeState(updatedField);  // notify field of state change
+        this.customErrors = null;                // customValidation receives the whole fields
+        if (updatedField.currentValue !== field.currentValue) this.invalidateValues();
+        this.notifyListeners();                  // notify fields of state change
     }
 
     /**
-     * Validates a field value using its registered validators.
+     * Runs the validators of a field.
      * 
-     * @param id Field Id to validate
-     * @param newValue New value to validate
-     * @returns True if valid, false if not valid
+     * @returns The first error, or "" if the value is valid
      */
-    private validateField(id: string, newValue: unknown): boolean {
-        const field = this.config.get(id);               // get current field state
-        if (!field) return true;                         // field not found, consider valid
-        if (!field.validation || field.validation.length === 0) {
-            this.updateField(id, { errorMsg: "" });      // no validators, clear errorMsg
-            return true;                                 // consider valid
-        }
-        for (const validator of field.validation) {
-            const msg = validator(newValue);             // run validator
-            if (msg && msg !== "") {                     // validation failed
-                this.updateField(id, { errorMsg: msg }); // set errorMsg
-                return false;                            // return invalid
-            }
-        }
-        this.updateField(id, { errorMsg: "" });           // all validators passed, clear errorMsg
-        return true;                                      // return valid
-    }
-
-    /**
-     * Applies registered modifiers to transform the field value.
-     * 
-     * @param id Field Id to modify
-     * @param newValue New value to apply modifiers to
-     * @returns Partial input state with the modified currentValue
-     */
-    private modifyField(id: string, newValue: unknown): Partial<InputState<KeyofInputTypes>> {
-        const field = this.config.get(id);
-        if (!field || !field.modifiers || field.modifiers.length === 0) {
-            return { currentValue: newValue as ValueOfInputTypes }; // no modifiers, return original value
-        }
-        let modified = newValue;
-        for (const modifier of field.modifiers) {
-            modified = modifier(modified);
-        }
-        return { currentValue: modified as ValueOfInputTypes };
+    private getValidationError(field: AnyField, value: AnyField["currentValue"]): string {
+        return field.validation?.reduce((msg, validator) => msg || validator(value), "") ?? "";
     }
 
     /**
      * Notifies all controllers subscribed to the field of a state change.
      * Controllers can update other fields based on the subscribed fields' values.
+     * They receive the fields by position, so a controller with a missing field is skipped.
      * 
      * @param id Field Id whose controllers should be notified
      * @returns void
@@ -158,16 +264,13 @@ export class Form {
         const field = this.config.get(id);
         if (!field?.controllers) return;
         for (const controller of field.controllers) {
-            const subscribedFields = controller.subscribedIds.map((subId) => {
-                const f = this.config.get(subId);
-                if (f === undefined) {
-                    console.warn("Subscribed field not found:", subId);
-                }
-                return f;
-            }).filter((f): f is InputState<KeyofInputTypes> => f !== undefined);
+            const subscribedFields = controller.subscribedIds
+                .map((subId) => this.config.get(subId))
+                .filter((f): f is AnyField => f !== undefined);
+            if (subscribedFields.length < controller.subscribedIds.length) continue;
             const updates = controller.update(...subscribedFields);
             for (const update of updates) {
-                this.updateField(update.id, update);
+                this.setField(update.id, update);
             }
         }
     }
@@ -180,25 +283,72 @@ export class Form {
      * @param newValue New value to set
      * @returns void
      */
-    requestUpdate(id: string, newValue: unknown) {
+    requestUpdate<Id extends FieldId<C>>(id: Id, newValue: FieldOf<C, Id>["currentValue"]) {
         const field = this.config.get(id);
         if (!field) return;                                 // field not found
         if (field.isLocked) return;                         // field is locked, ignore update
-        this.validateField(id, newValue);                   // whows validation result, but not impeeds value change
-        const modified = this.modifyField(id, newValue);    // apply modifiers
-        this.updateField(id, modified);                     // update field state
+        const errorMsg = this.getValidationError(field, newValue); // shown, but does not prevent the change
+        const currentValue = (field.modifiers ?? []).reduce<AnyField["currentValue"]>(
+            (value, modifier) => modifier(value),
+            newValue,
+        );
+        this.setField(id, { currentValue, errorMsg });      // update field state
         this.notifyControllers(id);                         // notify controllers 
-        this.updateDerivedState();                          // update derived state
     }
 
-    /*** Resets all fields to their initial values. * 
-     * * @returns void 
-    */ 
-    reset() { 
-        this.initialValues.forEach((initialValue, id) => { 
-            this.updateField(id, { currentValue: initialValue as ValueOfInputTypes }); // reset to initial value
-            this.notifyControllers(id); // notify controllers of reset change
-            this.updateDerivedState(); // update derived state after reset
-        }); 
+    /**
+     * Restores the form to its initial definition: fields, values, visibility, errors and rows.
+     *
+     * @returns void
+     */
+    reset() {
+        this.config = new Map(this.initialConfig.map((field) => [field.id, field]));
+        this.groups.forEach((group) => group.reset());
+        this.showCustomErrors = false;
+        this.initialConfig.forEach(({ id }) => this.notifyControllers(id));
+        this.updateFieldIds();
+        this.notifyValues();
+    }
+}
+
+/**
+ * Rows of a form that can be added and removed. Each row is a Form.
+ */
+export class FormGroup<Arg, Row extends RowDefinition> {
+    private readonly definition: GroupDefinition<Arg, Row>;
+    private readonly createForm: (row: Row) => Form;
+    private readonly onChange: () => void;
+    private rows: { key: Row["key"]; form: Form<Row["config"], GroupsOf<Row>> }[] = [];
+
+    constructor(definition: GroupDefinition<Arg, Row>, createForm: (row: Row) => Form, onChange: () => void) {
+        this.definition = definition;
+        this.createForm = createForm;
+        this.onChange = onChange;
+        this.reset();
+    }
+
+    /** Same reference until a row is added or removed */
+    getRows = () => this.rows;
+
+    /** Adds a row at the end. Does nothing if its key already exists */
+    addRow = (arg: Arg) => {
+        const row = this.definition.createRow(arg);
+        if (this.rows.some(({ key }) => key === row.key)) return;
+        this.rows = [...this.rows, this.toRow(row)];
+        this.onChange();
+    };
+
+    removeRow = (key: Row["key"]) => {
+        this.rows = this.rows.filter((row) => row.key !== key);
+        this.onChange();
+    };
+
+    /** Back to the initial rows. The form notifies the change */
+    reset() {
+        this.rows = (this.definition.initialRows ?? []).map((arg) => this.toRow(this.definition.createRow(arg)));
+    }
+
+    private toRow(row: Row) {
+        return { key: row.key, form: this.createForm(row) as unknown as Form<Row["config"], GroupsOf<Row>> };
     }
 }

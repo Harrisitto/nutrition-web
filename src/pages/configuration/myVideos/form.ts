@@ -6,7 +6,7 @@ import {
   ValidateYoutubeUrl,
 } from "@src/hooks/form/service/validate";
 import { getYoutubeThumbnail } from "@src/helpers/youtube";
-import type { InputState } from "@src/hooks/form/types";
+import { defineField } from "@src/hooks/form/types";
 
 export const fieldIds = {
   name: "name",
@@ -16,44 +16,44 @@ export const fieldIds = {
 
 // Static config: useForm recreates the Form instance whenever config changes
 const config = [
-  {
+  defineField({
     id: fieldIds.name,
     type: "text",
     currentValue: "",
     validation: [
-      (value) => ValidateStringRequired(value as string),
-      (value) => ValidateMaxLength(value as string, 120),
+      (value) => ValidateStringRequired(value),
+      (value) => ValidateMaxLength(value, 120),
     ],
     inputProps: {
       label: "forms:myVideos.fields.name", // text inputs translate their label
       placeholder: "...",
     },
-  } as InputState<"text">,
-  {
+  }),
+  defineField({
     id: fieldIds.url,
     type: "text",
     currentValue: "",
     validation: [
-      (value) => ValidateStringRequired(value as string),
-      (value) => ValidateIsUrl(value as string),
-      (value) => ValidateYoutubeUrl(value as string),
+      (value) => ValidateStringRequired(value),
+      (value) => ValidateIsUrl(value),
+      (value) => ValidateYoutubeUrl(value),
     ],
     inputProps: {
       label: "forms:myVideos.fields.url",
       placeholder: "https://www.youtube.com/watch?v=...",
     },
-  } as InputState<"text">,
-  {
+  }),
+  defineField({
     id: fieldIds.description,
     type: "textarea",
     currentValue: "",
-    validation: [(value) => ValidateMaxLength(value as string, 500)],
+    validation: [(value) => ValidateMaxLength(value, 500)],
     inputProps: {
       label: "forms:myVideos.fields.description",
       placeholder: "...",
     },
-  } as InputState<"textarea">,
-] as InputState<"text" | "textarea">[];
+  }),
+];
 
 // Module level so useForm doesn't re-register the updater on every render
 const calculateDerivedState = (state: Record<string, unknown>) => ({

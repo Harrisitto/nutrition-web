@@ -155,8 +155,8 @@ const CustomRecipeForm = ({ recipe, toClient = false, onSaved, onCancel }: Custo
     upsert.mutate(
       {
         id: recipe?.id,
-        name: state[fieldIds.name] as string,
-        description: (state[fieldIds.description] as string) || null,
+        name: state[fieldIds.name],
+        description: state[fieldIds.description] || null,
         ingredients: ingredients.map((row) => ({
           ingredient_id: row.ingredientId,
           amount: parseAmount(row.amount)!,

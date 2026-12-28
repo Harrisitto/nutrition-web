@@ -4,7 +4,7 @@ import {
   ValidateMinValue,
   ValidateStringRequired,
 } from "@src/hooks/form/service/validate";
-import type { InputState } from "@src/hooks/form/types";
+import { defineField } from "@src/hooks/form/types";
 import { createContext, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,22 +14,22 @@ export const fieldIds = {
 } as const;
 
 const createPointField = () =>
-  ({
+  defineField({
     id: fieldIds.point,
     type: "text",
     currentValue: "",
     validation: [
-      (value) => ValidateStringRequired(value as string),
-      (value) => ValidateMaxLength(value as string, 200),
+      (value) => ValidateStringRequired(value),
+      (value) => ValidateMaxLength(value, 200),
     ],
     inputProps: {
       label: "forms:appointmentThemes.fields.point", // text inputs translate their label
       placeholder: "...",
     },
-  }) as InputState<"text">;
+  });
 
 const createInDaysField = (label: string) =>
-  ({
+  defineField({
     id: fieldIds.inDays,
     type: "numeric",
     currentValue: "",
@@ -40,7 +40,7 @@ const createInDaysField = (label: string) =>
     inputProps: {
       label, // numeric inputs render the label as is, so it arrives translated
     },
-  }) as InputState<"numeric">;
+  });
 
 const useConfig = () => {
   const { t } = useTranslation();
@@ -50,7 +50,7 @@ const useConfig = () => {
       [
         createPointField(),
         createInDaysField(t("forms:appointmentThemes.fields.inDays")),
-      ] as InputState<"text" | "numeric">[],
+      ],
     [t],
   );
 };

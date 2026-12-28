@@ -1,24 +1,24 @@
 import { Info, Lock } from "lucide-react";
 import { memo, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Form } from "../class";
+import type { Form } from "../class";
 import useFormInputHandler from "./fieldHook";
 import SwitchField from "./main";
 
 const Field = ({ form, id }: { form: Form; id: string }) => {
-  const { field } = useFormInputHandler(form, id);
+  const { field, errorMsg } = useFormInputHandler(form, id);
   const { t } = useTranslation();
   const [showExplanation, setShowExplanation] = useState(false);
   const errorId = useId();
   const explanationId = useId();
 
-  if(field?.isHidden) return null;
+  if (!field || field.isHidden) return null;
   return (
     <div
       className={`flex flex-col gap-4 mb-4 ${showExplanation ? "p-4" : ""} ${
-        field?.errorMsg
+        errorMsg
           ? "border-l-4 border-red-500 pl-3"
-          : field?.explanation && showExplanation
+          : field.explanation && showExplanation
             ? "border-l-4 border-blue-400 pl-3"
             : ""
       }`}
@@ -28,26 +28,25 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
           <SwitchField
             field={field}
             form={form}
-            id={id}
             aria={
-              field?.errorMsg
+              errorMsg
                 ? { "aria-invalid": true, "aria-describedby": errorId }
                 : undefined
             }
           />
         </div>
-        {field?.sharedRowElement ? field.sharedRowElement : null}
+        {field.sharedRowElement ? field.sharedRowElement : null}
       </div>
 
       <div className="flex flex-row gap-4 items-center">
-        {field?.isLocked && (
+        {field.isLocked && (
           <Lock
             size={20}
             aria-hidden="true"
             className="flex-shrink-0 text-gray-600"
           />
         )}
-        {field?.explanation && (
+        {field.explanation && (
           <button
             type="button"
             onClick={() => setShowExplanation(!showExplanation)}
@@ -65,13 +64,13 @@ const Field = ({ form, id }: { form: Form; id: string }) => {
         )}
       </div>
 
-      {field?.errorMsg ? (
+      {errorMsg ? (
         <p id={errorId} className="text-sm font-medium text-red-700">
-          {t(field.errorMsg)}
+          {t(errorMsg)}
         </p>
       ) : null}
 
-      {showExplanation && field?.explanation && (
+      {showExplanation && field.explanation && (
         <p id={explanationId} className="text-sm text-gray-700">{t(field.explanation)}</p>
       )}
     </div>

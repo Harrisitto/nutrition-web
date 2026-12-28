@@ -9,7 +9,7 @@ import {
   ValidateMaxLength,
   ValidateStringRequired,
 } from "@src/hooks/form/service/validate";
-import type { InputState } from "@src/hooks/form/types";
+import { defineField } from "@src/hooks/form/types";
 import {
   DOCUMENT_ALLOWED_MIME_TYPES,
   DOCUMENT_MAX_SIZE_BYTES,
@@ -26,14 +26,14 @@ export const fieldIds = {
 // El tipo y el tamaño se comprueban en el cliente con los mismos límites que el bucket, para no
 // intentar una subida que el servidor rechazaría
 const createFileField = (hint: string) =>
-  ({
+  defineField({
     id: fieldIds.file,
     type: "file",
     currentValue: null,
     validation: [
-      (value) => ValidateFileRequired(value as File | null),
-      (value) => ValidateFileType(value as File | null, DOCUMENT_ALLOWED_MIME_TYPES),
-      (value) => ValidateFileMaxSize(value as File | null, DOCUMENT_MAX_SIZE_BYTES),
+      (value) => ValidateFileRequired(value),
+      (value) => ValidateFileType(value, DOCUMENT_ALLOWED_MIME_TYPES),
+      (value) => ValidateFileMaxSize(value, DOCUMENT_MAX_SIZE_BYTES),
     ],
     inputProps: {
       label: "data:configuration.sections.documents.file",
@@ -53,22 +53,22 @@ const createFileField = (hint: string) =>
         },
       },
     ],
-  }) as InputState<"file">;
+  });
 
 const createNameField = () =>
-  ({
+  defineField({
     id: fieldIds.name,
     type: "text",
     currentValue: "",
     validation: [
-      (value) => ValidateStringRequired(value as string),
-      (value) => ValidateMaxLength((value as string).trim(), DOCUMENT_NAME_MAX_LENGTH),
+      (value) => ValidateStringRequired(value),
+      (value) => ValidateMaxLength(value.trim(), DOCUMENT_NAME_MAX_LENGTH),
     ],
     inputProps: {
       label: "forms:documents.fields.name",
       placeholder: "...",
     },
-  }) as InputState<"text">;
+  });
 
 // useForm recrea la instancia de Form cuando cambia config: memo con t como única dependencia
 const useConfig = () => {
@@ -83,7 +83,7 @@ const useConfig = () => {
           }),
         ),
         createNameField(),
-      ] as InputState<"file" | "text">[],
+      ],
     [t],
   );
 };

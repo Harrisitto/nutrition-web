@@ -67,8 +67,8 @@ const FormAppointment = () => {
       return;
     }
     const state = form.getState();
-    const scheduledOn = (state[fieldIds.scheduledOn] as string) || null;
-    const name = (state[fieldIds.name] as string).trim();
+    const scheduledOn = state[fieldIds.scheduledOn] || null;
+    const name = state[fieldIds.name].trim();
     // Sin fecha el nombre es opcional: la lista muestra "Puntos pendientes por programar"
     if (scheduledOn !== null && name === "") {
       form.updateField(fieldIds.name, { errorMsg: "system:form.required" });
@@ -84,8 +84,8 @@ const FormAppointment = () => {
         description: name || null,
         scheduled_on: scheduledOn,
         // Una hora sin dia no tiene sentido: sin fecha se guarda sin hora
-        start_time: scheduledOn !== null ? (state[fieldIds.startTime] as string) || null : null,
-        video_url: (state[fieldIds.videoUrl] as string).trim() || null,
+        start_time: scheduledOn !== null ? state[fieldIds.startTime] || null : null,
+        video_url: state[fieldIds.videoUrl].trim() || null,
       },
       {
         onSuccess: (saved) => {

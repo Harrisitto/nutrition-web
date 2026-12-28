@@ -1,4 +1,5 @@
-import { Fields, Provider } from "./components/form";
+import { Fields } from "./components/form";
+import { MeasuresFormProvider } from "./components/form/hook";
 import { PlotProvider } from "./components/plot/plotProvider";
 import { Description, Title } from "./components/text";
 import { SelectDateRange, SelectFocusedDateRange } from "./components/plot/components/selectDate";
@@ -9,7 +10,7 @@ import { ManageMeasures } from "./components/plot/components/manageMeasure";
 
 const PageMeasures = () => {
   return (
-    <Provider>
+    <MeasuresFormProvider>
       <PlotProvider>
         <Title />
         <Description />
@@ -35,7 +36,7 @@ const PageMeasures = () => {
           </div>
         </div>
       </PlotProvider>
-    </Provider>
+    </MeasuresFormProvider>
   );
 };
 

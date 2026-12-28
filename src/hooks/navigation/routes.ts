@@ -10,6 +10,7 @@ export const APP_ROUTES = {
   //Database editor routes
   DATABASE_EDITORS_WILD: "/database-editors/*",
   DATABASE_EDITORS: "/database-editors",
+  DATABASE_EDITORS_TESTS: "/database-editors/tests",
 
   // Protected routes
   DASHBOARD: "/dashboard/",

@@ -30,7 +30,7 @@ export const UpdateFeedback = ({
   const handleSubmit = () => {
     const { form } = feedbackForm;
     if (!form.validateForm() || updateId === null) return;
-    const comment = ((form.getState()[fieldIds.comment] as string) ?? "").trim();
+    const comment = form.getState()[fieldIds.comment].trim();
     saveFeedback({
       updateId,
       rating: rating === null ? null : rating * POINTS_PER_STAR,
