@@ -275,8 +275,9 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   soltar una con candado. La lista de tipos no lleva "Cancelar" ni "Guardar" (`showActions={false}` del selector
   común): se elige pulsando un tipo o con Enter, y se cierra con Esc, el botón "Esc" o el clic fuera. Los tipos salen
   de la RPC
-  `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId })`), ordenados por las veces
-  que se han puesto al cliente en esa comida (`p_meal_id`) en el último mes y paginados al hacer scroll.
+  `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId, date })`), ordenados por las
+  veces que se han puesto al cliente en esa comida (`p_meal_id`) desde 30 días antes hasta 15 después del lunes de la
+  semana que se planifica (`p_current_date`), y paginados al hacer scroll.
   Si el cliente tiene recetas de su dieta en esa comida, van primero los tipos a los que llega alguna
   (`diet_fit`, marca "Dieta"); los demás llevan "Sin recetas de la dieta" (ver `pages/dashboard/diet/README.md`).
 - [inputs/recipeSelectInput.tsx](@components/inputs/recipeSelectInput.tsx) tiene la lista de recetas del tipo a la

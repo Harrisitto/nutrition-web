@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type FromDate from "@src/helpers/dates";
 import { supabase } from "@src/services/supabase/client";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
@@ -19,21 +20,26 @@ const selectRecipeTypes = (lang: SupportedLanguage) =>
  * mantiene igual al idioma de la web. La key usa ese idioma, asi se vuelve a pedir cuando cambia en la base.
  * `searchStr` se aplica con debounce para no lanzar una query por tecla.
  * Con `mealId` el score solo cuenta los usos en esa comida (p.ej. la cena); sin cliente no cambia nada.
+ * Con `date` el mes se cuenta desde el lunes de su semana y no desde hoy (30 dias antes y 15 despues): al planificar
+ * con antelacion cuenta lo ya puesto. Va el lunes y no el dia para que toda la semana comparta cache y orden.
  */
 export const useFetchRecipeTypes = ({
   clientId = null,
   searchStr = "",
   enabled = true,
   mealId = null,
+  date,
 }: {
   clientId?: string | null;
   searchStr?: string;
   enabled?: boolean;
   mealId?: number | null;
+  date?: FromDate;
 } = {}) => {
   const langCode = useLanguageCode();
   const { data: profile } = useGetAuthInfo();
   const [search, setSearch] = useState(searchStr);
+  const monday = date?.thisMonday().save();
 
   useEffect(() => {
     const timeout = setTimeout(() => setSearch(searchStr), 500);
@@ -45,13 +51,14 @@ export const useFetchRecipeTypes = ({
       userId: clientId,
       language: profile?.language_code ?? langCode,
       searchStr: search,
-    }).data.recipeTypes(mealId),
+    }).data.recipeTypes(mealId, monday),
     queryFn: async ({ pageParam }) => {
       const { data, error } = await supabase
         .rpc("scored_search_recipe_types_for_client", {
           p_client_id: clientId,
           p_search_text: search || null,
           p_meal_id: mealId,
+          p_current_date: monday,
         })
         // La RPC ya ordena con desempate por id: el offset no repite ni salta filas
         .range(pageParam, pageParam + RECIPE_TYPES_PAGE_SIZE - 1);

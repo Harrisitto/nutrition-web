@@ -658,8 +658,12 @@ type FunctionOverrides = {
     // 20261113130000_scored_search_recipe_types_meal.sql: with p_meal_id the score only counts that meal
     // 20261203150300_recipe_types_diet_fit.sql: diet_fit (with client and meal) null = the diet doesn't limit the
     // meal; true = some diet recipe of that meal reaches the type (those come first); false = none does
+    // p_current_date (today by default): the score counts from 30 days before it to 15 days after
     scored_search_recipe_types_for_client: {
-        Args: { p_client_id: string | null; p_search_text: string | null; p_meal_id?: number | null }
+        Args: {
+            p_client_id: string | null; p_search_text: string | null; p_meal_id?: number | null
+            p_current_date?: string
+        }
         Returns: {
             id: number; name: string; comment: string | null
             kcal: number; hc: number; prot: number; fat: number; score: number
