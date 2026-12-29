@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppSelector } from "@src/store/store";
-import type { RowInfo } from "../rowInfo";
+import type { Row } from "../@components/cells/@shared/data";
 
 interface TableSelection {
   row: number;
@@ -14,7 +14,7 @@ const useKeyboardNavigation = ({
   setTableSelection,
   dayDatesLength,
 }: {
-  editableRows: RowInfo[];
+  editableRows: Row[];
   tableSelection: TableSelection;
   setTableSelection: (prev: Partial<TableSelection>) => void;
   dayDatesLength: number;

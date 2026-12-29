@@ -21,7 +21,7 @@ interface DraggableCellProps {
 
 /**
  * Celda arrastrable y receptora (dnd-kit). Una comida soltada sobre otra celda de comida se copia
- * allí; un día soltado sobre otro día clona sus comidas (ver hooks/copyMeal.ts). El `DndContext`
+ * allí; un día soltado sobre otro día clona sus comidas (ver meal/@hooks/copyMeal.ts). El `DndContext`
  * está en la tabla. Los listeners van en el contenedor: el click normal sigue abriendo el editor
  * gracias al umbral de distancia del sensor. Durante el arrastre, la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre otra celda la marca
  * (anillo) y al soltar se copia también en ella.

@@ -1,39 +1,30 @@
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import type FromDate from "@src/helpers/dates";
-import PresetDayEditor from "../inputs/presetSelectInput";
-import { highlightRingOnDarkStyle, sectionHeaderBoxStyle } from "../../styles";
-import DraggableCell from "./draggableCell";
+import { useDaysOfWeek } from "@src/hooks/helpers/language";
+import PresetDayEditor from "./@components/presetSelectInput";
+import { highlightRingOnDarkStyle, sectionHeaderBoxStyle } from "../../../styles";
+import { useTableActions } from "../../../context/actions";
+import DraggableCell from "../draggableCell";
+import type { CellProps } from "../@shared/data";
+import type { PresetCell } from "./data";
 
-interface CellPresetDayProps {
-  dayName: string;
-  date: FromDate;
-  isEditing: boolean;
-  isHighlighted: boolean;
-  openEditor: () => void;
-  closeEditor: () => void;
-}
-
-const CellPresetDay = ({
-  date,
-  dayName,
-  isEditing,
-  isHighlighted,
-  openEditor,
-  closeEditor,
-}: CellPresetDayProps) => {
+const CellPresetDay = ({ cell, isEditing, isHighlighted }: CellProps<PresetCell>) => {
   const { t, i18n } = useTranslation();
+  const { open, close } = useTableActions();
+  const date = cell.day;
+  const dayName = useDaysOfWeek()[date.weekdayIndex];
   // La fecha bajo el nombre: la semana se lee sin subir al calendario, también cuando cambia de mes
   const dayDate = date.toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
   const isToday = date.isToday();
 
   return (
     <>
-      {/* Arrastrar el día sobre otro clona sus comidas allí (ver hooks/copyMeal.ts) */}
-      <DraggableCell data={{ kind: "day", date: date.save() }}>
+      {/* Arrastrar el día sobre otro clona sus comidas allí (ver requestDayClone en index.tsx) */}
+      <DraggableCell data={{ kind: "day", date: cell.date }}>
         {() => (
           <button
             type="button"
-            onClick={openEditor}
+            onClick={() => open(cell)}
             className={`${sectionHeaderBoxStyle} w-full cursor-pointer capitalize transition-colors hover:bg-dark-green ${
               isHighlighted ? highlightRingOnDarkStyle : ""
             }`}
@@ -51,9 +42,9 @@ const CellPresetDay = ({
         )}
       </DraggableCell>
 
-      {isEditing && <PresetDayEditor onClose={closeEditor} date={date} />}
+      {isEditing && <PresetDayEditor onClose={close} date={date} />}
     </>
   );
 };
 
-export default CellPresetDay;
+export default memo(CellPresetDay);

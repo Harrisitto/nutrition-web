@@ -1,37 +1,27 @@
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import type FromDate from "@src/helpers/dates";
-import AutoGenerateEditor from "../inputs/autoGenerateInput";
+import AutoGenerateEditor from "./@components/autoGenerateInput";
 import {
   cellChipStyle,
   expandedRevealStyle,
   highlightRingStyle,
   overflowRevealStyle,
-} from "../../styles";
-import ExpandableCell from "./expandableCell";
+} from "../../../styles";
+import { useTableActions } from "../../../context/actions";
+import ExpandableCell from "../expandableCell";
+import type { CellProps } from "../@shared/data";
 
-interface CellAutoGenerateProps {
-  date: FromDate;
-  isEditing: boolean;
-  isHighlighted: boolean;
-  openEditor: () => void;
-  closeEditor: () => void;
-}
-
-const CellAutoGenerate = ({
-  date,
-  isEditing,
-  isHighlighted,
-  openEditor,
-  closeEditor,
-}: CellAutoGenerateProps) => {
+const CellAutoGenerate = ({ cell, isEditing, isHighlighted }: CellProps) => {
   const { t } = useTranslation();
+  const { open, close } = useTableActions();
+  const date = cell.day;
 
   return (
     <>
       <ExpandableCell isExpanded={isHighlighted}>
         <button
           type="button"
-          onClick={openEditor}
+          onClick={() => open(cell)}
           className={`${cellChipStyle} ${overflowRevealStyle} text-dark-green hover:bg-fade-green/25 ${
             isHighlighted ? `${highlightRingStyle} ${expandedRevealStyle}` : ""
           }`}
@@ -40,9 +30,9 @@ const CellAutoGenerate = ({
         </button>
       </ExpandableCell>
 
-      {isEditing && <AutoGenerateEditor date={date} onClose={closeEditor} />}
+      {isEditing && <AutoGenerateEditor date={date} onClose={close} />}
     </>
   );
 };
 
-export default CellAutoGenerate;
+export default memo(CellAutoGenerate);

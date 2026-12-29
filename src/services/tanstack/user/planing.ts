@@ -145,7 +145,7 @@ export const useSearchPlanning = ({ search }: { search: string }) => {
  * Inserta o reemplaza el día dentro de la lista semanal cacheada.
  * `oldData.map()` por sí solo descarta los días que aún no existían en la
  * caché (los que se acaban de crear en la BBDD), y eso dejaba a
- * `TrainingHcRowInfo` leyendo siempre un array vacío.
+ * `TrainingHcRow` leyendo siempre un array vacío.
  */
 const upsertDayInWeek = (week: PlanningData, day: PlanningData[number]) => {
   const index = week.findIndex((el) => el.date === day.date);
@@ -234,6 +234,10 @@ export const useMutatePlaning = () => {
     onError: (_error, _variables, context) => {
       if (!context?.previous) return;
       queryClient.setQueryData<PlanningData>(context.queryKey, context.previous);
+    },
+    // Sin la semana en caché, onMutate canceló su carga y no escribió nada: hay que volver a pedirla
+    onSettled: (_data, _error, _variables, context) => {
+      if (context && !context.previous) queryClient.invalidateQueries({ queryKey: context.queryKey });
     },
     // `variables.date` ya es la fecha local que se editó; reconstruirla desde
     // `data.date` ("YYYY-MM-DD") la parsearía como UTC y en husos por detrás de

@@ -1,106 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type FromDate from "@src/helpers/dates";
+import { useEffect, useState } from "react";
 import { isShortcutEvent, matchesCommand } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
-import { useMutatePlaning } from "@src/services/tanstack/user/planing";
-import {
-  ALL_IDS,
-  MealRowInfo,
-  TrainingHcRowInfo,
-  type AllIdsValues,
-  type RowInfo,
-} from "../rowInfo";
-import { useCopyMeal } from "./copyMeal";
-import { useSaveTraining } from "./training";
-
-/**
- * Celda copiada: su fila, su fecha y el valor que tenía al copiar. Comidas y días no usan `value`: al pegar,
- * la RPC copia lo que haya en ese momento en la celda de origen (igual que arrastrar)
- */
-export interface CopiedCell {
-  row: RowInfo;
-  date: FromDate;
-  value: string | number;
-}
-
-type PasteHandler = (from: CopiedCell, to: { row: RowInfo; date: FromDate }) => void;
+import type { Cell } from "../@components/cells/@shared/data";
+import type { TableActions } from "../context/actions";
 
 /**
  * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") la celda resaltada por la
- * navegación de teclado. Solo se copian las filas con un `PasteHandler` y solo se pega en una celda compatible
- * (`RowInfo.isSameCell`). Para que una fila nueva admita copiar/pegar basta con añadir su handler
+ * navegación de teclado. Qué se copia y cómo se pega lo dice cada `Cell` (`canCopy`, `accepts`, `paste`)
  */
 const useCellClipboard = ({
-  editableRows,
-  dayDates,
-  selection,
+  selectedCell,
   isEditorOpen,
-  cloneDay,
+  actions,
 }: {
-  editableRows: RowInfo[];
-  dayDates: FromDate[];
-  selection: { row: number; col: number };
+  selectedCell: Cell | null;
   isEditorOpen: boolean;
-  /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
-  cloneDay: (clone: { from: string; to: string[] }) => void;
+  actions: TableActions;
 }) => {
   const { copyCell, pasteCell, exitCell } = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation,
   );
   const { add: addNotification } = useNotification();
-  const { mutateAsync: savePlaning } = useMutatePlaning();
-  const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
-  const { copyMeal } = useCopyMeal();
   // En estado (no en un ref) para mostrarlo en ClipboardBadge
-  const [copied, setCopied] = useState<CopiedCell | null>(null);
-
-  // Cómo se pega en cada fila, por su id base
-  const pasteHandlers = useMemo<Partial<Record<AllIdsValues, PasteHandler>>>(
-    () => ({
-      // Comida en cualquier comida: copia tipo, receta, comentario e ingredientes
-      [ALL_IDS.INPUT_MEAL]: (from, to) => {
-        if (!(from.row instanceof MealRowInfo) || !(to.row instanceof MealRowInfo)) return;
-        copyMeal({
-          from: { date: from.date.save(), mealId: from.row.mealId },
-          to: [{ date: to.date.save(), mealId: to.row.mealId }],
-        });
-      },
-      // Día (fila de presets): clona todas sus comidas
-      [ALL_IDS.INPUT_PRESET]: (from, to) => {
-        cloneDay({ from: from.date.save(), to: [to.date.save()] });
-      },
-      // Entreno: con el ajuste automático activo también reajusta las comidas del día
-      [ALL_IDS.INPUT_TRAINING_KCAL]: (from, to) => {
-        saveTrainingKcal(to.date, Number(from.value) || 0);
-      },
-      [ALL_IDS.INPUT_TRAINING_HC]: (from, to) => {
-        if (!(to.row instanceof TrainingHcRowInfo)) return;
-        const hc = Number(from.value) || 0;
-        saveTrainingHc(to.date, to.row.getUpdatedArray(to.date.save(), hc));
-      },
-      [ALL_IDS.INPUT_COMMENTS]: (from, to) => {
-        savePlaning({ date: to.date, comment: String(from.value) });
-      },
-      [ALL_IDS.INPUT_EVENTS]: (from, to) => {
-        savePlaning({ date: to.date, event: String(from.value) });
-      },
-      [ALL_IDS.INPUT_CUSTOM_URL]: (from, to) => {
-        savePlaning({ date: to.date, custom_url: String(from.value) || null });
-      },
-      [ALL_IDS.INPUT_DOCUMENT]: (from, to) => {
-        savePlaning({ date: to.date, document_id: String(from.value) || null });
-      },
-    }),
-    [copyMeal, cloneDay, saveTrainingKcal, saveTrainingHc, savePlaning],
-  );
-
-  // Si lo copiado se puede pegar en una celda de `row` (ClipboardBadge cambia de color)
-  const canPasteInto = useCallback(
-    (row: RowInfo | undefined) =>
-      !!copied && !!row && !!pasteHandlers[row.getRowId()] && copied.row.isSameCell(row),
-    [copied, pasteHandlers],
-  );
+  const [copied, setCopied] = useState<Cell | null>(null);
 
   useEffect(() => {
     if (isEditorOpen) return;
@@ -117,30 +40,22 @@ const useCellClipboard = ({
       }
       if (!isKey(copyCell) && !isKey(pasteCell)) return;
 
-      const row = editableRows[selection.row];
-      const date = dayDates[selection.col];
-      if (!row || !date) return;
+      if (!selectedCell) return;
       e.preventDefault();
 
       if (isKey(copyCell)) {
-        if (!pasteHandlers[row.getRowId()]) return;
-        const value = row.map.get(date.save()) ?? "";
-        // Un hueco sin comida no tiene nada que copiar (como al arrastrar). No se mira `value`: es el tipo, y una
-        // comida puede no tenerlo
-        if (row instanceof MealRowInfo && !row.getMeal(date.save())) return;
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
-        setCopied({ row, date, value });
+        if (selectedCell.canCopy) setCopied(selectedCell);
         return;
       }
 
       if (!copied) return;
-      const paste = pasteHandlers[row.getRowId()];
-      if (!paste || !canPasteInto(row)) {
+      if (!selectedCell.accepts(copied)) {
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
       // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
-      paste(copied, { row, date });
+      selectedCell.paste(copied, actions);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -150,17 +65,16 @@ const useCellClipboard = ({
     copyCell,
     pasteCell,
     exitCell,
-    editableRows,
-    dayDates,
-    selection.row,
-    selection.col,
-    pasteHandlers,
+    selectedCell,
+    actions,
     addNotification,
     copied,
-    canPasteInto,
   ]);
 
-  return { copied, canPasteInto };
+  // Si lo copiado se puede pegar en la celda seleccionada (ClipboardBadge cambia de color)
+  const canPaste = !!copied && !!selectedCell && selectedCell.accepts(copied);
+
+  return { copied, canPaste };
 };
 
 export default useCellClipboard;

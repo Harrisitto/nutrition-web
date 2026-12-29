@@ -9,12 +9,12 @@ import {
 } from "@src/services/tanstack/data/ingredients";
 import { UnitSelect } from "@src/components/shared/recipes/@components/ingredients";
 import ModalShell from "@src/components/global/ModalShell";
-import LeaveWarning from "./default/leaveWarning";
-import { useLeaveGuard } from "../../hooks/leaveGuard";
-import MealTotals from "../mealPreview/mealTotals";
-import ProductField from "../mealPreview/productField";
+import LeaveWarning from "@src/pages/dashboard/planing/@components/table/@components/inputs/default/leaveWarning";
+import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/table/hooks/leaveGuard";
+import MealTotals from "../mealTotals";
+import ProductField from "../productField";
 import ProductPanel from "./productPanel";
-import { useMealDraft } from "../../hooks/mealDraft";
+import { useMealDraft } from "../../@hooks/mealDraft";
 import { MealDraft, type MealDraftRow } from "@src/helpers/mealDraft";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { Food } from "@src/helpers/food";

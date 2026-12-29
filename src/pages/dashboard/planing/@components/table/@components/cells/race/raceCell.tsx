@@ -1,41 +1,36 @@
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
+import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import {
   cellChipStyle,
   expandedRevealStyle,
   highlightRingStyle,
   overflowRevealStyle,
-} from "../../styles";
-import ExpandableCell from "./expandableCell";
+} from "../../../styles";
+import { useTableActions } from "../../../context/actions";
+import ExpandableCell from "../expandableCell";
+import type { CellProps } from "../@shared/data";
+import type { RaceCell } from "./data";
 
-interface CellRaceProps {
-  dayName: string;
-  /** Kcal ingeridas en la carrera; "" si ese día no hay carrera */
-  cellValue: string | number;
-  isHighlighted: boolean;
-  /** La fila tiene acción: abrir la celda navega a la página races */
-  openEditor: () => void;
-}
-
-const CellRace = ({
-  dayName,
-  cellValue,
-  isHighlighted,
-  openEditor,
-}: CellRaceProps) => {
+const CellRace = ({ cell, isHighlighted }: CellProps<RaceCell>) => {
   const { t } = useTranslation();
-  const hasRace = cellValue !== "";
+  // La fila tiene acción: abrir la celda navega a la página races
+  const { open } = useTableActions();
+  const dayName = useDaysOfWeek()[cell.day.weekdayIndex];
+  const { kcal } = cell;
+  const hasRace = kcal !== undefined;
 
   return (
     <ExpandableCell isExpanded={isHighlighted}>
       <button
         type="button"
-        onClick={openEditor}
+        onClick={() => open(cell)}
         aria-label={
           hasRace
             ? t("data:dashboardTable.racesCell", {
                 day: dayName,
-                kcal: cellValue,
+                kcal,
               })
             : t("data:dashboardTable.racesCellEmpty", { day: dayName })
         }
@@ -51,7 +46,7 @@ const CellRace = ({
                 isHighlighted ? expandedRevealStyle : ""
               }`}
             >
-              {cellValue} {t("data:dashboardTable.Kcal")}
+              {kcal} {t("data:dashboardTable.Kcal")}
             </span>
           </>
         )}
@@ -60,4 +55,4 @@ const CellRace = ({
   );
 };
 
-export default CellRace;
+export default memo(CellRace);

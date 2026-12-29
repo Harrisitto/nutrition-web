@@ -13,9 +13,10 @@ import { toCommandKey } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import useTableRows from "./hooks/rows";
 import useTableColumns from "./hooks/columns";
-import { DayCellContext } from "./context/dayCellContext";
+import { TableActionsContext } from "./context/actions";
+import { TableStateContext } from "./context/state";
+import { useTableActionsValue } from "./hooks/actions";
 import useKeyboardNavigation from "./hooks/navigation";
-import { useCopyMeal } from "./hooks/copyMeal";
 import useCellClipboard from "./hooks/clipboard";
 import ClipboardBadge from "./@components/clipboardBadge";
 import DayTotalsBar from "./@components/dayTotalsBar";
@@ -23,9 +24,13 @@ import type { CellDragData } from "./@components/cells/draggableCell";
 import { dragId, MarkedCellsContext } from "./context/markedCellsContext";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
-import type { RowInfo } from "./rowInfo";
+import type { Cell } from "./@components/cells/@shared/data";
 import { useClone } from "../cloneDialog/context/cloneContext";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
+
+// Fuera del componente: un objeto nuevo en cada render cambiaría los sensores y repintaría
+// todas las DraggableCell, con memo o sin él
+const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } };
 
 interface Selection {
   row: number;
@@ -52,42 +57,36 @@ export const WeeklyMeals = () => {
   );
 
   // Abre el editor de la celda o, en las filas con acción, la ejecuta
-  const openCell = useCallback((row: RowInfo, date: FromDate) => {
-    if (row.onAction) row.onAction(date);
-    else setEditingCell(row.getCellId(date.save()));
+  const openCell = useCallback((cell: Cell) => {
+    if (cell.row.onAction) cell.row.onAction(cell.day);
+    else setEditingCell(cell.id);
   }, []);
 
-  const selectCell = useCallback(
-    (row: RowInfo, dayIndex: number) => {
+  const open = useCallback(
+    (cell: Cell) => {
       // Se compara por identidad de contenido (no por referencia): `rows` se
       // reconstruye con instancias nuevas en cada refetch de las queries, así
       // que `indexOf` fallaría en silencio justo después de una revalidación.
-      const rowKey = row.getCellId("");
       const rowIndex = editableRows.findIndex(
-        (candidate) => candidate.getCellId("") === rowKey,
+        (candidate) => candidate.key === cell.row.key,
       );
-      if (rowIndex !== -1) {
+      const dayIndex = dayDates.findIndex((date) => date.save() === cell.date);
+      if (rowIndex !== -1 && dayIndex !== -1) {
         setSelection({ row: rowIndex, col: dayIndex });
       }
-      const date = dayDates[dayIndex];
-      if (date) openCell(row, date);
+      if (dayIndex !== -1) openCell(cell);
     },
     [editableRows, dayDates, openCell],
   );
 
   const closeEditor = useCallback(() => setEditingCell(null), []);
 
-  const highlightedCellId = useMemo(() => {
-    const row = editableRows[selection.row];
-    const date = dayDates[selection.col];
-    if (!row || !date) return null;
-    return row.getCellId(date.save());
-  }, [editableRows, dayDates, selection]);
-
-  const selectedRowKey = useMemo(() => {
-    const row = editableRows[selection.row];
-    return row ? row.getCellId("") : null;
-  }, [editableRows, selection.row]);
+  const selectedColDate = dayDates[selection.col];
+  const selectedCell = selectedColDate
+    ? (editableRows[selection.row]?.cell(selectedColDate.save()) ?? null)
+    : null;
+  const selectedCellId = selectedCell?.id ?? null;
+  const selectedRowKey = selectedCell?.row.key ?? null;
 
   // Centra verticalmente la fila seleccionada al navegar con teclado, pero no
   // en el primer render (evita un salto de scroll no solicitado al montar).
@@ -116,9 +115,9 @@ export const WeeklyMeals = () => {
         }));
       }
       if (patch.isEditorOpen === true) {
-        const row = editableRows[patch.row ?? selection.row];
         const date = dayDates[patch.col ?? selection.col];
-        if (row && date) openCell(row, date);
+        const cell = date && editableRows[patch.row ?? selection.row]?.cell(date.save());
+        if (cell) openCell(cell);
       } else if (patch.isEditorOpen === false) {
         setEditingCell(null);
       }
@@ -150,22 +149,24 @@ export const WeeklyMeals = () => {
     dayDatesLength: dayDates.length,
   });
 
-  // Teclas copyCell/pasteCell (por defecto "c"/"v") sobre la celda resaltada
-  const { copied, canPasteInto } = useCellClipboard({
-    editableRows,
-    dayDates,
-    selection,
-    isEditorOpen: editingCell !== null || isCloneOpen,
+  const actions = useTableActionsValue({
+    open,
+    close: closeEditor,
     cloneDay: requestDayClone,
   });
+  const tableState = useMemo(
+    () => ({ dayDates, selectedCellId, editingCellId: editingCell }),
+    [dayDates, selectedCellId, editingCell],
+  );
 
-  const { columns, renderDayCell } = useTableColumns({
-    editingCell,
-    selectCell,
-    closeEditor,
-    dayDates,
-    highlightedCellId,
+  // Teclas copyCell/pasteCell (por defecto "c"/"v") sobre la celda resaltada
+  const { copied, canPaste } = useCellClipboard({
+    selectedCell,
+    isEditorOpen: editingCell !== null || isCloneOpen,
+    actions,
   });
+
+  const columns = useTableColumns(dayDates.length);
 
   const table = useTable({
     features,
@@ -175,10 +176,8 @@ export const WeeklyMeals = () => {
 
   // Arrastrar una celda de comida sobre otra la copia. El umbral de distancia deja pasar
   // el click normal (abrir el editor) sin iniciar un arrastre
-  const { copyMeal } = useCopyMeal();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-  );
+  const { copyMeal } = actions;
+  const sensors = useSensors(useSensor(PointerSensor, POINTER_SENSOR_OPTIONS));
 
   // Celda bajo el puntero y celdas marcadas (tecla markCell) en el arrastre actual. Las marcadas van en un
   // ref (para leerlas al soltar sin depender del render) y en estado (para resaltarlas)
@@ -250,87 +249,89 @@ export const WeeklyMeals = () => {
   );
 
   return (
-    <DayCellContext.Provider value={renderDayCell}>
-      <MarkedCellsContext.Provider value={markedIds}>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={pointerWithin}
-          onDragStart={({ active }) => {
-            setDragging(active.data.current as CellDragData);
-          }}
-          onDragOver={({ over }) => {
-            overRef.current =
-              (over?.data.current as CellDragData | undefined) ?? null;
-          }}
-          onDragEnd={handleDragEnd}
-          onDragCancel={resetDrag}
-        >
-          {/* relative fuera del overflow: el aviso no se desplaza con el scroll horizontal */}
-          <div className="relative">
-            <ClipboardBadge
-              copied={copied}
-              rowKey={selectedRowKey}
-              col={selection.col}
-              canPaste={canPasteInto(editableRows[selection.row])}
-              hidden={editingCell !== null}
-              scrollRef={scrollRef}
-            />
-            <div
-              ref={scrollRef}
-              className="overflow-x-auto rounded-2xl bg-white-green shadow-md"
-            >
-              <table
-                ref={tableRef}
-                className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
+    <TableActionsContext.Provider value={actions}>
+      <TableStateContext.Provider value={tableState}>
+        <MarkedCellsContext.Provider value={markedIds}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={pointerWithin}
+            onDragStart={({ active }) => {
+              setDragging(active.data.current as CellDragData);
+            }}
+            onDragOver={({ over }) => {
+              overRef.current =
+                (over?.data.current as CellDragData | undefined) ?? null;
+            }}
+            onDragEnd={handleDragEnd}
+            onDragCancel={resetDrag}
+          >
+            {/* relative fuera del overflow: el aviso no se desplaza con el scroll horizontal */}
+            <div className="relative">
+              <ClipboardBadge
+                copied={copied}
+                rowKey={selectedRowKey}
+                col={selection.col}
+                canPaste={canPaste}
+                hidden={editingCell !== null}
+                scrollRef={scrollRef}
+              />
+              <div
+                ref={scrollRef}
+                className="overflow-x-auto rounded-2xl bg-white-green shadow-md"
               >
-                <tbody>
-                  {table.getRowModel().rows.map((row) => {
-                    if (row.original.isFullWidth) {
+                <table
+                  ref={tableRef}
+                  className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
+                >
+                  <tbody>
+                    {table.getRowModel().rows.map((row) => {
+                      if (row.original.isFullWidth) {
+                        return (
+                          <tr key={row.id}>
+                            <td
+                              className={sectionHeaderTdStyle}
+                              colSpan={dayDates.length + 1}
+                            >
+                              {row.original.label}
+                            </td>
+                          </tr>
+                        );
+                      }
+
                       return (
-                        <tr key={row.id}>
-                          <td
-                            className={sectionHeaderTdStyle}
-                            colSpan={dayDates.length + 1}
-                          >
-                            {row.original.label}
-                          </td>
+                        <tr
+                          key={row.id}
+                          data-row-key={row.original.key}
+                          className={`transition-colors`}
+                        >
+                          {row.getAllCells().map((cell, index) => {
+                            const isStickyLabel = index === 0;
+
+                            // 1. La primera columna (index === 0) se ajusta al mínimo necesario sin romper línea.
+                            // 2. Las 7 columnas restantes se dividen el espacio restante a partes iguales (100% / 7 = 14.28%).
+                            // Con fondo: al desplazar la tabla en horizontal, los días pasan por debajo sin taparla
+                            const cellStyle = isStickyLabel
+                              ? `sticky left-0 z-10 w-px whitespace-nowrap bg-white-green`
+                              : // max-w-0: el contenido no cuenta para el ancho de la columna (table-layout auto)
+                                "w-[14.28%] max-w-0 px-1.5 py-2 align-middle";
+
+                            return (
+                              <td key={cell.id} className={cellStyle}>
+                                <table.FlexRender cell={cell} />
+                              </td>
+                            );
+                          })}
                         </tr>
                       );
-                    }
-
-                    return (
-                      <tr
-                        key={row.id}
-                        data-row-key={row.original.getCellId("")}
-                        className={`transition-colors`}
-                      >
-                        {row.getAllCells().map((cell, index) => {
-                          const isStickyLabel = index === 0;
-
-                          // 1. La primera columna (index === 0) se ajusta al mínimo necesario sin romper línea.
-                          // 2. Las 7 columnas restantes se dividen el espacio restante a partes iguales (100% / 7 = 14.28%).
-                          // Con fondo: al desplazar la tabla en horizontal, los días pasan por debajo sin taparla
-                          const cellStyle = isStickyLabel
-                            ? `sticky left-0 z-10 w-px whitespace-nowrap bg-white-green`
-                            : // max-w-0: el contenido no cuenta para el ancho de la columna (table-layout auto)
-                              "w-[14.28%] max-w-0 px-1.5 py-2 align-middle";
-
-                          return (
-                            <td key={cell.id} className={cellStyle}>
-                              <table.FlexRender cell={cell} />
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <DayTotalsBar dayDates={dayDates} scrollRef={scrollRef} tableRef={tableRef} />
             </div>
-            <DayTotalsBar dayDates={dayDates} scrollRef={scrollRef} tableRef={tableRef} />
-          </div>
-        </DndContext>
-      </MarkedCellsContext.Provider>
-    </DayCellContext.Provider>
+          </DndContext>
+        </MarkedCellsContext.Provider>
+      </TableStateContext.Provider>
+    </TableActionsContext.Provider>
   );
 };

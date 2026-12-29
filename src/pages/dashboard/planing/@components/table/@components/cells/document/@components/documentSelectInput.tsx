@@ -5,7 +5,7 @@ import type FromDate from "@src/helpers/dates";
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import { useNotification } from "@src/store/slices/notification/hook";
-import SelectEditor from "./default/selectInput";
+import SelectEditor from "../../../inputs/default/selectInput";
 
 const CLEAR_DOCUMENT_OPTION = "__clear_document__";
 

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
-import SelectEditor from "./default/selectInput";
+import SelectEditor from "../../../inputs/default/selectInput";
 import { Macros } from "@src/helpers/macros";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
 import { useDeletePlaningMeal, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";

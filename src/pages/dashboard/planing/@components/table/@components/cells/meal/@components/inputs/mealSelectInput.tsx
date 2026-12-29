@@ -15,12 +15,12 @@ import {
   toDraftIngredient,
   type DraftMealIngredient,
 } from "@src/services/tanstack/data/ingredients";
-import SelectEditor from "./default/selectInput";
+import SelectEditor from "@src/pages/dashboard/planing/@components/table/@components/inputs/default/selectInput";
 import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
 import MacroChip from "@src/pages/dashboard/planing/@components/shared/macroChip";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
-import { savedMealTypeId } from "../../hooks/mealGoal";
+import { savedMealTypeId } from "../../@hooks/mealGoal";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
 

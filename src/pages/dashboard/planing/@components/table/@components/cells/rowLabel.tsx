@@ -1,12 +1,12 @@
-import { ALL_IDS, type RowInfo } from "../../rowInfo";
+import { ALL_IDS, type Row } from "./@shared/data";
 import { rowLabelStyle, sectionHeaderBoxStyle } from "../../styles";
 
 interface CellRowLabelProps {
-  row: { original: RowInfo };
+  row: { original: Row };
 }
 
 const CellRowLabel = ({ row }: CellRowLabelProps) => {
-  const { isFullWidth, label, resume } = row.original;
+  const { isFullWidth, label } = row.original;
   // El preset row funciona como cabecera visual (nombres de los días), así
   // que su celda de etiqueta comparte el mismo estilo que las cabeceras.
   const isHeaderRow = isFullWidth || row.original.getRowId() === ALL_IDS.INPUT_PRESET;
@@ -20,11 +20,6 @@ const CellRowLabel = ({ row }: CellRowLabelProps) => {
       }
     >
       <span className="font-semibold">{label}</span>
-      {!!resume && (
-        <p className="mt-0.5 text-xs font-bold leading-tight opacity-70">
-          {resume}
-        </p>
-      )}
     </div>
   );
 };

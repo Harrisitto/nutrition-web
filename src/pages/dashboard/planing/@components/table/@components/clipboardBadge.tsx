@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
-import type { CopiedCell } from "../hooks/clipboard";
+import type { Cell } from "./cells/@shared/data";
 
 interface ClipboardBadgeProps {
-  copied: CopiedCell | null;
-  /** `getCellId("")` de la fila seleccionada (el `data-row-key` de su <tr>) */
+  copied: Cell | null;
+  /** `Row.key` de la fila seleccionada (el `data-row-key` de su <tr>) */
   rowKey: string | null;
   /** Índice del día seleccionado (0-6) */
   col: number;
@@ -21,7 +21,7 @@ interface ClipboardBadgeProps {
 type Position = { left: number; top: number };
 
 /**
- * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts): día, fila y valor (`RowInfo.getDisplayText`).
+ * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts): día, fila y valor (`Cell.text`).
  * Sigue a la celda seleccionada, pegado encima de su esquina superior izquierda, y no recibe el ratón
  * (`pointer-events-none`) para no tapar clicks. Verde si se puede pegar ahí; apagado si no. La tecla de salir lo vacía
  */
@@ -66,8 +66,9 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
 
   if (!copied) return null;
 
-  const dayName = daysOfWeek[copied.date.weekdayIndex];
-  const text = [`${dayName} ${copied.date.getDate()}`, copied.row.getDisplayText(copied.date.save())]
+  const date = copied.day;
+  const dayName = daysOfWeek[date.weekdayIndex];
+  const text = [`${dayName} ${date.getDate()}`, copied.text]
     .filter(Boolean)
     .join(" · ");
 

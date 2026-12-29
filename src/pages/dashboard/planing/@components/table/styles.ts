@@ -31,15 +31,12 @@ export const expandedRevealStyle = "whitespace-normal [overflow-wrap:anywhere]";
 export const cellChipStyle =
   "w-full cursor-pointer rounded-lg bg-fade-green/10 px-2 py-1.5 text-center text-xs font-medium text-text-body transition-colors";
 
-export const displayChipStyle =
-  `${overflowRevealStyle} w-full rounded-lg bg-fade-green/10 px-2 py-1.5 text-center text-xs font-semibold text-dark-green`;
-
 // Icon button over a cell (edit amounts).
 export const cellIconButtonStyle =
   "rounded-md bg-white-green/80 p-0.5 text-dark-green hover:bg-white-green";
 
 // Keyboard-selection indicator for cells on the pale chip backgrounds
-// (meal/numeric/text/display cells). Nutrition-blue has enough luminance
+// (meal/numeric/text cells). Nutrition-blue has enough luminance
 // contrast against those light fills to read clearly.
 export const highlightRingStyle = "ring-2 ring-inset ring-nutrition-blue";
 

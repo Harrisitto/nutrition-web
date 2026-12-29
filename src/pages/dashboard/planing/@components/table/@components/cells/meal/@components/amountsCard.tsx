@@ -21,12 +21,12 @@ import {
 } from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
 import { useCardPosition } from "@src/pages/dashboard/planing/@components/shared/hooks/cardPosition";
-import { savedMealTypeId, useMealGoal } from "../../hooks/mealGoal";
-import { useMealDraft } from "../../hooks/mealDraft";
+import { savedMealTypeId, useMealGoal } from "../@hooks/mealGoal";
+import { useMealDraft } from "../@hooks/mealDraft";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
-import IngredientsEditor from "../inputs/ingredientsSelectInput";
-import LeaveWarning from "../inputs/default/leaveWarning";
-import { useLeaveGuard } from "../../hooks/leaveGuard";
+import IngredientsEditor from "./inputs/ingredientsSelectInput";
+import LeaveWarning from "../../../inputs/default/leaveWarning";
+import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/table/hooks/leaveGuard";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
 
