@@ -1,9 +1,7 @@
 import { useCallback } from "react";
 import type FromDate from "@src/helpers/dates";
 import { useAppSelector } from "@src/store/store";
-import { useFetchMeals } from "@src/services/tanstack/data/meals";
-import { useFetchPlanning, useMutatePlaning } from "@src/services/tanstack/user/planing";
-import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
+import { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 
 // Guarda las kcal o los HC por hora de entreno de un dia. Con el ajuste automatico activado
@@ -16,51 +14,39 @@ export const useSaveTraining = () => {
   // `mutateAsync` es estable entre renders; el objeto de la mutación no (cambia con su estado)
   const { mutateAsync: savePlaning } = useMutatePlaning();
   const { mutateAsync: generateDay } = useGeneratePlaningDay();
-  const planing = useFetchPlanning().data;
-  const userMeals = useFetchPlaningMealsForDate().data;
-  const meals = useFetchMeals().data;
 
-  // Estables mientras no cambien los datos: quien los use en dependencias no se re-ejecuta en cada render
-  const getDay = useCallback(
-    (date: FromDate) => planing?.find((day) => day.date === date.save()),
-    [planing],
-  );
-
-  // Las comidas que ya tiene el dia; con el dia vacio, todas las visibles (como el modal)
-  const getMealIds = useCallback(
-    (date: FromDate) => {
-      const dayMealIds = (userMeals ?? [])
-        .filter((meal) => meal.date === date.save())
-        .map((meal) => meal.meal_id);
-      return dayMealIds.length > 0 ? dayMealIds : (meals ?? []).map((meal) => meal.id);
-    },
-    [userMeals, meals],
-  );
-
-  const saveTrainingKcal = useCallback(async (date: FromDate, kcal: number) => {
-    const previous = getDay(date)?.training_kcal ?? 0;
+  const saveTrainingKcal = useCallback(async ({ date, kcal, previousKcal, mealIds }: {
+    date: FromDate;
+    kcal: number;
+    previousKcal: number;
+    mealIds: number[];
+  }) => {
     try {
       await savePlaning({ date, training_kcal: kcal });
     } catch {
       // El aviso ya lo da useMutatePlaning; si falla no se reajusta nada
       return;
     }
-    if (!autoAdjust.onTrainingKcalChange || kcal === previous) return;
+    if (!autoAdjust.onTrainingKcalChange || kcal === previousKcal) return;
     // El entreno nuevo ya esta guardado: sin `previous*` la diferencia seria 0
     // El aviso ya lo da useGeneratePlaningDay; el entreno queda guardado
     await generateDay({
       date,
-      mealIds: getMealIds(date),
+      mealIds,
       trainingKcal: kcal,
-      previousTrainingKcal: previous,
+      previousTrainingKcal: previousKcal,
     }).catch(() => {});
-  }, [autoAdjust.onTrainingKcalChange, getDay, getMealIds, savePlaning, generateDay]);
+  }, [autoAdjust.onTrainingKcalChange, savePlaning, generateDay]);
 
-  const saveTrainingHc = useCallback(async (date: FromDate, hc: number[]) => {
-    const day = getDay(date);
-    const previous = (day?.training_hc ?? []).map((value) => value ?? 0);
+  const saveTrainingHc = useCallback(async ({ date, hc, previousHc, trainingKcal, mealIds }: {
+    date: FromDate;
+    hc: number[];
+    previousHc: number[];
+    trainingKcal: number;
+    mealIds: number[];
+  }) => {
     const isUnchanged =
-      hc.length === previous.length && hc.every((value, i) => value === previous[i]);
+      hc.length === previousHc.length && hc.every((value, i) => value === previousHc[i]);
     try {
       await savePlaning({ date, training_hc: hc });
     } catch {
@@ -69,17 +55,16 @@ export const useSaveTraining = () => {
     }
     if (!autoAdjust.onTrainingCarbsChange || isUnchanged) return;
     // Las kcal de entreno no cambian; se pasan como anteriores para no depender de lo guardado
-    const trainingKcal = day?.training_kcal ?? 0;
     // El aviso ya lo da useGeneratePlaningDay; el entreno queda guardado
     await generateDay({
       date,
-      mealIds: getMealIds(date),
+      mealIds,
       trainingKcal,
       previousTrainingKcal: trainingKcal,
       trainingHc: hc,
-      previousTrainingHc: previous,
+      previousTrainingHc: previousHc,
     }).catch(() => {});
-  }, [autoAdjust.onTrainingCarbsChange, getDay, getMealIds, savePlaning, generateDay]);
+  }, [autoAdjust.onTrainingCarbsChange, savePlaning, generateDay]);
 
   return { saveTrainingKcal, saveTrainingHc };
 };

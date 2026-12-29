@@ -82,10 +82,9 @@ y a veces no se abre.
   entrada por fila) a partir de varias queries de TanStack Query (planning,
   meals, meals del usuario, sus ingredientes, macros de cada comida y carreras de la semana). Las comidas salen como
   `PlannedMeal` ([src/helpers/plannedMeal.ts](../../../../../helpers/plannedMeal.ts)): todo lo que se sabe de una
-  comida de un día (tipo, receta, candado, comentario, kcal, pautados, ingredientes y adicionales). Cada bloque de datos (comidas,
-  entrenamiento, comentarios/eventos) se monta
-  en su propio `useMemo` y luego se concatenan, intercalando filas de
-  cabecera (`isFullWidth: true`) entre secciones.
+  comida de un día (tipo, receta, candado, comentario, kcal, pautados, ingredientes y adicionales). Las filas que
+  dependen de los mismos datos van en un solo `useMemo`: las de entreno por un lado, y comentarios, eventos, enlace y
+  documento por otro. Luego se concatenan, intercalando filas de cabecera (`isFullWidth: true`) entre secciones.
   Las filas fijas se filtran según `state.config.showRowsInTable` (Redux,
   persistido; se edita en Configuración → Teclado). Las claves y su sección
   están en `TABLE_ROW_SECTIONS` del slice `config`. Si una sección se queda
@@ -147,8 +146,8 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 | `PresetRow` / `PresetCell` | [preset](@components/cells/preset/data.ts) | — |
 | `AutoGenerateRow` / `AutoGenerateCell` | [autoGenerate](@components/cells/autoGenerate/data.ts) | kcal de entreno, comidas y kcal del día |
 | `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida configurada) | el `PlannedMeal` del día y si ya han llegado las comidas de la semana (`isLoaded`) |
-| `TrainingHcRow` / `TrainingHcCell` | [training](@components/cells/training/data.ts) (una fila por hora) | la hora y el array de HC del día |
-| `TrainingKcalRow` / `TrainingKcalCell` | [training](@components/cells/training/data.ts) | kcal planificadas y calculadas |
+| `TrainingHcRow` / `TrainingHcCell` | [training](@components/cells/training/data.ts) (una fila por hora) | la hora y el entreno del día (kcal y HC), que se pasan como valores anteriores al guardar |
+| `TrainingKcalRow` / `TrainingKcalCell` | [training](@components/cells/training/data.ts) | kcal planificadas (que se pasan como anteriores al guardar) y calculadas |
 | `RaceRow` / `RaceCell` | [race](@components/cells/race/data.ts) | kcal ingeridas en la carrera |
 | `TextRow` / `TextCell` | [text](@components/cells/text/data.ts) (comentarios, eventos, enlace) | el texto |
 | `DocumentRow` / `DocumentCell` | [document](@components/cells/document/data.ts) | el id del documento |

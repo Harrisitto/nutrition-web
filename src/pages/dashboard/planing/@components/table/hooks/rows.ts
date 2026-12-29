@@ -66,37 +66,39 @@ const useTableRows = () => {
     );
   }, [userMeals.data, weekIngredients, mealsQuery.data, mealMacros.data, t]);
 
-  const createTrainingHcRows = useMemo(() => {
-    const lengths =
-      planingQuery.data?.map((el) => el.training_hc?.length ?? 0) ?? [];
+  // Las filas que dependen de los mismos datos van en un solo useMemo
+  const trainingRows = useMemo(() => {
+    const days = new Map(
+      planingQuery.data?.map((day) => [
+        day.date,
+        { kcal: day.training_kcal, calculated: day.training_kcal_calculated, hc: day.training_hc ?? [] },
+      ]) ?? [],
+    );
+    // Las comidas que ya tiene el día; con el día vacío, todas las visibles (como el modal)
+    const mealIdsOf = (date: string) => {
+      const dayMealIds = (userMeals.data ?? [])
+        .filter((meal) => meal.date === date)
+        .map((meal) => meal.meal_id);
+      return dayMealIds.length > 0 ? dayMealIds : (mealsQuery.data ?? []).map((meal) => meal.id);
+    };
+
+    const lengths = planingQuery.data?.map((el) => el.training_hc?.length ?? 0) ?? [];
     // Siempre una fila vacía extra para seguir añadiendo horas, con un mínimo de 2 filas
-    const maxHcLength = Math.max(
-      MIN_TRAINING_HC_ROWS,
-      Math.max(0, ...lengths) + 1,
-    );
+    const maxHcLength = Math.max(MIN_TRAINING_HC_ROWS, Math.max(0, ...lengths) + 1);
 
-    // Array completo de cada día, para que al editar una hora se conserven las demás
-    const hcByDate = new Map(
-      planingQuery.data?.map((day) => [day.date, day.training_hc ?? []]) ?? [],
-    );
-
-    return Array.from(
-      { length: maxHcLength },
-      (_, index) => new TrainingHcRow(index, `${index + 1} H`, hcByDate),
-    );
-  }, [planingQuery.data]);
-
-  const createTrainingKcal = useMemo(() => {
-    return new TrainingKcalRow(
-      t("data:dashboardTable.trainingKcalHeader"),
-      new Map(
-        planingQuery.data?.map((day) => [
-          day.date,
-          { kcal: day.training_kcal, calculated: day.training_kcal_calculated },
-        ]) ?? [],
+    return {
+      kcal: new TrainingKcalRow({
+        label: t("data:dashboardTable.trainingKcalHeader"),
+        days,
+        mealIdsOf,
+      }),
+      hc: Array.from(
+        { length: maxHcLength },
+        (_, index) =>
+          new TrainingHcRow({ trainingHour: index, label: `${index + 1} H`, days, mealIdsOf }),
       ),
-    );
-  }, [planingQuery.data, t]);
+    };
+  }, [planingQuery.data, userMeals.data, mealsQuery.data, t]);
 
   const createRacesRow = useMemo(() => {
     return new RaceRow({
@@ -125,46 +127,33 @@ const useTableRows = () => {
     });
   }, [planingQuery.data, userMeals.data, mealMacros.data, t]);
 
-  const createCommentsRow = useMemo(() => {
-    return new TextRow({
-      id: "INPUT_COMMENTS",
-      label: t("data:dashboardTable.commentsRows.rowHeader"),
-      placeholder: t("data:dashboardTable.commentsRows.writeComment"),
-      column: "comment",
-      values: byDate(planingQuery.data, "comment"),
-    });
-  }, [planingQuery.data, t]);
+  const noteRows = useMemo(() => {
+    const textRow = (
+      id: "INPUT_COMMENTS" | "INPUT_EVENTS" | "INPUT_CUSTOM_URL",
+      column: "comment" | "event" | "custom_url",
+      label: string,
+      placeholder = t("data:dashboardTable.commentsRows.writeComment"),
+    ) => new TextRow({ id, column, label, placeholder, values: byDate(planingQuery.data, column) });
 
-  const createEventsRow = useMemo(() => {
-    return new TextRow({
-      id: "INPUT_EVENTS",
-      label: t("data:dashboardTable.eventsRow.header"),
-      placeholder: t("data:dashboardTable.commentsRows.writeComment"),
-      column: "event",
-      values: byDate(planingQuery.data, "event"),
-    });
-  }, [planingQuery.data, t]);
-
-  const createCustomUrlRow = useMemo(() => {
-    return new TextRow({
-      id: "INPUT_CUSTOM_URL",
-      label: t("data:dashboardTable.customUrlRow.header"),
-      placeholder: t("data:dashboardTable.customUrlRow.placeholder"),
-      column: "custom_url",
-      values: byDate(planingQuery.data, "custom_url"),
-    });
-  }, [planingQuery.data, t]);
-
-  // Valor de la celda: el id del documento; la celda busca su nombre en useFetchMyDocuments
-  const createDocumentRow = useMemo(() => {
-    return new DocumentRow({
-      label: t("data:dashboardTable.documentRow.header"),
-      documents: byDate(planingQuery.data, "document_id"),
-      // Como la celda: un documento que no está en la lista (de un nutricionista anterior) sale como "otro"
-      nameOf: (id) =>
-        documents?.find((doc) => doc.id === id)?.name ??
-        t("data:dashboardTable.documentRow.other"),
-    });
+    return {
+      comments: textRow("INPUT_COMMENTS", "comment", t("data:dashboardTable.commentsRows.rowHeader")),
+      events: textRow("INPUT_EVENTS", "event", t("data:dashboardTable.eventsRow.header")),
+      links: textRow(
+        "INPUT_CUSTOM_URL",
+        "custom_url",
+        t("data:dashboardTable.customUrlRow.header"),
+        t("data:dashboardTable.customUrlRow.placeholder"),
+      ),
+      // Valor de la celda: el id del documento; la celda busca su nombre en useFetchMyDocuments
+      documents: new DocumentRow({
+        label: t("data:dashboardTable.documentRow.header"),
+        documents: byDate(planingQuery.data, "document_id"),
+        // Como la celda: un documento que no está en la lista (de un nutricionista anterior) sale como "otro"
+        nameOf: (id) =>
+          documents?.find((doc) => doc.id === id)?.name ??
+          t("data:dashboardTable.documentRow.other"),
+      }),
+    };
   }, [planingQuery.data, documents, t]);
 
   const rowsVisibility = useAppSelector(
@@ -190,18 +179,18 @@ const useTableRows = () => {
       ...section(
         new HeaderRow("HEADER_TRAINING", t("data:dashboardTable.hcHeader")),
         visible([
-          ["trainingKcal", createTrainingKcal],
-          ["trainingHc", createTrainingHcRows],
+          ["trainingKcal", trainingRows.kcal],
+          ["trainingHc", trainingRows.hc],
           ["races", createRacesRow],
         ]),
       ),
       ...section(
         new HeaderRow("HEADER_COMMENTS", t("data:dashboardTable.commentsRows.header")),
         visible([
-          ["comments", createCommentsRow],
-          ["events", createEventsRow],
-          ["links", createCustomUrlRow],
-          ["documents", createDocumentRow],
+          ["comments", noteRows.comments],
+          ["events", noteRows.events],
+          ["links", noteRows.links],
+          ["documents", noteRows.documents],
         ]),
       ),
     ];
@@ -209,13 +198,9 @@ const useTableRows = () => {
     createPresetRow,
     createAutoGenerateRow,
     createMealRows,
-    createTrainingHcRows,
-    createTrainingKcal,
+    trainingRows,
     createRacesRow,
-    createCommentsRow,
-    createEventsRow,
-    createCustomUrlRow,
-    createDocumentRow,
+    noteRows,
     rowsVisibility,
     t,
   ]);
