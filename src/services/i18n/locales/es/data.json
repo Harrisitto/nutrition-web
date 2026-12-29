@@ -146,7 +146,6 @@
             "cancel": "Cancelar",
             "generating": "Generando...",
             "noChanges": "No se ha encontrado ninguna combinación. Puede que no haya historial suficiente para estas comidas.",
-            "error": "Ocurrió un error al generar el día. Inténtalo de nuevo.",
             "loading": "Cargando datos del día...",
             "selectMeals": "Comidas a generar",
             "selectAll": "Todas",

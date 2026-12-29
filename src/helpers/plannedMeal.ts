@@ -1,3 +1,4 @@
+import { Macros } from "@src/helpers/macros";
 import {
   filterMealIngredients,
   type MealIngredient,
@@ -14,6 +15,10 @@ export default class PlannedMeal {
   mealId: number;
   /** Nombre del tipo más cercano a las macros pautadas; vacío si ninguno lo está */
   typeName: string;
+  /** El id de ese tipo; null si ninguno está cerca */
+  typeId: number | null;
+  /** Macros pautadas; null: sin pauta */
+  prescribed: Macros | null;
   /** null: sin receta a la vista (comida libre) */
   recipeId: number | null;
   recipeName: string;
@@ -23,20 +28,25 @@ export default class PlannedMeal {
   comment: string;
   /** Las calculadas en la base de datos; mientras no llegan, las pautadas */
   kcal: number;
+  /** Todas las filas de la comida (líneas de la receta y adicionales); null: todavía no han llegado */
+  ingredients: MealIngredient[] | null;
   /** Alimentos añadidos (recipe_id NULL): no son líneas de la receta */
   extras: MealIngredient[];
 
-  private constructor(row: MealRow, extras: MealIngredient[], kcal: number | undefined, freeLabel: string) {
+  private constructor(row: MealRow, ingredients: MealIngredient[] | null, kcal: number | undefined, freeLabel: string) {
     this.date = row.date ?? "";
     this.mealId = row.meal_id;
     this.typeName = row.type?.name ?? "";
+    this.typeId = row.type?.id ?? null;
+    this.prescribed = Macros.prescribed(row);
     this.recipeId = row.recipe?.id ?? null;
     // Receta que no se puede ver: el nombre del tipo, si lo hay
     this.recipeName = (row.recipe && (row.recipe.name || this.typeName)) || freeLabel;
     this.isFixed = row.is_fixed_recipe;
     this.comment = row.recipe_comment ?? "";
     this.kcal = kcal ?? Number(row.kcal ?? 0);
-    this.extras = extras;
+    this.ingredients = ingredients;
+    this.extras = (ingredients ?? []).filter((line) => line.recipe_id === null);
   }
 
   /** Identifica la comida de un día */
@@ -68,10 +78,8 @@ export default class PlannedMeal {
     );
     return (meals ?? []).map((row) => {
       const date = row.date ?? "";
-      const extras = filterMealIngredients(ingredients, { date, mealId: row.meal_id }).filter(
-        (line) => line.recipe_id === null,
-      );
-      return new PlannedMeal(row, extras, kcal.get(PlannedMeal.key(date, row.meal_id)), freeLabel);
+      const lines = ingredients ? filterMealIngredients(ingredients, { date, mealId: row.meal_id }) : null;
+      return new PlannedMeal(row, lines, kcal.get(PlannedMeal.key(date, row.meal_id)), freeLabel);
     });
   }
 }

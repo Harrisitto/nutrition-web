@@ -48,7 +48,7 @@ const CellDocument = ({ cell, isEditing, isHighlighted }: CellProps<DocumentCell
       </ExpandableCell>
 
       {isEditing && (
-        <DocumentSelectEditor cell={cell} onClose={close} />
+        <DocumentSelectEditor cell={cell} onClose={() => close(cell)} />
       )}
     </>
   );

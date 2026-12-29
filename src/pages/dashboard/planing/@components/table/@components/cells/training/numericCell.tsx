@@ -37,9 +37,9 @@ const CellNumeric = ({ cell, isEditing, isHighlighted }: CellProps<NumericCell>)
           initialValue={numericValue}
           onSave={(val) => {
             cell.save(val, actions);
-            close();
+            close(cell);
           }}
-          onClose={close}
+          onClose={() => close(cell)}
         />
       )}
     </>

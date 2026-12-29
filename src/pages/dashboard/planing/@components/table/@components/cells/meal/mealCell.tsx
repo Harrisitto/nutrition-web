@@ -11,25 +11,24 @@ import DraggableCell from "../draggableCell";
 import MealChip from "./@components/mealChip";
 import { useMealEditors } from "./@hooks/mealEditors";
 import type { CellProps } from "../@shared/data";
-import type { MealCell } from "./data";
+import { MEAL_VIEWS, type MealCell } from "./data";
 
-const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
+const CellMeal = ({ cell, isEditing, view, isHighlighted }: CellProps<MealCell>) => {
   const { t } = useTranslation();
   const { close } = useTableActions();
   const { meal, mealId } = cell;
   const date = cell.day;
+  const isAmountsOpen = view === MEAL_VIEWS.amounts;
   const {
     hoverAnchor,
     showHoverCard,
     hideHoverCard,
     cellRef,
     amountsAnchor,
-    openAmounts,
-    closeAmounts,
-    startInTypes,
     openRecipes,
     openTypes,
-  } = useMealEditors(cell, isEditing);
+    openAmounts,
+  } = useMealEditors(cell, isAmountsOpen);
 
   return (
     <>
@@ -86,28 +85,15 @@ const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
         }}
       </DraggableCell>
 
-      {hoverAnchor && !isEditing && !amountsAnchor && (
-        <MealHoverCard date={date} mealId={mealId} anchor={hoverAnchor} />
-      )}
+      {hoverAnchor && !isEditing && <MealHoverCard date={date} mealId={mealId} anchor={hoverAnchor} />}
 
       {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
-      {amountsAnchor && !!meal && (
-        <MealAmountsCard
-          date={date}
-          mealId={mealId}
-          mealLabel={meal.recipeName}
-          anchor={amountsAnchor}
-          onClose={closeAmounts}
-        />
+      {isAmountsOpen && amountsAnchor && (
+        <MealAmountsCard cell={cell} anchor={amountsAnchor} onClose={() => close(cell, view)} />
       )}
 
-      {isEditing && (
-        <MealTypeEditor
-          mealId={mealId}
-          date={date}
-          startInTypes={startInTypes}
-          onClose={close}
-        />
+      {isEditing && !isAmountsOpen && (
+        <MealTypeEditor cell={cell} startInTypes={view === MEAL_VIEWS.types} onClose={() => close(cell, view)} />
       )}
     </>
   );

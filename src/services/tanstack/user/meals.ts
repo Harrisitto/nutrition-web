@@ -47,8 +47,10 @@ type MealType = NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data
 
 /** Comida que se guarda: date y meal_id la identifican; las demás columnas que no vienen no cambian */
 export type PlaningMealInput = Partial<
-  Pick<ViewRow<"user_planning_meals">, "date" | "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
+  Pick<ViewRow<"user_planning_meals">, "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
 > & {
+  /** "YYYY-MM-DD" */
+  date: string;
   /** Macros que se pautan; null: sin pauta («Receta propia»). Sin `target`, la comida se queda con las suyas */
   target?: Macros | null;
 };
@@ -247,19 +249,12 @@ export const useFetchMealRecipeLines = ({
   });
 };
 
-export const useMutatePlaningMeals = ({
-  forDate,
-}: {
-  forDate?: FromDate;
-} = {}) => {
+export const useMutatePlaningMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const d = useAppSelector((state) => state.config.selectedDay);
   const language = useLanguageCode();
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
   const { addMutationError } = useNotification();
-
-  const safeDate = forDate ?? new FromDate(d);
 
   const mutation = useMutation({
     mutationFn: async (meal: PlaningMealInput[]) => {
@@ -272,7 +267,7 @@ export const useMutatePlaningMeals = ({
       }
 
       const safeMeals = meal.map((m) => ({
-        date: m.date ?? safeDate.save(),
+        date: m.date,
         meal_id: m.meal_id!,
         target: m.target,
         // Sin fijar por defecto. Con recipe_id y sin fijar es una receta sugerida: sale esa y el cliente
@@ -339,8 +334,8 @@ export const useMutatePlaningMeals = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
-      // De las filas guardadas y no de `safeDate`: sin `forDate` puede haber cambiado de semana mientras guardaba
-      const { start, end } = mealsWeekRange(new FromDate(data[0].date ?? safeDate));
+      // La semana de las filas guardadas, no la que esté en pantalla: puede haber cambiado mientras guardaba
+      const { start, end } = mealsWeekRange(new FromDate(data[0].date!));
       queryClient.setQueryData(
         queryKeys({
           userId,

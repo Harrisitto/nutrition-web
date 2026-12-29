@@ -61,6 +61,7 @@ const useTableRows = () => {
           slot.id,
           String(slot.name),
           planned.filter((meal) => meal.mealId === slot.id),
+          !!userMeals.data,
         ),
     );
   }, [userMeals.data, weekIngredients, mealsQuery.data, mealMacros.data, t]);

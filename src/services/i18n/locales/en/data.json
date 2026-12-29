@@ -146,7 +146,6 @@
             "cancel": "Cancel",
             "generating": "Generating...",
             "noChanges": "No combination was found. There may not be enough history for these meals.",
-            "error": "An error occurred while generating the day. Please try again.",
             "loading": "Loading day data...",
             "selectMeals": "Meals to generate",
             "selectAll": "All",

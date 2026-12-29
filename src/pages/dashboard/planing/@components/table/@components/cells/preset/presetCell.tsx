@@ -42,7 +42,7 @@ const CellPresetDay = ({ cell, isEditing, isHighlighted }: CellProps<PresetCell>
         )}
       </DraggableCell>
 
-      {isEditing && <PresetDayEditor cell={cell} onClose={close} />}
+      {isEditing && <PresetDayEditor cell={cell} onClose={() => close(cell)} />}
     </>
   );
 };

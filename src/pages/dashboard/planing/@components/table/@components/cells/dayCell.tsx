@@ -37,18 +37,24 @@ const DayCell = ({
   row: { original: Row };
   column: { id: string };
 }) => {
-  const { dayDates, selectedCellId, editingCellId } = useTableState();
+  const { dayDates, selectedCellId, editing } = useTableState();
 
   const date = dayDates[dayIndexFromColumnId(column.id)];
   const Component = CELLS[row.getRowId()];
   if (!date || !Component) return null;
   const cellKey = row.getCellId(date.save());
-  const isEditing = editingCellId === cellKey;
-  const isHighlighted = !isEditing && selectedCellId === cellKey;
+  const isEditing = editing?.cellId === cellKey;
+  const view = isEditing ? editing.view : null;
+  const isHighlighted = selectedCellId === cellKey && (!isEditing || view?.isBesideCell === true);
 
   // `as never`: cada fila crea la celda que espera su componente
   return (
-    <Component cell={row.cell(date.save()) as never} isEditing={isEditing} isHighlighted={isHighlighted} />
+    <Component
+      cell={row.cell(date.save()) as never}
+      isEditing={isEditing}
+      view={view}
+      isHighlighted={isHighlighted}
+    />
   );
 };
 

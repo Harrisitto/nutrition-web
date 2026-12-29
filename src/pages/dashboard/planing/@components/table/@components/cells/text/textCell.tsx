@@ -39,9 +39,9 @@ const CellText = ({ cell, isEditing, isHighlighted }: CellProps<TextCell>) => {
           placeholder={cell.row.placeholder}
           onSave={(val) => {
             cell.save(val, actions);
-            close();
+            close(cell);
           }}
-          onClose={close}
+          onClose={() => close(cell)}
           validate={(val) =>
             cell.isValid(val) ? null : t("data:dashboardTable.customUrlRow.invalidUrl")
           }

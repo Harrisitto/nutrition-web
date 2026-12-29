@@ -19,7 +19,7 @@ type GenerateError =
   | { kind: "noCombination"; target: string; closest?: string; margin?: string }
   | { kind: "deficit"; deficit: string; max: string };
 
-export const parseGenerateError = (error: unknown): GenerateError | null => {
+const parseGenerateError = (error: unknown): GenerateError | null => {
   if (typeof error !== "object" || error === null) return null;
   const { code, message = "", hint = "" } = error as {
     code?: string;
@@ -54,14 +54,14 @@ export const parseGenerateError = (error: unknown): GenerateError | null => {
  * la RPC partiría del entreno ya nuevo y la diferencia sería 0.
  *
  * Sin historial en la última semana o sin combinación dentro del margen, la
- * RPC falla y se avisa con una notificación.
+ * RPC falla. Cualquier fallo se avisa aquí con una notificación: quien llama no tiene que hacerlo.
  */
 export const useGeneratePlaningDay = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const language = useLanguageCode();
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
-  const { add: addNotification } = useNotification();
+  const { add: addNotification, addMutationError } = useNotification();
 
   const mutation = useMutation({
     mutationFn: async ({
@@ -100,7 +100,7 @@ export const useGeneratePlaningDay = () => {
     },
     onError: (error) => {
       const generateError = parseGenerateError(error);
-      if (!generateError) return;
+      if (!generateError) return addMutationError(error);
       addNotification(
         generateError.kind === "noHistory"
           ? { type: "error", duration: 6000, message: "data:dashboardTable.autoGenerate.noClientHistory" }

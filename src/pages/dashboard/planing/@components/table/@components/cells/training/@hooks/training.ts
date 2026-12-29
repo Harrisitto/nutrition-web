@@ -4,8 +4,7 @@ import { useAppSelector } from "@src/store/store";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { useFetchPlanning, useMutatePlaning } from "@src/services/tanstack/user/planing";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
-import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
-import { useNotification } from "@src/store/slices/notification/hook";
+import { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 
 // Guarda las kcal o los HC por hora de entreno de un dia. Con el ajuste automatico activado
 // para ese cambio, despues de guardar el entreno llama a la RPC de generar, que reajusta las
@@ -20,7 +19,6 @@ export const useSaveTraining = () => {
   const planing = useFetchPlanning().data;
   const userMeals = useFetchPlaningMealsForDate().data;
   const meals = useFetchMeals().data;
-  const { addMutationError } = useNotification();
 
   // Estables mientras no cambien los datos: quien los use en dependencias no se re-ejecuta en cada render
   const getDay = useCallback(
@@ -39,15 +37,6 @@ export const useSaveTraining = () => {
     [userMeals, meals],
   );
 
-  const adjustMeals = useCallback(async (args: Parameters<typeof generateDay>[0]) => {
-    try {
-      await generateDay(args);
-    } catch (error) {
-      // Sin historial o sin combinacion ya lo avisa la notificacion del hook
-      if (!parseGenerateError(error)) addMutationError(error);
-    }
-  }, [generateDay, addMutationError]);
-
   const saveTrainingKcal = useCallback(async (date: FromDate, kcal: number) => {
     const previous = getDay(date)?.training_kcal ?? 0;
     try {
@@ -58,13 +47,14 @@ export const useSaveTraining = () => {
     }
     if (!autoAdjust.onTrainingKcalChange || kcal === previous) return;
     // El entreno nuevo ya esta guardado: sin `previous*` la diferencia seria 0
-    await adjustMeals({
+    // El aviso ya lo da useGeneratePlaningDay; el entreno queda guardado
+    await generateDay({
       date,
       mealIds: getMealIds(date),
       trainingKcal: kcal,
       previousTrainingKcal: previous,
-    });
-  }, [autoAdjust.onTrainingKcalChange, getDay, getMealIds, savePlaning, adjustMeals]);
+    }).catch(() => {});
+  }, [autoAdjust.onTrainingKcalChange, getDay, getMealIds, savePlaning, generateDay]);
 
   const saveTrainingHc = useCallback(async (date: FromDate, hc: number[]) => {
     const day = getDay(date);
@@ -80,15 +70,16 @@ export const useSaveTraining = () => {
     if (!autoAdjust.onTrainingCarbsChange || isUnchanged) return;
     // Las kcal de entreno no cambian; se pasan como anteriores para no depender de lo guardado
     const trainingKcal = day?.training_kcal ?? 0;
-    await adjustMeals({
+    // El aviso ya lo da useGeneratePlaningDay; el entreno queda guardado
+    await generateDay({
       date,
       mealIds: getMealIds(date),
       trainingKcal,
       previousTrainingKcal: trainingKcal,
       trainingHc: hc,
       previousTrainingHc: previous,
-    });
-  }, [autoAdjust.onTrainingCarbsChange, getDay, getMealIds, savePlaning, adjustMeals]);
+    }).catch(() => {});
+  }, [autoAdjust.onTrainingCarbsChange, getDay, getMealIds, savePlaning, generateDay]);
 
   return { saveTrainingKcal, saveTrainingHc };
 };

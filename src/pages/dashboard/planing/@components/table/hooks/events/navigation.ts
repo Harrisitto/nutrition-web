@@ -7,10 +7,13 @@ import type { TableActions } from "../../context/actions";
 const useKeyboardNavigation = ({
   selectedCell,
   isEditorOpen,
+  closesOnExit,
   actions,
 }: {
   selectedCell: Cell | null;
   isEditorOpen: boolean;
+  /** false: lo abierto atiende él solo la tecla de salir, porque puede tener que avisar de cambios sin guardar */
+  closesOnExit: boolean;
   actions: TableActions;
 }) => {
   const { exitCell, selectCell, moveUp, moveDown, moveLeft, moveRight } =
@@ -28,7 +31,7 @@ const useKeyboardNavigation = ({
       if (e.defaultPrevented) return;
 
       if (e.key === exitCell) {
-        if (!isEditorOpen) return;
+        if (!isEditorOpen || !closesOnExit) return;
         e.preventDefault();
         actions.close();
         return;
@@ -71,6 +74,7 @@ const useKeyboardNavigation = ({
   }, [
     selectedCell,
     isEditorOpen,
+    closesOnExit,
     actions,
     exitCell,
     selectCell,

@@ -1,10 +1,23 @@
 import { createContext, useContext } from "react";
 import type FromDate from "@src/helpers/dates";
 
+/**
+ * Algo que abre una celda además de su editor. Cada tipo de celda define las suyas en su data.ts (p. ej.
+ * `MEAL_VIEWS`) y las distingue por referencia: la tabla solo sabe cómo se abren
+ */
+export interface CellView {
+  /**
+   * Se abre junto a la celda, no encima: ni mueve la selección, que centraría la fila y separaría la ficha de su
+   * celda, ni quita el resaltado
+   */
+  isBesideCell: boolean;
+}
+
 export interface TableState {
   dayDates: FromDate[];
   selectedCellId: string | null;
-  editingCellId: string | null;
+  /** `view` null: el editor de la celda */
+  editing: { cellId: string; view: CellView | null } | null;
 }
 
 // Aparte de las acciones porque cambia con cada flecha: solo lo lee DayCell, que pasa booleanos a las celdas

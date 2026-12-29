@@ -1,16 +1,14 @@
 import { useMemo } from "react";
 import { Macros } from "@src/helpers/macros";
+import type PlannedMeal from "@src/helpers/plannedMeal";
 import { useFetchRecipeType } from "@src/services/tanstack/data/recipeTypes";
 
 /**
  * El tipo con el que se trabaja una comida guardada: el de su pauta y, sin pauta, «Receta propia». null si su pauta
  * no es de ningún tipo
  */
-export const savedMealTypeId = (
-  meal: { type: { id: number } | null },
-  hasTarget: boolean,
-  customRecipeTypeId: number | null,
-) => meal.type?.id ?? (hasTarget ? null : customRecipeTypeId);
+export const savedMealTypeId = (meal: PlannedMeal, customRecipeTypeId: number | null) =>
+  meal.typeId ?? (meal.prescribed ? null : customRecipeTypeId);
 
 /**
  * Objetivo de una comida: las macros pautadas (`macros`) o, sin ellas, las del tipo que se planifica.

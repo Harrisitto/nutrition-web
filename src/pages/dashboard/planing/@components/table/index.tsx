@@ -34,7 +34,7 @@ export const WeeklyMeals = () => {
     [rows],
   );
 
-  const { selectedCell, col, editingCellId, open, close, move } =
+  const { selectedCell, col, editing, open, close, move } =
     useCellSelection({ editableRows, dayDates });
   const selectedCellId = selectedCell?.id ?? null;
   const selectedRowKey = selectedCell?.row.key ?? null;
@@ -59,15 +59,19 @@ export const WeeklyMeals = () => {
 
   const actions = useTableActionsValue({ open, close, move });
   const tableState = useMemo(
-    () => ({ dayDates, selectedCellId, editingCellId }),
-    [dayDates, selectedCellId, editingCellId],
+    () => ({ dayDates, selectedCellId, editing }),
+    [dayDates, selectedCellId, editing],
   );
 
   // Con la ventana de clonar abierta, los atajos tampoco son de la tabla
   const { isOpen: isCloneOpen } = useClone();
-  const isEditorOpen = editingCellId !== null || isCloneOpen;
+  const isEditorOpen = editing !== null || isCloneOpen;
 
-  useKeyboardNavigation({ selectedCell, isEditorOpen, actions });
+  // La ficha junto a la celda avisa si hay cambios: si pierde el foco (al quitar un alimento o al guardar), Esc llega
+  // aquí y no debe cerrarla sin preguntar
+  const closesOnExit = !editing?.view?.isBesideCell;
+
+  useKeyboardNavigation({ selectedCell, isEditorOpen, closesOnExit, actions });
   // Teclas copyCell/pasteCell (por defecto "c"/"v") sobre la celda resaltada
   const { copied, canPaste } = useCellClipboard({
     selectedCell,
@@ -96,7 +100,7 @@ export const WeeklyMeals = () => {
                 rowKey={selectedRowKey}
                 col={col}
                 canPaste={canPaste}
-                hidden={editingCellId !== null}
+                hidden={editing !== null}
                 scrollRef={scrollRef}
               />
               <div

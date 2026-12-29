@@ -4,6 +4,7 @@ import { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { TableActions } from "../context/actions";
 import { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
+import { useSaveMeal } from "../@components/cells/meal/@hooks/saveMeal";
 import { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import { useSaveTraining } from "../@components/cells/training/@hooks/training";
 import { useClone } from "../../cloneDialog/context/cloneContext";
@@ -15,6 +16,7 @@ export const useTableActionsValue = ({
   move,
 }: Pick<TableActions, "open" | "close" | "move">) => {
   const { copyMeal } = useCopyMeal();
+  const { saveMeal, deleteMeal } = useSaveMeal();
   // Con el ajuste automatico activo tambien reajustan las comidas del dia
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   // `mutate` y no `mutateAsync`: nadie espera el resultado y el error ya lo avisa la mutación
@@ -44,6 +46,8 @@ export const useTableActionsValue = ({
       move,
       cloneDay,
       copyMeal,
+      saveMeal,
+      deleteMeal,
       savePlaning,
       saveTrainingKcal,
       saveTrainingHc,
@@ -57,6 +61,8 @@ export const useTableActionsValue = ({
       move,
       cloneDay,
       copyMeal,
+      saveMeal,
+      deleteMeal,
       savePlaning,
       saveTrainingKcal,
       saveTrainingHc,

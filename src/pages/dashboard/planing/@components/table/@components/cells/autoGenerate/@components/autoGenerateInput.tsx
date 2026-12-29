@@ -6,7 +6,6 @@ import useField from "@src/hooks/form/useField";
 import type { Form } from "@src/hooks/form/class";
 import { defineField, type FormValues } from "@src/hooks/form/types";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
-import { parseGenerateError } from "@src/services/tanstack/user/generate";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
 import type { AutoGenerateCell } from "../data";
@@ -83,11 +82,8 @@ const AutoGenerateEditor = ({ cell, onClose }: AutoGenerateEditorProps) => {
         return;
       }
       onClose();
-    } catch (error) {
-      // Sin historial o sin combinacion: ya lo avisa la notificacion del hook
-      if (parseGenerateError(error)) return;
-      console.error("Error generating day:", error);
-      setMessage(t("data:dashboardTable.autoGenerate.error"));
+    } catch {
+      // El aviso ya lo da useGeneratePlaningDay; la ventana sigue abierta para reintentar
     } finally {
       setIsPending(false);
     }

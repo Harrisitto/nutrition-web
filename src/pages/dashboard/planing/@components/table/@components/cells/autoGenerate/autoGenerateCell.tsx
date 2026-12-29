@@ -30,7 +30,7 @@ const CellAutoGenerate = ({ cell, isEditing, isHighlighted }: CellProps<AutoGene
         </button>
       </ExpandableCell>
 
-      {isEditing && <AutoGenerateEditor cell={cell} onClose={close} />}
+      {isEditing && <AutoGenerateEditor cell={cell} onClose={() => close(cell)} />}
     </>
   );
 };

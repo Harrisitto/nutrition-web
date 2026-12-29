@@ -18,11 +18,9 @@ Evento → celda → actions → estado de la tabla o mutación → UI.
    ([hooks/actions.ts](hooks/actions.ts)).
 4. La UI se repinta con los contextos y las queries invalidadas.
 
-Todos los editores guardan por las acciones menos los de las comidas (tipo, receta, ingredientes y ficha del
-lápiz), que todavía llaman a sus mutaciones por su cuenta: son el siguiente paso. El aviso de error lo da cada hook
-de TanStack (`onError: addMutationError`; al copiar comidas, `useCopyMeal`), así que ni los editores ni los listeners
-lo tratan. Excepción: al generar comidas el hook solo avisa de los errores propios de la RPC (sin historial, sin
-combinación, déficit); el resto lo trata quien llama (`AutoGenerateEditor`, `useSaveTraining`). Los dos flujos:
+Todos los editores guardan por las acciones: reciben la `cell` y, en las comidas, guardan con sus métodos
+(`cell.save(…, actions)`, `saveAmounts`, `remove`). El aviso de error lo da solo cada hook de TanStack (`onError`; al
+copiar comidas, `useCopyMeal`), así que ni los editores ni los listeners lo tratan. Los dos flujos:
 
 ```
 evento + Cell → actions → mutación (TanStack) → caché → rows → UI      p. ej. guardar, pegar
@@ -40,35 +38,42 @@ evento + Cell → actions → contexto (TableStateContext) → UI            p. 
 
 ### Abrir un modal
 
-Si es de una celda, se abre con `actions.open(cell)`:
+Si es de una celda, se abre con `actions.open(cell, view)`:
 
 ```
-clic o Enter → actions.open(cell) → editingCellId = cell.id → DayCell pasa isEditing
-             → la celda pinta su editor con onClose={close}
+clic o Enter → actions.open(cell, view) → editing = { cellId, view } → DayCell pasa isEditing y view
+             → la celda pinta lo que toca con onClose={() => close(cell, view)}
 ```
 
-La celda hace `{isEditing && <MiEditor cell={cell} onClose={close} />}`. El editor de recetas va así
-(`MealTypeEditor`).
+Sin `view` se abre el editor de la celda. Si un tipo de celda abre más cosas, las define en su `data.ts` como
+`CellView` ([context/state.ts](context/state.ts)); la tabla no sabe cuáles son, solo cómo se abren (`isBesideCell`).
+Hoy solo las comidas, en `MEAL_VIEWS` ([meal/data.ts](@components/cells/meal/data.ts)): `types`, la lista de tipos
+(clic derecho), y `amounts`, la ficha de cantidades (lápiz).
+
+Lo normal es abrirse encima de la tabla y seleccionar la celda. Con `isBesideCell` (`amounts`) se abre al lado: no
+mueve la selección, que centraría la fila y separaría la ficha de su celda, ni le quita el resaltado. Con cualquier
+cosa abierta, las flechas y la tecla de abrir no actúan sobre la tabla.
+
+Una celda con un solo editor hace `{isEditing && <MiEditor cell={cell} onClose={() => close(cell)} />}`; la de comida
+elige según `view` ([mealCell.tsx](@components/cells/meal/mealCell.tsx)). Para abrirlo con una tecla nueva basta con que el
+listener llame a `actions.open(selectedCell)` o a un método de la celda (`openTypes`, `openAmounts`).
 
 Si es de varias celdas o se usa también fuera de la tabla, lleva un provider por encima de la tabla y una acción
 propia. Hoy solo el de clonar (`actions.cloneDay` → `requestClone`, `CloneProvider`), que usa también el calendario
 y a veces no se abre.
-
-Límite actual: `open` solo conoce un editor por celda. El clic derecho (tipos) y el lápiz (cantidades) guardan qué
-abrir en [mealEditors.ts](@components/cells/meal/@hooks/mealEditors.ts).
 
 ## Piezas principales
 
 - **[index.tsx](index.tsx)** — componente raíz. Solo compone: filas y columnas en una
   instancia de `@tanstack/react-table`, selección, acciones, contextos, listeners,
   autoscroll y el `<table>`.
-- **[hooks/selection.ts](hooks/selection.ts)** — `useCellSelection`: la celda resaltada y la que tiene el editor
-  abierto (`open`, `close`, `move`).
+- **[hooks/selection.ts](hooks/selection.ts)** — `useCellSelection`: la celda resaltada y la que tiene algo
+  abierto (`editing`; `open`, `close`, `move`).
 - **[hooks/rows.ts](hooks/rows.ts)** — construye el array de `Row` (una
   entrada por fila) a partir de varias queries de TanStack Query (planning,
   meals, meals del usuario, sus ingredientes, macros de cada comida y carreras de la semana). Las comidas salen como
   `PlannedMeal` ([src/helpers/plannedMeal.ts](../../../../../helpers/plannedMeal.ts)): todo lo que se sabe de una
-  comida de un día (tipo, receta, candado, comentario, kcal, pautados y adicionales). Cada bloque de datos (comidas,
+  comida de un día (tipo, receta, candado, comentario, kcal, pautados, ingredientes y adicionales). Cada bloque de datos (comidas,
   entrenamiento, comentarios/eventos) se monta
   en su propio `useMemo` y luego se concatenan, intercalando filas de
   cabecera (`isFullWidth: true`) entre secciones.
@@ -112,7 +117,7 @@ La semana vive en la fila (`Row`) y el día en la celda (`Cell`, `row.cell(date)
 - `isEditable` — si la fila se puede editar o abrir: todas menos las cabeceras (`!isFullWidth`), que la
   navegación salta.
 - `onAction` (opcional) — filas que no abren editor: abrir la celda (click o Enter) ejecuta `onAction(date)` en vez
-  de marcarla como `editingCellId`. La fila de carreras lo usa para fijar el día y navegar a `APP_ROUTES.RACES`.
+  de marcarla en `editing`. La fila de carreras lo usa para fijar el día y navegar a `APP_ROUTES.RACES`.
 - `isFullWidth` — `true` para filas de cabecera de sección (ocupan todo el
   ancho, sin columnas de día).
 - `getCellId(date)` — id estable de celda (`Cell.id`), usado para saber qué
@@ -132,7 +137,7 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 | --- | --- | --- |
 | `PresetRow` / `PresetCell` | [preset](@components/cells/preset/data.ts) | — |
 | `AutoGenerateRow` / `AutoGenerateCell` | [autoGenerate](@components/cells/autoGenerate/data.ts) | kcal de entreno, comidas y kcal del día |
-| `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida configurada) | el `PlannedMeal` del día |
+| `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida configurada) | el `PlannedMeal` del día y si ya han llegado las comidas de la semana (`isLoaded`) |
 | `TrainingHcRow` / `TrainingHcCell` | [training](@components/cells/training/data.ts) (una fila por hora) | la hora y el array de HC del día |
 | `TrainingKcalRow` / `TrainingKcalCell` | [training](@components/cells/training/data.ts) | kcal planificadas y calculadas |
 | `RaceRow` / `RaceCell` | [race](@components/cells/race/data.ts) | kcal ingeridas en la carrera |
@@ -146,8 +151,8 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 - `selection: { row, col }` — índice de fila (dentro de `editableRows`, es
   decir, solo filas con `isEditable`) y de columna (índice de día, 0–6)
   resaltados actualmente.
-- `editingCellId: string | null` — `Cell.id` de la celda que tiene su editor
-  modal abierto, o `null`.
+- `editing: { cellId, view } | null` — `Cell.id` de la celda que tiene algo abierto y qué es (`view`; `null`, su editor), o
+  `null`.
 
 `useKeyboardNavigation` escucha `keydown` a nivel de `window` y traduce las
 teclas configuradas en las acciones `move`, `open` y `close`:
@@ -156,7 +161,8 @@ teclas configuradas en las acciones `move`, `open` y `close`:
 - Tecla de selección (Enter por defecto) → abre el editor de la celda
   resaltada, solo si la fila es editable.
 - Tecla de salida (Escape por defecto) → cierra el editor sin mover la
-  selección.
+  selección. Lo que se abre junto a la celda (`isBesideCell`) no lo cierra la tabla: atiende él la tecla, para avisar
+  si hay cambios sin guardar.
 - Copiar (`copyCell`, "c" por defecto) y pegar (`pasteCell`, "v" por defecto)
   → [hooks/events/clipboard.ts](hooks/events/clipboard.ts), sobre la celda resaltada y con el
   editor cerrado. No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Se
@@ -182,7 +188,7 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   el nombre del tipo, p. ej. CC1; en el documento, su nombre).
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
-salta la selección a esa celda y abre su editor. Busca la fila por `Row.key`,
+salta la selección a esa celda y abre su editor (con una `view` que se abre al lado, la selección no se mueve). Busca la fila por `Row.key`,
 no por índice de array ni por referencia, porque `rows` se reconstruye con
 instancias nuevas cada vez que las queries revalidan.
 
@@ -205,7 +211,7 @@ refetch no dispara el scroll — solo un cambio real de fila lo hace.
 ## Renderizado de celdas
 
 [cells/dayCell.tsx](@components/cells/dayCell.tsx) elige el componente por `row.getRowId()` y le pasa
-`{ cell, isEditing, isHighlighted }` (`CellProps`):
+`{ cell, isEditing, view, isHighlighted }` (`CellProps`; `view`: qué está abierto cuando `isEditing`):
 
 | `ALL_IDS` | Componente | Editor |
 | --- | --- | --- |
@@ -226,8 +232,10 @@ que cambian los datos, React remontaría todas las celdas y los editores abierto
 perderían su estado (p.ej. el paso de receta a ingredientes).
 
 Cada celda usa `isEditing`/`isHighlighted` para su estilo y abre o cierra el modal con las acciones
-(`useTableActions()`: `open(cell)`/`close()`). En la de comida, [mealEditors.ts](@components/cells/meal/@hooks/mealEditors.ts)
-lleva lo que tiene abierto y [mealChip.tsx](@components/cells/meal/@components/mealChip.tsx) pinta el chip. El modal en sí vive en
+(`useTableActions()`: `open(cell, view)`/`close()`). En la de comida,
+[mealEditors.ts](@components/cells/meal/@hooks/mealEditors.ts) lleva la ficha al pasar el ratón, cómo se abre cada
+cosa y la posición de la celda para la ficha de cantidades, y
+[mealChip.tsx](@components/cells/meal/@components/mealChip.tsx) pinta el chip. El modal en sí vive en
 [ModalShell.tsx](../../../../../components/global/ModalShell.tsx) y se renderiza en un portal; cada input usa
 las mismas teclas de guardar/cerrar que la navegación de la tabla
 (`saveData`/`exitCell`) para mantener el flujo 100% accesible por teclado.
@@ -331,7 +339,7 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
 
 - [meal/inputs/mealSelectInput.tsx](@components/cells/meal/@components/inputs/mealSelectInput.tsx) es el editor de la comida: una vacía se
   abre en la lista de tipos y una ya puesta, en las recetas de su opción ("Cambiar tipo" vuelve a la lista). El clic
-  derecho en la celda la abre siempre en la lista (`startInTypes`). La opción que ya tiene la comida (su tipo más
+  derecho en la celda la abre siempre en la lista (`MEAL_VIEWS.types`). La opción que ya tiene la comida (su tipo más
   cercano, "Macros de la comida" si ninguno lo está, o "Receta propia" sin pauta) va la primera, marcada
   "Actual" (con candado si la receta es fija), y no se repite debajo. Con pauta enseña las macros pautadas; el
   comentario y la marca de dieta, solo si la página de su tipo está cargada. Pulsar un
@@ -442,10 +450,11 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   cierran sin preguntar, porque ya dicen que se descarta. El clic fuera y el botón "Esc" no sacan el foco del
   contenido de la ventana ([ModalShell.tsx](../../../../../components/global/ModalShell.tsx)): si lo sacaran, las
   teclas dejarían de llegarle.
-  Al guardar la comida van, en este orden: la comida con su pauta y receta (`useMutatePlaningMeals`) y, si se han
-  tocado, los ingredientes (`useSaveMealIngredients`: actualiza las líneas de la receta cambiadas a mano, borra los
-  adicionales con `recipe_id` NULL e inserta los del borrador). Después cierra el modal. Si algo falla, el editor
-  sigue abierto. Los macros se escalan con `Food.macros`.
+  Al guardar la comida (`cell.save` → `actions.saveMeal`, en
+  [meal/@hooks/saveMeal.ts](@components/cells/meal/@hooks/saveMeal.ts)) van, en este orden: la comida con su pauta y
+  receta (`useMutatePlaningMeals`) y, si se han tocado, los ingredientes (`useSaveMealIngredients`: actualiza las
+  líneas de la receta cambiadas a mano, borra los adicionales con `recipe_id` NULL e inserta los del borrador).
+  Después cierra el modal. Si algo falla, el editor sigue abierto. Los macros se escalan con `Food.macros`.
 - Una receta sin fijar no se distingue de una elegida por la base de
   datos: al clonar un día o una semana se pregunta cuáles se mantienen, y se vuelve a elegir al generar el día y si
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
@@ -463,8 +472,8 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   El lápiz abre
   [meal/amountsCard.tsx](@components/cells/meal/@components/amountsCard.tsx): las mismas cantidades, editables. Valen
   solo para ese día. Los macros cambian al escribir, con la diferencia con el objetivo en las mismas condiciones que en
-  la ventana de recetas, y se guardan con "Guardar" o Enter (`useSaveMealIngredients`, con todas las filas de la
-  comida). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0. La papelera y "Volver a
+  la ventana de recetas, y se guardan con "Guardar" o Enter (`cell.saveAmounts`, con todas las filas de la
+  comida; la comida solo se escribe si cambia el candado). Una línea de la receta a 0 se quita; un adicional tiene que ser mayor que 0. La papelera y "Volver a
   poner" funcionan como en la ventana de recetas.
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. Con cambios, cerrar avisa; "Cancelar" no.
   "Fijar receta" pone o quita el candado desde ahí: sin él, el cliente puede cambiar de receta y la nueva se

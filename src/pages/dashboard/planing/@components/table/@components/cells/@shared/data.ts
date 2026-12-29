@@ -1,5 +1,6 @@
 import FromDate from "@src/helpers/dates";
 import type { TableActions } from "../../../context/actions";
+import type { CellView } from "../../../context/state";
 
 export const ALL_IDS = {
   INPUT_PRESET: "preset",
@@ -159,5 +160,7 @@ export class HeaderRow extends Row {
 export interface CellProps<C extends Cell = Cell> {
   cell: C;
   isEditing: boolean;
+  /** Qué está abierto cuando `isEditing`; null: el editor de la celda */
+  view: CellView | null;
   isHighlighted: boolean;
 }

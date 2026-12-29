@@ -1,26 +1,17 @@
 import { useTranslation } from "react-i18next";
-import FromDate from "@src/helpers/dates";
 import { useFetchRecipeTypes } from "@src/services/tanstack/data/recipeTypes";
 import { useCallback, useMemo, useState } from "react";
-import {
-  useDeletePlaningMeal,
-  useFetchPlaningMealsForDate,
-  useMutatePlaningMeals,
-} from "@src/services/tanstack/user/meals";
 import { useAppSelector } from "@src/store/store";
-import {
-  filterMealIngredients,
-  useFetchMealIngredientsForDate,
-  useSaveMealIngredients,
-  toDraftIngredient,
-  type DraftMealIngredient,
-} from "@src/services/tanstack/data/ingredients";
+import { toDraftIngredient, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import SelectEditor from "@src/pages/dashboard/planing/@components/table/@components/inputs/default/selectInput";
-import RecipeSelectEditor, { type MealIngredientChanges } from "./recipeSelectInput";
+import RecipeSelectEditor from "./recipeSelectInput";
 import { MACRO_KEYS, Macros } from "@src/helpers/macros";
 import MacroChip from "@src/pages/dashboard/planing/@components/shared/macroChip";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import { savedMealTypeId } from "../../@hooks/mealGoal";
+import type { MealIngredientChanges } from "../../@hooks/saveMeal";
+import { useTableActions } from "../../../../../context/actions";
+import type { MealCell } from "../../data";
 import { DietFitBadge } from "@src/components/shared/diet/dietBadges";
 import { Lock } from "lucide-react";
 
@@ -40,25 +31,21 @@ interface MealTypeOption {
 }
 
 interface MealTypeEditorProps {
-  mealId: number;
-  date: FromDate;
+  cell: MealCell;
   /** Abre en la lista de tipos aunque la comida ya tenga uno (clic derecho en la celda) */
   startInTypes?: boolean;
   onClose: () => void;
 }
 
 const MealTypeForm = ({
-  mealId,
-  date,
+  cell,
   startInTypes = false,
   onClose,
-  weekMeals,
   customRecipeTypeId,
-}: MealTypeEditorProps & {
-  weekMeals: NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>;
-  customRecipeTypeId: number;
-}) => {
+}: MealTypeEditorProps & { customRecipeTypeId: number }) => {
   const { t } = useTranslation();
+  const actions = useTableActions();
+  const { meal, mealId, day: date } = cell;
 
   // Tipos ordenados por cuantas veces se han puesto al cliente en el ultimo mes, paginados
   const clientId = useAppSelector((state) => state.config.selectedUserId);
@@ -69,27 +56,14 @@ const MealTypeForm = ({
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const insertMeal = useMutatePlaningMeals({
-    forDate: date,
-  });
+  const [isSaving, setIsSaving] = useState(false);
 
-  const deleteMeal = useDeletePlaningMeal();
-
-  const saveIngredients = useSaveMealIngredients();
-
-  // Comentario sobre la receta: se conserva al pasar de un tipo a otro
-  const currentMeal = weekMeals.find(
-    (m) => m.date === date.save() && m.meal_id === mealId,
-  );
   // Lo pautado en la comida, y la opción que le corresponde: su tipo más cercano, «Receta propia» sin pauta, o
   // sus propias macros si ningún tipo se acerca
-  const currentTarget = useMemo(() => Macros.prescribed(currentMeal), [currentMeal]);
-  const currentOptionId =
-    currentMeal &&
-    (savedMealTypeId(currentMeal, !!currentTarget, customRecipeTypeId) ?? CURRENT_TARGET_ID);
-  const [recipeComment, setRecipeComment] = useState(
-    () => currentMeal?.recipe_comment ?? "",
-  );
+  const currentTarget = meal?.prescribed ?? null;
+  const currentOptionId = meal && (savedMealTypeId(meal, customRecipeTypeId) ?? CURRENT_TARGET_ID);
+  // Comentario sobre la receta: se conserva al pasar de un tipo a otro
+  const [recipeComment, setRecipeComment] = useState(() => meal?.comment ?? "");
   // Opción cuyas recetas se están mostrando (null = listado de tipos). Una comida ya puesta se abre en las suyas,
   // salvo con el clic derecho
   const [recipeOption, setRecipeOption] = useState<number | null>(
@@ -97,11 +71,9 @@ const MealTypeForm = ({
   );
 
   // Filas ya guardadas (líneas de la receta y adicionales): el editor parte de ellas
-  const { data: weekIngredients } = useFetchMealIngredientsForDate({ date });
   const savedIngredients = useMemo<DraftMealIngredient[]>(
-    () =>
-      filterMealIngredients(weekIngredients, { date: date.save(), mealId }).map(toDraftIngredient),
-    [weekIngredients, date, mealId],
+    () => (meal?.ingredients ?? []).map(toDraftIngredient),
+    [meal?.ingredients],
   );
 
   // La opción que ya tiene la comida va primero y no se repite debajo
@@ -116,8 +88,8 @@ const MealTypeForm = ({
     const current: MealTypeOption | undefined = currentTarget
       ? {
           id: currentOptionId,
-          name: currentMeal?.type?.name ?? t("data:dashboardTable.currentMacros"),
-          kcal: Math.round(Number(currentMeal?.kcal ?? 0)),
+          name: meal?.typeName || t("data:dashboardTable.currentMacros"),
+          kcal: Math.round(currentTarget.kcal),
           hc: Math.round(currentTarget.hc),
           prot: Math.round(currentTarget.prot),
           fat: Math.round(currentTarget.fat),
@@ -127,40 +99,35 @@ const MealTypeForm = ({
       : loadedCurrent;
     if (!current) return loaded;
     return [current, ...loaded.filter((opt) => opt.id !== currentOptionId)];
-  }, [mealTypes.data, currentOptionId, currentTarget, currentMeal?.type?.name, currentMeal?.kcal, t]);
+  }, [mealTypes.data, currentOptionId, currentTarget, meal?.typeName, t]);
 
   const initialValue = useMemo(
     () => options.find((opt) => opt.id === currentOptionId),
     [options, currentOptionId],
   );
 
-  /**
-   * Orden obligado: la comida primero (los ingredientes cuelgan de ella por FK; si cambia la receta, la base
-   * de datos copia sus líneas nuevas y deja los adicionales) y después los ingredientes, si se han tocado:
-   * los adicionales se reemplazan y las líneas de la receta cambiadas a mano se actualizan.
-   * Si algo falla el editor sigue abierto, para reintentar (el error lo notifica el onError de la mutación)
-   */
+  // Si algo falla el editor sigue abierto, para reintentar
   const saveMeal = async (
     optionId: number,
     recipeId: number | null,
     isFixed: boolean,
     changes?: MealIngredientChanges,
   ) => {
-    try {
-      const option = options.find((opt) => opt.id === optionId);
-      await insertMeal.mutateAsync([{
-        meal_id: mealId,
+    const option = options.find((opt) => opt.id === optionId);
+    setIsSaving(true);
+    const saved = await cell.save(
+      {
         // La opción que ya tiene la comida no cambia su pauta (puede llevar cantidades ajustadas)
         target: optionId === currentOptionId || !option ? undefined : Macros.ofType(option),
-        recipe_id: recipeId,
-        is_fixed_recipe: isFixed,
-        recipe_comment: recipeComment.trim() || null,
-      }]);
-      if (changes) await saveIngredients.mutateAsync({ date, mealId, ...changes });
-    } catch {
-      return;
-    }
-    onClose();
+        recipeId,
+        isFixed,
+        comment: recipeComment,
+        changes,
+      },
+      actions,
+    );
+    setIsSaving(false);
+    if (saved) onClose();
   };
 
   /**
@@ -168,14 +135,13 @@ const MealTypeForm = ({
    * vuelve a sus recetas, para no soltar por error una con candado
    */
   const pickType = (type: MealTypeOption) => {
-    if (insertMeal.isPending) return;
+    if (isSaving) return;
     if (type.id === currentOptionId) setRecipeOption(type.id);
     else saveMeal(type.id, null, false);
   };
 
   if (recipeOption !== null) {
     const isCurrent = recipeOption === currentOptionId;
-    const currentRecipe = isCurrent ? currentMeal?.recipe : null;
     return (
       <RecipeSelectEditor
         // Otro tipo, otra lista: nada de lo seleccionado sirve
@@ -186,21 +152,17 @@ const MealTypeForm = ({
         mealId={mealId}
         date={date}
         current={
-          currentMeal && currentRecipe
-            ? {
-                id: currentRecipe.id,
-                name: currentRecipe.name ?? currentMeal.type?.name ?? "",
-                isFixed: currentMeal.is_fixed_recipe,
-              }
+          isCurrent && meal && meal.recipeId !== null
+            ? { id: meal.recipeId, name: meal.recipeName, isFixed: meal.isFixed }
             : null
         }
         savedIngredients={savedIngredients}
         comment={recipeComment}
         onChangeComment={setRecipeComment}
         // Se guarda recortado y vacío es NULL
-        hasCommentChanges={recipeComment.trim() !== (currentMeal?.recipe_comment ?? "").trim()}
+        hasCommentChanges={recipeComment.trim() !== (meal?.comment ?? "").trim()}
         onSave={(recipeId, isFixed, changes) => saveMeal(recipeOption, recipeId, isFixed, changes)}
-        onClear={currentMeal && (() => deleteMeal.mutateAsync({ date, mealId }).catch(() => {}).finally(onClose))}
+        onClear={meal && (() => cell.remove(actions).then(onClose))}
         onChangeType={() => setRecipeOption(null)}
         onClose={onClose}
       />
@@ -240,7 +202,7 @@ const MealTypeForm = ({
                   <DietFitBadge fit={opt.diet_fit} />
                   {opt.id === currentOptionId && (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-dark-green px-2 py-0.5 text-[10px] font-semibold text-white-green">
-                      {currentMeal?.is_fixed_recipe && <Lock className="size-3" aria-hidden />}
+                      {meal?.isFixed && <Lock className="size-3" aria-hidden />}
                       {t("data:dashboardTable.recipePicker.current")}
                     </span>
                   )}
@@ -295,10 +257,9 @@ const MealTypeForm = ({
  * comidas de la semana y el id de «Receta propia» no se monta
  */
 const MealTypeEditor = (props: MealTypeEditorProps) => {
-  const { data: weekMeals } = useFetchPlaningMealsForDate({ date: props.date });
   const customRecipeTypeId = useCustomRecipeTypeId();
-  if (!weekMeals || customRecipeTypeId === undefined) return null;
-  return <MealTypeForm {...props} weekMeals={weekMeals} customRecipeTypeId={customRecipeTypeId} />;
+  if (!props.cell.isLoaded || customRecipeTypeId === undefined) return null;
+  return <MealTypeForm {...props} customRecipeTypeId={customRecipeTypeId} />;
 };
 
 export default MealTypeEditor;

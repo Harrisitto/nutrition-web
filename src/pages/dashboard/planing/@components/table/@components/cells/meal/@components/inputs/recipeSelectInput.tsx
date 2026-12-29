@@ -35,6 +35,7 @@ import LeaveWarning from "@src/pages/dashboard/planing/@components/table/@compon
 import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/table/hooks/leaveGuard";
 import { useMealGoal } from "../../@hooks/mealGoal";
 import { useMealDraft } from "../../@hooks/mealDraft";
+import type { MealIngredientChanges } from "../../@hooks/saveMeal";
 import IngredientsEditor from "./ingredientsSelectInput";
 import type { Macros } from "@src/helpers/macros";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
@@ -53,13 +54,6 @@ interface RecipeOption {
   /** En la dieta del cliente para esta comida: sale primero y marcada */
   inDiet?: boolean;
 }
-
-/** Ingredientes de la comida cambiados a mano */
-export type MealIngredientChanges = {
-  ingredients: DraftMealIngredient[];
-  /** Los que tendría sin tocarlos: de las líneas de la receta solo se guardan las que cambian */
-  saved: DraftMealIngredient[];
-};
 
 interface RecipeSelectEditorProps {
   /** Tipo que se planifica; null = solo `targetMacros` (la comida no tiene un tipo cercano) */
