@@ -86,6 +86,13 @@
             "summary": "Keeping {{kept}} of {{total}} recipes, {{fixed}} locked",
             "confirm": "Clone"
         },
+        "presetDay": {
+            "hint": "Click to apply a preset or clear the day. Drag it onto another day to clone it",
+            "empty": "You have no presets. Create them on the Presets page.",
+            "clearTitle": "Clear {{day}}",
+            "clearWarning": "Everything on this day is deleted: meals, training, comment, event, link and document. This can't be undone.",
+            "clearConfirm": "Clear the day"
+        },
         "amountsCard": {
             "open": "Edit amounts",
             "title": "Amounts for this day",
@@ -187,7 +194,14 @@
             "cloning": "Cloning...",
             "loadingWeek": "Loading week...",
             "cloneDaySuccess": "Day cloned",
-            "copyMealSuccess": "Meal copied",
+            "copyMealSuccess": "Meal pasted",
+            "copyMealWithRecipeSuccess": "Meal pasted with its recipe",
+            "undoPaste": "Undo",
+            "undoPasteSuccess": "Paste undone",
+            "pasteSameMacros": "Same macros",
+            "pasteSameRecipe": "Same recipe",
+            "shift": "Shift",
+            "drop": "Drop",
             "clipboard": "Copied",
             "cannotPasteHere": "Cannot paste here: the cell is of a different type",
             "cloneSuccess": "Week cloned successfully",
@@ -258,6 +272,7 @@
             "client": "Client"
         },
         "freeMeal": "Free meal",
+        "mealMacros": "C{{hc}} P{{prot}} F{{fat}}",
         "dietFit": {
             "yes": "Diet",
             "yesHint": "Some recipe of the client's diet for this meal fits this type: the recommender will pick among them",
@@ -895,6 +910,7 @@
             "rows": "Visible rows",
             "rowsHint": "Show or hide meals and rows of the table",
             "meals": "Meals",
+            "showAll": "Show all",
             "moreOptions": "Order and more options in Settings"
         },
         "header": {

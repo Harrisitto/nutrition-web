@@ -21,19 +21,21 @@ const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } };
 const cellOf = (data: unknown) => (data as CellDndData | undefined)?.cell;
 
 /**
- * Arrastrar una celda sobre otra la copia (`Cell.copyTo`). Devuelve las props del `DndContext` y las celdas
- * marcadas, para resaltarlas
+ * Arrastrar una celda sobre otra la copia (`Cell.copyTo`). Devuelve las props del `DndContext`, las celdas
+ * marcadas, para resaltarlas, y la arrastrada y la de debajo, para ClipboardBadge
  */
 const useCellDrag = (actions: TableActions) => {
   // El umbral de distancia deja pasar el click normal (abrir el editor) sin iniciar un arrastre
   const sensors = useSensors(useSensor(PointerSensor, POINTER_SENSOR_OPTIONS));
 
-  // Celda bajo el puntero y celdas marcadas (tecla markCell) en el arrastre actual. Las marcadas van en un
+  // Celda arrastrada, la que tiene debajo (nunca ella misma) y las marcadas (tecla markCell). Las marcadas van en un
   // ref (para leerlas al soltar sin depender del render) y en estado (para resaltarlas)
   const [dragging, setDragging] = useState<Cell | null>(null);
-  const overRef = useRef<Cell | null>(null);
+  const [dragOver, setDragOver] = useState<Cell | null>(null);
   const markedRef = useRef(new Map<string, Cell>());
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set());
+  // Si se suelta con Mayús: la comida va tal cual, como al pegar con el teclado
+  const dropWithShiftRef = useRef(false);
 
   // Tecla para marcar celdas durante el arrastre (Configuración → Teclado, por defecto espacio)
   const markCellKey = useAppSelector(
@@ -50,23 +52,29 @@ const useCellDrag = (actions: TableActions) => {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat) return;
-      const to = overRef.current;
-      // Solo celdas compatibles, nunca el origen
-      if (!to || !to.accepts(dragging) || to.id === dragging.id) return;
+      // Solo celdas compatibles
+      if (!dragOver?.accepts(dragging)) return;
       // Alterna: sobre una celda ya marcada la desmarca
-      if (markedRef.current.has(to.id)) markedRef.current.delete(to.id);
-      else markedRef.current.set(to.id, to);
+      if (markedRef.current.has(dragOver.id)) markedRef.current.delete(dragOver.id);
+      else markedRef.current.set(dragOver.id, dragOver);
       setMarkedIds(new Set(markedRef.current.keys()));
     };
-    // Captura: se ejecuta antes que los listeners de la navegación
+    // dnd-kit no pasa a onDragEnd el evento de soltar
+    const onPointerUp = (e: PointerEvent) => {
+      dropWithShiftRef.current = e.shiftKey;
+    };
+    // Captura: se ejecutan antes que los listeners de la navegación y de dnd-kit
     window.addEventListener("keydown", onKeyDown, { capture: true });
-    return () =>
+    window.addEventListener("pointerup", onPointerUp, { capture: true });
+    return () => {
       window.removeEventListener("keydown", onKeyDown, { capture: true });
-  }, [dragging, markCellKey]);
+      window.removeEventListener("pointerup", onPointerUp, { capture: true });
+    };
+  }, [dragging, dragOver, markCellKey]);
 
   const reset = useCallback(() => {
     setDragging(null);
-    overRef.current = null;
+    setDragOver(null);
     markedRef.current = new Map();
     setMarkedIds(new Set());
   }, []);
@@ -81,7 +89,7 @@ const useCellDrag = (actions: TableActions) => {
       reset();
       if (!from) return;
       const accepted = [...targets.values()].filter((to) => to.accepts(from));
-      if (accepted.length) from.copyTo(accepted, actions);
+      if (accepted.length) from.copyTo(accepted, actions, dropWithShiftRef.current);
     },
     [actions, reset],
   );
@@ -92,14 +100,20 @@ const useCellDrag = (actions: TableActions) => {
     onDragStart: ({ active }: DragStartEvent) => {
       setDragging(cellOf(active.data.current) ?? null);
     },
-    onDragOver: ({ over }: DragOverEvent) => {
-      overRef.current = cellOf(over?.data.current) ?? null;
+    onDragOver: ({ active, over }: DragOverEvent) => {
+      setDragOver((over?.id !== active.id && cellOf(over?.data.current)) || null);
     },
     onDragEnd,
     onDragCancel: reset,
   };
 
-  return { markedIds, dndProps };
+  return {
+    isDragging: dragging !== null,
+    /** La celda arrastrada y la de debajo, si admite la copia */
+    dragCells: { from: dragging, to: dragging && dragOver?.accepts(dragging) ? dragOver : null },
+    markedIds,
+    dndProps,
+  };
 };
 
 export default useCellDrag;

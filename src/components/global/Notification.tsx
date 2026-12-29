@@ -54,6 +54,18 @@ export const DisplayNotification = () => {
           ) : notification.type !== "info" ? (
             <span className="sr-only">{fallback}</span>
           ) : null}
+          {notification.action && (
+            <button
+              type="button"
+              onClick={() => {
+                dispatch(remove({ id: notification.id }));
+                notification.action?.onClick();
+              }}
+              className="rounded px-2 py-0.5 font-semibold underline underline-offset-2 hover:bg-white/20"
+            >
+              {t(notification.action.label)}
+            </button>
+          )}
           <button
             type="button"
             aria-label={t("system:a11y.closeNotification")}
@@ -67,7 +79,7 @@ export const DisplayNotification = () => {
     });
 
   return (
-    <div className="fixed top-4 right-4 space-y-2 z-50 shadow-sm">
+    <div className="fixed top-4 right-4 space-y-2 z-[1400] shadow-sm">
       <div role="status" aria-live="polite" className="space-y-2">
         {render(notifications.filter((n) => n.type !== "error"))}
       </div>

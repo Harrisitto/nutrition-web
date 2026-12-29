@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { dangerButtonStyle } from "@src/components/styles";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -10,6 +11,7 @@ const ModalShell = ({
   onClose,
   closeOnBackdrop = true,
   wide = false,
+  onClear,
   children,
 }: {
   title: string;
@@ -18,6 +20,8 @@ const ModalShell = ({
   closeOnBackdrop?: boolean;
   /** Para dos columnas */
   wide?: boolean;
+  /** Botón rojo «Limpiar», al lado de «Esc». El contenido lleva autoFocus: si no, el foco empezaría en este botón */
+  onClear?: () => void;
   children: React.ReactNode;
 }) => {
   const { t } = useTranslation();
@@ -92,10 +96,20 @@ const ModalShell = ({
         className={`w-full ${wide ? "max-w-5xl" : "max-w-xl"} max-h-full overflow-y-auto rounded-xl border border-nutrition-green/30 bg-white shadow-xl outline-none`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-nutrition-green/20 bg-nutrition-green/10 px-4 py-3">
-          <h3 id={titleId} className="text-sm font-semibold text-dark-green">
+        <div className="flex items-center gap-3 border-b border-nutrition-green/20 bg-nutrition-green/10 px-4 py-3">
+          <h3 id={titleId} className="min-w-0 flex-1 text-sm font-semibold text-dark-green">
             {title}
           </h3>
+          {onClear && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onClear}
+              className={dangerButtonStyle}
+            >
+              {t("system:messages.clear")}
+            </button>
+          )}
           <button
             type="button"
             // Como el clic fuera: el foco no sale del contenido, donde se atienden las teclas

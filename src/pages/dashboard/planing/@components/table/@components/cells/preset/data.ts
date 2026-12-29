@@ -23,7 +23,7 @@ export class PresetCell extends Cell {
     return actions.applyPreset({ date: this.day, preset });
   }
 
-  /** Borra las comidas y el resto de lo planificado en el día */
+  /** Borra las comidas y el resto de lo planificado en el día; false si falla */
   clear(actions: TableActions) {
     return actions.clearDay(this.day);
   }

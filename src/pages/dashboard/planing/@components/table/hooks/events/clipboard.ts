@@ -5,16 +5,26 @@ import { useNotification } from "@src/store/slices/notification/hook";
 import type { Cell } from "../../@components/cells/@shared/data";
 import type { TableActions } from "../../context/actions";
 
+interface CopiedCell {
+  cell: Cell;
+  /** Ya se ha pegado: ClipboardBadge deja de mostrarlo, pero se puede seguir pegando en otras celdas */
+  isPasted: boolean;
+}
+
 /**
- * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") la celda resaltada por la
- * navegación de teclado. Qué se copia y cómo se pega lo dice cada `Cell` (`canCopy`, `accepts`, `copyTo`)
+ * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") en la celda `target`: la de
+ * debajo del ratón o, si no hay, la resaltada. Qué se copia y cómo se pega lo dice cada `Cell` (`canCopy`, `accepts`, `copyTo`)
  */
 const useCellClipboard = ({
-  selectedCell,
+  target,
+  select,
   isEditorOpen,
   actions,
 }: {
-  selectedCell: Cell | null;
+  /** null: ni ratón ni celda resaltada, así que no se copia ni se pega */
+  target: Cell | null;
+  /** Resalta `target` al copiarla o pegar en ella */
+  select: (cell: Cell) => void;
   isEditorOpen: boolean;
   actions: TableActions;
 }) => {
@@ -23,7 +33,7 @@ const useCellClipboard = ({
   );
   const { add: addNotification } = useNotification();
   // En estado (no en un ref) para mostrarlo en ClipboardBadge
-  const [copied, setCopied] = useState<Cell | null>(null);
+  const [copied, setCopied] = useState<CopiedCell | null>(null);
 
   useEffect(() => {
     if (isEditorOpen) return;
@@ -40,22 +50,26 @@ const useCellClipboard = ({
       }
       if (!isKey(copyCell) && !isKey(pasteCell)) return;
 
-      if (!selectedCell) return;
+      if (!target) return;
       e.preventDefault();
 
       if (isKey(copyCell)) {
         // ClipboardBadge ya muestra lo copiado: no hace falta aviso
-        if (selectedCell.canCopy) setCopied(selectedCell);
+        if (!target.canCopy) return;
+        setCopied({ cell: target, isPasted: false });
+        select(target);
         return;
       }
 
       if (!copied) return;
-      if (!selectedCell.accepts(copied)) {
+      if (!target.accepts(copied.cell)) {
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, copyMeal y cloneDay ya no hacen nada
-      copied.copyTo([selectedCell], actions);
+      if (target.id === copied.cell.id) return;
+      copied.cell.copyTo([target], actions, e.shiftKey);
+      setCopied({ ...copied, isPasted: true });
+      select(target);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -65,16 +79,18 @@ const useCellClipboard = ({
     copyCell,
     pasteCell,
     exitCell,
-    selectedCell,
+    target,
+    select,
     actions,
     addNotification,
     copied,
   ]);
 
-  // Si lo copiado se puede pegar en la celda seleccionada (ClipboardBadge cambia de color)
-  const canPaste = !!copied && !!selectedCell && selectedCell.accepts(copied);
-
-  return { copied, canPaste };
+  // Para ClipboardBadge: lo copiado, hasta que se pega, y la celda en la que se pegaría
+  return {
+    from: copied && !copied.isPasted ? copied.cell : null,
+    to: copied && target?.accepts(copied.cell) ? target : null,
+  };
 };
 
 export default useCellClipboard;

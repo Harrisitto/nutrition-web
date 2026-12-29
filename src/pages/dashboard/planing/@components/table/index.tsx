@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTable } from "@tanstack/react-table";
 import { DndContext } from "@dnd-kit/core";
 import FromDate from "@src/helpers/dates";
@@ -13,6 +13,8 @@ import { useCellSelection } from "./hooks/selection";
 import useKeyboardNavigation from "./hooks/events/navigation";
 import useCellClipboard from "./hooks/events/clipboard";
 import useCellDrag from "./hooks/events/drag";
+import useOutsidePress from "./hooks/outsidePress";
+import useHoveredCell from "./hooks/hoveredCell";
 import ClipboardBadge from "./@components/clipboardBadge";
 import DayTotalsBar from "./@components/dayTotalsBar";
 import { features } from "./features";
@@ -34,30 +36,42 @@ export const WeeklyMeals = () => {
     [rows],
   );
 
-  const { selectedCell, col, editing, open, close, move } =
+  const { selectedCell, centerRequest, editing, select, hide, open, close, move } =
     useCellSelection({ editableRows, dayDates });
   const selectedCellId = selectedCell?.id ?? null;
   const selectedRowKey = selectedCell?.row.key ?? null;
 
-  // Centra verticalmente la fila seleccionada al navegar con teclado, pero no
-  // en el primer render (evita un salto de scroll no solicitado al montar).
-  const hasMountedRef = useRef(false);
+  // Centra verticalmente la fila seleccionada al navegar con teclado. Con el ratón no: la fila se movería debajo de él
+  const centeredRef = useRef(centerRequest);
   // Contenedor con scroll horizontal: ClipboardBadge se recoloca al desplazarlo
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-    if (!selectedRowKey) return;
+    if (!selectedRowKey || centeredRef.current === centerRequest) return;
+    centeredRef.current = centerRequest;
     const rowElement = document.querySelector<HTMLElement>(
       `tr[data-row-key="${selectedRowKey}"]`,
     );
     rowElement?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [selectedRowKey]);
+  }, [selectedRowKey, centerRequest]);
 
-  const actions = useTableActionsValue({ open, close, move });
+  // C y V van a la celda de debajo del ratón o, si no hay, a la resaltada
+  const { hovered, releaseHover } = useHoveredCell(tableRef);
+  const hoveredDate = hovered ? dayDates[hovered.col] : undefined;
+  const hoveredCell = hoveredDate
+    ? editableRows.find((row) => row.key === hovered?.rowKey)?.cell(hoveredDate.save())
+    : undefined;
+  const target = hoveredCell ?? selectedCell;
+
+  const moveByKeyboard = useCallback(
+    (rowStep: number, colStep: number) => {
+      releaseHover();
+      move(rowStep, colStep);
+    },
+    [releaseHover, move],
+  );
+
+  const actions = useTableActionsValue({ open, close, move: moveByKeyboard });
   const tableState = useMemo(
     () => ({ dayDates, selectedCellId, editing }),
     [dayDates, selectedCellId, editing],
@@ -71,14 +85,22 @@ export const WeeklyMeals = () => {
   // aquí y no debe cerrarla sin preguntar
   const closesOnExit = !editing?.view?.isBesideCell;
 
-  useKeyboardNavigation({ selectedCell, isEditorOpen, closesOnExit, actions });
-  // Teclas copyCell/pasteCell (por defecto "c"/"v") sobre la celda resaltada
-  const { copied, canPaste } = useCellClipboard({
-    selectedCell,
+  const handlePointerDown = useOutsidePress({
+    tableRef,
+    isDisabled: isEditorOpen,
+    onOutsidePress: hide,
+  });
+
+  const hasCells = editableRows.length > 0 && dayDates.length > 0;
+  useKeyboardNavigation({ hasCells, selectedCell, isEditorOpen, closesOnExit, actions });
+  // Teclas copyCell/pasteCell (por defecto "c"/"v")
+  const clipboard = useCellClipboard({
+    target,
+    select,
     isEditorOpen,
     actions,
   });
-  const { markedIds, dndProps } = useCellDrag(actions);
+  const { isDragging, dragCells, markedIds, dndProps } = useCellDrag(actions);
 
   const columns = useTableColumns(dayDates.length);
 
@@ -96,11 +118,9 @@ export const WeeklyMeals = () => {
             {/* relative fuera del overflow: el aviso no se desplaza con el scroll horizontal */}
             <div className="relative">
               <ClipboardBadge
-                copied={copied}
-                rowKey={selectedRowKey}
-                col={col}
-                canPaste={canPaste}
-                hidden={editing !== null}
+                {...(isDragging ? dragCells : clipboard)}
+                isDragging={isDragging}
+                hidden={isEditorOpen}
                 scrollRef={scrollRef}
               />
               <div
@@ -109,6 +129,7 @@ export const WeeklyMeals = () => {
               >
                 <table
                   ref={tableRef}
+                  onPointerDownCapture={handlePointerDown}
                   className="w-full min-w-[920px] border-separate border-spacing-0 text-sm"
                 >
                   <tbody>

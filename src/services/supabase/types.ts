@@ -6696,10 +6696,11 @@ export type Database = {
           p_client_id: string
           p_from_date: string
           p_from_meal: number
+          p_keep_recipe?: boolean
           p_to_date: string
           p_to_meal: number
         }
-        Returns: undefined
+        Returns: Json
       }
       user_planning_meals_generate: {
         Args: {
@@ -6782,6 +6783,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      user_planning_meals_undo_copy: {
+        Args: { p_client_id: string; p_copy: Json }
+        Returns: undefined
       }
       user_planning_meals_upsert: {
         Args: { p_client_id: string; p_meals: Json }

@@ -4,7 +4,7 @@ Cada atajo se puede reasignar pulsando una nueva tecla sobre el campo correspond
 
 `markCell` (tabla, por defecto espacio): mientras se arrastra una celda de la planificación, marca la que está debajo para copiar también en ella al soltar; pulsarla otra vez la desmarca.
 
-`planingToolbar` (botonera de la planificación, por defecto 1, 2, 8 y 9): totales del día, desplegable de filas visibles y los dos ajustes automáticos.
+`planingToolbar` (botonera de la planificación, por defecto 1, 2, 8 y 9): totales del día, panel de filas visibles y los dos ajustes automáticos.
 
 Debajo de los atajos hay tres formularios para la tabla de planificación:
 

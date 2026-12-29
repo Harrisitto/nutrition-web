@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { mealIngredientName, useUnitLabel } from "@src/services/tanstack/data/ingredients";
 import { expandedRevealStyle, highlightRingStyle, overflowRevealStyle } from "@src/pages/dashboard/planing/@components/table/styles";
+import { useMealTarget } from "../@hooks/mealTarget";
 
 interface MealChipProps {
   meal?: PlannedMeal;
@@ -23,13 +24,14 @@ const getKcalColorClass = (kcal: number) => {
   return "bg-nutrition-red/15 text-nutrition-red hover:bg-nutrition-red/25";
 };
 
-/** El botón de la comida: tipo o receta, candado, adicionales y comentario */
+/** El botón de la comida: objetivo (tipo o macros) y receta, candado, adicionales y comentario */
 const MealChip = ({ meal, isHighlighted, isExpanded, isDragging, onClick }: MealChipProps) => {
   const { t } = useTranslation();
   const unitLabel = useUnitLabel();
   // Solo los adicionales: las líneas de la receta se ven en el editor
   const extras = meal?.extras ?? [];
-  const recipeName = meal?.recipeName;
+  const mealTarget = useMealTarget();
+  const target = meal && mealTarget(meal);
   const recipeComment = meal?.comment;
   const ingredientLines = extras.map(
     (el) => `${mealIngredientName(el)} · ${cleanAmount(el.amount)} ${unitLabel(el.unit_id)}`,
@@ -53,36 +55,30 @@ const MealChip = ({ meal, isHighlighted, isExpanded, isDragging, onClick }: Meal
         isHighlighted ? highlightRingStyle : ""
       } ${isExpanded ? expandedRevealStyle : ""}`}
     >
-      {/* El hueco de la derecha es el del lápiz: que no tape el tipo, el candado ni el +N */}
+      {/* El hueco de la derecha es el del lápiz: que no tape el objetivo, el candado ni el +N */}
       <span
-        className={`block overflow-hidden text-ellipsis ${
+        className={`flex items-center justify-center gap-1 ${
           !meal ? "" : isExpanded ? "pr-9" : "group-hover:pr-9"
         }`}
       >
-        {/* typeName: el tipo más cercano a la pauta. Si ninguno lo está, la receta */}
-        {meal?.typeName || recipeName || "-"}
-        {isFixedRecipe && (
-          <Lock
-            className="ml-1 inline size-3 shrink-0 align-[-2px]"
-            aria-hidden
-          />
-        )}
+        {isFixedRecipe && <Lock className="size-3 shrink-0" aria-hidden />}
+        <span className={`truncate ${target ? "font-extrabold" : ""}`}>
+          {target || meal?.recipeName || "-"}
+        </span>
         {extras.length > 0 && (
           <span
             aria-label={t("data:dashboardTable.ingredients.cellBadge", {
               count: extras.length,
             })}
-            className="ml-1 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
+            className="shrink-0 rounded-full bg-white-green/80 px-1 text-[10px] font-bold text-dark-green"
           >
             +{extras.length}
           </span>
         )}
       </span>
-      {!!meal?.typeName && !!recipeName && (
-        <span
-          className={`mt-0.5 text-[11px] font-normal italic opacity-80 ${revealClass}`}
-        >
-          {recipeName}
+      {!!target && (
+        <span className="block overflow-hidden text-ellipsis text-[10px] font-medium leading-3 opacity-80">
+          {meal?.recipeName}
         </span>
       )}
       {ingredientLines.length > 0 && (

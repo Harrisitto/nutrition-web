@@ -120,11 +120,11 @@ export class Cell {
 
   /**
    * Copia lo de esta celda (el origen) en `targets`, que ya pasan `accepts(this)`. Lo decide el origen para
-   * que varias copias puedan ir en una sola llamada
+   * que varias copias puedan ir en una sola llamada. `withShift`: se ha pegado o soltado con Mayús
    */
   // Los parámetros son para las subclases, que sí copian
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  copyTo(_targets: Cell[], _actions: TableActions): void {}
+  copyTo(_targets: Cell[], _actions: TableActions, _withShift: boolean): void {}
 }
 
 /** Celda con un valor en texto: se copia y sale en `text` */

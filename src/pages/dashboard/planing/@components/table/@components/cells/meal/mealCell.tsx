@@ -39,7 +39,7 @@ const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
           const isExpanded = isHighlighted && !isDragging;
 
           return (
-            <ExpandableCell isExpanded={isExpanded}>
+            <ExpandableCell isExpanded={isExpanded} isTall={cell.row.hasMeals}>
               <div
                 className="group relative"
                 onMouseEnter={(e) => {

@@ -31,7 +31,7 @@ export interface TableActions {
   saveTrainingHc: ReturnType<typeof useSaveTraining>["saveTrainingHc"];
   /** Pone un día predefinido en la fecha */
   applyPreset: ReturnType<typeof useApplyPreset>["applyPreset"];
-  /** Borra todo lo planificado en el día */
+  /** Borra todo lo planificado en el día, también sus comidas; false si falla */
   clearDay: ReturnType<typeof useApplyPreset>["clearDay"];
   /** Genera las comidas de un día; rechaza si la RPC falla */
   generateDay: ReturnType<typeof useGeneratePlaningDay>["mutateAsync"];

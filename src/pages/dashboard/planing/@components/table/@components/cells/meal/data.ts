@@ -32,6 +32,11 @@ export class MealRow extends Row<MealCell> {
     return `${this.getRowId()}.${date}.${this.mealId}`;
   }
 
+  /** Si algún día de la semana tiene comida, todas las celdas reservan sus dos líneas para que no se descuadren */
+  get hasMeals() {
+    return this.meals.size > 0;
+  }
+
   protected override createCell(date: string) {
     return new MealCell(this, date, this.meals.get(date));
   }
@@ -120,19 +125,15 @@ export class MealCell extends Cell {
     return !!this.meal;
   }
 
-  /** Sin un tipo cercano, el nombre de la receta, como en la celda */
-  protected override get detail() {
-    return this.meal?.typeName || this.meal?.recipeName || "";
-  }
-
-  // La RPC copia lo que haya en ese momento en el origen: tipo, receta, comentario e ingredientes
+  // La RPC copia lo que haya en ese momento en el origen. Con Mayús, tal cual, con su receta y su candado
   // Todos los destinos en una llamada: una sola mutación y un solo aviso
-  override copyTo(targets: Cell[], actions: TableActions) {
+  override copyTo(targets: Cell[], actions: TableActions, withShift: boolean) {
     actions.copyMeal({
       from: { date: this.date, mealId: this.mealId },
       to: targets
         .filter((target) => target instanceof MealCell)
         .map(({ date, mealId }) => ({ date, mealId })),
+      keepRecipe: withShift,
     });
   }
 }

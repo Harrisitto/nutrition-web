@@ -3,15 +3,16 @@ import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import type { Cell } from "./cells/@shared/data";
+import { MealCell } from "./cells/meal/data";
+import MealPasteKeys from "./cells/meal/@components/mealPasteKeys";
 
 interface ClipboardBadgeProps {
-  copied: Cell | null;
-  /** `Row.key` de la fila seleccionada (el `data-row-key` de su <tr>) */
-  rowKey: string | null;
-  /** Índice del día seleccionado (0-6) */
-  col: number;
-  /** Lo copiado se puede pegar en la celda seleccionada */
-  canPaste: boolean;
+  /** Celda copiada o arrastrada; null: no se muestra */
+  from: Cell | null;
+  /** Celda en la que se pegaría o se soltaría; null: no se muestra */
+  to: Cell | null;
+  /** Se está arrastrando: se suelta en vez de pegar */
+  isDragging: boolean;
   /** Con un editor abierto no se muestra */
   hidden: boolean;
   /** Contenedor con scroll horizontal de la tabla */
@@ -21,15 +22,22 @@ interface ClipboardBadgeProps {
 type Position = { left: number; top: number };
 
 /**
- * Lo copiado con la tecla `copyCell` (ver hooks/events/clipboard.ts): día, fila y valor (`Cell.text`).
- * Sigue a la celda seleccionada, pegado encima de su esquina superior izquierda, y no recibe el ratón
- * (`pointer-events-none`) para no tapar clicks. Verde si se puede pegar ahí; apagado si no. La tecla de salir lo vacía
+ * Lo copiado con la tecla `copyCell` (ver hooks/events/clipboard.ts), hasta que se pega, o la comida que se arrastra. En la
+ * propia celda copiada dice "Copiado"; en otra donde se puede pegar, qué se copia al pegar o soltar si es una comida
+ * (MealPasteKeys) o, si no, el día, la fila y el valor copiados (`Cell.text`). Va encima de la esquina
+ * superior izquierda de la celda y no recibe el ratón (`pointer-events-none`) para no tapar clicks. La tecla de salir
+ * lo vacía
  */
-const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: ClipboardBadgeProps) => {
+const ClipboardBadge = ({ from, to, isDragging, hidden, scrollRef }: ClipboardBadgeProps) => {
   const { t } = useTranslation();
   const daysOfWeek = useDaysOfWeek();
   const badgeRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  const meal = from instanceof MealCell ? from.meal : undefined;
+  // De lo que se arrastra solo se avisa en las comidas: es donde Mayús cambia lo que pasa al soltar
+  const isShown = !!from && !!to && (!isDragging || !!meal);
+  const rowKey = isShown ? to.row.key : null;
+  const dayIndex = to?.day.weekdayIndex ?? 0;
 
   // Sin dependencias a propósito: la celda puede moverse con cualquier render (filas que aparecen o cambian de
   // alto al revalidar). Solo se actualiza el estado si la posición cambia, así que no hay bucle
@@ -40,16 +48,20 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
       const cell = rowKey
         ? document.querySelector<HTMLElement>(
             // +2: nth-child empieza en 1 y la primera columna es la etiqueta de la fila
-            `tr[data-row-key="${rowKey}"] > td:nth-child(${col + 2})`,
+            `tr[data-row-key="${rowKey}"] > td:nth-child(${dayIndex + 2})`,
           )
         : null;
       if (!parent || !cell) {
         setPosition((prev) => (prev === null ? prev : null));
         return;
       }
-      const cellRect = cell.getBoundingClientRect();
+      const cellRect = (cell.querySelector("[data-cell-box]") ?? cell).getBoundingClientRect();
       const parentRect = parent.getBoundingClientRect();
-      const next = { left: cellRect.left - parentRect.left, top: cellRect.top - parentRect.top };
+      const next = {
+        // En las últimas columnas, hacia la izquierda lo que haga falta para no salirse de la tabla
+        left: Math.min(cellRect.left - parentRect.left, parentRect.width - badge.offsetWidth),
+        top: cellRect.top - parentRect.top,
+      };
       setPosition((prev) =>
         prev && prev.left === next.left && prev.top === next.top ? prev : next,
       );
@@ -64,27 +76,31 @@ const ClipboardBadge = ({ copied, rowKey, col, canPaste, hidden, scrollRef }: Cl
     };
   });
 
-  if (!copied) return null;
+  if (!isShown) return null;
 
-  const date = copied.day;
-  const dayName = daysOfWeek[date.weekdayIndex];
-  const text = [`${dayName} ${date.getDate()}`, copied.text]
+  const text = [`${daysOfWeek[from.day.weekdayIndex]} ${from.day.getDate()}`, from.text]
     .filter(Boolean)
     .join(" · ");
+  const isSource = to.id === from.id;
 
   return (
     <div
       ref={badgeRef}
       aria-live="polite"
       // -translate-y-full: queda justo encima de la celda, sobre el hueco con la fila anterior
-      className={`pointer-events-none absolute z-30 flex max-w-[220px] -translate-y-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium shadow-sm transition-[left,top,opacity] duration-150 ${
-        canPaste ? "bg-dark-green text-white-green" : "bg-gray-blue-200 text-text-muted"
-      } ${hidden || !position ? "opacity-0" : "opacity-90"}`}
+      className={`pointer-events-none absolute z-30 flex w-max max-w-[220px] -translate-y-full items-center gap-1 rounded-md bg-dark-green px-1.5 py-0.5 text-[10px] font-medium text-white-green shadow-sm transition-[left,top,opacity] duration-150 ${
+        hidden || !position ? "opacity-0" : "opacity-90"}`}
       style={{ left: position?.left ?? 0, top: position?.top ?? 0 }}
     >
-      <ClipboardCopy className="size-2.5 shrink-0" aria-hidden />
-      <span className="sr-only">{t("data:dashboardTable.actions.clipboard")}</span>
-      <span className="truncate">{text}</span>
+      {meal && !isSource ? (
+        <MealPasteKeys meal={meal} isDrop={isDragging} />
+      ) : (
+        <>
+          <ClipboardCopy className="size-2.5 shrink-0" aria-hidden />
+          <span className={isSource ? undefined : "sr-only"}>{t("data:dashboardTable.actions.clipboard")}</span>
+          {!isSource && <span className="truncate">{text}</span>}
+        </>
+      )}
     </div>
   );
 };

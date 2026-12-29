@@ -10,8 +10,8 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
 
 Evento → celda → actions → estado de la tabla o mutación → UI.
 
-1. Los listeners ([hooks/events/](hooks/events)) solo encuentran la `Cell`: la seleccionada (teclado) o las del
-   arrastre. No saben de tipos de fila, índices ni base de datos.
+1. Los listeners ([hooks/events/](hooks/events)) solo encuentran la `Cell`: la seleccionada (teclado), la de
+   debajo del ratón (copiar y pegar) o las del arrastre. No saben de tipos de fila, índices ni base de datos.
 2. Llaman a un método de la celda (`copyTo`, `accepts`, `canCopy`) o a una acción (`open`, `close`, `move`).
 3. Las acciones ([context/actions.ts](context/actions.ts)) cambian el estado de la tabla
    ([hooks/selection.ts](hooks/selection.ts)) o lanzan una mutación de TanStack Query
@@ -77,7 +77,7 @@ y a veces no se abre.
   instancia de `@tanstack/react-table`, selección, acciones, contextos, listeners,
   autoscroll y el `<table>`.
 - **[hooks/selection.ts](hooks/selection.ts)** — `useCellSelection`: la celda resaltada y la que tiene algo
-  abierto (`editing`; `open`, `close`, `move`).
+  abierto (`editing`; `select`, `hide`, `open`, `close`, `move`).
 - **[hooks/rows.ts](hooks/rows.ts)** — construye el array de `Row` (una
   entrada por fila) a partir de varias queries de TanStack Query (planning,
   meals, meals del usuario, sus ingredientes, macros de cada comida y carreras de la semana). Las comidas salen como
@@ -137,7 +137,7 @@ La semana vive en la fila (`Row`) y el día en la celda (`Cell`, `row.cell(date)
 
 `row.cell(date)` crea una sola `Cell` por fecha (cada subclase implementa `createCell`), así `memo` evita repintar
 las celdas que no cambian. Cada `Cell` guarda el valor de su día y dice si se puede copiar (`canCopy`), su texto
-corto (`text`), qué es compatible (`accepts`) y cómo se copia en otras (`copyTo(targets, actions)`, en la celda de
+corto (`text`), qué es compatible (`accepts`) y cómo se copia en otras (`copyTo(targets, actions, withShift)`, en la celda de
 origen): las clases no pueden usar hooks, así
 que reciben las acciones. Por defecto no se copia ni se pega.
 
@@ -159,6 +159,8 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 - `selection: { row, col }` — índice de fila (dentro de `editableRows`, es
   decir, solo filas con `isEditable`) y de columna (índice de día, 0–6)
   resaltados actualmente.
+  `isHidden` la quita de la vista al pinchar fuera de las celdas ([hooks/outsidePress.ts](hooks/outsidePress.ts)):
+  no se resalta ninguna, Enter no hace nada y copiar y pegar solo van a la de debajo del ratón. La primera flecha la vuelve a mostrar donde estaba.
 - `editing: { cellId, view } | null` — `Cell.id` de la celda que tiene algo abierto y qué es (`view`; `null`, su editor), o
   `null`.
 
@@ -172,13 +174,15 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   selección. Lo que se abre junto a la celda (`isBesideCell`) no lo cierra la tabla: atiende él la tecla, para avisar
   si hay cambios sin guardar.
 - Copiar (`copyCell`, "c" por defecto) y pegar (`pasteCell`, "v" por defecto)
-  → [hooks/events/clipboard.ts](hooks/events/clipboard.ts), sobre la celda resaltada y con el
-  editor cerrado. No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Se
+  → [hooks/events/clipboard.ts](hooks/events/clipboard.ts), con el editor cerrado y sobre la celda de debajo del ratón
+  ([hooks/hoveredCell.ts](hooks/hoveredCell.ts)), sin tener que abrirla; si el ratón no está en ninguna o lo último
+  que se ha usado son las flechas, sobre la resaltada. La celda copiada o pegada pasa a ser la resaltada (`select`).
+  No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Se
   copian las celdas con `canCopy`: para que una fila se pueda copiar, su `Cell`
   define `canCopy`, `copyTo` y, si hace falta, `detail` (lo que `text` añade a la etiqueta); las de un valor en
   texto extienden `ValueCell`, que ya da `canCopy` y `detail`. Solo se pega en una celda compatible según `Cell.accepts`
   (mismo id base; si no, aviso de error):
-  comida en cualquier comida (`useCopyMeal`), día en día de la fila de presets
+  comida en cualquier comida (`useCopyMeal`; con Mayús, con su receta), día en día de la fila de presets
   (abre la ventana de clonar, `actions.cloneDay` → `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
   cualquier hora de HC (`useSaveTraining`, con su ajuste automático: si el guardado falla no se reajustan las comidas
   y, si falla el reajuste, se avisa y el entreno queda guardado), documento,
@@ -186,14 +190,18 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
   no se copia. Lo copiado vive en estado y se pierde al recargar.
   [@components/clipboardBadge.tsx](@components/clipboardBadge.tsx) lo muestra
-  pegado encima de la celda seleccionada (`absolute` dentro de un contenedor
+  encima de la celda en la que se pegaría (`absolute` dentro de un contenedor
   `relative` fuera del scroll; se recoloca con cada render, al hacer scroll
   horizontal y al redimensionar). Es `pointer-events-none` para no tapar
-  clicks, se oculta con un editor abierto y se apaga (gris) si lo copiado no se
-  puede pegar en la celda seleccionada (`canPaste`). Con el editor cerrado,
-  la tecla `exitCell` (Escape) vacía el portapapeles. El texto sale de
-  `Cell.text`: etiqueta de la fila y valor (en las comidas,
-  el nombre del tipo, p. ej. CC1; en el documento, su nombre).
+  clicks y se oculta con un editor abierto y donde no se puede pegar. En la celda
+  copiada dice "Copiado". En otra, si es una comida, qué pega cada tecla
+  ([mealPasteKeys.tsx](@components/cells/meal/@components/mealPasteKeys.tsx)): sola, los mismos macros con la
+  receta que elija la base de datos; con Mayús, la misma receta. Igual con candado que sin él. En las demás filas, el
+  día y `Cell.text`: etiqueta de la fila y valor (en el documento, su nombre).
+  Al arrastrar una comida sale la misma etiqueta sobre la celda de debajo, con lo que pasa al soltarla y al soltarla
+  con Mayús.
+  Al pegar deja de mostrarse (`CopiedCell.isPasted`), pero se puede seguir pegando en otras celdas. Con el editor
+  cerrado, la tecla `exitCell` (Escape) vacía el portapapeles.
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
 salta la selección a esa celda y abre su editor (con una `view` que se abre al lado, la selección no se mueve). Busca la fila por `Row.key`,
@@ -202,15 +210,14 @@ instancias nuevas cada vez que las queries revalidan.
 
 ## Autoscroll vertical
 
-Cuando `selection.row` cambia (navegación por teclado o click), un efecto en
-`index.tsx` centra verticalmente la fila seleccionada en el viewport:
+Cuando `selection.row` cambia con el teclado, un efecto en
+`index.tsx` centra verticalmente la fila seleccionada en el viewport. Con el ratón no: la fila se movería debajo de él.
 
 1. Cada `<tr>` no-cabecera lleva `data-row-key={row.original.key}`.
 2. `selectedRowKey` sale de la celda seleccionada (`editableRows[selection.row]`).
 3. Un `useEffect` que depende de `selectedRowKey` busca el `<tr>` por ese
    atributo y llama a `scrollIntoView({ block: "center", behavior: "smooth" })`.
-4. El primer render se omite (`hasMountedRef`) para no provocar un salto de
-   scroll al montar la tabla.
+4. Solo si el cambio viene del teclado (`centerRequest`, que sube `move`), así que tampoco salta al montar la tabla.
 
 Como `selectedRowKey` es un string derivado del contenido (no de la
 referencia del array), cambiar de columna o que `rows` se reconstruya tras un
@@ -257,7 +264,11 @@ filas de cabecera de sección ocupan todo el ancho con `colSpan`.
 
 La cabecera de cada día ([cells/preset/presetCell.tsx](@components/cells/preset/presetCell.tsx)) lleva debajo del nombre la
 fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
-cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro.
+cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro. La flecha junto al nombre dice
+que se abre algo: los preajustes ([preset/@components/presetSelectInput.tsx](@components/cells/preset/@components/presetSelectInput.tsx)). Se abre sin
+ninguno marcado, para que un Enter de más no sustituya las comidas del día. Si el día tiene algo, en la cabecera de la
+ventana sale "Limpiar", que pregunta antes ([clearDayConfirm.tsx](@components/cells/preset/@components/clearDayConfirm.tsx), con el
+foco en "Cancelar") y borra el día entero (`cell.clear` → `useDeletePlaning`): la base de datos borra con él sus comidas.
 
 ## Barra de totales del día
 
@@ -355,8 +366,9 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   soltar una con candado. La lista de tipos no lleva "Cancelar" ni "Guardar" (`showActions={false}` del selector
   común): se elige pulsando un tipo o con Enter, y se cierra con Esc, el botón "Esc" o el clic fuera. Los tipos salen
   de la RPC
-  `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId })`), ordenados por las veces
-  que se han puesto al cliente en esa comida (`p_meal_id`) en el último mes y paginados al hacer scroll.
+  `scored_search_recipe_types_for_client` (`useFetchRecipeTypes({ clientId, mealId, date })`), ordenados por las
+  veces que se han puesto al cliente en esa comida (`p_meal_id`) desde 30 días antes hasta 15 después del lunes de la
+  semana que se planifica (`p_current_date`), y paginados al hacer scroll.
   Si el cliente tiene recetas de su dieta en esa comida, van primero los tipos a los que llega alguna
   (`diet_fit`, marca "Dieta"); los demás llevan "Sin recetas de la dieta" (ver `pages/dashboard/diet/README.md`).
 - [meal/inputs/recipeSelectInput.tsx](@components/cells/meal/@components/inputs/recipeSelectInput.tsx) tiene la lista de recetas del tipo a la
@@ -389,7 +401,8 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   candado si es la fijada). Se abre en lo que hay guardado (la fijada, o "Sin receta fija"), así que guardar sin
   tocar nada no cambia la comida. Debajo está el comentario sobre la receta
   (`recipe_comment`, máx. 200 caracteres): va con cualquier guardado y vacío lo borra. `useMutatePlaningMeals` solo
-  lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar" quita la comida.
+  lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar", en la cabecera al lado de
+  "Esc", quita la comida sin preguntar.
 
   "Añadir alimento", debajo de las cantidades, abre el editor de ingredientes. "Hecho" vuelve a la ficha con lo
   tocado, **sin guardar**: se guarda con la receta. Las líneas cambiadas a mano van por receta; los adicionales son
@@ -467,10 +480,11 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
   esas etiquetas (la lista de recetas del nutricionista no las filtra), pero respeta la que manda el nutricionista
   si llega a las macros.
-- [cells/meal/mealCell.tsx](@components/cells/meal/mealCell.tsx) muestra `+N` cuando la
-  comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
-  muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
-  cantidad y el comentario sobre la receta (`PlannedMeal.comment`).
+- [cells/meal/mealCell.tsx](@components/cells/meal/mealCell.tsx) muestra el objetivo ([meal/@hooks/mealTarget.ts](@components/cells/meal/@hooks/mealTarget.ts)):
+  el tipo o, si la pauta no se parece a ninguno, sus macros (H107 P35 G13). A su izquierda, el candado si la receta es
+  fija; a su derecha, `+N` si tiene ingredientes adicionales. Debajo, la receta ("Comida libre" si no tiene). Con hover (o con la celda
+  seleccionada) se ven el nombre entero, cada adicional con su cantidad y el comentario sobre la receta
+  (`PlannedMeal.comment`).
   Con hover, además y salvo mientras se arrastra una celda, [hoverCard.tsx](../shared/hoverCard.tsx) enseña al lado las kcal y los
   macros de la comida, los alimentos de la receta y los adicionales, con sus cantidades. Va en un portal y sin
   recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
@@ -507,9 +521,13 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
   [meal/@hooks/copyMeal.ts](@components/cells/meal/@hooks/copyMeal.ts) y `services/tanstack/user/{meals,clone}.ts`:
-  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta,
-    receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
-    Solo se elige una receta si el origen no tiene ninguna.
+  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta, el
+    comentario y los adicionales; lo que tuviera el destino se sustituye. Si se suelta o se pega con Mayús
+    (`keepRecipe`) va tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige la receta
+    para la misma pauta (puede salir la misma) y queda sin candado, aunque el origen lo lleve. El aviso lleva 5 s un botón «Deshacer» (`useUndoCopyMeal` →
+    `user_planning_meals_undo_copy`): cada comida de destino vuelve a estar como antes de copiar (receta, cantidades,
+    candado, comentario y pauta) o se quita si no la había. Solo se deshace la última copia, y si la comida ha
+    cambiado después la base de datos no la toca y sale un error.
   - Día sobre día: `actions.cloneDay` → `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para

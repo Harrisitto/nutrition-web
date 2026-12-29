@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import { highlightRingOnDarkStyle, sectionHeaderBoxStyle } from "../../../styles";
@@ -23,11 +24,17 @@ const CellPresetDay = ({ cell, isHighlighted }: CellProps<PresetCell>) => {
         <button
           type="button"
           onClick={() => open(cell)}
-          className={`${sectionHeaderBoxStyle} w-full cursor-pointer capitalize transition-colors hover:bg-dark-green ${
+          aria-haspopup="dialog"
+          title={t("data:dashboardTable.presetDay.hint")}
+          className={`${sectionHeaderBoxStyle} group w-full cursor-pointer capitalize transition-colors hover:bg-dark-green ${
             isHighlighted ? highlightRingOnDarkStyle : ""
           }`}
         >
-          <span>{dayName}</span>
+          {/* La flecha dice que se abre algo; el hueco de la izquierda deja el nombre centrado */}
+          <span className="flex items-center gap-0.5 pl-3.5">
+            {dayName}
+            <ChevronDown className="size-3 shrink-0 opacity-70 transition-opacity group-hover:opacity-100" aria-hidden />
+          </span>
           <span
             title={isToday ? t("data:calendar.today") : undefined}
             className={`mt-0.5 rounded px-1.5 text-[11px] font-medium normal-case tracking-normal ${

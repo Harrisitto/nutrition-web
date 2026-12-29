@@ -7,6 +7,7 @@ import { useLanguageCode } from "@src/hooks/helpers/language";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import { invalidateMacros } from "./macros";
+import { useInvalidateMeals } from "./meals";
 
 type Planing = ReturnType<typeof useFetchPlanning>["data"];
 type PlanningData = NonNullable<Planing>;
@@ -261,19 +262,23 @@ export const useMutatePlaning = () => {
   return mutation;
 };
 
+/**
+ * Borra un día entero, también sus comidas (ON DELETE CASCADE). No hay que borrarlas además aparte: las dos peticiones
+ * se pisan, y la que llega tarde falla y deja la comida en pantalla
+ */
 export const useDeletePlaning = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const { addMutationError } = useNotification();
   const queryClient = useQueryClient();
   const languageCode = useLanguageCode();
-  
+  const invalidateMeals = useInvalidateMeals();
+
   const mutation = useMutation({
     mutationFn: async (date: FromDate) => {
       if (!userId) throw new Error("User ID is required to delete a planing");
 
       // Un día se identifica por (client_id, date). Sin `.single()`: limpiar un día sin
-      // fila guardada debe ser un no-op, no un error. Borrar el día borra sus comidas y
-      // sus alimentos (ON DELETE CASCADE)
+      // fila guardada debe ser un no-op, no un error
       const { error: existingPlaningError } = await supabase
         .from("user_planning_days")
         .delete()
@@ -283,7 +288,7 @@ export const useDeletePlaning = () => {
       if (existingPlaningError) throw existingPlaningError;
     },
     onSuccess: (_data, date) => {
-      invalidateMacros(userId);
+      invalidateMeals();
       const { start, end } = date.weekRange();
       queryClient.setQueryData<PlanningData>(
         queryKeys({

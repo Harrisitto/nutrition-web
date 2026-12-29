@@ -1,17 +1,16 @@
 import { useCallback } from "react";
 import type FromDate from "@src/helpers/dates";
 import { Macros } from "@src/helpers/macros";
-import { useDeletePlaningMeal, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
+import { useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
 import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { Preset } from "@src/services/tanstack/user/preset";
 
-// Poner un día predefinido o limpiar el día. allSettled porque cada mutación ya avisa de su
-// error; se espera a las dos
+// Poner un día predefinido o limpiar el día. Al ponerlo, allSettled porque cada mutación ya avisa
+// de su error; se espera a las dos
 export const useApplyPreset = () => {
   // `mutateAsync` es estable entre renders; el objeto de la mutación no (cambia con su estado)
   const { mutateAsync: saveMeals } = useMutatePlaningMeals();
   const { mutateAsync: savePlaning } = useMutatePlaning();
-  const { mutateAsync: deleteMeals } = useDeletePlaningMeal();
   const { mutateAsync: deletePlaning } = useDeletePlaning();
 
   const applyPreset = useCallback(
@@ -36,9 +35,15 @@ export const useApplyPreset = () => {
 
   const clearDay = useCallback(
     async (date: FromDate) => {
-      await Promise.allSettled([deleteMeals({ date }), deletePlaning(date)]);
+      try {
+        await deletePlaning(date);
+      } catch {
+        // El aviso ya lo da useDeletePlaning
+        return false;
+      }
+      return true;
     },
-    [deleteMeals, deletePlaning],
+    [deletePlaning],
   );
 
   return { applyPreset, clearDay };

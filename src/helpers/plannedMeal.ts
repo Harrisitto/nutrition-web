@@ -17,7 +17,7 @@ export default class PlannedMeal {
   typeName: string;
   /** El id de ese tipo; null si ninguno está cerca */
   typeId: number | null;
-  /** Macros pautadas; null: sin pauta */
+  /** Macros pautadas; null sin pauta («Receta propia») */
   prescribed: Macros | null;
   /** null: sin receta a la vista (comida libre) */
   recipeId: number | null;

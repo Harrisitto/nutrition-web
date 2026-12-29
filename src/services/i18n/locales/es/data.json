@@ -86,6 +86,13 @@
             "summary": "Mantienes {{kept}} de {{total}} recetas, {{fixed}} con candado",
             "confirm": "Clonar"
         },
+        "presetDay": {
+            "hint": "Pulsa para poner un preajuste o limpiar el día. Arrástralo a otro día para clonarlo",
+            "empty": "No tienes preajustes. Créalos en la página Preajustes.",
+            "clearTitle": "Limpiar el {{day}}",
+            "clearWarning": "Se borra todo lo que haya en el día: comidas, entreno, comentario, evento, enlace y documento. No se puede deshacer.",
+            "clearConfirm": "Limpiar el día"
+        },
         "amountsCard": {
             "open": "Editar gramos",
             "title": "Cantidades de este día",
@@ -188,7 +195,14 @@
             "cloning": "Clonando...",
             "loadingWeek": "Cargando semana...",
             "cloneDaySuccess": "Día clonado",
-            "copyMealSuccess": "Comida copiada",
+            "copyMealSuccess": "Comida pegada",
+            "copyMealWithRecipeSuccess": "Comida pegada con su receta",
+            "undoPaste": "Deshacer",
+            "undoPasteSuccess": "Pegado deshecho",
+            "pasteSameMacros": "Mismos macros",
+            "pasteSameRecipe": "Misma receta",
+            "shift": "Mayús",
+            "drop": "Soltar",
             "clipboard": "Copiado",
             "cannotPasteHere": "No se puede pegar aquí: la celda es de otro tipo",
             "cloneSuccess": "Semana clonada correctamente",
@@ -259,6 +273,7 @@
             "client": "Cliente"
         },
         "freeMeal": "Comida libre",
+        "mealMacros": "H{{hc}} P{{prot}} G{{fat}}",
         "dietFit": {
             "yes": "Dieta",
             "yesHint": "Alguna receta de la dieta del cliente para esta comida encaja en este tipo: el recomendador elegirá entre ellas",
@@ -897,6 +912,7 @@
             "rows": "Filas visibles",
             "rowsHint": "Mostrar u ocultar comidas y filas de la tabla",
             "meals": "Comidas",
+            "showAll": "Mostrar todas",
             "moreOptions": "Orden y más opciones en Configuración"
         },
         "header": {

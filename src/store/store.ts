@@ -64,6 +64,9 @@ export const store = configureStore({
 			serializableCheck: {
 				// redux-persist dispatches non-serializable actions internally
 				ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
+				// The button of a notification carries its handler; notifications are never persisted
+				ignoredActionPaths: ['payload.action.onClick'],
+				ignoredPaths: [/^notification\.notifications\.\d+\.action\.onClick$/],
 			},
 		}),
 })

@@ -185,8 +185,17 @@ export const queryKeys = ({
     allTypes: ["data", "allTypes", language],
     // Busqueda paginada (InfiniteData): prefijo propio, no comparte cache con allTypes
     recipeTypesBase: ["data", "recipeTypes"],
-    // userId: cliente cuya planificacion da el score ("" sin cliente); mealId: comida que cuenta (null = todas)
-    recipeTypes: (mealId: number | null) => ["data", "recipeTypes", userId, language, searchStr, mealId],
+    // userId: cliente cuya planificacion da el score ("" sin cliente); mealId: comida que cuenta (null = todas);
+    // monday: semana desde la que se cuenta (undefined = hoy)
+    recipeTypes: (mealId: number | null, monday: string | undefined) => [
+      "data",
+      "recipeTypes",
+      userId,
+      language,
+      searchStr,
+      mealId,
+      monday,
+    ],
     // Prefijo de los tipos de un cliente (diet_fit depende de su dieta)
     recipeTypesForClient: ["data", "recipeTypes", userId],
     recipeTypeBase: ["data", "recipeType"],

@@ -47,10 +47,10 @@ const MealTypeForm = ({
   const actions = useTableActions();
   const { meal, mealId, day: date } = cell;
 
-  // Tipos ordenados por cuantas veces se han puesto al cliente en el ultimo mes, paginados
+  // Tipos ordenados por cuantas veces se han puesto al cliente en el mes de la semana que se planifica, paginados
   const clientId = useAppSelector((state) => state.config.selectedUserId);
   // Solo cuentan los usos en esta comida: en la cena salen primero los tipos que suele cenar
-  const mealTypes = useFetchRecipeTypes({ clientId, mealId });
+  const mealTypes = useFetchRecipeTypes({ clientId, mealId, date });
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = mealTypes;
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();

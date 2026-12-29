@@ -1,81 +1,62 @@
 import { useTranslation } from "react-i18next";
-import { useMemo } from "react";
+import { useState } from "react";
 import SelectEditor from "../../../inputs/default/selectInput";
+import ClearDayConfirm from "./clearDayConfirm";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
+import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
+import { hasPlanningContent, useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useTableActions } from "../../../../context/actions";
 import type { CellEditorProps } from "../../@shared/data";
 import type { PresetCell } from "../data";
 
-const CLEAR_PRESET_OPTION = "__clear_preset__";
+type PresetOption = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
-type PresetOption =
-  | {
-      id: string;
-      name: string;
-      comment?: string;
-    }
-  | NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
-
+/** Pone un preajuste en el día. «Limpiar», solo si el día tiene algo, lo vacía después de preguntar */
 const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
   const { t } = useTranslation();
-  const presetQuery = useFetchPresets();
   const actions = useTableActions();
+  const { data: presets = [], isLoading, isError } = useFetchPresets();
+  const { data: weekMeals } = useFetchPlaningMealsForDate({ date: cell.day });
+  const { data: weekDays } = useFetchPlanning({ forDate: cell.day });
+  const [isClearing, setIsClearing] = useState(false);
 
-  // Memoización para mantener la estabilidad de referencia de initialValue/clearOption
-  const clearOption = useMemo(
-    () => ({
-      id: CLEAR_PRESET_OPTION,
-      name: t("system:messages.clear"),
-    }),
-    [t],
-  );
+  const emptyText = isError ? "system:messages.error" : "data:dashboardTable.presetDay.empty";
+  const hasContent =
+    !!weekMeals?.some((meal) => meal.date === cell.date) ||
+    !!weekDays?.some((el) => el.date === cell.date && hasPlanningContent(el));
 
-  // Construcción del listado asegurando que clearOption siempre esté presente
-  const options = useMemo<PresetOption[]>(() => {
-    const presets = presetQuery.data ?? [];
-    return [clearOption, ...presets];
-  }, [presetQuery.data, clearOption]);
-
-  const handleSave = (selected: PresetOption) => {
-    if (selected.id === CLEAR_PRESET_OPTION) {
-      cell.clear(actions).then(onClose);
-      return;
-    }
-
-    const selectedPreset = presetQuery.data?.find((preset) => preset.id === selected.id);
-    if(!selectedPreset) {
-      console.error("Selected preset not found in the fetched presets.");
-      onClose();
-      return;
-    }
-
-    cell.apply(selectedPreset, actions).then(onClose);
+  const handleSave = (preset: PresetOption) => {
+    cell.apply(preset, actions).then(onClose);
   };
+
+  if (isClearing) {
+    return <ClearDayConfirm cell={cell} onCancel={() => setIsClearing(false)} onDone={onClose} />;
+  }
 
   return (
     <SelectEditor<PresetOption>
-      title={t("data:dashboardTable.search")}
-      options={options}
-      initialValue={clearOption}
+      title={t("data:dashboardTable.navigation.presets")}
+      options={presets}
       getOptionId={(opt) => opt.id}
       getOptionLabel={(opt) => opt.name}
       onSave={handleSave}
       onClose={onClose}
+      onClear={hasContent ? () => setIsClearing(true) : undefined}
+      // Un preajuste sustituye las comidas del día: hay que elegirlo, un Enter al abrir no pone el primero
+      focusFirst={false}
+      showActions={false}
+      emptyText={t(isLoading ? "system:messages.loading" : emptyText)}
       searchable
-      renderOption={(opt) => {
-        // Acceso seguro a la propiedad opcional comment
-        const description = "comment" in opt ? opt.comment : undefined;
-        return (
-          <div className="flex flex-col items-center justify-between w-full">
-            <p className="text-sm font-semibold text-dark-green w-full align-left">
-              {opt.name}
-            </p>
-            {!!description && (
-              <p className="text-sm text-dark-green">{description}</p>
-            )}
-          </div>
-        );
-      }}
+      renderOption={(opt) => (
+        <div className="flex flex-col items-center justify-between w-full">
+          <p className="text-sm font-semibold text-dark-green w-full align-left">
+            {opt.name}
+          </p>
+          {!!opt.comment && (
+            <p className="text-sm text-dark-green">{opt.comment}</p>
+          )}
+        </div>
+      )}
     />
   );
 };

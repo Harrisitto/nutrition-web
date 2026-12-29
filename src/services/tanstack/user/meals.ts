@@ -6,6 +6,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
 import type { ViewRow } from "@src/services/supabase/database";
+import type { Json } from "@src/services/supabase/types";
 import type { Macros } from "@src/helpers/macros";
 import { useCallback } from "react";
 import { useRefreshClientOrder } from "./profile";
@@ -366,20 +367,19 @@ export const useDeletePlaningMeal = () => {
   const { addMutationError } = useNotification();
 
   const mutation = useMutation({
-    // Sin `mealId`, todas las comidas del día
-    mutationFn: async ({ date, mealId }: { date: FromDate; mealId?: number }) => {
+    mutationFn: async ({ date, mealId }: { date: FromDate; mealId: number }) => {
       if (!userId) {
         throw new Error("User ID is required to delete a meal.");
       }
 
       // Borrar la comida borra sus filas, de la receta y adicionales (ON DELETE CASCADE)
-      let query = supabase
+      const { data, error } = await supabase
         .from(TABLE_NAME)
         .delete()
         .eq("client_id", userId)
-        .eq("date", date.save());
-      if (mealId !== undefined) query = query.eq("meal_id", mealId);
-      const { data, error } = await query.select("date, meal_id");
+        .eq("date", date.save())
+        .eq("meal_id", mealId)
+        .select("date, meal_id");
       // El error tal cual: addMutationError lee su code
       if (error) throw error;
       return data;
@@ -412,27 +412,30 @@ export const useDeletePlaningMeal = () => {
   return mutation;
 }
 
-/** Refresca todo lo que cambia al copiar comidas: comidas, ingredientes, macros y orden de clientes */
-export const useInvalidateCopiedMeals = () => {
+/**
+ * Refresca todo lo que cambia al copiar comidas o borrar un día: comidas, ingredientes, macros y orden de clientes. Por
+ * defecto, del cliente seleccionado
+ */
+export const useInvalidateMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
 
-  return () => {
-    invalidateMacros(userId);
-    queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
+  return (clientId = userId) => {
+    invalidateMacros(clientId);
+    queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.mealsBase });
     queryClient.invalidateQueries({
-      queryKey: queryKeys({ userId }).user.mealIngredientsBase,
+      queryKey: queryKeys({ userId: clientId }).user.mealIngredientsBase,
     });
     refreshClientOrder();
   };
 };
 
 /**
- * Espera todas las RPC (en paralelo) y falla si alguna ha fallado. allSettled y no all: con all la
+ * Espera todas las RPC (en paralelo), devuelve sus datos y falla si alguna ha fallado. allSettled y no all: con all la
  * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
  */
-export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
+export const runAll = async <T>(calls: PromiseLike<{ data: T; error: unknown }>[]) => {
   const results = await Promise.allSettled(calls);
   const errors = results.flatMap((result) =>
     result.status === "rejected"
@@ -444,26 +447,35 @@ export const runAll = async (calls: PromiseLike<{ error: unknown }>[]) => {
   if (errors.length) {
     throw new AggregateError(errors, `${errors.length}/${calls.length} copies failed`);
   }
+  return results.flatMap((result) => (result.status === "fulfilled" ? [result.value.data] : []));
 };
+
+/** Copias hechas: el cliente y, por cada una, lo que la base de datos necesita para deshacerla */
+export type CopiedMeals = { clientId: string; copies: Json[] };
 
 /**
  * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
- * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos). Copia la misma receta con sus
- * cantidades y su candado; solo elige una si el origen no tiene
+ * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
+ * Con `keepRecipe` se copia tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige otra
+ * receta para los mismos macros, sin candado. Devuelve lo que necesita `useUndoCopyMeal`
  */
 export const useCopyPlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const invalidate = useInvalidateCopiedMeals();
+  const invalidate = useInvalidateMeals();
 
   return useMutation({
-    mutationFn: async (
+    mutationFn: async ({
+      copies,
+      keepRecipe,
+    }: {
       copies: {
         from: { date: string; mealId: number };
         to: { date: string; mealId: number };
-      }[],
-    ) => {
+      }[];
+      keepRecipe: boolean;
+    }): Promise<CopiedMeals> => {
       if (!userId) throw new Error("User ID is required to copy a meal");
-      await runAll(
+      const done = await runAll(
         copies.map(({ from, to }) =>
           supabase.rpc("user_planning_meals_copy", {
             p_client_id: userId,
@@ -471,10 +483,31 @@ export const useCopyPlaningMeal = () => {
             p_from_meal: from.mealId,
             p_to_date: to.date,
             p_to_meal: to.mealId,
+            p_keep_recipe: keepRecipe,
           }),
         ),
       );
+      return { clientId: userId, copies: done };
     },
-    onSettled: invalidate,
+    onSettled: () => invalidate(),
+  });
+};
+
+/**
+ * Deshace lo que copió `useCopyPlaningMeal` (RPC user_planning_meals_undo_copy, una por copia, en paralelo): cada comida
+ * vuelve a estar como antes, o se quita si no la había. Si ha cambiado después de copiarla, no la toca y falla. Es del
+ * cliente en el que se copió, aunque ya haya otro seleccionado
+ */
+export const useUndoCopyMeal = () => {
+  const invalidate = useInvalidateMeals();
+
+  return useMutation({
+    mutationFn: ({ clientId, copies }: CopiedMeals) =>
+      runAll(
+        copies.map((copy) =>
+          supabase.rpc("user_planning_meals_undo_copy", { p_client_id: clientId, p_copy: copy }),
+        ),
+      ),
+    onSettled: (_data, _error, { clientId }) => invalidate(clientId),
   });
 };

@@ -7,18 +7,22 @@ la barra en la fila "Generar"). Todo son preferencias del nutricionista del slic
 | Grupo | Botones | Tecla | Estado |
 |---|---|---|---|
 | Totales del día (izquierda) | Muestra u oculta la barra fija. Su detalle se abre solo desde la propia barra (⇕) | 1 | `showRowsInTable.dayTotals` (se guarda) |
-| Filas visibles (izquierda, junto al anterior) | Desplegable ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con las comidas y las filas fijas de la tabla, y un enlace a Configuración → Teclado, donde además se ordenan las comidas | 2 | `showMealsInTable`, `showRowsInTable` (se guardan) |
+| Filas visibles (izquierda, junto al anterior) | Panel ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con un botón por cada comida (verde oscuro) y cada fila fija de la tabla (verde claro), tachado si está oculta, en zonas separadas por una línea, «Mostrar todas» y un enlace a Configuración → Teclado, donde además se ordenan las comidas | 2 | `showMealsInTable`, `showRowsInTable` (se guardan) |
 | Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | 8 y 9 | `autoAdjustMeals` (se guarda) |
 
-- Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el desplegable),
+- Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el panel),
   se cambian en Configuración → Teclado y no actúan mientras se escribe en un campo ni con un modal abierto.
-- Cada botón enseña su tecla ([@components/shortcutKey.tsx](@components/shortcutKey.tsx)).
+- Cada botón enseña su tecla ([shared/shortcutKey.tsx](../shared/shortcutKey.tsx)).
 - Se queda fija arriba mientras se baja por la tabla.
 - Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).
 - La navegación de la tabla escucha el teclado en `window`: la botonera corta Enter, espacio y Escape para que no abran
   ni cierren además la celda seleccionada.
-- El desplegable de filas se cierra al pulsar fuera o con Escape. Se abre hacia abajo con el alto que quede hasta el
-  borde de la pantalla, o hacia arriba si abajo no hay sitio.
+- El panel de filas se maneja también sin ratón: al abrirse, el foco pasa a su primer botón, las teclas de mover de la tabla
+  (por defecto, las flechas) saltan de uno a otro y espacio o Enter muestra u oculta la fila. Mientras está abierto, ninguna
+  otra tecla llega a la tabla. No lleva buscador: caben todas las filas a la vista y, con el foco en un campo de texto, la
+  tecla que lo cierra se escribiría.
+- El panel se cierra con su tecla, con Escape, al pulsar fuera o al salir con el tabulador. Se abre hacia abajo con el alto
+  que quede hasta el borde de la pantalla, o hacia arriba si abajo no hay sitio.
 
 La cabecera de encima sale plegada para que la tabla quede cerca del calendario. Tiene tres apartados, que se abren y se
 pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar
