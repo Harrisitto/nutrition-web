@@ -199,7 +199,7 @@
             "copyMealWithRecipeSuccess": "Meal pasted with its recipe",
             "undoPaste": "Undo",
             "undoPasteSuccess": "Paste undone",
-            "pasteOtherRecipe": "Another recipe",
+            "pasteSameMacros": "Same macros",
             "pasteSameRecipe": "Same recipe",
             "shift": "Shift",
             "drop": "Drop",

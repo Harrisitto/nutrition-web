@@ -5,8 +5,8 @@ import { useAppSelector } from "@src/store/store";
 import { useMealTarget } from "../hooks/mealTarget";
 
 /**
- * Qué se copia al pegar una comida o, con `isDrop`, al soltarla: sin más, otra receta para el mismo objetivo; con
- * Mayús, la misma. Igual con candado que sin él
+ * Qué se copia al pegar una comida o, con `isDrop`, al soltarla: sin más, los mismos macros y la receta la elige la
+ * base de datos; con Mayús, la misma receta. Igual con candado que sin él
  */
 const MealPasteKeys = ({ meal, isDrop }: { meal: PlannedMeal; isDrop: boolean }) => {
   const { t } = useTranslation();
@@ -19,7 +19,7 @@ const MealPasteKeys = ({ meal, isDrop }: { meal: PlannedMeal; isDrop: boolean })
   const options = [
     {
       shortcut: plain,
-      text: [t("data:dashboardTable.actions.pasteOtherRecipe"), mealTarget(meal)].filter(Boolean).join(" · "),
+      text: [t("data:dashboardTable.actions.pasteSameMacros"), mealTarget(meal)].filter(Boolean).join(" · "),
     },
     {
       shortcut: isDrop ? shift : `${shift} ${pasteKey}`,

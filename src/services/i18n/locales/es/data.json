@@ -200,7 +200,7 @@
             "copyMealWithRecipeSuccess": "Comida pegada con su receta",
             "undoPaste": "Deshacer",
             "undoPasteSuccess": "Pegado deshecho",
-            "pasteOtherRecipe": "Otra receta",
+            "pasteSameMacros": "Mismos macros",
             "pasteSameRecipe": "Misma receta",
             "shift": "Mayús",
             "drop": "Soltar",
