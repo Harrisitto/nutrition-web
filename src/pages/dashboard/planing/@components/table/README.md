@@ -455,7 +455,7 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   comida tiene ingredientes adicionales. Con hover (o con la celda seleccionada)
   muestra la receta ("Comida libre" si no tiene; con candado si es fija), cada adicional con su
   cantidad y el comentario sobre la receta (`PlannedMeal.comment`).
-  Con hover, además, [hoverCard.tsx](../shared/hoverCard.tsx) enseña al lado las kcal y los
+  Con hover, además y salvo mientras se arrastra una celda, [hoverCard.tsx](../shared/hoverCard.tsx) enseña al lado las kcal y los
   macros de la comida, los alimentos de la receta y los adicionales, con sus cantidades. Va en un portal y sin
   recibir el puntero: dentro de la celda crecería tapando las comidas vecinas. Las cantidades salen de las filas de
   la comida ([mealPreview.ts](../shared/hooks/mealPreview.ts)), las mismas que lee la app. La foto y la preparación están

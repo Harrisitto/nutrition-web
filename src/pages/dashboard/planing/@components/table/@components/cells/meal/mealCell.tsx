@@ -45,7 +45,10 @@ const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
               <div
                 ref={cellRef}
                 className="group relative"
-                onMouseEnter={(e) => meal && showHoverCard(e.currentTarget)}
+                onMouseEnter={(e) => {
+                  // Con un botón pulsado se está arrastrando una celda (esta u otra): la ficha taparía el destino
+                  if (meal && !e.buttons) showHoverCard(e.currentTarget);
+                }}
                 onMouseLeave={hideHoverCard}
                 onPointerDown={hideHoverCard}
                 onContextMenu={(e) => {
