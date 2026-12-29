@@ -5385,16 +5385,18 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
+          current_carbs: number
+          current_fat: number
+          current_protein: number
           date: string
           id: number
-          macros_after: Database["public"]["CompositeTypes"]["macros"]
-          macros_before: Database["public"]["CompositeTypes"]["macros"]
           meal_id: number
           reason: string
           reason_id: number
           reason_name: NonNullable<Json>
-          target: Database["public"]["CompositeTypes"]["macros"] | null
-          type_id: number | null
+          target_carbs: number | null
+          target_fat: number | null
+          target_protein: number | null
           user_id: string | null
         }
         ComputedFields: never
@@ -5405,13 +5407,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_planning_meals"
             referencedColumns: ["client_id", "date", "meal_id"]
-          },
-          {
-            foreignKeyName: "client_meal_changes_type_id_fkey"
-            columns: ["type_id"]
-            isOneToOne: false
-            referencedRelation: "recipe_type"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -7001,41 +6996,47 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
+          current_carbs: number
+          current_fat: number
+          current_protein: number
           date: string
           id: number
-          macros_after: Database["public"]["CompositeTypes"]["macros"]
-          macros_before: Database["public"]["CompositeTypes"]["macros"]
           meal_id: number
           reason_id: number
-          target: Database["public"]["CompositeTypes"]["macros"] | null
-          type_id: number | null
+          target_carbs: number | null
+          target_fat: number | null
+          target_protein: number | null
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
+          current_carbs: number
+          current_fat: number
+          current_protein: number
           date: string
           id?: never
-          macros_after: Database["public"]["CompositeTypes"]["macros"]
-          macros_before: Database["public"]["CompositeTypes"]["macros"]
           meal_id: number
           reason_id: number
-          target?: Database["public"]["CompositeTypes"]["macros"] | null
-          type_id?: number | null
+          target_carbs?: number | null
+          target_fat?: number | null
+          target_protein?: number | null
           user_id?: string | null
         }
         Update: {
           client_id?: string
           created_at?: string
+          current_carbs?: number
+          current_fat?: number
+          current_protein?: number
           date?: string
           id?: never
-          macros_after?: Database["public"]["CompositeTypes"]["macros"]
-          macros_before?: Database["public"]["CompositeTypes"]["macros"]
           meal_id?: number
           reason_id?: number
-          target?: Database["public"]["CompositeTypes"]["macros"] | null
-          type_id?: number | null
+          target_carbs?: number | null
+          target_fat?: number | null
+          target_protein?: number | null
           user_id?: string | null
         }
         Relationships: [

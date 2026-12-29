@@ -108,9 +108,8 @@ const useCellDrag = (actions: TableActions) => {
   };
 
   return {
-    isDragging: dragging !== null,
-    /** La celda arrastrada y la de debajo, si admite la copia */
-    dragCells: { from: dragging, to: dragging && dragOver?.accepts(dragging) ? dragOver : null },
+    /** La celda arrastrada y la de debajo, si admite la copia; null: no se está arrastrando */
+    dragCells: dragging && { from: dragging, to: dragOver?.accepts(dragging) ? dragOver : null },
     markedIds,
     dndProps,
   };

@@ -11,11 +11,9 @@ import { MarkedCellsContext } from "./context/markedCellsContext";
 import { useTableActionsValue } from "./hooks/actions";
 import { useCellSelection } from "./hooks/selection";
 import useKeyboardNavigation from "./hooks/events/navigation";
-import useCellClipboard from "./hooks/events/clipboard";
 import useCellDrag from "./hooks/events/drag";
 import useOutsidePress from "./hooks/outsidePress";
-import useHoveredCell from "./hooks/hoveredCell";
-import ClipboardBadge from "./@components/clipboardBadge";
+import TableClipboard, { type TableClipboardHandle } from "./@components/tableClipboard";
 import DayTotalsBar from "./@components/dayTotalsBar";
 import { features } from "./features";
 import { sectionHeaderTdStyle } from "./styles";
@@ -55,20 +53,13 @@ export const WeeklyMeals = () => {
     rowElement?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [selectedRowKey, centerRequest]);
 
-  // C y V van a la celda de debajo del ratón o, si no hay, a la resaltada
-  const { hovered, releaseHover } = useHoveredCell(tableRef);
-  const hoveredDate = hovered ? dayDates[hovered.col] : undefined;
-  const hoveredCell = hoveredDate
-    ? editableRows.find((row) => row.key === hovered?.rowKey)?.cell(hoveredDate.save())
-    : undefined;
-  const target = hoveredCell ?? selectedCell;
-
+  const clipboardRef = useRef<TableClipboardHandle>(null);
   const moveByKeyboard = useCallback(
     (rowStep: number, colStep: number) => {
-      releaseHover();
+      clipboardRef.current?.releaseHover();
       move(rowStep, colStep);
     },
-    [releaseHover, move],
+    [move],
   );
 
   const actions = useTableActionsValue({ open, close, move: moveByKeyboard });
@@ -93,14 +84,7 @@ export const WeeklyMeals = () => {
 
   const hasCells = editableRows.length > 0 && dayDates.length > 0;
   useKeyboardNavigation({ hasCells, selectedCell, isEditorOpen, closesOnExit, actions });
-  // Teclas copyCell/pasteCell (por defecto "c"/"v")
-  const clipboard = useCellClipboard({
-    target,
-    select,
-    isEditorOpen,
-    actions,
-  });
-  const { isDragging, dragCells, markedIds, dndProps } = useCellDrag(actions);
+  const { dragCells, markedIds, dndProps } = useCellDrag(actions);
 
   const columns = useTableColumns(dayDates.length);
 
@@ -117,10 +101,15 @@ export const WeeklyMeals = () => {
           <DndContext {...dndProps}>
             {/* relative fuera del overflow: el aviso no se desplaza con el scroll horizontal */}
             <div className="relative">
-              <ClipboardBadge
-                {...(isDragging ? dragCells : clipboard)}
-                isDragging={isDragging}
-                hidden={isEditorOpen}
+              <TableClipboard
+                ref={clipboardRef}
+                editableRows={editableRows}
+                dayDates={dayDates}
+                selectedCell={selectedCell}
+                select={select}
+                dragCells={dragCells}
+                isEditorOpen={isEditorOpen}
+                tableRef={tableRef}
                 scrollRef={scrollRef}
               />
               <div

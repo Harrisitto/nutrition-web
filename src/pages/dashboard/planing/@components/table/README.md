@@ -97,7 +97,9 @@ y a veces no se abre.
   (flechas para mover la selección, Enter para abrir el editor, Escape para
   cerrarlo). Las teclas son configurables vía Redux
   (`state.config.keyboardCommands.tableNavigation`).
-- **[hooks/events/clipboard.ts](hooks/events/clipboard.ts)** — copiar y pegar por teclado.
+- **[hooks/events/clipboard.ts](hooks/events/clipboard.ts)** — copiar y pegar por teclado. Lo monta
+  [@components/tableClipboard.tsx](@components/tableClipboard.tsx) con la celda de debajo del ratón y el aviso, aparte de
+  `index.tsx` para que mover el ratón no vuelva a renderizar la tabla.
 - **[hooks/events/drag.ts](hooks/events/drag.ts)** — arrastrar una celda sobre otra para copiarla.
 - **[cells/@shared/data.ts](@components/cells/@shared/data.ts)** — `ALL_IDS`, las clases base `Row` (la semana) y
   `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección), `CellProps` y `CellEditorProps`.
