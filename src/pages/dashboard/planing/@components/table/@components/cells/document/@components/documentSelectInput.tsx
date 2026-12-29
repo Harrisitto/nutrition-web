@@ -4,19 +4,15 @@ import { DocumentTypeIcon } from "@src/components/global/DocumentTypeIcon";
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import SelectEditor from "../../../inputs/default/selectInput";
 import { useTableActions } from "../../../../context/actions";
+import type { CellEditorProps } from "../../@shared/data";
 import type { DocumentCell } from "../data";
 
 const CLEAR_DOCUMENT_OPTION = "__clear_document__";
 
 type DocumentOption = { id: string; name: string; document_type?: string };
 
-interface Props {
-  cell: DocumentCell;
-  onClose: () => void;
-}
-
 /** Elige uno de los documentos del nutricionista y lo adjunta al día de la celda (`DocumentCell.save`) */
-const DocumentSelectEditor = ({ cell, onClose }: Props) => {
+const DocumentSelectEditor = ({ cell, onClose }: CellEditorProps<DocumentCell>) => {
   const { t } = useTranslation();
   const documentsQuery = useFetchMyDocuments();
   const actions = useTableActions();

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import SelectEditor from "../../../inputs/default/selectInput";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
 import { useTableActions } from "../../../../context/actions";
+import type { CellEditorProps } from "../../@shared/data";
 import type { PresetCell } from "../data";
 
 const CLEAR_PRESET_OPTION = "__clear_preset__";
@@ -15,12 +16,7 @@ type PresetOption =
     }
   | NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
-interface PresetDayEditorProps {
-  cell: PresetCell;
-  onClose: () => void;
-}
-
-const PresetDayEditor = ({ cell, onClose }: PresetDayEditorProps) => {
+const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
   const { t } = useTranslation();
   const presetQuery = useFetchPresets();
   const actions = useTableActions();

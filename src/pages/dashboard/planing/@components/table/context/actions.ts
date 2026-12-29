@@ -6,7 +6,7 @@ import type { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
 import type { useSaveMeal } from "../@components/cells/meal/@hooks/saveMeal";
 import type { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import type { useSaveTraining } from "../@components/cells/training/@hooks/training";
-import type { CellView } from "./state";
+import type { CellView, Editing } from "./state";
 
 /** Lo que se puede hacer con las celdas. No cambia al mover la selección */
 export interface TableActions {
@@ -15,8 +15,8 @@ export interface TableActions {
    * celda en vez de su editor; lo que se abre junto a la celda no mueve la selección
    */
   open(cell: Cell, view?: CellView): void;
-  /** Cierra lo que haya abierto; con `cell`, solo si es de esa celda y, con `view` (null: su editor), solo si es eso */
-  close(cell?: Cell, view?: CellView | null): void;
+  /** Cierra lo que haya abierto; con `session`, solo si sigue siendo eso lo abierto */
+  close(session?: Editing): void;
   /** Mueve la selección; al salir por un lado vuelve por el otro */
   move(rows: number, cols: number): void;
   copyMeal: ReturnType<typeof useCopyMeal>["copyMeal"];

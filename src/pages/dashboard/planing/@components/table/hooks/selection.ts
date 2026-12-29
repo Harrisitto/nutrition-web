@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type FromDate from "@src/helpers/dates";
 import type { Cell, Row } from "../@components/cells/@shared/data";
-import type { CellView, TableState } from "../context/state";
+import type { CellView, Editing } from "../context/state";
 
 // Con el doble módulo los pasos negativos también dan la vuelta
 const wrap = (index: number, length: number) => ((index % length) + length) % length;
@@ -16,7 +16,7 @@ export const useCellSelection = ({
 }) => {
   const [selection, setSelection] = useState({ row: 0, col: 0 });
   // `Cell.id` de la celda en modo edición y qué tiene abierto
-  const [editing, setEditing] = useState<TableState["editing"]>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
 
   const rowCount = editableRows.length;
   const colCount = dayDates.length;
@@ -47,15 +47,9 @@ export const useCellSelection = ({
     [editableRows, dayDates],
   );
 
-  // Con `cell` solo cierra si es la que está abierta, y con `view`, si es eso lo que tiene abierto: al acabar un
-  // guardado puede haber ya otra celda u otra cosa de la misma
+  // Al acabar un guardado puede haber ya otra cosa abierta, y cada apertura es un objeto nuevo
   const close = useCallback(
-    (cell?: Cell, view?: CellView | null) =>
-      setEditing((prev) => {
-        if (cell && prev?.cellId !== cell.id) return prev;
-        if (view !== undefined && prev?.view !== view) return prev;
-        return null;
-      }),
+    (session?: Editing) => setEditing((prev) => (session && prev !== session ? prev : null)),
     [],
   );
 

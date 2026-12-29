@@ -8,6 +8,7 @@ import { defineField, type FormValues } from "@src/hooks/form/types";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
+import type { CellEditorProps } from "../../@shared/data";
 import type { AutoGenerateCell } from "../data";
 
 // Un campo por comida, con su id: todas marcadas al abrir
@@ -31,12 +32,7 @@ const MealCheckbox = ({ form, mealId }: { form: Form<MealsConfig>; mealId: numbe
   );
 };
 
-interface AutoGenerateEditorProps {
-  cell: AutoGenerateCell;
-  onClose: () => void;
-}
-
-const AutoGenerateEditor = ({ cell, onClose }: AutoGenerateEditorProps) => {
+const AutoGenerateEditor = ({ cell, onClose }: CellEditorProps<AutoGenerateCell>) => {
   const { t } = useTranslation();
   const mealsQuery = useFetchMeals();
   const actions = useTableActions();

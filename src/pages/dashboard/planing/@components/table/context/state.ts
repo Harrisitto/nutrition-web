@@ -13,11 +13,16 @@ export interface CellView {
   isBesideCell: boolean;
 }
 
+export interface Editing {
+  cellId: string;
+  /** null: el editor de la celda */
+  view: CellView | null;
+}
+
 export interface TableState {
   dayDates: FromDate[];
   selectedCellId: string | null;
-  /** `view` null: el editor de la celda */
-  editing: { cellId: string; view: CellView | null } | null;
+  editing: Editing | null;
 }
 
 // Aparte de las acciones porque cambia con cada flecha: solo lo lee DayCell, que pasa booleanos a las celdas

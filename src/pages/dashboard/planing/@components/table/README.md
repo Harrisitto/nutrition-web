@@ -41,8 +41,8 @@ evento + Cell → actions → contexto (TableStateContext) → UI            p. 
 Si es de una celda, se abre con `actions.open(cell, view)`:
 
 ```
-clic o Enter → actions.open(cell, view) → editing = { cellId, view } → DayCell pasa isEditing y view
-             → la celda pinta lo que toca con onClose={() => close(cell, view)}
+clic o Enter → actions.open(cell, view) → editing = { cellId, view } → DayCell monta el Editor del tipo de celda
+             → <Editor cell view cellRef onClose /> (onClose cierra solo esa apertura)
 ```
 
 Sin `view` se abre el editor de la celda. Si un tipo de celda abre más cosas, las define en su `data.ts` como
@@ -54,9 +54,18 @@ Lo normal es abrirse encima de la tabla y seleccionar la celda. Con `isBesideCel
 mueve la selección, que centraría la fila y separaría la ficha de su celda, ni le quita el resaltado. Con cualquier
 cosa abierta, las flechas y la tecla de abrir no actúan sobre la tabla.
 
-Una celda con un solo editor hace `{isEditing && <MiEditor cell={cell} onClose={() => close(cell)} />}`; la de comida
-elige según `view` ([mealCell.tsx](@components/cells/meal/mealCell.tsx)). Para abrirlo con una tecla nueva basta con que el
-listener llame a `actions.open(selectedCell)` o a un método de la celda (`openTypes`, `openAmounts`).
+La celda solo pinta su botón: el editor lo monta [dayCell.tsx](@components/cells/dayCell.tsx), fuera del componente
+de la celda, porque los eventos de un portal suben por React y arrastrarían la celda.
+
+- **Dar editor a una celda:** un componente con `CellEditorProps` ([cells/@shared/data.ts](@components/cells/@shared/data.ts))
+  y ponerlo en `Editor` en el mapa de `dayCell.tsx`.
+- **Que un tipo de celda abra más cosas además del editor:**
+  1. Añadirla a sus vistas en `data.ts` (como `MEAL_VIEWS`).
+  2. Pintarla en su editor según `view` ([mealEditor.tsx](@components/cells/meal/@components/mealEditor.tsx)).
+  3. Llamar a `actions.open(cell, VISTA)` desde el botón, un listener o un método de la celda.
+
+Para abrirlo con una tecla nueva basta con que el listener llame a `actions.open(selectedCell)` o a un método de la
+celda (`openTypes`, `openAmounts`).
 
 Si es de varias celdas o se usa también fuera de la tabla, lleva un provider por encima de la tabla y una acción
 propia. Hoy solo el de clonar (`actions.cloneDay` → `requestClone`, `CloneProvider`), que usa también el calendario
@@ -92,7 +101,7 @@ y a veces no se abre.
 - **[hooks/events/clipboard.ts](hooks/events/clipboard.ts)** — copiar y pegar por teclado.
 - **[hooks/events/drag.ts](hooks/events/drag.ts)** — arrastrar una celda sobre otra para copiarla.
 - **[cells/@shared/data.ts](@components/cells/@shared/data.ts)** — `ALL_IDS`, las clases base `Row` (la semana) y
-  `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección) y `CellProps`.
+  `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección), `CellProps` y `CellEditorProps`.
 - **[@components/cells/](@components/cells)** — una carpeta por tipo de fila (`preset`, `autoGenerate`, `meal`,
   `training`, `race`, `text`, `document`), con su `data.ts` (su `Row` y su `Cell`) y el componente de la celda.
   Lo propio de cada tipo (editores, hooks) va dentro, en `@components/` y `@hooks/`.
@@ -210,19 +219,20 @@ refetch no dispara el scroll — solo un cambio real de fila lo hace.
 
 ## Renderizado de celdas
 
-[cells/dayCell.tsx](@components/cells/dayCell.tsx) elige el componente por `row.getRowId()` y le pasa
-`{ cell, isEditing, view, isHighlighted }` (`CellProps`; `view`: qué está abierto cuando `isEditing`):
+[cells/dayCell.tsx](@components/cells/dayCell.tsx) elige por `row.getRowId()` el componente y el editor. Al componente
+le pasa `{ cell, isEditing, isHighlighted }` (`CellProps`) y al editor, que solo monta con la celda abierta,
+`{ cell, view, cellRef, onClose }` (`CellEditorProps`):
 
 | `ALL_IDS` | Componente | Editor |
 | --- | --- | --- |
 | `INPUT_PRESET` | [CellPresetDay](@components/cells/preset/presetCell.tsx) | [PresetDayEditor](@components/cells/preset/@components/presetSelectInput.tsx) |
 | `INPUT_AUTO_GENERATE` | [CellAutoGenerate](@components/cells/autoGenerate/autoGenerateCell.tsx) | [AutoGenerateEditor](@components/cells/autoGenerate/@components/autoGenerateInput.tsx) |
-| `INPUT_MEAL` | [CellMeal](@components/cells/meal/mealCell.tsx) | `MealTypeEditor` |
-| `INPUT_TRAINING_HC` | [CellNumeric](@components/cells/training/numericCell.tsx) | `NumericEditor` |
-| `INPUT_TRAINING_KCAL` | [CellTrainingKcal](@components/cells/training/kcalCell.tsx) (`CellNumeric` y, debajo, las calculadas desde Health o Strava) | `NumericEditor` |
+| `INPUT_MEAL` | [CellMeal](@components/cells/meal/mealCell.tsx) | [MealEditor](@components/cells/meal/@components/mealEditor.tsx) (`MealTypeEditor` o la ficha de cantidades, según `view`) |
+| `INPUT_TRAINING_HC` | [CellNumeric](@components/cells/training/numericCell.tsx) | [NumericCellEditor](@components/cells/training/@components/numericCellEditor.tsx) |
+| `INPUT_TRAINING_KCAL` | [CellTrainingKcal](@components/cells/training/kcalCell.tsx) (`CellNumeric` y, debajo, las calculadas desde Health o Strava) | `NumericCellEditor` |
 | `INPUT_RACES` | [CellRace](@components/cells/race/raceCell.tsx) | — (`onAction`: navega a `APP_ROUTES.RACES`) |
-| `INPUT_COMMENTS`, `INPUT_EVENTS` | [CellText](@components/cells/text/textCell.tsx) | `TextEditor` |
-| `INPUT_CUSTOM_URL` | `CellText` (solo `https://`, `TextCell.isValid`) | `TextEditor` |
+| `INPUT_COMMENTS`, `INPUT_EVENTS` | [CellText](@components/cells/text/textCell.tsx) | [TextCellEditor](@components/cells/text/@components/textCellEditor.tsx) |
+| `INPUT_CUSTOM_URL` | `CellText` (solo `https://`, `TextCell.isValid`) | `TextCellEditor` |
 | `INPUT_DOCUMENT` | [CellDocument](@components/cells/document/documentCell.tsx) | [DocumentSelectEditor](@components/cells/document/@components/documentSelectInput.tsx) |
 
 Las columnas de día usan siempre el mismo `columnDef.cell`
@@ -231,13 +241,11 @@ Las columnas de día usan siempre el mismo `columnDef.cell`
 que cambian los datos, React remontaría todas las celdas y los editores abiertos
 perderían su estado (p.ej. el paso de receta a ingredientes).
 
-Cada celda usa `isEditing`/`isHighlighted` para su estilo y abre o cierra el modal con las acciones
-(`useTableActions()`: `open(cell, view)`/`close()`). En la de comida,
-[mealEditors.ts](@components/cells/meal/@hooks/mealEditors.ts) lleva la ficha al pasar el ratón, cómo se abre cada
-cosa y la posición de la celda para la ficha de cantidades, y
-[mealChip.tsx](@components/cells/meal/@components/mealChip.tsx) pinta el chip. El modal en sí vive en
-[ModalShell.tsx](../../../../../components/global/ModalShell.tsx) y se renderiza en un portal; cada input usa
-las mismas teclas de guardar/cerrar que la navegación de la tabla
+Cada celda usa `isHighlighted` (y la de comida, `isEditing`, para no enseñar la ficha del ratón) y abre con las
+acciones (`useTableActions()`: `open(cell, view)`); cierra el editor con su `onClose`. La de comida lleva la ficha al
+pasar el ratón y cómo se abre cada cosa, y [mealChip.tsx](@components/cells/meal/@components/mealChip.tsx) pinta el
+chip. El modal en sí vive en [ModalShell.tsx](../../../../../components/global/ModalShell.tsx) y se renderiza en un
+portal; cada input usa las mismas teclas de guardar/cerrar que la navegación de la tabla
 (`saveData`/`exitCell`) para mantener el flujo 100% accesible por teclado.
 
 ## Layout

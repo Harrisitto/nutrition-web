@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import FromDate from "@src/helpers/dates";
 import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
@@ -160,7 +161,15 @@ export class HeaderRow extends Row {
 export interface CellProps<C extends Cell = Cell> {
   cell: C;
   isEditing: boolean;
-  /** Qué está abierto cuando `isEditing`; null: el editor de la celda */
-  view: CellView | null;
   isHighlighted: boolean;
+}
+
+/** Lo que recibe el editor de cada celda: lo monta DayCell mientras la celda está abierta */
+export interface CellEditorProps<C extends Cell = Cell> {
+  cell: C;
+  /** Qué ha abierto la celda; null: su editor */
+  view: CellView | null;
+  /** La celda en la tabla, para lo que se abre junto a ella */
+  cellRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
 }

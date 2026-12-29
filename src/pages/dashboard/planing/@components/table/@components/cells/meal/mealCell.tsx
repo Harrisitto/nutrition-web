@@ -1,34 +1,33 @@
 import { memo } from "react";
 import { Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import MealTypeEditor from "./@components/inputs/mealSelectInput";
-import MealAmountsCard from "./@components/amountsCard";
 import MealHoverCard from "@src/pages/dashboard/planing/@components/shared/hoverCard";
+import { useHoverAnchor } from "@src/pages/dashboard/planing/@components/shared/hooks/hoverAnchor";
 import { cellIconButtonStyle } from "../../../styles";
 import { useTableActions } from "../../../context/actions";
 import ExpandableCell from "../expandableCell";
 import DraggableCell from "../draggableCell";
 import MealChip from "./@components/mealChip";
-import { useMealEditors } from "./@hooks/mealEditors";
 import type { CellProps } from "../@shared/data";
-import { MEAL_VIEWS, type MealCell } from "./data";
+import type { MealCell } from "./data";
 
-const CellMeal = ({ cell, isEditing, view, isHighlighted }: CellProps<MealCell>) => {
+const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
   const { t } = useTranslation();
-  const { close } = useTableActions();
+  const actions = useTableActions();
   const { meal, mealId } = cell;
   const date = cell.day;
-  const isAmountsOpen = view === MEAL_VIEWS.amounts;
-  const {
-    hoverAnchor,
-    showHoverCard,
-    hideHoverCard,
-    cellRef,
-    amountsAnchor,
-    openRecipes,
-    openTypes,
-    openAmounts,
-  } = useMealEditors(cell, isAmountsOpen);
+  // Cantidades de la comida junto a la celda mientras el ratón está encima
+  const { anchor: hoverAnchor, show: showHoverCard, hide: hideHoverCard } = useHoverAnchor();
+  // El clic derecho abre el editor en la lista de tipos; el izquierdo y el teclado, en las recetas del suyo
+  const openRecipes = () => actions.open(cell);
+  const openTypes = () => {
+    hideHoverCard();
+    cell.openTypes(actions);
+  };
+  const openAmounts = () => {
+    hideHoverCard();
+    cell.openAmounts(actions);
+  };
 
   return (
     <>
@@ -42,7 +41,6 @@ const CellMeal = ({ cell, isEditing, view, isHighlighted }: CellProps<MealCell>)
           return (
             <ExpandableCell isExpanded={isExpanded}>
               <div
-                ref={cellRef}
                 className="group relative"
                 onMouseEnter={(e) => {
                   // Con un botón pulsado se está arrastrando una celda (esta u otra): la ficha taparía el destino
@@ -86,15 +84,6 @@ const CellMeal = ({ cell, isEditing, view, isHighlighted }: CellProps<MealCell>)
       </DraggableCell>
 
       {hoverAnchor && !isEditing && <MealHoverCard date={date} mealId={mealId} anchor={hoverAnchor} />}
-
-      {/* Fuera de DraggableCell: los eventos del portal suben por React y arrastrarían la celda */}
-      {isAmountsOpen && amountsAnchor && (
-        <MealAmountsCard cell={cell} anchor={amountsAnchor} onClose={() => close(cell, view)} />
-      )}
-
-      {isEditing && !isAmountsOpen && (
-        <MealTypeEditor cell={cell} startInTypes={view === MEAL_VIEWS.types} onClose={() => close(cell, view)} />
-      )}
     </>
   );
 };
