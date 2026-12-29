@@ -18,8 +18,44 @@ Evento → celda → actions → estado de la tabla o mutación → UI.
    ([hooks/actions.ts](hooks/actions.ts)).
 4. La UI se repinta con los contextos y las queries invalidadas.
 
-Los editores de número y texto ya guardan por las acciones. Los de presets, autogenerar, documento, comidas y el
-lápiz todavía llaman a sus mutaciones por su cuenta: son los siguientes pasos.
+Todos los editores guardan por las acciones menos los de las comidas (tipo, receta, ingredientes y ficha del
+lápiz), que todavía llaman a sus mutaciones por su cuenta: son el siguiente paso. El aviso de error lo da cada hook
+de TanStack (`onError: addMutationError`; al copiar comidas, `useCopyMeal`), así que ni los editores ni los listeners
+lo tratan. Excepción: al generar comidas el hook solo avisa de los errores propios de la RPC (sin historial, sin
+combinación, déficit); el resto lo trata quien llama (`AutoGenerateEditor`, `useSaveTraining`). Los dos flujos:
+
+```
+evento + Cell → actions → mutación (TanStack) → caché → rows → UI      p. ej. guardar, pegar
+evento + Cell → actions → contexto (TableStateContext) → UI            p. ej. flechas, abrir, cerrar
+```
+
+## Añadir una funcionalidad
+
+1. **Evento.** Con una tecla: un `useEffect` en [hooks/events/](hooks/events), y la tecla en
+   `keyboardCommands.tableNavigation` del slice `config` y en los textos es/en. Con un clic: `onClick` en el
+   componente de la celda, sin `useEffect`.
+2. **Acción.** Se declara en [context/actions.ts](context/actions.ts) y se implementa en
+   [hooks/actions.ts](hooks/actions.ts).
+3. **Lo que dependa del tipo de celda** va en un método de su `data.ts` que recibe `actions`.
+
+### Abrir un modal
+
+Si es de una celda, se abre con `actions.open(cell)`:
+
+```
+clic o Enter → actions.open(cell) → editingCellId = cell.id → DayCell pasa isEditing
+             → la celda pinta su editor con onClose={close}
+```
+
+La celda hace `{isEditing && <MiEditor cell={cell} onClose={close} />}`. El editor de recetas va así
+(`MealTypeEditor`).
+
+Si es de varias celdas o se usa también fuera de la tabla, lleva un provider por encima de la tabla y una acción
+propia. Hoy solo el de clonar (`actions.cloneDay` → `requestClone`, `CloneProvider`), que usa también el calendario
+y a veces no se abre.
+
+Límite actual: `open` solo conoce un editor por celda. El clic derecho (tipos) y el lápiz (cantidades) guardan qué
+abrir en [mealEditors.ts](@components/cells/meal/@hooks/mealEditors.ts).
 
 ## Piezas principales
 
@@ -95,7 +131,7 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 | Fila / celda | `data.ts` | Guarda |
 | --- | --- | --- |
 | `PresetRow` / `PresetCell` | [preset](@components/cells/preset/data.ts) | — |
-| `AutoGenerateRow` / `Cell` | [autoGenerate](@components/cells/autoGenerate/data.ts) | — |
+| `AutoGenerateRow` / `AutoGenerateCell` | [autoGenerate](@components/cells/autoGenerate/data.ts) | kcal de entreno, comidas y kcal del día |
 | `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida configurada) | el `PlannedMeal` del día |
 | `TrainingHcRow` / `TrainingHcCell` | [training](@components/cells/training/data.ts) (una fila por hora) | la hora y el array de HC del día |
 | `TrainingKcalRow` / `TrainingKcalCell` | [training](@components/cells/training/data.ts) | kcal planificadas y calculadas |
@@ -130,7 +166,8 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   (mismo id base; si no, aviso de error):
   comida en cualquier comida (`useCopyMeal`), día en día de la fila de presets
   (abre la ventana de clonar, `actions.cloneDay` → `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
-  cualquier hora de HC (`useSaveTraining`, con su ajuste automático), documento,
+  cualquier hora de HC (`useSaveTraining`, con su ajuste automático: si el guardado falla no se reajustan las comidas
+  y, si falla el reajuste, se avisa y el entreno queda guardado), documento,
   y comentarios/eventos/enlace en su misma fila (`useMutatePlaning`). Comidas y días se copian como referencia:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
   no se copia. Lo copiado vive en estado y se pierde al recargar.
@@ -242,8 +279,8 @@ La última fila (`INPUT_DOCUMENT`) adjunta al día uno de los documentos del
 nutricionista. `DocumentRow` guarda el `user_planing.document_id` de cada fecha y
 [cells/document/documentCell.tsx](@components/cells/document/documentCell.tsx) busca el nombre en
 `useFetchMyDocuments`. Al abrirla, [document/@components/documentSelectInput.tsx](@components/cells/document/@components/documentSelectInput.tsx)
-muestra un select con todos sus documentos (más "Limpiar", que lo quita) y hace
-upsert de `document_id` con `useMutatePlaning`. La base de datos
+muestra un select con todos sus documentos (más "Limpiar", que lo quita) y guarda
+con `DocumentCell.save` (`actions.savePlaning`, upsert de `document_id`), igual que al pegar. La base de datos
 (`tr_protect_user_planing_document`) solo deja adjuntar documentos propios a
 clientes propios con suscripción activa.
 

@@ -17,6 +17,7 @@ import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingr
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { useRaceTotalsByDate } from "@src/services/tanstack/user/races";
+import { kcalByDate } from "@src/helpers/nutrition";
 import { setSelectedDay } from "@src/store/slices/config/store";
 import type { TableRowKey } from "@src/store/slices/config/store";
 import useAppNavigation from "@src/hooks/navigation";
@@ -27,7 +28,7 @@ const MIN_TRAINING_HC_ROWS = 2;
 type PlanningDay = NonNullable<ReturnType<typeof useFetchPlanning>["data"]>[number];
 
 // Fecha ("YYYY-MM-DD") -> esa columna del día
-const byDate = <K extends "comment" | "event" | "custom_url" | "document_id">(
+const byDate = <K extends "comment" | "event" | "custom_url" | "document_id" | "training_kcal">(
   days: PlanningDay[] | undefined,
   column: K,
 ) => new Map<string, PlanningDay[K]>(days?.map((day) => [day.date, day[column]]));
@@ -115,8 +116,13 @@ const useTableRows = () => {
   }, [t]);
 
   const createAutoGenerateRow = useMemo(() => {
-    return new AutoGenerateRow(t("data:dashboardTable.autoGenerate.header"));
-  }, [t]);
+    return new AutoGenerateRow({
+      label: t("data:dashboardTable.autoGenerate.header"),
+      trainingKcal: byDate(planingQuery.data, "training_kcal"),
+      meals: userMeals.data ?? [],
+      kcal: kcalByDate(mealMacros.data ?? [], (meal) => Number(meal.kcal ?? 0)),
+    });
+  }, [planingQuery.data, userMeals.data, mealMacros.data, t]);
 
   const createCommentsRow = useMemo(() => {
     return new TextRow({

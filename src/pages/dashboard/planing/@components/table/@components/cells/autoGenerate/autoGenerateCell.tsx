@@ -10,11 +10,11 @@ import {
 import { useTableActions } from "../../../context/actions";
 import ExpandableCell from "../expandableCell";
 import type { CellProps } from "../@shared/data";
+import type { AutoGenerateCell } from "./data";
 
-const CellAutoGenerate = ({ cell, isEditing, isHighlighted }: CellProps) => {
+const CellAutoGenerate = ({ cell, isEditing, isHighlighted }: CellProps<AutoGenerateCell>) => {
   const { t } = useTranslation();
   const { open, close } = useTableActions();
-  const date = cell.day;
 
   return (
     <>
@@ -30,7 +30,7 @@ const CellAutoGenerate = ({ cell, isEditing, isHighlighted }: CellProps) => {
         </button>
       </ExpandableCell>
 
-      {isEditing && <AutoGenerateEditor date={date} onClose={close} />}
+      {isEditing && <AutoGenerateEditor cell={cell} onClose={close} />}
     </>
   );
 };

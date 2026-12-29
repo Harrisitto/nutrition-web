@@ -5,13 +5,11 @@ import useForm from "@src/hooks/form";
 import useField from "@src/hooks/form/useField";
 import type { Form } from "@src/hooks/form/class";
 import { defineField, type FormValues } from "@src/hooks/form/types";
-import type FromDate from "@src/helpers/dates";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
-import { useFetchPlanning } from "@src/services/tanstack/user/planing";
-import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
-import { useFetchMealMacrosForDateRange } from "@src/services/tanstack/user/macros";
-import { parseGenerateError, useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
+import { parseGenerateError } from "@src/services/tanstack/user/generate";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
+import { useTableActions } from "../../../../context/actions";
+import type { AutoGenerateCell } from "../data";
 
 // Un campo por comida, con su id: todas marcadas al abrir
 const mealField = (meal: { id: number }) =>
@@ -35,18 +33,15 @@ const MealCheckbox = ({ form, mealId }: { form: Form<MealsConfig>; mealId: numbe
 };
 
 interface AutoGenerateEditorProps {
-  date: FromDate;
+  cell: AutoGenerateCell;
   onClose: () => void;
 }
 
-const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
+const AutoGenerateEditor = ({ cell, onClose }: AutoGenerateEditorProps) => {
   const { t } = useTranslation();
   const mealsQuery = useFetchMeals();
-  const planingQuery = useFetchPlanning();
-  const userMeals = useFetchPlaningMealsForDate();
-  // Misma semana que userMeals y que la tabla: comparten caché
-  const mealMacros = useFetchMealMacrosForDateRange();
-  const generate = useGeneratePlaningDay();
+  const actions = useTableActions();
+  const [isPending, setIsPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const meals = useMemo(() => mealsQuery.data ?? [], [mealsQuery.data]);
@@ -58,22 +53,6 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
   );
   const { form, derivedState: selectedIds } = useForm({ config, calculateDerivedState: getSelectedIds });
 
-  const day = useMemo(
-    () => planingQuery.data?.find((el) => el.date === date.save()),
-    [planingQuery.data, date],
-  );
-
-  const dayMeals = useMemo(
-    () => (userMeals.data ?? []).filter((meal) => meal.date === date.save()),
-    [userMeals.data, date],
-  );
-
-  // Kcal de la base de datos (receta y adicionales), como la celda y el total del día
-  const currentKcal = (mealMacros.data ?? [])
-    .filter((meal) => meal.date === date.save())
-    .reduce((acc, meal) => acc + Number(meal.kcal ?? 0), 0);
-
-
   const isReady = !!mealsQuery.data;
 
   const setAll = (isSelected: boolean) => meals.forEach(({ id }) => form.requestUpdate(`${id}`, isSelected));
@@ -82,24 +61,13 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
     if (selectedIds.size === 0) return;
     setMessage(null);
 
-    // Macros pautadas antes de generar, para saber si la RPC llegó a cambiar algo.
-    const macrosKey = (meal: { carbs: number | null; protein: number | null; fat: number | null }) =>
-      `${meal.carbs}/${meal.protein}/${meal.fat}`;
-    const previousMacros = new Map(
-      dayMeals.map((meal) => [meal.meal_id, macrosKey(meal)]),
-    );
-
+    setIsPending(true);
     try {
-      const result = await generate.mutateAsync({
-        date,
-        mealIds: Array.from(selectedIds),
-        trainingKcal: day?.training_kcal ?? 0,
-      });
+      const result = await cell.generate(Array.from(selectedIds), actions);
 
-      // Una comida seleccionada que sigue sin fila no tenía historial o el objetivo no la necesitaba.
-      const resultIds = new Set(result.map((meal) => meal.meal_id));
+      const missingIds = new Set(result.missingIds);
       const missing = meals
-        .filter((meal) => selectedIds.has(meal.id) && !resultIds.has(meal.id))
+        .filter((meal) => missingIds.has(meal.id))
         .map((meal) => String(meal.name));
       if (missing.length) {
         setMessage(
@@ -110,10 +78,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
         return;
       }
 
-      const hasChanges = result.some(
-        (meal) => previousMacros.get(meal.meal_id) !== macrosKey(meal),
-      );
-      if (!hasChanges) {
+      if (!result.hasChanges) {
         setMessage(t("data:dashboardTable.autoGenerate.noChanges"));
         return;
       }
@@ -123,12 +88,14 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
       if (parseGenerateError(error)) return;
       console.error("Error generating day:", error);
       setMessage(t("data:dashboardTable.autoGenerate.error"));
+    } finally {
+      setIsPending(false);
     }
   };
 
   return (
     <ModalShell
-      title={`${t("data:dashboardTable.autoGenerate.title")} (${date.save()})`}
+      title={`${t("data:dashboardTable.autoGenerate.title")} (${cell.date})`}
       onClose={onClose}
     >
       <div className="space-y-3">
@@ -145,7 +112,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
             <div className="rounded-lg bg-fade-green/10 px-3 py-2 text-xs font-semibold text-dark-green">
               <span>
                 {t("data:dashboardTable.autoGenerate.current")}:{" "}
-                {Math.round(currentKcal)} kcal
+                {Math.round(cell.kcal)} kcal
               </span>
             </div>
 
@@ -173,7 +140,7 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
 
             <ul className="max-h-72 space-y-1 overflow-y-auto">
               {meals.map((meal) => {
-                const current = dayMeals.find((m) => m.meal_id === meal.id);
+                const current = cell.meals.find((m) => m.meal_id === meal.id);
                 return (
                   <li key={meal.id}>
                     <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-fade-green/10">
@@ -211,11 +178,11 @@ const AutoGenerateEditor = ({ date, onClose }: AutoGenerateEditorProps) => {
           <button
             type="button"
             autoFocus
-            disabled={!isReady || selectedIds.size === 0 || generate.isPending}
+            disabled={!isReady || selectedIds.size === 0 || isPending}
             onClick={handleGenerate}
             className={confirmButtonStyle}
           >
-            {generate.isPending
+            {isPending
               ? t("data:dashboardTable.autoGenerate.generating")
               : t("data:dashboardTable.autoGenerate.confirm")}
           </button>

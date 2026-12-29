@@ -1,28 +1,25 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { DocumentTypeIcon } from "@src/components/global/DocumentTypeIcon";
-import type FromDate from "@src/helpers/dates";
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
-import { useMutatePlaning } from "@src/services/tanstack/user/planing";
-import { useNotification } from "@src/store/slices/notification/hook";
 import SelectEditor from "../../../inputs/default/selectInput";
+import { useTableActions } from "../../../../context/actions";
+import type { DocumentCell } from "../data";
 
 const CLEAR_DOCUMENT_OPTION = "__clear_document__";
 
 type DocumentOption = { id: string; name: string; document_type?: string };
 
 interface Props {
-  date: FromDate;
-  currentDocumentId: string | null;
+  cell: DocumentCell;
   onClose: () => void;
 }
 
-/** Elige uno de los documentos del nutricionista y lo adjunta al día (user_planning_days.document_id) */
-const DocumentSelectEditor = ({ date, currentDocumentId, onClose }: Props) => {
+/** Elige uno de los documentos del nutricionista y lo adjunta al día de la celda (`DocumentCell.save`) */
+const DocumentSelectEditor = ({ cell, onClose }: Props) => {
   const { t } = useTranslation();
   const documentsQuery = useFetchMyDocuments();
-  const upsertPlaning = useMutatePlaning();
-  const { addMutationError } = useNotification();
+  const actions = useTableActions();
 
   const clearOption = useMemo<DocumentOption>(
     () => ({ id: CLEAR_DOCUMENT_OPTION, name: t("system:messages.clear") }),
@@ -35,16 +32,10 @@ const DocumentSelectEditor = ({ date, currentDocumentId, onClose }: Props) => {
   );
 
   const initialValue =
-    options.find((option) => option.id === currentDocumentId) ?? clearOption;
+    options.find((option) => option.id === cell.documentId) ?? clearOption;
 
   const handleSave = (selected: DocumentOption) => {
-    const documentId = selected.id === CLEAR_DOCUMENT_OPTION ? null : selected.id;
-    if (documentId !== currentDocumentId) {
-      upsertPlaning.mutate(
-        { date, document_id: documentId },
-        { onError: () => addMutationError() },
-      );
-    }
+    cell.save(selected.id === CLEAR_DOCUMENT_OPTION ? null : selected.id, actions);
     onClose();
   };
 

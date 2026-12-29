@@ -73,9 +73,7 @@ const MealTypeForm = ({
     forDate: date,
   });
 
-  const deleteMeal = useDeletePlaningMeal({
-    forDate: date
-  });
+  const deleteMeal = useDeletePlaningMeal();
 
   const saveIngredients = useSaveMealIngredients();
 
@@ -202,7 +200,7 @@ const MealTypeForm = ({
         // Se guarda recortado y vacío es NULL
         hasCommentChanges={recipeComment.trim() !== (currentMeal?.recipe_comment ?? "").trim()}
         onSave={(recipeId, isFixed, changes) => saveMeal(recipeOption, recipeId, isFixed, changes)}
-        onClear={currentMeal && (() => deleteMeal.mutateAsync(mealId).finally(onClose))}
+        onClear={currentMeal && (() => deleteMeal.mutateAsync({ date, mealId }).catch(() => {}).finally(onClose))}
         onChangeType={() => setRecipeOption(null)}
         onClose={onClose}
       />

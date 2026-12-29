@@ -18,7 +18,6 @@ const CellDocument = ({ cell, isEditing, isHighlighted }: CellProps<DocumentCell
   const { t } = useTranslation();
   const { open, close } = useTableActions();
   const { documentId } = cell;
-  const date = cell.day;
   // Misma query que el selector: la caché la comparten todas las celdas de la fila
   const { data: documents } = useFetchMyDocuments();
   const document = documentId
@@ -49,11 +48,7 @@ const CellDocument = ({ cell, isEditing, isHighlighted }: CellProps<DocumentCell
       </ExpandableCell>
 
       {isEditing && (
-        <DocumentSelectEditor
-          date={date}
-          currentDocumentId={documentId}
-          onClose={close}
-        />
+        <DocumentSelectEditor cell={cell} onClose={close} />
       )}
     </>
   );

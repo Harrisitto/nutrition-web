@@ -1,8 +1,10 @@
 import { useCallback, useMemo } from "react";
 import FromDate from "@src/helpers/dates";
+import { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { TableActions } from "../context/actions";
 import { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
+import { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import { useSaveTraining } from "../@components/cells/training/@hooks/training";
 import { useClone } from "../../cloneDialog/context/cloneContext";
 
@@ -15,8 +17,11 @@ export const useTableActionsValue = ({
   const { copyMeal } = useCopyMeal();
   // Con el ajuste automatico activo tambien reajustan las comidas del dia
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
+  // `mutate` y no `mutateAsync`: nadie espera el resultado y el error ya lo avisa la mutación
+  const { mutate: savePlaning } = useMutatePlaning();
+  const { applyPreset, clearDay } = useApplyPreset();
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado
-  const { mutateAsync: savePlaning } = useMutatePlaning();
+  const { mutateAsync: generateDay } = useGeneratePlaningDay();
 
   const { requestClone } = useClone();
   const cloneDay = useCallback<TableActions["cloneDay"]>(
@@ -42,7 +47,22 @@ export const useTableActionsValue = ({
       savePlaning,
       saveTrainingKcal,
       saveTrainingHc,
+      applyPreset,
+      clearDay,
+      generateDay,
     }),
-    [open, close, move, cloneDay, copyMeal, savePlaning, saveTrainingKcal, saveTrainingHc],
+    [
+      open,
+      close,
+      move,
+      cloneDay,
+      copyMeal,
+      savePlaning,
+      saveTrainingKcal,
+      saveTrainingHc,
+      applyPreset,
+      clearDay,
+      generateDay,
+    ],
   );
 };

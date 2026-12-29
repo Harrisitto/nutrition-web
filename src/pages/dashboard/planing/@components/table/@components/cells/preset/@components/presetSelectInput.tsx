@@ -1,11 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import SelectEditor from "../../../inputs/default/selectInput";
-import { Macros } from "@src/helpers/macros";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
-import { useDeletePlaningMeal, useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
-import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
-import type FromDate from "@src/helpers/dates";
+import { useTableActions } from "../../../../context/actions";
+import type { PresetCell } from "../data";
 
 const CLEAR_PRESET_OPTION = "__clear_preset__";
 
@@ -18,24 +16,14 @@ type PresetOption =
   | NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
 interface PresetDayEditorProps {
-  date: FromDate;
+  cell: PresetCell;
   onClose: () => void;
 }
 
-const PresetDayEditor = ({ onClose, date }: PresetDayEditorProps) => {
+const PresetDayEditor = ({ cell, onClose }: PresetDayEditorProps) => {
   const { t } = useTranslation();
   const presetQuery = useFetchPresets();
-  
-  const deleteMeals = useDeletePlaningMeal({
-    forDate: date,
-  });
-  const deletePlaning = useDeletePlaning({
-    forDate: date,
-  });
-  const upsertMeals = useMutatePlaningMeals({
-    forDate: date,
-  });
-  const upsertPlaning = useMutatePlaning();
+  const actions = useTableActions();
 
   // Memoización para mantener la estabilidad de referencia de initialValue/clearOption
   const clearOption = useMemo(
@@ -54,10 +42,7 @@ const PresetDayEditor = ({ onClose, date }: PresetDayEditorProps) => {
 
   const handleSave = (selected: PresetOption) => {
     if (selected.id === CLEAR_PRESET_OPTION) {
-      Promise.all([
-        deleteMeals.mutateAsync(undefined),
-        deletePlaning.mutateAsync(),
-      ]).finally(onClose);
+      cell.clear(actions).then(onClose);
       return;
     }
 
@@ -68,17 +53,7 @@ const PresetDayEditor = ({ onClose, date }: PresetDayEditorProps) => {
       return;
     }
 
-    Promise.all([
-      upsertMeals.mutateAsync(selectedPreset.meals.map((meal) => ({
-        meal_id: meal.meal.id,
-        target: Macros.ofType(meal.type),
-      }))),
-      upsertPlaning.mutateAsync({
-        date,
-        comment: selectedPreset.comment ?? "",
-        training_hc: selectedPreset.training_hc,
-      }),
-    ]).finally(onClose);
+    cell.apply(selectedPreset, actions).then(onClose);
   };
 
   return (

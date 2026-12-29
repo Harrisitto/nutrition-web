@@ -161,6 +161,7 @@ export const useMutatePlaning = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const languageCode = useLanguageCode();
   const queryClient = useQueryClient();
+  const { addMutationError } = useNotification();
 
   const weekQueryKey = (date: FromDate) => {
     const { start, end } = date.weekRange();
@@ -231,7 +232,9 @@ export const useMutatePlaning = () => {
       );
       return { queryKey, previous };
     },
-    onError: (_error, _variables, context) => {
+    // El aviso va aquí para que salga guarde quien guarde (editores, pegar, presets)
+    onError: (error, _variables, context) => {
+      addMutationError(error);
       if (!context?.previous) return;
       queryClient.setQueryData<PlanningData>(context.queryKey, context.previous);
     },
@@ -258,18 +261,15 @@ export const useMutatePlaning = () => {
   return mutation;
 };
 
-export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
-  const d = useAppSelector((state) => state.config.selectedDay);
-  const safeDate = forDate ?? new FromDate(d);
+export const useDeletePlaning = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const { addErrorIcon } = useNotification();
+  const { addMutationError } = useNotification();
   const queryClient = useQueryClient();
   const languageCode = useLanguageCode();
   
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (date: FromDate) => {
       if (!userId) throw new Error("User ID is required to delete a planing");
-      const targetDate = safeDate.save();
 
       // Un día se identifica por (client_id, date). Sin `.single()`: limpiar un día sin
       // fila guardada debe ser un no-op, no un error. Borrar el día borra sus comidas y
@@ -277,15 +277,14 @@ export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
       const { error: existingPlaningError } = await supabase
         .from("user_planning_days")
         .delete()
-        .eq("date", targetDate)
+        .eq("date", date.save())
         .eq("client_id", userId);
 
       if (existingPlaningError) throw existingPlaningError;
-      return { date: targetDate };
     },
-    onSuccess: ({ date }) => {
+    onSuccess: (_data, date) => {
       invalidateMacros(userId);
-      const { start, end } = safeDate.weekRange();
+      const { start, end } = date.weekRange();
       queryClient.setQueryData<PlanningData>(
         queryKeys({
           userId,
@@ -293,13 +292,13 @@ export const useDeletePlaning = ({ forDate }: { forDate?: FromDate } = {}) => {
         }).user.planing(start, end),
         (oldData) => {
           if (!oldData) return oldData;
-          return oldData.filter((day) => day.date !== date);
+          return oldData.filter((day) => day.date !== date.save());
         },
       );
     },
     onError: (error) => {
       console.error("Error deleting planing:", error);
-      addErrorIcon();
+      addMutationError(error);
     },
   });
 

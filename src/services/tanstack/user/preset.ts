@@ -12,7 +12,7 @@ import { useGetAuthSession } from "../auth/get";
  * clientes). nutri_id lo pone la base de datos y no cambia. El nombre es único por cliente (23505).
  */
 
-type Preset = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
+export type Preset = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
 const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
     return `*,

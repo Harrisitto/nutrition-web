@@ -41,10 +41,15 @@ export class DocumentCell extends Cell {
     return this.documentId ? this.row.nameOf(this.documentId) : "";
   }
 
+  /** Adjunta el documento al día (null lo quita); si ya es el que tiene, no guarda */
+  save(documentId: string | null, actions: TableActions) {
+    if (documentId === this.documentId) return;
+    actions.savePlaning({ date: this.day, document_id: documentId });
+  }
+
   override copyTo(targets: Cell[], actions: TableActions) {
     for (const target of targets) {
-      if (!(target instanceof DocumentCell)) continue;
-      actions.savePlaning({ date: target.day, document_id: this.documentId });
+      if (target instanceof DocumentCell) target.save(this.documentId, actions);
     }
   }
 }

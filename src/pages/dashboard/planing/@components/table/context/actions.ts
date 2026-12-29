@@ -1,7 +1,9 @@
 import { createContext, useContext } from "react";
+import type { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 import type { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { Cell } from "../@components/cells/@shared/data";
 import type { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
+import type { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import type { useSaveTraining } from "../@components/cells/training/@hooks/training";
 
 /** Lo que se puede hacer con las celdas. No cambia al mover la selección */
@@ -14,9 +16,15 @@ export interface TableActions {
   copyMeal: ReturnType<typeof useCopyMeal>["copyMeal"];
   /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay(clone: { from: string; to: string[] }): void;
-  savePlaning: ReturnType<typeof useMutatePlaning>["mutateAsync"];
+  savePlaning: ReturnType<typeof useMutatePlaning>["mutate"];
   saveTrainingKcal: ReturnType<typeof useSaveTraining>["saveTrainingKcal"];
   saveTrainingHc: ReturnType<typeof useSaveTraining>["saveTrainingHc"];
+  /** Pone un día predefinido en la fecha */
+  applyPreset: ReturnType<typeof useApplyPreset>["applyPreset"];
+  /** Borra todo lo planificado en el día */
+  clearDay: ReturnType<typeof useApplyPreset>["clearDay"];
+  /** Genera las comidas de un día; rechaza si la RPC falla */
+  generateDay: ReturnType<typeof useGeneratePlaningDay>["mutateAsync"];
 }
 
 export const TableActionsContext = createContext<TableActions | null>(null);

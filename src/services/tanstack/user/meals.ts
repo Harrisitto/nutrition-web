@@ -339,7 +339,8 @@ export const useMutatePlaningMeals = ({
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
-      const { start, end } = mealsWeekRange(safeDate);
+      // De las filas guardadas y no de `safeDate`: sin `forDate` puede haber cambiado de semana mientras guardaba
+      const { start, end } = mealsWeekRange(new FromDate(data[0].date ?? safeDate));
       queryClient.setQueryData(
         queryKeys({
           userId,
@@ -362,21 +363,16 @@ export const useMutatePlaningMeals = ({
   return mutation;
 }
 
-export const useDeletePlaningMeal = ({
-  forDate,
-}: {
-  forDate?: FromDate;
-} = {}) => {
+export const useDeletePlaningMeal = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const d = useAppSelector((state) => state.config.selectedDay);
   const language = useLanguageCode();
   const queryClient = useQueryClient();
   const refreshClientOrder = useRefreshClientOrder();
-
-  const safeDate = forDate ?? new FromDate(d);
+  const { addMutationError } = useNotification();
 
   const mutation = useMutation({
-    mutationFn: async (mealId: number | undefined) => {
+    // Sin `mealId`, todas las comidas del día
+    mutationFn: async ({ date, mealId }: { date: FromDate; mealId?: number }) => {
       if (!userId) {
         throw new Error("User ID is required to delete a meal.");
       }
@@ -386,13 +382,15 @@ export const useDeletePlaningMeal = ({
         .from(TABLE_NAME)
         .delete()
         .eq("client_id", userId)
-        .eq("date", safeDate.save());
+        .eq("date", date.save());
       if (mealId !== undefined) query = query.eq("meal_id", mealId);
       const { data, error } = await query.select("date, meal_id");
-      if (error) throw new Error(error.message);
+      // El error tal cual: addMutationError lee su code
+      if (error) throw error;
       return data;
     },
-    onSuccess: (data) => {
+    onError: addMutationError,
+    onSuccess: (data, variables) => {
       invalidateMacros(userId);
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
@@ -400,7 +398,7 @@ export const useDeletePlaningMeal = ({
       if (!data) return;
       // La clave era (día, día) y la query guarda por (lunes, domingo): el
       // borrado nunca llegaba a tocar la caché que lee la tabla.
-      const { start, end } = mealsWeekRange(safeDate);
+      const { start, end } = mealsWeekRange(variables.date);
       queryClient.setQueryData(
         queryKeys({
           userId,
