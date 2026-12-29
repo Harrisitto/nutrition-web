@@ -48,11 +48,13 @@ export class MealCell extends Cell {
   }
 
   // La RPC copia lo que haya en ese momento en el origen: tipo, receta, comentario e ingredientes
-  override paste(from: Cell, actions: TableActions) {
-    if (!(from instanceof MealCell)) return;
+  // Todos los destinos en una llamada: una sola mutación y un solo aviso
+  override copyTo(targets: Cell[], actions: TableActions) {
     actions.copyMeal({
-      from: { date: from.date, mealId: from.mealId },
-      to: [{ date: this.date, mealId: this.mealId }],
+      from: { date: this.date, mealId: this.mealId },
+      to: targets
+        .filter((target) => target instanceof MealCell)
+        .map(({ date, mealId }) => ({ date, mealId })),
     });
   }
 }

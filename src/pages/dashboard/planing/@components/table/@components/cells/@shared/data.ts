@@ -116,9 +116,13 @@ export class Cell {
     return this.row.getRowId() === from.row.getRowId();
   }
 
-  // Los parámetros son para las subclases, que sí pegan
+  /**
+   * Copia lo de esta celda (el origen) en `targets`, que ya pasan `accepts(this)`. Lo decide el origen para
+   * que varias copias puedan ir en una sola llamada
+   */
+  // Los parámetros son para las subclases, que sí copian
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  paste(_from: Cell, _actions: TableActions): void {}
+  copyTo(_targets: Cell[], _actions: TableActions): void {}
 }
 
 /** Celda con un valor en texto: se copia y sale en `text` */

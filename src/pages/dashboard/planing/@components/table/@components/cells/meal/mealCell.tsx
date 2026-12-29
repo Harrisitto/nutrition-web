@@ -34,10 +34,7 @@ const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
   return (
     <>
       {/* Arrastrar la comida sobre otra celda la copia allí (ver @hooks/copyMeal.ts) */}
-      <DraggableCell
-        data={{ kind: "meal", date: cell.date, mealId }}
-        canDrag={!!meal}
-      >
+      <DraggableCell cell={cell}>
         {({ isDragging }) => {
           // Detalle visible con hover o con la celda seleccionada, nunca mientras se arrastra:
           // la celda sigue al puntero y se expandiría encima del destino

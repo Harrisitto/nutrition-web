@@ -41,8 +41,10 @@ export class DocumentCell extends Cell {
     return this.documentId ? this.row.nameOf(this.documentId) : "";
   }
 
-  override paste(from: Cell, actions: TableActions) {
-    if (!(from instanceof DocumentCell)) return;
-    actions.savePlaning({ date: this.day, document_id: from.documentId });
+  override copyTo(targets: Cell[], actions: TableActions) {
+    for (const target of targets) {
+      if (!(target instanceof DocumentCell)) continue;
+      actions.savePlaning({ date: target.day, document_id: this.documentId });
+    }
   }
 }

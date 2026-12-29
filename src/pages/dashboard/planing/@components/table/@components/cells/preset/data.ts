@@ -18,7 +18,10 @@ export class PresetCell extends Cell {
   }
 
   // Día en día: clona todas sus comidas
-  override paste(from: Cell, actions: TableActions) {
-    if (from instanceof PresetCell) actions.cloneDay({ from: from.date, to: [this.date] });
+  override copyTo(targets: Cell[], actions: TableActions) {
+    actions.cloneDay({
+      from: this.date,
+      to: targets.filter((target) => target instanceof PresetCell).map((target) => target.date),
+    });
   }
 }

@@ -21,7 +21,7 @@ interface ClipboardBadgeProps {
 type Position = { left: number; top: number };
 
 /**
- * Lo copiado con la tecla `copyCell` (ver hooks/clipboard.ts): día, fila y valor (`Cell.text`).
+ * Lo copiado con la tecla `copyCell` (ver hooks/events/clipboard.ts): día, fila y valor (`Cell.text`).
  * Sigue a la celda seleccionada, pegado encima de su esquina superior izquierda, y no recibe el ratón
  * (`pointer-events-none`) para no tapar clicks. Verde si se puede pegar ahí; apagado si no. La tecla de salir lo vacía
  */

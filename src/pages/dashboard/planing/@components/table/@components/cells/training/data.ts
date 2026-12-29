@@ -5,8 +5,11 @@ import { Cell, Row, ValueCell } from "../@shared/data";
 export abstract class NumericCell extends ValueCell {
   abstract save(value: number, actions: TableActions): void;
 
-  override paste(from: Cell, actions: TableActions) {
-    if (from instanceof NumericCell) this.save(Number(from.value) || 0, actions);
+  // Guarda cada destino: es el que sabe dónde va su número
+  override copyTo(targets: Cell[], actions: TableActions) {
+    for (const target of targets) {
+      if (target instanceof NumericCell) target.save(Number(this.value) || 0, actions);
+    }
   }
 }
 

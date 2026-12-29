@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { isShortcutEvent, matchesCommand } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
-import type { Cell } from "../@components/cells/@shared/data";
-import type { TableActions } from "../context/actions";
+import type { Cell } from "../../@components/cells/@shared/data";
+import type { TableActions } from "../../context/actions";
 
 /**
  * Copiar (tecla `copyCell`, por defecto "c") y pegar (`pasteCell`, por defecto "v") la celda resaltada por la
- * navegación de teclado. Qué se copia y cómo se pega lo dice cada `Cell` (`canCopy`, `accepts`, `paste`)
+ * navegación de teclado. Qué se copia y cómo se pega lo dice cada `Cell` (`canCopy`, `accepts`, `copyTo`)
  */
 const useCellClipboard = ({
   selectedCell,
@@ -54,8 +54,8 @@ const useCellClipboard = ({
         addNotification({ type: "error", message: "data:dashboardTable.actions.cannotPasteHere" });
         return;
       }
-      // Sobre la misma celda, useCopyMeal y requestDayClone ya no hacen nada
-      selectedCell.paste(copied, actions);
+      // Sobre la misma celda, copyMeal y cloneDay ya no hacen nada
+      copied.copyTo([selectedCell], actions);
     };
 
     window.addEventListener("keydown", handleKeyDown);

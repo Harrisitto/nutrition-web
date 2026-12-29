@@ -60,7 +60,10 @@ export class TextCell extends ValueCell {
     }
   }
 
-  override paste(from: Cell, actions: TableActions) {
-    if (from instanceof TextCell) this.save(from.value, actions);
+  // Guarda cada destino: es el que sabe en qué columna
+  override copyTo(targets: Cell[], actions: TableActions) {
+    for (const target of targets) {
+      if (target instanceof TextCell) target.save(this.value, actions);
+    }
   }
 }

@@ -6,11 +6,28 @@ entrenamiento, kcal de entrenamiento, carreras y comentarios/eventos/enlace y el
 la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta desde [index.tsx](index.tsx) como
 `WeeklyMeals`.
 
+## Flujo
+
+Evento → celda → actions → estado de la tabla o mutación → UI.
+
+1. Los listeners ([hooks/events/](hooks/events)) solo encuentran la `Cell`: la seleccionada (teclado) o las del
+   arrastre. No saben de tipos de fila, índices ni base de datos.
+2. Llaman a un método de la celda (`copyTo`, `accepts`, `canCopy`) o a una acción (`open`, `close`, `move`).
+3. Las acciones ([context/actions.ts](context/actions.ts)) cambian el estado de la tabla
+   ([hooks/selection.ts](hooks/selection.ts)) o lanzan una mutación de TanStack Query
+   ([hooks/actions.ts](hooks/actions.ts)).
+4. La UI se repinta con los contextos y las queries invalidadas.
+
+Los editores de número y texto ya guardan por las acciones. Los de presets, autogenerar, documento, comidas y el
+lápiz todavía llaman a sus mutaciones por su cuenta: son los siguientes pasos.
+
 ## Piezas principales
 
-- **[index.tsx](index.tsx)** — componente raíz. Junta filas + columnas en una
-  instancia de `@tanstack/react-table`, guarda el estado de selección/edición
-  y renderiza el `<table>`.
+- **[index.tsx](index.tsx)** — componente raíz. Solo compone: filas y columnas en una
+  instancia de `@tanstack/react-table`, selección, acciones, contextos, listeners,
+  autoscroll y el `<table>`.
+- **[hooks/selection.ts](hooks/selection.ts)** — `useCellSelection`: la celda resaltada y la que tiene el editor
+  abierto (`open`, `close`, `move`).
 - **[hooks/rows.ts](hooks/rows.ts)** — construye el array de `Row` (una
   entrada por fila) a partir de varias queries de TanStack Query (planning,
   meals, meals del usuario, sus ingredientes, macros de cada comida y carreras de la semana). Las comidas salen como
@@ -27,10 +44,12 @@ la barra de totales del día (kcal, balance y macros; ver más abajo). Se monta 
   `react-table`: una columna fija de etiqueta (`rowLabel`) y una por cada día
   de la semana, todas con la misma celda
   ([cells/dayCell.tsx](@components/cells/dayCell.tsx)).
-- **[hooks/navigation.ts](hooks/navigation.ts)** — navegación por teclado
+- **[hooks/events/navigation.ts](hooks/events/navigation.ts)** — navegación por teclado
   (flechas para mover la selección, Enter para abrir el editor, Escape para
   cerrarlo). Las teclas son configurables vía Redux
   (`state.config.keyboardCommands.tableNavigation`).
+- **[hooks/events/clipboard.ts](hooks/events/clipboard.ts)** — copiar y pegar por teclado.
+- **[hooks/events/drag.ts](hooks/events/drag.ts)** — arrastrar una celda sobre otra para copiarla.
 - **[cells/@shared/data.ts](@components/cells/@shared/data.ts)** — `ALL_IDS`, las clases base `Row` (la semana) y
   `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección) y `CellProps`.
 - **[@components/cells/](@components/cells)** — una carpeta por tipo de fila (`preset`, `autoGenerate`, `meal`,
@@ -57,7 +76,7 @@ La semana vive en la fila (`Row`) y el día en la celda (`Cell`, `row.cell(date)
 - `isEditable` — si la fila se puede editar o abrir: todas menos las cabeceras (`!isFullWidth`), que la
   navegación salta.
 - `onAction` (opcional) — filas que no abren editor: abrir la celda (click o Enter) ejecuta `onAction(date)` en vez
-  de marcarla como `editingCell`. La fila de carreras lo usa para fijar el día y navegar a `APP_ROUTES.RACES`.
+  de marcarla como `editingCellId`. La fila de carreras lo usa para fijar el día y navegar a `APP_ROUTES.RACES`.
 - `isFullWidth` — `true` para filas de cabecera de sección (ocupan todo el
   ancho, sin columnas de día).
 - `getCellId(date)` — id estable de celda (`Cell.id`), usado para saber qué
@@ -69,7 +88,8 @@ La semana vive en la fila (`Row`) y el día en la celda (`Cell`, `row.cell(date)
 
 `row.cell(date)` crea una sola `Cell` por fecha (cada subclase implementa `createCell`), así `memo` evita repintar
 las celdas que no cambian. Cada `Cell` guarda el valor de su día y dice si se puede copiar (`canCopy`), su texto
-corto (`text`), qué acepta al pegar (`accepts`) y cómo (`paste(from, actions)`): las clases no pueden usar hooks, así
+corto (`text`), qué es compatible (`accepts`) y cómo se copia en otras (`copyTo(targets, actions)`, en la celda de
+origen): las clases no pueden usar hooks, así
 que reciben las acciones. Por defecto no se copia ni se pega.
 
 | Fila / celda | `data.ts` | Guarda |
@@ -85,16 +105,16 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 
 ## Selección, edición y navegación por teclado
 
-`index.tsx` mantiene dos estados:
+[hooks/selection.ts](hooks/selection.ts) mantiene dos estados:
 
 - `selection: { row, col }` — índice de fila (dentro de `editableRows`, es
   decir, solo filas con `isEditable`) y de columna (índice de día, 0–6)
   resaltados actualmente.
-- `editingCell: string | null` — `Cell.id` de la celda que tiene su editor
+- `editingCellId: string | null` — `Cell.id` de la celda que tiene su editor
   modal abierto, o `null`.
 
 `useKeyboardNavigation` escucha `keydown` a nivel de `window` y traduce las
-teclas configuradas en cambios de `selection`/`editingCell`:
+teclas configuradas en las acciones `move`, `open` y `close`:
 
 - Flechas → mueven `row`/`col` (con wrap-around circular).
 - Tecla de selección (Enter por defecto) → abre el editor de la celda
@@ -102,14 +122,14 @@ teclas configuradas en cambios de `selection`/`editingCell`:
 - Tecla de salida (Escape por defecto) → cierra el editor sin mover la
   selección.
 - Copiar (`copyCell`, "c" por defecto) y pegar (`pasteCell`, "v" por defecto)
-  → [hooks/clipboard.ts](hooks/clipboard.ts), sobre la celda resaltada y con el
+  → [hooks/events/clipboard.ts](hooks/events/clipboard.ts), sobre la celda resaltada y con el
   editor cerrado. No actúan con Ctrl/Cmd/Alt ni escribiendo en un campo. Se
   copian las celdas con `canCopy`: para que una fila se pueda copiar, su `Cell`
-  define `canCopy`, `paste` y, si hace falta, `detail` (lo que `text` añade a la etiqueta); las de un valor en
+  define `canCopy`, `copyTo` y, si hace falta, `detail` (lo que `text` añade a la etiqueta); las de un valor en
   texto extienden `ValueCell`, que ya da `canCopy` y `detail`. Solo se pega en una celda compatible según `Cell.accepts`
   (mismo id base; si no, aviso de error):
   comida en cualquier comida (`useCopyMeal`), día en día de la fila de presets
-  (abre la ventana de clonar, `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
+  (abre la ventana de clonar, `actions.cloneDay` → `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
   cualquier hora de HC (`useSaveTraining`, con su ajuste automático), documento,
   y comentarios/eventos/enlace en su misma fila (`useMutatePlaning`). Comidas y días se copian como referencia:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
@@ -124,7 +144,7 @@ teclas configuradas en cambios de `selection`/`editingCell`:
   `Cell.text`: etiqueta de la fila y valor (en las comidas,
   el nombre del tipo, p. ej. CC1; en el documento, su nombre).
 
-Al hacer click directamente en una celda, `actions.open(cell)` (en `index.tsx`)
+Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
 salta la selección a esa celda y abre su editor. Busca la fila por `Row.key`,
 no por índice de array ni por referencia, porque `rows` se reconstruye con
 instancias nuevas cada vez que las queries revalidan.
@@ -426,10 +446,10 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   El color de la celda sale de las kcal de la comida (`user_planning_meals_macros`).
 - Copiar arrastrando: las celdas de comida y la cabecera de cada día
   ([cells/preset/presetCell.tsx](@components/cells/preset/presetCell.tsx)) van dentro de
-  [cells/draggableCell.tsx](@components/cells/draggableCell.tsx) (dnd-kit, `kind: "meal" | "day"`).
-  El `DndContext` está en [index.tsx](index.tsx), con un umbral de 6px para que el click siga
-  abriendo el editor. Solo se suelta sobre una celda del mismo `kind`. Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
-  otra celda del mismo `kind` la marca (otra vez, la desmarca) (anillo discontinuo, `context/markedCellsContext.ts`); al soltar
+  [cells/draggableCell.tsx](@components/cells/draggableCell.tsx) (dnd-kit, con la `Cell` como dato).
+  El `DndContext` está en [index.tsx](index.tsx) y su lógica en [hooks/events/drag.ts](hooks/events/drag.ts), con un
+  umbral de 6px para que el click siga abriendo el editor. Solo se suelta sobre una celda compatible (`Cell.accepts`). Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
+  otra celda compatible la marca (otra vez, la desmarca) (anillo discontinuo, `context/markedCellsContext.ts`); al soltar
   se copia en las marcadas y en la de destino con una sola mutación: las RPC van en paralelo
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
@@ -437,7 +457,7 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta,
     receta con sus cantidades, si es fija, comentario e ingredientes; lo que tuviera el destino se sustituye.
     Solo se elige una receta si el origen no tiene ninguna.
-  - Día sobre día: `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
+  - Día sobre día: `actions.cloneDay` → `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
     elegir cuáles se mantienen. Es la misma ventana que al clonar una semana en el calendario.

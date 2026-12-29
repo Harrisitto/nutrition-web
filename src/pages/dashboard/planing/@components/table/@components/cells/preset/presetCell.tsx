@@ -19,8 +19,8 @@ const CellPresetDay = ({ cell, isEditing, isHighlighted }: CellProps<PresetCell>
 
   return (
     <>
-      {/* Arrastrar el día sobre otro clona sus comidas allí (ver requestDayClone en index.tsx) */}
-      <DraggableCell data={{ kind: "day", date: cell.date }}>
+      {/* Arrastrar el día sobre otro clona sus comidas allí (ver PresetCell.copyTo) */}
+      <DraggableCell cell={cell}>
         {() => (
           <button
             type="button"
