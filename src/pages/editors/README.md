@@ -40,8 +40,13 @@ Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
     (ids `name`, `description`, `comment:<índice de línea>`; idioma de origen: el activo si tiene el texto, si
     no el primero de `CONTENT_LANGUAGES` que lo tenga; desactivado si no hay nombre en ningún idioma). Solo
     rellena los idiomas vacíos, nunca pisa un texto escrito. El resultado cuenta como cambio pendiente y no se
-    guarda solo; un 502 se reintenta pulsando otra vez. Flujo: generar, revisar, guardar, publicar. No hay marca
-    de traducción obsoleta: si se cambia el texto de origen después, las traducciones no se actualizan.
+    guarda solo; un 502 se reintenta pulsando otra vez. Flujo: generar, revisar, guardar, publicar.
+    Si se cambia el español del nombre, la preparación o un comentario y sus traducciones siguen como estaban, se
+    avisa sin bloquear, con un botón que vacía solo esas (`dropOutdatedLanguages`) para generarlas otra vez. Se
+    compara con lo cargado: al guardar, el aviso desaparece. Corregir una traducción no avisa.
+    Botón «Duplicar» (en una receta guardada y sin cambios pendientes): abre una receta nueva con la preparación,
+    las líneas con sus comentarios, los grupos y las etiquetas de esa. El nombre va solo en español, para cambiarlo y
+    generar los demás idiomas, y la foto no se copia. No se crea nada hasta guardar, y queda en borrador.
   - `lines.tsx`: alimentos con cantidad, unidad del alimento, cálculo (escala, fija o al gusto) y mínimo y
     máximo en gramos (solo en las que escalan), y buscador del catálogo. Un mínimo mayor que el máximo se
     avisa en la línea y no deja guardar.
@@ -92,8 +97,7 @@ Reglas:
 - El editor espera al catálogo de alimentos antes de mostrarse, para que las líneas y la tabla tengan los
   nombres.
 
-Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor`, crear grupos y etiquetas
-y retraducir textos ya traducidos.
+Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor` y crear grupos y etiquetas.
 
 ## Común a los formularios
 

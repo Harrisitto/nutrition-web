@@ -29,6 +29,17 @@ export const trimText = (text: PartialTranslatedText) =>
 export const sourceLanguage = (text: PartialTranslatedText, active: ContentLanguage) =>
   [active, ...CONTENT_LANGUAGES].find((code) => text[code]?.trim());
 
+/**
+ * Quita las traducciones atrasadas: las que siguen como en `before` aunque el español haya cambiado. Corregir una
+ * traducción no toca las demás
+ */
+export const dropOutdatedLanguages = (text: PartialTranslatedText, before: PartialTranslatedText): PartialTranslatedText => {
+  const now = trimText(text);
+  const was = trimText(before);
+  if (!now.es || now.es === was.es) return text;
+  return Object.fromEntries(Object.entries(now).filter(([lng, value]) => value !== was[lng as ContentLanguage]));
+};
+
 /** Rellena con una traducción los idiomas que siguen vacíos (nunca pisa texto). `filled`: cuántos ha rellenado */
 export const fillMissingLanguages = (text: PartialTranslatedText, translation: PartialTranslatedText | undefined) => {
   const languages = missingLanguages(text).filter((lng) => translation?.[lng]?.trim());

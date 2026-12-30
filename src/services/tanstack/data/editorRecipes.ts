@@ -176,8 +176,8 @@ const trimmedComment = (comment: PartialTranslatedText) =>
   CONTENT_LANGUAGES.map((lng) => comment[lng]?.trim() ?? "");
 
 /**
- * Líneas para guardar. `original` son las líneas tal como se cargaron: el comentario solo se envía si se ha tocado
- * (ausente = la base conserva el suyo); vaciado del todo, null; escrito, los cinco idiomas. weight_factor no se envía
+ * Líneas para guardar. `original` son las líneas guardadas (ninguna en una receta nueva): el comentario solo se
+ * envía si es distinto (ausente = la base conserva el suyo); vaciado del todo, null; escrito, los cinco idiomas. weight_factor no se envía
  * nunca: lo conserva la base o lo recalcula si cambia el método.
  * `incomplete` lista las líneas con el comentario a medias y los idiomas que les faltan; en ese caso no se debe guardar
  */
