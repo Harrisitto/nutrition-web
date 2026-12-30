@@ -10,7 +10,7 @@ export interface ConfigState {
    * Bloques de la cabecera de la planificación desplegados: los datos del cliente, sus preferencias alimenticias y las
    * notas. Salen plegados al entrar; si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (no se persisten)
    */
-  planingHeaderExpanded: { clientData: boolean; foodPreferences: boolean; notes: boolean };
+  planingHeaderExpanded: { clientData: boolean; foodPreferences: boolean };
   selectedUserId: string | null;
   selectedDay: string;
   keyboardCommands: {
@@ -64,6 +64,9 @@ export interface ConfigState {
     planingToolbar: {
       toggleDayTotals: string;
       toggleRowsMenu: string;
+      /** Abre las notas del cliente, para escribir una */
+      openNotes: string;
+      assignTheme: string;
       toggleTrainingKcal: string;
       toggleTrainingCarbs: string;
     };
@@ -198,6 +201,8 @@ export const defaultKeyboardCommands = {
   planingToolbar: {
     toggleDayTotals: "1",
     toggleRowsMenu: "2",
+    openNotes: "3",
+    assignTheme: "4",
     toggleTrainingKcal: "8",
     toggleTrainingCarbs: "9",
   },
@@ -239,7 +244,7 @@ const initialState: ConfigState = {
    */
   sidebarOpen: false,
   dayTotalsExpanded: false,
-  planingHeaderExpanded: { clientData: false, foodPreferences: false, notes: false },
+  planingHeaderExpanded: { clientData: false, foodPreferences: false },
   keyboardCommands: {
     ...defaultKeyboardCommands,
   },

@@ -426,6 +426,8 @@
                     "toggleFixed": "Fijar o soltar la receta",
                     "toggleDayTotals": "Mostrar u ocultar totales del día",
                     "toggleRowsMenu": "Abrir o cerrar filas visibles",
+                    "openNotes": "Notas del cliente: escribir una",
+                    "assignTheme": "Asignar una temática",
                     "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
                     "toggleTrainingCarbs": "Ajuste automático: HC de entreno"
                 }
@@ -974,6 +976,7 @@
     },
     "planing": {
         "toolbar": {
+            "notesTitle": "Notas del cliente",
             "previousWeek": "Semana anterior",
             "nextWeek": "Semana siguiente",
             "label": "Herramientas de la planificación",
@@ -999,8 +1002,6 @@
             "notes": {
                 "title": "Notas",
                 "empty": "Sin notas",
-                "count_one": "{{count}} nota",
-                "count_other": "{{count}} notas",
                 "pendingTasks_one": "{{count}} tarea pendiente",
                 "pendingTasks_other": "{{count}} tareas pendientes",
                 "showAll": "Ver todas ({{count}})",

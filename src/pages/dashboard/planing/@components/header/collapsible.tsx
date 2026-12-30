@@ -7,7 +7,7 @@ import { BasalAndFactor, Diet, Email, Goal, LastSeen, Phone, Weight } from "./fi
 import { useBasalTexts, useThisWeekWeight } from "./hooks";
 import { HeaderSection } from "./section";
 
-// Los datos del cliente, las preferencias (./foodPreferences.tsx) y las notas (./notes.tsx) salen plegados al entrar, para
+// Los datos del cliente y las preferencias (./foodPreferences.tsx) salen plegados al entrar, para
 // que la tabla quede cerca del calendario.
 // Si se abren, siguen abiertos aunque se cambie de cliente, hasta recargar (config.planingHeaderExpanded, sin persistir)
 

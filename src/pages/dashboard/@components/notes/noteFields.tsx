@@ -13,7 +13,15 @@ const availableStates: { value: NoteFields["status"]; label: string }[] = [
 ];
 
 // Texto, prioridad, fecha programada y tipo de una nota: lo comparten el alta y la edicion
-export const NoteFieldsInputs = ({ form, label }: { form: Form<NoteConfig>; label?: string }) => {
+export const NoteFieldsInputs = ({
+  form,
+  label,
+  autoFocus,
+}: {
+  form: Form<NoteConfig>;
+  label?: string;
+  autoFocus?: boolean;
+}) => {
   const { t } = useTranslation();
   const note = useField(form, "note");
   const priority = useField(form, "priority");
@@ -26,6 +34,7 @@ export const NoteFieldsInputs = ({ form, label }: { form: Form<NoteConfig>; labe
         label={label}
         placeholder={t("data:notes.placeholder")}
         rows={4}
+        autoFocus={autoFocus}
         value={note.value}
         onChange={(e) => note.onChange(e.target.value)}
       />

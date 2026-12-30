@@ -9,13 +9,11 @@ type HeaderSectionProps = {
   title: string;
   /** Solo se ve plegado */
   summary: ReactNode;
-  /** El cuerpo sigue montado, oculto, al plegarlo */
-  keepMounted?: boolean;
   children: ReactNode;
 };
 
 /** Apartado plegable de la cabecera de la planificación */
-export const HeaderSection = ({ sectionKey, title, summary, keepMounted, children }: HeaderSectionProps) => {
+export const HeaderSection = ({ sectionKey, title, summary, children }: HeaderSectionProps) => {
   const dispatch = useAppDispatch();
   const isOpen = useAppSelector((state) => state.config.planingHeaderExpanded[sectionKey]);
   const Chevron = isOpen ? ChevronDown : ChevronRight;
@@ -34,7 +32,7 @@ export const HeaderSection = ({ sectionKey, title, summary, keepMounted, childre
         </button>
         {!isOpen && summary}
       </div>
-      {keepMounted ? <div hidden={!isOpen}>{children}</div> : isOpen && children}
+      {isOpen && children}
     </section>
   );
 };

@@ -1,33 +1,30 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { NotebookPen } from "lucide-react";
 import { useFetchClientNotes } from "@src/services/tanstack/data/notes";
 import { useAppSelector } from "@src/store/store";
 import { AddNoteForm } from "@src/pages/dashboard/@components/notes/addNoteForm";
 import { NoteItem } from "@src/pages/dashboard/@components/notes/noteItem";
-import { HeaderSection } from "./section";
+import DialogButton from "./dialogButton";
 
-// Las que se ven sin pedir más, para que la tabla no baje demasiado
+// Las que se ven sin pedir más
 const VISIBLE_NOTES = 3;
 
-/** Plegadas, cuántas notas tiene el cliente y cuántas son tareas sin completar */
+/** Cuántas notas tiene el cliente y, si las hay, cuántas son tareas sin completar */
 const NotesSummary = () => {
   const { t } = useTranslation();
   const notes = useFetchClientNotes().data;
-  if (!notes) return null;
+  if (!notes?.length) return null;
 
   const pendingTasks = notes.filter((note) => note.status === "pending").length;
 
   return (
-    <span className="flex items-baseline gap-2 text-xs text-text-muted">
-      {notes.length === 0
-        ? t("data:planing.header.notes.empty")
-        : t("data:planing.header.notes.count", { count: notes.length })}
+    <>
+      <span className="tabular-nums opacity-70">{notes.length}</span>
       {pendingTasks > 0 && (
-        <span className="font-semibold text-amber-600">
-          {t("data:planing.header.notes.pendingTasks", { count: pendingTasks })}
-        </span>
+        <span className="text-amber-600">{t("data:planing.header.notes.pendingTasks", { count: pendingTasks })}</span>
       )}
-    </span>
+    </>
   );
 };
 
@@ -74,19 +71,29 @@ const NotesList = () => {
   );
 };
 
-/** Notas del cliente: se escriben y se ven en el mismo sitio. Al guardar una no se pliega, para verla en la lista.
- * Plegada sigue montada: lo escrito no se pierde al plegarla */
-export const NotesSection = () => {
+/** Notas del cliente en una ventana: se escriben y se ven en el mismo sitio. Al guardar una no se cierra, para verla en la lista */
+const NotesButton = () => {
   const { t } = useTranslation();
   const clientId = useAppSelector((state) => state.config.selectedUserId);
+  const shortcut = useAppSelector((state) => state.config.keyboardCommands.planingToolbar.openNotes);
 
   return (
-    <HeaderSection sectionKey="notes" title={t("data:planing.header.notes.title")} summary={<NotesSummary />} keepMounted>
-      <div className="flex flex-col gap-3">
-        <AddNoteForm appointmentId={null} />
-        {/* Por cliente: al cambiar vuelve a enseñar solo las últimas */}
-        <NotesList key={clientId ?? ""} />
-      </div>
-    </HeaderSection>
+    <DialogButton
+      label={t("data:planing.header.notes.title")}
+      title={t("data:planing.toolbar.notesTitle")}
+      shortcut={shortcut}
+      icon={<NotebookPen className="size-4" aria-hidden />}
+      summary={<NotesSummary />}
+    >
+      {() => (
+        <div className="flex flex-col gap-3">
+          <AddNoteForm appointmentId={null} autoFocus />
+          {/* Por cliente: al cambiar vuelve a enseñar solo las últimas */}
+          <NotesList key={clientId ?? ""} />
+        </div>
+      )}
+    </DialogButton>
   );
 };
+
+export default NotesButton;

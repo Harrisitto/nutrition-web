@@ -11,11 +11,13 @@ import { NoteFieldsInputs } from "./noteFields";
 type AddNoteFormProps = {
   // null: nota del cliente sin consulta (desde el dashboard)
   appointmentId: number | null;
+  /** El foco empieza en el texto: en una ventana */
+  autoFocus?: boolean;
 };
 
 const config = noteConfig({ note: "", priority: 0, scheduled_date: null, status: "note" });
 
-const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
+const NoteForm = ({ appointmentId, autoFocus }: AddNoteFormProps) => {
   const { t } = useTranslation();
   const { form } = useForm({ config });
   const note = useField(form, "note");
@@ -33,7 +35,7 @@ const NoteForm = ({ appointmentId }: AddNoteFormProps) => {
 
   return (
     <form onSubmit={onAdd} className="flex flex-col gap-3">
-      <NoteFieldsInputs label={t("data:notes.new")} form={form} />
+      <NoteFieldsInputs label={t("data:notes.new")} form={form} autoFocus={autoFocus} />
       {saveNote.isError && (
         <p className="text-sm text-red-700" role="alert">
           {t("data:notes.error")}

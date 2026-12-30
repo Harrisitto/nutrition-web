@@ -425,6 +425,8 @@
                     "toggleFixed": "Lock or Unlock Recipe",
                     "toggleDayTotals": "Toggle Day Totals",
                     "toggleRowsMenu": "Toggle Visible Rows Menu",
+                    "openNotes": "Client notes: write one",
+                    "assignTheme": "Assign a theme",
                     "toggleTrainingKcal": "Auto-Adjust: Training Kcal",
                     "toggleTrainingCarbs": "Auto-Adjust: Training Carbs"
                 }
@@ -972,6 +974,7 @@
     },
     "planing": {
         "toolbar": {
+            "notesTitle": "Client notes",
             "previousWeek": "Previous week",
             "nextWeek": "Next week",
             "label": "Planning tools",
@@ -997,8 +1000,6 @@
             "notes": {
                 "title": "Notes",
                 "empty": "No notes",
-                "count_one": "{{count}} note",
-                "count_other": "{{count}} notes",
                 "pendingTasks_one": "{{count}} pending task",
                 "pendingTasks_other": "{{count}} pending tasks",
                 "showAll": "See all ({{count}})",

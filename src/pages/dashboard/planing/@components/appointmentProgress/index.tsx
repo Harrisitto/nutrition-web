@@ -1,5 +1,4 @@
 import { useFetchClientThemesProgress } from "@src/services/tanstack/user/appointments";
-import { AssignThemeCard } from "./assignTheme";
 
 // Unidades del viewBox: el tamaño en pantalla lo da --ring (progressStyles.card)
 const RING_SIZE = 64;
@@ -57,10 +56,8 @@ const ChartsAppointmentProgress = () => {
 
     const query = useFetchClientThemesProgress({ limit: 10 });
 
-    // La tarjeta de asignar sale siempre, aunque el progreso cargue o falle
     return (
         <>
-            <AssignThemeCard />
             {query.data?.map((theme) => (
                 <ThemeProgressItem key={theme.id} theme={theme} />
             ))}
