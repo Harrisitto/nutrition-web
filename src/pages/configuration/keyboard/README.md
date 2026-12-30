@@ -8,7 +8,7 @@ Cada atajo se puede reasignar pulsando una nueva tecla sobre el campo correspond
 
 `amountsCard` (ficha de cantidades, por defecto x, a, b y l): quitar o recuperar el alimento de la cantidad enfocada, añadir un alimento, abrir su código de barras y poner o quitar el candado. Es un grupo aparte: sus teclas pueden repetir las de la tabla. Las que escriben o editan una cantidad (números, coma, punto, borrar, flechas...) no hacen nada ahí: gana escribir.
 
-`planingToolbar` (botonera de la planificación, por defecto 1, 2, 3, 4, 8 y 9): totales del día, panel de filas visibles, notas del cliente, asignar una temática y los dos ajustes automáticos.
+`planingToolbar` (botonera de la planificación, por defecto 1, 2, 3, 4, 5, 8 y 9): totales del día, panel de filas visibles, notas del cliente, asignar una temática, asignar una dieta y los dos ajustes automáticos.
 
 Debajo de los atajos hay tres formularios para la tabla de planificación:
 

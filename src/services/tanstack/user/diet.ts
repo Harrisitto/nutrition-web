@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type MutationKey } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { useGetAuthSession } from "../auth/get";
@@ -10,13 +10,15 @@ import { useFetchSingleUser } from "./profile";
 /**
  * Asigna una dieta al cliente (nutri_clients.diet_id; null = quitarla). Al asignarla, la base de datos copia
  * las recetas de la plantilla al cliente si aun no tiene filas de esa dieta. 23514 si la dieta no es del
- * nutricionista (lo traduce addMutationError)
+ * nutricionista (lo traduce addMutationError). `mutationKey`: solo la ventana de la botonera, que no se cierra
+ * mientras guarda; lo asignado desde otro sitio no debe bloquearla
  */
-export const useAssignClientDiet = () => {
+export const useAssignClientDiet = ({ mutationKey }: { mutationKey?: MutationKey } = {}) => {
   const nutritionistId = useGetAuthSession().data?.userId;
   const { addMutationError } = useNotification();
 
   return useMutation({
+    mutationKey,
     mutationFn: async ({ clientId, dietId }: { clientId: string; dietId: number | null }) => {
       const { error } = await supabase.from("nutri_clients").update({ diet_id: dietId }).eq("id", clientId);
       if (error) throw error;

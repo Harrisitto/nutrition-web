@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { GraduationCap, PanelBottom, WandSparkles } from "lucide-react";
+import { GraduationCap, PanelBottom, Salad, WandSparkles } from "lucide-react";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
@@ -8,7 +8,8 @@ import WeekButtons from "./@components/weekButtons";
 import RowsMenu from "./@components/rowsMenu";
 import DialogButton from "./@components/dialogButton";
 import NotesButton from "./@components/notesButton";
-import AssignThemeForm from "./@components/assignThemeForm";
+import AssignThemeDialog from "./@components/assignThemeDialog";
+import AssignDietDialog from "./@components/assignDietDialog";
 import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 import { toolbarButtonStyle } from "./styles";
 
@@ -50,7 +51,7 @@ const AUTO_ADJUST: { option: AutoAdjustOption; label: string; command: "toggleTr
 
 /**
  * Botonera entre la cabecera y la tabla de la planificación. A la izquierda, cambiar de semana y lo que se ve en
- * la tabla: la barra de totales del día y las filas visibles; después, las notas y asignar una temática al cliente; a la derecha, el ajuste automático de comidas. Lo demás
+ * la tabla: la barra de totales del día y las filas visibles; después, las notas y asignar una temática o una dieta al cliente; a la derecha, el ajuste automático de comidas. Lo demás
  * son preferencias guardadas del nutricionista. El detalle de la barra se abre desde la propia barra.
  */
 export const PlaningToolbar = () => {
@@ -97,7 +98,15 @@ export const PlaningToolbar = () => {
           shortcut={shortcuts.assignTheme}
           icon={<GraduationCap className="size-4" aria-hidden />}
         >
-          {(close) => <AssignThemeForm onAssigned={close} />}
+          {(close) => <AssignThemeDialog onClose={close} />}
+        </DialogButton>
+        <DialogButton
+          label={t("data:planing.toolbar.diet")}
+          title={t("data:diets.client.assignTitle")}
+          shortcut={shortcuts.assignDiet}
+          icon={<Salad className="size-4" aria-hidden />}
+        >
+          {(close) => <AssignDietDialog onClose={close} />}
         </DialogButton>
       </div>
 

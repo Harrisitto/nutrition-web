@@ -67,6 +67,7 @@ export interface ConfigState {
       /** Abre las notas del cliente, para escribir una */
       openNotes: string;
       assignTheme: string;
+      assignDiet: string;
       toggleTrainingKcal: string;
       toggleTrainingCarbs: string;
     };
@@ -203,6 +204,7 @@ export const defaultKeyboardCommands = {
     toggleRowsMenu: "2",
     openNotes: "3",
     assignTheme: "4",
+    assignDiet: "5",
     toggleTrainingKcal: "8",
     toggleTrainingCarbs: "9",
   },

@@ -5,6 +5,7 @@ import { useFetchClientNotes } from "@src/services/tanstack/data/notes";
 import { useAppSelector } from "@src/store/store";
 import { AddNoteForm } from "@src/pages/dashboard/@components/notes/addNoteForm";
 import { NoteItem } from "@src/pages/dashboard/@components/notes/noteItem";
+import ModalShell from "@src/components/global/ModalShell";
 import DialogButton from "./dialogButton";
 
 // Las que se ven sin pedir más
@@ -85,12 +86,15 @@ const NotesButton = () => {
       icon={<NotebookPen className="size-4" aria-hidden />}
       summary={<NotesSummary />}
     >
-      {() => (
-        <div className="flex flex-col gap-3">
-          <AddNoteForm appointmentId={null} autoFocus />
-          {/* Por cliente: al cambiar vuelve a enseñar solo las últimas */}
-          <NotesList key={clientId ?? ""} />
-        </div>
+      {(close) => (
+        // El clic fuera no cierra: se perdería lo escrito
+        <ModalShell title={t("data:planing.toolbar.notesTitle")} onClose={close} closeOnBackdrop={false}>
+          <div className="flex flex-col gap-3">
+            <AddNoteForm appointmentId={null} autoFocus />
+            {/* Por cliente: al cambiar vuelve a enseñar solo las últimas */}
+            <NotesList key={clientId ?? ""} />
+          </div>
+        </ModalShell>
       )}
     </DialogButton>
   );

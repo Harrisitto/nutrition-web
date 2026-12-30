@@ -1,5 +1,4 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import ModalShell from "@src/components/global/ModalShell";
 import { isDialogSaving } from "@src/services/tanstack/queryClient";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
@@ -7,13 +6,14 @@ import { toolbarButtonStyle } from "../styles";
 
 interface DialogButtonProps {
   label: string;
-  /** Título de la ventana y lo que hace el botón */
+  /** Lo que hace el botón */
   title: string;
   /** Tecla que hace lo mismo que pulsar el botón */
   shortcut: string;
   icon: ReactNode;
   /** Detrás del nombre */
   summary?: ReactNode;
+  /** La ventana. El clic fuera solo debe cerrarla si no se pierde nada escrito */
   children: (close: () => void) => ReactNode;
 }
 
@@ -65,12 +65,7 @@ const DialogButton = ({ label, title, shortcut, icon, summary, children }: Dialo
         <ShortcutKey shortcut={shortcut} />
       </button>
       {isOpen && (
-        <div onKeyDown={stopKeys}>
-          {/* El clic fuera no cierra: se perdería lo escrito */}
-          <ModalShell title={title} onClose={close} closeOnBackdrop={false}>
-            {children(close)}
-          </ModalShell>
-        </div>
+        <div onKeyDown={stopKeys}>{children(close)}</div>
       )}
     </>
   );

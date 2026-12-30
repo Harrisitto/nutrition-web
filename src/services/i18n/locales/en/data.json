@@ -427,6 +427,7 @@
                     "toggleRowsMenu": "Toggle Visible Rows Menu",
                     "openNotes": "Client notes: write one",
                     "assignTheme": "Assign a theme",
+                    "assignDiet": "Assign a diet",
                     "toggleTrainingKcal": "Auto-Adjust: Training Kcal",
                     "toggleTrainingCarbs": "Auto-Adjust: Training Carbs"
                 }
@@ -665,7 +666,6 @@
         "assign": {
             "title": "Assign theme",
             "theme": "Theme",
-            "selectTheme": "Choose a theme",
             "startDate": "Start date",
             "submit": "Assign theme",
             "noThemes": "Create themes in the configuration to assign them.",
@@ -975,6 +975,7 @@
     "planing": {
         "toolbar": {
             "notesTitle": "Client notes",
+            "diet": "Diet",
             "previousWeek": "Previous week",
             "nextWeek": "Next week",
             "label": "Planning tools",
@@ -1610,6 +1611,9 @@
             "select": "Assigned diet",
             "none": "No diet",
             "confirmRemove": "Remove this client's diet?",
+            "assignTitle": "Assign diet",
+            "assignHelp": "The diet’s recipes are copied to the client, unless they already have them. The planning does not change.",
+            "noDiets": "You have no diets. Create them on the Diets page.",
             "manageTemplates": "Manage diets",
             "noDiet": "This client has no diet. Pick one to copy its recipes to them."
         },

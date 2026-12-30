@@ -428,6 +428,7 @@
                     "toggleRowsMenu": "Abrir o cerrar filas visibles",
                     "openNotes": "Notas del cliente: escribir una",
                     "assignTheme": "Asignar una temática",
+                    "assignDiet": "Asignar una dieta",
                     "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
                     "toggleTrainingCarbs": "Ajuste automático: HC de entreno"
                 }
@@ -667,7 +668,6 @@
         "assign": {
             "title": "Asignar temática",
             "theme": "Temática",
-            "selectTheme": "Elige una temática",
             "startDate": "Fecha de inicio",
             "submit": "Asignar temática",
             "noThemes": "Crea temáticas en la configuración para poder asignarlas.",
@@ -977,6 +977,7 @@
     "planing": {
         "toolbar": {
             "notesTitle": "Notas del cliente",
+            "diet": "Dieta",
             "previousWeek": "Semana anterior",
             "nextWeek": "Semana siguiente",
             "label": "Herramientas de la planificación",
@@ -1612,6 +1613,9 @@
             "select": "Dieta asignada",
             "none": "Sin dieta",
             "confirmRemove": "¿Quitar la dieta a este cliente?",
+            "assignTitle": "Asignar dieta",
+            "assignHelp": "Se le copian las recetas de la dieta, si aún no las tiene. La planificación no cambia.",
+            "noDiets": "No tienes dietas. Créalas en la página Dietas.",
             "manageTemplates": "Gestionar dietas",
             "noDiet": "Este cliente no tiene dieta. Elige una para copiarle sus recetas."
         },
