@@ -4,7 +4,7 @@ import { Loader, Sparkles } from "lucide-react";
 import { useEditorRecipeGroups, useEditorRecipeTags } from "@src/services/tanstack/data/editorRecipes";
 import { GuessRecipeBadRequestError, InvalidMinConfidenceError, useGuessRecipeProps, type GuessRecipePropsRequest } from "@src/services/tanstack/data/editorTranslate";
 import { secondaryButtonStyle, sectionTitleStyle } from "../styles";
-import { Chips } from "../chips";
+import { Chips } from "@src/components/shared/chips";
 
 const DEFAULT_THRESHOLD = 0.9;
 

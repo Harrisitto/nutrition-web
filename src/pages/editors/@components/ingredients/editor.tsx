@@ -35,7 +35,7 @@ import { NameFields, TranslateButton, TranslationStatus } from "../catalog/name"
 import { useLanguageName, useNameTranslation } from "../catalog/useName";
 import { CatalogOptions } from "../catalog/options";
 import { findSameName } from "../catalog/sameName";
-import { Chips } from "../chips";
+import { Chips } from "@src/components/shared/chips";
 import { errorMessage } from "../errorMessage";
 import { contentStatusStyle } from "../catalog/status";
 import { Units } from "./units";

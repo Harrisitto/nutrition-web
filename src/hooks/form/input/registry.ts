@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { ChipsInput } from "@src/components/shared/chips/formInput";
 import { RecipeTypeInput } from "@src/components/shared/recipeTypes/formInput";
 import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
 import { CheckboxInput } from "./inputs/checkbox";
@@ -23,6 +24,7 @@ export const inputs = {
   checkbox: CheckboxInput,
   recipeType: RecipeTypeInput,
   translatedText: TranslatedInput,
+  chips: ChipsInput,
   date: DateInput,
   time: TimeInput,
   dateRange: DateRangeInput,
