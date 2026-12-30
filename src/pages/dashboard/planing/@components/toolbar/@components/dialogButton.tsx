@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import ModalShell from "@src/components/global/ModalShell";
+import { isDialogSaving } from "@src/services/tanstack/queryClient";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 import { toolbarButtonStyle } from "../styles";
@@ -23,7 +24,10 @@ const stopKeys = (e: ReactKeyboardEvent) => e.stopPropagation();
 const DialogButton = ({ label, title, shortcut, icon, summary, children }: DialogButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const open = () => setIsOpen(true);
-  const close = () => setIsOpen(false);
+  // Mientras guarda no se cierra: si falla, el aviso sale en la ventana y no se pierde lo escrito
+  const close = () => {
+    if (!isDialogSaving()) setIsOpen(false);
+  };
   useShortcut(shortcut, open);
 
   // Al quitarse de la ventana lo que tenía el foco (eliminar una nota, pasar a editarla...) se lo queda la página: las
@@ -36,7 +40,7 @@ const DialogButton = ({ label, title, shortcut, icon, summary, children }: Dialo
       e.stopImmediatePropagation();
       if (e.key === "Escape") {
         e.preventDefault();
-        setIsOpen(false);
+        if (!isDialogSaving()) setIsOpen(false);
       } else dialog.focus();
     };
 

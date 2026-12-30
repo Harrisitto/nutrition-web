@@ -2,7 +2,7 @@ import { supabase } from "../../supabase/client";
 import { queryKeys } from "../keys";
 import { useAppSelector } from "../../../store/store";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "../queryClient";
+import { dialogSaveKey, queryClient } from "../queryClient";
 
 // Consulta con sus puntos: los del nutricionista (nutri_points, con el nombre de su tematica y el
 // grupo y documento de su punto de la plantilla) y los temas del cliente (client_points)
@@ -520,6 +520,7 @@ export const useAssignAppointmentTheme = () => {
   const clientId = useAppSelector((state) => state.config.selectedUserId);
 
   return useMutation({
+    mutationKey: dialogSaveKey,
     mutationFn: async ({ theme_id, start_date }: { theme_id: number; start_date: string }) => {
         if (!clientId) {
           throw new Error("Client ID is not defined");

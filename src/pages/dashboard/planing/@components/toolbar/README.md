@@ -19,7 +19,7 @@ la barra en la fila "Generar"). Salvo la semana, las notas y la temática, todo 
   `preventDefault`, para que la tabla no mueva además la selección.
 - Las notas se editan, se completan y se eliminan en su ventana, que no se cierra al guardar una. Solo las ve el
   nutricionista. La de temática sí se cierra al asignar. En las dos, el clic fuera no cierra y lo que se teclea no llega
-  a la tabla ([@components/dialogButton.tsx](@components/dialogButton.tsx)). Al cerrarlas se pierde lo que no se haya guardado.
+  a la tabla ([@components/dialogButton.tsx](@components/dialogButton.tsx)). No se cierran mientras guardan, salvo sin conexión. Al cerrarlas se pierde lo que no se haya guardado.
 - Cada botón enseña su tecla ([shared/shortcutKey.tsx](../shared/shortcutKey.tsx)).
 - Se queda fija arriba mientras se baja por la tabla.
 - Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).

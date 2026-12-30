@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "../../supabase/client";
 import { queryKeys } from "../keys";
-import { queryClient } from "../queryClient";
+import { dialogSaveKey, queryClient } from "../queryClient";
 import { useAppSelector } from "../../../store/store";
 import FromDate from "@src/helpers/dates";
 import { useGetAuthInfo } from "../auth/get";
@@ -139,6 +139,7 @@ export const useMutateNutritionistNote = () => {
     const clientId = useAppSelector((state) => state.config.selectedUserId);
 
     return useMutation({
+        mutationKey: dialogSaveKey,
         mutationFn: async ({
             id,
             appointment_id,
@@ -184,6 +185,7 @@ export const useMutateNutritionistNote = () => {
 // Marca una tarea como completada o la devuelve a pendiente
 export const useCompleteNutritionistNote = () => {
     return useMutation({
+        mutationKey: dialogSaveKey,
         mutationFn: async ({ id, done }: { id: number; done: boolean }) => {
             const response = await supabase.from('nutri_client_notes')
                 .update({ status: done ? "done" : "pending" })
@@ -203,6 +205,7 @@ export const useCompleteNutritionistNote = () => {
 
 export const useDeleteNutritionistNote = () => {
     return useMutation({
+        mutationKey: dialogSaveKey,
         mutationFn: async (noteId: number) => {
             // Devuelve el cliente de la nota para refrescar sus listas
             const response = await supabase.from('nutri_client_notes')

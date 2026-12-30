@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { onlineManager, QueryClient } from '@tanstack/react-query'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -9,3 +9,12 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+/** Clave de lo que se guarda desde las ventanas de notas, temática y dieta */
+export const dialogSaveKey = ["dialogSave"] as const;
+
+/**
+ * Si alguna está guardando. Sin conexión no cuenta: el guardado, o la recarga de las listas que espera al terminar, se
+ * queda en pausa y la ventana no se podría cerrar
+ */
+export const isDialogSaving = () => onlineManager.isOnline() && queryClient.isMutating({ mutationKey: dialogSaveKey }) > 0;
