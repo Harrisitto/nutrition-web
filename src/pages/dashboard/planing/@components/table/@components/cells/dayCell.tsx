@@ -7,7 +7,7 @@ import CellTrainingKcal from "./training/kcalCell";
 import CellRace from "./race/raceCell";
 import CellText from "./text/textCell";
 import CellDocument from "./document/documentCell";
-import PresetDayEditor from "./preset/@components/presetEditor";
+import PresetDayEditor from "./preset/@components/presetSelectInput";
 import AutoGenerateEditor from "./autoGenerate/@components/autoGenerateInput";
 import MealEditor from "./meal/@components/mealEditor";
 import NumericCellEditor from "./training/@components/numericCellEditor";

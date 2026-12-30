@@ -88,15 +88,12 @@
             "confirm": "Clone"
         },
         "presetDay": {
-            "hint": "Click to apply a preset or clear the day. Drag it onto another day to clone it",
+            "hint": "Click to apply a preset, save the day as a preset or clear it. Drag it onto another day to clone it",
             "empty": "You have no presets. Create them on the Presets page.",
+            "saveAsPreset": "Save as preset",
             "clearTitle": "Clear {{day}}",
             "clearWarning": "Everything on this day is deleted: meals, training, comment, event, link and document. This can't be undone.",
-            "clearConfirm": "Clear the day",
-            "created": "Preset “{{name}}” saved",
-            "createTitle": "Save the day as a preset",
-            "createHelp": "Saves the type of each meal, the comment and the training carbs. Recipes and amounts are not saved.",
-            "untypedMeals": "Without a type, left out: {{meals}}"
+            "clearConfirm": "Clear the day"
         },
         "amountsCard": {
             "open": "Edit amounts",
@@ -1564,6 +1561,7 @@
             "empty": "You have no diets yet.",
             "untitled": "Untitled",
             "rename": "Rename",
+            "duplicate": "Duplicate",
             "delete": "Delete",
             "save": "Save",
             "cancel": "Cancel",

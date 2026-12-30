@@ -5,9 +5,31 @@
         "globalBadge": "Global",
         "title": "User Presets For Planing",
         "description": "Create and manage your own presets to quickly fill in the forms when creating a new plan or recipe.",
-        "duplicateName": "There is already a preset with that name for this client. Use another one.",
+        "confirmDelete": "Delete the preset “{{name}}”? The days where you already used it won't change.",
+        "confirmDiscard": "There are unsaved changes in the form. Discard them?",
+        "day": {
+            "saved": "The type of each meal, the carbs per hour and the comment are saved. Chosen recipes, changed amounts, added foods, training kcal, the event, the link and the document are not.",
+            "closestType": "that day doesn't have the exact amounts of a type. The closest one is saved, {{type}}. What that day has:",
+            "noType": "no type is close to what that day has. Choose one or it will be left empty."
+        },
+        "errors": {
+            "duplicatedName": "There is already a preset with that name: choose another one."
+        },
+        "actions": {
+            "edit": "Edit",
+            "editName": "Edit {{name}}",
+            "copy": "Duplicate",
+            "copyName": "Duplicate {{name}}",
+            "delete": "Delete",
+            "deleteName": "Delete {{name}}"
+        },
         "fields": {
             "newPreset": "New Preset",
+            "editPreset": "Edit “{{name}}”",
+            "copyPreset": "Duplicate “{{name}}”",
+            "dayPreset": "New preset from {{name}}",
+            "forAllClients": "For all your clients (global preset)",
+            "saveChanges": "Save changes",
             "name": "Preset Name",
             "meals": "Meals",
             "formResume": "Form Resume",

@@ -43,8 +43,8 @@ export interface TableActions {
   saveTrainingHc: ReturnType<typeof useSaveTraining>["saveTrainingHc"];
   /** Pone un día predefinido en la fecha */
   applyPreset: ReturnType<typeof useApplyPreset>["applyPreset"];
-  /** Guarda un preajuste, del cliente o de todos; false si falla */
-  createPreset: ReturnType<typeof useApplyPreset>["createPreset"];
+  /** Abre el formulario de preajustes con lo que lleva un día, para guardarlo como uno nuevo */
+  openPresetForm: ReturnType<typeof useApplyPreset>["openPresetForm"];
   /** Borra todo lo planificado en el día, también sus comidas; false si falla */
   clearDay: ReturnType<typeof useApplyPreset>["clearDay"];
   /** Genera las comidas de un día; rechaza si la RPC falla */

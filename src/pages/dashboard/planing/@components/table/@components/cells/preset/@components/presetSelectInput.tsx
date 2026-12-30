@@ -5,14 +5,18 @@ import ClearDayConfirm from "./clearDayConfirm";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { hasPlanningContent, useFetchPlanning } from "@src/services/tanstack/user/planing";
+import { cancelButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
 import type { CellEditorProps } from "../../@shared/data";
 import type { PresetCell } from "../data";
 
 type PresetOption = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
-/** Pone un preajuste en el día. «Limpiar», solo si el día tiene algo, lo vacía después de preguntar */
-const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell" | "onClose">) => {
+/**
+ * Pone un preajuste en el día o, si tiene comidas, lo lleva al formulario de preajustes para guardarlo como uno nuevo.
+ * «Limpiar», solo si el día tiene algo, lo vacía después de preguntar
+ */
+const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
   const { t } = useTranslation();
   const actions = useTableActions();
   const { data: presets = [], isLoading, isError } = useFetchPresets();
@@ -21,9 +25,9 @@ const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell
   const [isClearing, setIsClearing] = useState(false);
 
   const emptyText = isError ? "system:messages.error" : "data:dashboardTable.presetDay.empty";
-  const hasContent =
-    !!weekMeals?.some((meal) => meal.date === cell.date) ||
-    !!weekDays?.some((el) => el.date === cell.date && hasPlanningContent(el));
+  const hasMeals = !!weekMeals?.some((meal) => meal.date === cell.date);
+  const planned = weekDays?.find((el) => el.date === cell.date);
+  const hasContent = hasMeals || (!!planned && hasPlanningContent(planned));
 
   const handleSave = (preset: PresetOption) => {
     cell.apply(preset, actions).then(onClose);
@@ -47,6 +51,23 @@ const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell
       showActions={false}
       emptyText={t(isLoading ? "system:messages.loading" : emptyText)}
       searchable
+      listFooter={
+        cell.planned && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => cell.saveAsPreset(actions)}
+              // Enter y Espacio pulsan el botón: que no lleguen a la lista, que los usa para elegir
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+              }}
+              className={cancelButtonStyle}
+            >
+              {t("data:dashboardTable.presetDay.saveAsPreset")}
+            </button>
+          </div>
+        )
+      }
       renderOption={(opt) => (
         <div className="flex flex-col items-center justify-between w-full">
           <p className="text-sm font-semibold text-dark-green w-full align-left">
@@ -61,4 +82,4 @@ const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell
   );
 };
 
-export default PresetPicker;
+export default PresetDayEditor;

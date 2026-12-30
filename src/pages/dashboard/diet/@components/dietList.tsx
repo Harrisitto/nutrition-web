@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
 import { SectionLoading } from "@src/components/global/Animations";
 import {
   cardStyle,
@@ -29,22 +29,34 @@ const nameField = (name: string) => defineField({ id: "name", type: "text", curr
 
 const newDietConfig = [nameField("")];
 
-// Columna izquierda: crear, elegir, renombrar y borrar dietas (plantillas)
+// Columna izquierda: crear, elegir, renombrar, duplicar y borrar dietas (plantillas)
 export const DietList = ({ selectedId, onSelect }: Props) => {
   const { t } = useTranslation();
   const { data: diets, isLoading } = useFetchDiets();
   const insertDiet = useInsertDiet();
   const { form } = useForm({ config: newDietConfig });
   const newName = useField(form, "name");
+  const [renamingId, setRenamingId] = useState<number | null>(null);
 
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
     const name = newName.value.trim();
     if (!name) return;
-    insertDiet.mutate(name, {
+    insertDiet.mutate({ name }, {
       onSuccess: (diet) => {
         form.reset();
         onSelect(diet.id);
+      },
+    });
+  };
+
+  // La copia queda elegida y con el nombre abierto, para cambiarlo
+  const onDuplicate = (diet: Diet) => {
+    const name = t("system:messages.copyName", { name: diet.name || t("data:diets.list.untitled") });
+    insertDiet.mutate({ name, fromDietId: diet.id }, {
+      onSuccess: (copy) => {
+        onSelect(copy.id);
+        setRenamingId(copy.id);
       },
     });
   };
@@ -76,14 +88,21 @@ export const DietList = ({ selectedId, onSelect }: Props) => {
         <p className="text-sm text-text-muted">{t("data:diets.list.empty")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {diets.map((diet) => (
-            <DietItem
-              key={diet.id}
-              diet={diet}
-              selected={diet.id === selectedId}
-              onSelect={() => onSelect(diet.id)}
-            />
-          ))}
+          {diets.map((diet) =>
+            diet.id === renamingId ? (
+              <RenameDiet key={diet.id} diet={diet} onClose={() => setRenamingId(null)} />
+            ) : (
+              <DietItem
+                key={diet.id}
+                diet={diet}
+                selected={diet.id === selectedId}
+                onSelect={() => onSelect(diet.id)}
+                onRename={() => setRenamingId(diet.id)}
+                onDuplicate={() => onDuplicate(diet)}
+                isDuplicating={insertDiet.isPending}
+              />
+            ),
+          )}
         </ul>
       )}
     </aside>
@@ -133,54 +152,71 @@ const DietItem = ({
   diet,
   selected,
   onSelect,
+  onRename,
+  onDuplicate,
+  isDuplicating,
 }: {
   diet: Diet;
   selected: boolean;
   onSelect: () => void;
+  onRename: () => void;
+  onDuplicate: () => void;
+  isDuplicating: boolean;
 }) => {
   const { t } = useTranslation();
   const deleteDiet = useDeleteDiet();
-  const [editing, setEditing] = useState(false);
 
   const onDelete = () => {
     if (!window.confirm(t("data:diets.list.confirmDelete", { name: diet.name }))) return;
     deleteDiet.mutate(diet.id);
   };
 
-  if (editing) return <RenameDiet diet={diet} onClose={() => setEditing(false)} />;
-
   return (
     <li
-      className={`group flex items-center gap-1 rounded-lg transition ${
+      className={`group relative flex items-center gap-1 rounded-lg transition ${
         selected ? "bg-nutrition-green/15 ring-1 ring-nutrition-green/40" : "hover:bg-white-green/60"
       }`}
     >
       <button
         type="button"
         onClick={onSelect}
+        title={diet.name}
         className={`min-w-0 flex-1 truncate px-3 py-2 text-left text-sm ${
           selected ? "font-semibold text-dark-green" : "text-text-body"
         }`}
       >
         {diet.name || t("data:diets.list.untitled")}
       </button>
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        title={t("data:diets.list.rename")} aria-label={t("data:diets.list.rename")}
-        className={`${iconButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
-      >
-        <Pencil size={14} />
-      </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={deleteDiet.isPending}
-        title={t("data:diets.list.delete")} aria-label={t("data:diets.list.delete")}
-        className={`${deleteButtonStyle} opacity-0 group-hover:opacity-100 focus:opacity-100`}
-      >
-        <Trash2 size={14} />
-      </button>
+      {/* Ocultos no ocupan sitio: si no, un nombre largo y el de su copia se cortan igual. Con sr-only y no con
+          hidden, para que se llegue a ellos con el tabulador */}
+      <div className="sr-only flex items-center gap-1 focus-within:not-sr-only group-hover:not-sr-only">
+        <button
+          type="button"
+          onClick={onRename}
+          title={t("data:diets.list.rename")} aria-label={t("data:diets.list.rename")}
+          className={iconButtonStyle}
+        >
+          <Pencil size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={onDuplicate}
+          disabled={isDuplicating}
+          title={t("data:diets.list.duplicate")} aria-label={t("data:diets.list.duplicate")}
+          className={iconButtonStyle}
+        >
+          <Copy size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={deleteDiet.isPending}
+          title={t("data:diets.list.delete")} aria-label={t("data:diets.list.delete")}
+          className={deleteButtonStyle}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
     </li>
   );
 };

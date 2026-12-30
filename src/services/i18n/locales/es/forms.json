@@ -5,9 +5,31 @@
         "globalBadge": "Global",
         "title": "Preajustes de usuario para planificacion",
         "description": "Crea y gestiona tus propios preajustes para completar rapidamente los formularios al crear un nuevo plan o receta.",
-        "duplicateName": "Ya hay un preajuste con ese nombre para este cliente. Pon otro.",
+        "confirmDelete": "¿Borrar el preajuste «{{name}}»? Los días en los que ya lo pusiste no cambian.",
+        "confirmDiscard": "Hay cambios sin guardar en el formulario. ¿Descartarlos?",
+        "day": {
+            "saved": "Se guardan el tipo de cada comida, los hidratos por hora y el comentario. No se guardan las recetas elegidas, los gramos cambiados, los alimentos añadidos, las kcal del entreno, el evento, el enlace ni el documento.",
+            "closestType": "ese día no lleva las cantidades exactas de un tipo. Se guarda el más parecido, {{type}}. Lo que lleva ese día:",
+            "noType": "ningún tipo se parece a lo que lleva ese día. Elige uno o se quedará vacía."
+        },
+        "errors": {
+            "duplicatedName": "Ya hay un preajuste con ese nombre: ponle otro."
+        },
+        "actions": {
+            "edit": "Editar",
+            "editName": "Editar {{name}}",
+            "copy": "Duplicar",
+            "copyName": "Duplicar {{name}}",
+            "delete": "Borrar",
+            "deleteName": "Borrar {{name}}"
+        },
         "fields": {
             "newPreset": "Nuevo preajuste",
+            "editPreset": "Editar «{{name}}»",
+            "copyPreset": "Duplicar «{{name}}»",
+            "dayPreset": "Nuevo preajuste con el {{name}}",
+            "forAllClients": "Para todos tus clientes (preajuste global)",
+            "saveChanges": "Guardar cambios",
             "name": "Nombre del preajuste",
             "meals": "Comidas",
             "formResume": "Resumen del formulario",

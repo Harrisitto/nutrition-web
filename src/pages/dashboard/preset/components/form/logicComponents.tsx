@@ -1,18 +1,56 @@
 import { useTranslation } from "react-i18next";
 import {
+  DraftContext,
   fieldIds,
+  type PlannedDay,
+  type PresetDraft,
   PresetFormProvider,
   ScopeContext,
   useContextFormPreset,
   useIsGlobalPreset,
+  usePresetDraft,
 } from "./hook";
-import { useInsert } from "./insert";
+import { useSubmit } from "./submit";
 import {
   useFetchBmr,
   useFetchUserWeightForDateRange,
 } from "@src/services/tanstack/user/info";
 import FromDate from "@src/helpers/dates";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAppSelector } from "@src/store/store";
+import useAppNavigation from "@src/hooks/navigation";
+import { APP_ROUTES } from "@src/hooks/navigation/routes";
+
+const DraftProvider = ({
+  draft,
+  setDraft,
+  children,
+}: {
+  draft: PresetDraft | null;
+  setDraft: (draft: PresetDraft | null) => void;
+  children: React.ReactNode;
+}) => {
+  const { t } = useTranslation();
+  const { form, isDirty } = useContextFormPreset();
+
+  const value = useMemo(
+    () => ({
+      draft,
+      open: (next: PresetDraft | null) => {
+        if (isDirty() && !window.confirm(t("forms:preset.confirmDiscard"))) return;
+        form.reset();
+        setDraft(next);
+      },
+      discard: () => {
+        form.reset();
+        setDraft(null);
+      },
+    }),
+    [draft, setDraft, form, isDirty, t],
+  );
+
+  return <DraftContext.Provider value={value}>{children}</DraftContext.Provider>;
+};
 
 export const Provider = ({
   children,
@@ -22,10 +60,31 @@ export const Provider = ({
   global?: boolean;
 }) => {
   const scope = useMemo(() => ({ global }), [global]);
+  const clientId = useAppSelector((state) => state.config.selectedUserId);
+  // «Guardar como preajuste», en la cabecera de un día de la planificación, trae aquí ese día
+  const { location, navigateTo } = useAppNavigation();
+  const plannedDay = (location.state as { plannedDay?: PlannedDay } | null)?.plannedDay;
+  const [draft, setDraft] = useState<PresetDraft | null>(plannedDay ? { mode: "day", day: plannedDay } : null);
+
+  // Se abre una vez: al recargar o volver atrás después de guardarlo no sale otra vez
+  useEffect(() => {
+    if (plannedDay) navigateTo(APP_ROUTES.FORM_PRESET, { replace: true });
+  }, [plannedDay, navigateTo]);
+
+  // Lo abierto es del cliente que había: con otro seleccionado, se guardaría en el que no es
+  const [draftClientId, setDraftClientId] = useState(clientId);
+  if (draftClientId !== clientId) {
+    setDraftClientId(clientId);
+    if (!global) setDraft(null);
+  }
 
   return (
     <ScopeContext.Provider value={scope}>
-      <PresetFormProvider global={global}>{children}</PresetFormProvider>
+      <PresetFormProvider global={global} draft={draft}>
+        <DraftProvider draft={draft} setDraft={setDraft}>
+          {children}
+        </DraftProvider>
+      </PresetFormProvider>
     </ScopeContext.Provider>
   );
 };
@@ -48,7 +107,7 @@ export const FieldText = () => {
   const formPreset = useContextFormPreset();
   return formPreset.Fields.filter((field) => {
     const key = field.key ?? "";
-    return key === fieldIds.name || key === fieldIds.comment;
+    return key === fieldIds.name || key === fieldIds.comment || key === fieldIds.forAllClients;
   });
 };
 
@@ -151,16 +210,30 @@ export const Resume = () => {
   );
 };
 
-export const InsertData = () => {
-  const { onSubmit } = useInsert();
+export const SubmitPreset = () => {
+  const { onSubmit, isPending } = useSubmit();
+  const { draft, open } = usePresetDraft();
   const { t } = useTranslation();
   return (
-    <button
-      type="button"
-      onClick={onSubmit}
-      className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-nutrition-green px-4 py-2 text-sm font-semibold text-white-green transition-colors hover:bg-dark-green focus:outline-none focus:ring-2 focus:ring-nutrition-green/50 focus:ring-offset-2 cursor-pointer"
-    >
-      {t("forms:preset.fields.submit")}
-    </button>
+    <div className="mt-4 flex gap-2">
+      {draft && (
+        <button
+          type="button"
+          onClick={() => open(null)}
+          disabled={isPending}
+          className="shrink-0 cursor-pointer rounded-md border border-nutrition-green/30 px-4 py-2 text-sm font-semibold text-dark-green transition-colors hover:bg-nutrition-green/10 disabled:opacity-50"
+        >
+          {t("system:messages.cancel")}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onSubmit}
+        disabled={isPending}
+        className="inline-flex w-full items-center justify-center rounded-md bg-nutrition-green px-4 py-2 text-sm font-semibold text-white-green transition-colors hover:bg-dark-green focus:outline-none focus:ring-2 focus:ring-nutrition-green/50 focus:ring-offset-2 cursor-pointer disabled:opacity-50"
+      >
+        {t(draft?.mode === "edit" ? "forms:preset.fields.saveChanges" : "forms:preset.fields.submit")}
+      </button>
+    </div>
   );
 };

@@ -1,20 +1,20 @@
-import { fieldIds, useContextFormPreset, useIsGlobalPreset } from "./hook";
-import { useInsertPreset } from "@src/services/tanstack/user/preset";
-import { useCallback } from "react";
+import { fieldIds, useContextFormPreset, useIsGlobalPreset, usePresetDraft } from "./hook";
+import { useInsertPreset, useMutatePreset } from "@src/services/tanstack/user/preset";
+import { useNotification } from "@src/store/slices/notification/hook";
 import type { InputState } from "@src/hooks/form/types";
-import { useGetAuthSession } from "@src/services/tanstack/auth/get";
 
-export const useInsert = () => {
-  const { data } = useGetAuthSession();
-  const userId = data?.userId;
-    const formPreset = useContextFormPreset();
-    const insertPreset = useInsertPreset({ global: useIsGlobalPreset() });
+// Guarda el formulario: cambia el preset abierto para editar o crea uno nuevo
+export const useSubmit = () => {
+    const { form } = useContextFormPreset();
+    const { draft, discard } = usePresetDraft();
+    const isGlobal = useIsGlobalPreset();
+    const insertPreset = useInsertPreset();
+    const mutatePreset = useMutatePreset();
+    const { addFormSubmitSucess } = useNotification();
 
-    const hadleSubmit = useCallback(async () => {
-        if (!userId) return;
-        const isValid = formPreset.form.validateForm();
-        if (!isValid) return;
-        const data = formPreset.form.getState();
+    const onSubmit = () => {
+        if (!form.validateForm()) return;
+        const data = form.getState();
         const name = data[fieldIds.name];
         const comment = data[fieldIds.comment];
 
@@ -56,23 +56,15 @@ export const useInsert = () => {
                     return typeof hc === "number" && !Number.isNaN(hc) ? hc : 0;
                 });
 
-        try {
-            const result = await insertPreset.mutateAsync({
-            name,
-            comment,
-            meals: multiValue.meals,
-            training_hc: trainingHc,
-            });
-            if(!result.id) throw new Error("Invalid response from server: missing preset ID");
-            formPreset.form.reset();
-        } catch (error) {
-            // El aviso ya lo da useInsertPreset
-            console.error("Error inserting preset:", error);
-        }
-
-    }, [formPreset, insertPreset, userId]);
-
-    return {
-        onSubmit: hadleSubmit,
+        const values = { name, comment, meals: multiValue.meals, training_hc: trainingHc };
+        // Si falla, la mutación avisa y el formulario se queda como está para repetirlo
+        const onSuccess = () => {
+            discard();
+            addFormSubmitSucess();
+        };
+        if (draft?.mode === "edit") mutatePreset.mutate({ presetId: draft.preset.id, ...values }, { onSuccess });
+        else insertPreset.mutate({ ...values, global: isGlobal || !!data[fieldIds.forAllClients] }, { onSuccess });
     };
-}
+
+    return { onSubmit, isPending: insertPreset.isPending || mutatePreset.isPending };
+};

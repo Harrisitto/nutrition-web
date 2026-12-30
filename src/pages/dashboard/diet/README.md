@@ -7,7 +7,8 @@ la comida no tiene ninguna, recomienda como siempre.
 ## Páginas
 
 - `index.tsx` (`APP_ROUTES.DIETS`, en la barra lateral): lista de dietas a la izquierda (`@components/dietList`:
-  crear, renombrar, borrar) y la rejilla comida × recetas de la plantilla a la derecha.
+  crear, renombrar, duplicar, borrar) y la rejilla comida × recetas de la plantilla a la derecha. Duplicar copia las
+  recetas de la plantilla, no las de los clientes ni quién la tiene asignada; si falla a medias, borra la copia.
 - `client/index.tsx` (`APP_ROUTES.FORM_CLIENT_DIET`, botón "Dieta" de la cabecera del planing, con el número de
   peticiones pendientes): selector de la dieta del cliente, sus peticiones pendientes (Aprobar / Rechazar) y su
   rejilla propia.

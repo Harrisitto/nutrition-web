@@ -94,7 +94,7 @@ export const useMealDiet = (open: TableActions["open"]) => {
       isBusyRef.current = true;
       try {
         const { mealId } = cell;
-        done.dietId ??= (await insertDiet(name)).id;
+        done.dietId ??= (await insertDiet({ name })).id;
         const { dietId } = done;
         if (isForAll && !done.isInTemplate) {
           await insertRecipe({ dietId, clientId: null, mealId, recipe });
