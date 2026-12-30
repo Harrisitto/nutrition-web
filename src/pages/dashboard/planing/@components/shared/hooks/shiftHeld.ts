@@ -12,8 +12,10 @@ const setHeld = (next: boolean) => {
 };
 
 const onKeyDown = (e: KeyboardEvent) => {
-  // Escribiendo en un campo, Mayús es para las mayúsculas
-  if (e.key === "Shift" && isShortcutEvent(e)) setHeld(true);
+  if (e.key !== "Shift") return;
+  // Escribiendo en un campo, Mayús es para las mayúsculas; en uno de cantidades (`data-shift-info`) solo van números
+  const isInAmount = e.target instanceof Element && !!e.target.closest("[data-shift-info]");
+  if (isShortcutEvent(e) || (isInAmount && !e.ctrlKey && !e.metaKey && !e.altKey)) setHeld(true);
 };
 const onKeyUp = (e: KeyboardEvent) => {
   if (e.key === "Shift") setHeld(false);

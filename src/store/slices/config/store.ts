@@ -48,6 +48,16 @@ export interface ConfigState {
     commentsEditor: {
       closeEditor: string;
     };
+    /** Ficha de cantidades de una comida */
+    amountsCard: {
+      /** Quita el alimento de la cantidad enfocada o lo recupera */
+      toggleFood: string;
+      addFood: string;
+      /** Abre el código de barras del alimento de la cantidad enfocada */
+      openProduct: string;
+      /** Pone o quita el candado de la receta */
+      toggleFixed: string;
+    };
     /** Botones de la botonera de la planificación */
     planingToolbar: {
       toggleDayTotals: string;
@@ -173,6 +183,12 @@ export const defaultKeyboardCommands = {
   commentsEditor: {
     closeEditor: "Escape",
   },
+  amountsCard: {
+    toggleFood: "x",
+    addFood: "a",
+    openProduct: "b",
+    toggleFixed: "l",
+  },
   planingToolbar: {
     toggleDayTotals: "1",
     toggleRowsMenu: "2",
@@ -257,6 +273,9 @@ const configSlice = createSlice({
           break;
         case "commentsEditor":
           state.keyboardCommands.commentsEditor[command] = key;
+          break;
+        case "amountsCard":
+          state.keyboardCommands.amountsCard[command] = key;
           break;
         case "planingToolbar":
           state.keyboardCommands.planingToolbar[command] = key;

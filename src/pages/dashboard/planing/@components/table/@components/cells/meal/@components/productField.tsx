@@ -37,10 +37,11 @@ const ProductField = ({ product, name, isActive, onOpen, onRemove, skipTab = fal
   const tabIndex = skipTab ? -1 : undefined;
   const title = t("data:dashboardTable.ingredients.product.button", { name });
 
-  // El foco vuelve al botón: lo pulsado desaparece y las teclas se saldrían de la ficha
+  // Lo pulsado desaparece y las teclas se saldrían de la ficha: el foco vuelve al botón. Fuera del tabulador no hace
+  // falta, porque pulsarlo no lo mueve de la cantidad en la que estaba
   const remove = () => {
     onRemove();
-    toggleRef.current?.focus();
+    if (!skipTab) toggleRef.current?.focus();
   };
 
   return (
@@ -72,6 +73,7 @@ const ProductField = ({ product, name, isActive, onOpen, onRemove, skipTab = fal
             <button
               type="button"
               tabIndex={tabIndex}
+              onMouseDown={skipTab ? (e) => e.preventDefault() : undefined}
               onClick={remove}
               title={t("data:dashboardTable.ingredients.product.remove")}
               aria-label={`${t("data:dashboardTable.ingredients.product.remove")}: ${name}`}

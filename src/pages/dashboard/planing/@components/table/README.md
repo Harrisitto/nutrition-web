@@ -116,6 +116,7 @@ y a veces no se abre.
 - **[hooks/events/options.ts](hooks/events/options.ts)** — las teclas propias de cada celda (`Cell.options`), sobre la
   misma celda que copiar y pegar.
 - **[@components/cellLegend.tsx](@components/cellLegend.tsx)** — la leyenda de una celda: las teclas que hacen algo en ella.
+  La lista y el «⇧ Más info» ([@components/keyList.tsx](@components/keyList.tsx)) son también los de la ficha de cantidades.
 - **[hooks/events/drag.ts](hooks/events/drag.ts)** — arrastrar una celda sobre otra para copiarla.
 - **[cells/@shared/data.ts](@components/cells/@shared/data.ts)** — `ALL_IDS`, las clases base `Row` (la semana) y
   `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección), `CellProps` y `CellEditorProps`.
@@ -537,6 +538,14 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   "Añadir alimento" abre el editor de ingredientes, y su "Hecho" guarda. Con cambios, cerrar avisa; "Cancelar" no.
   "Fijar receta" pone o quita el candado desde ahí: sin él, el cliente puede cambiar de receta y la nueva se
   ajusta a las macros que suman los gramos puestos a mano; con gramos cambiados lo dice una nota. Se guarda con lo demás.
+  Se usa entera con el teclado. Arriba y abajo pasan de una cantidad a otra (también en la ventana de recetas) y Tab da
+  la vuelta dentro de la ficha ([focus.ts](../../../../../helpers/focus.ts), el mismo que `ModalShell`). Las letras son
+  las de `keyboardCommands.amountsCard`: `toggleFood` y `openProduct` actúan sobre la fila de la cantidad con el foco y
+  las atiende `amountFields`; `addFood` y `toggleFixed`, `amountsCard`. Solo van en la ficha, y no hacen nada con el
+  aviso de cambios abierto ni mientras se guarda. Una tecla que escribe o edita la cantidad gana a la configurada
+  ([meal/@hooks/amountCommands.ts](@components/cells/meal/@hooks/amountCommands.ts)). Al quitar una fila o volver del
+  editor de ingredientes, el foco sigue en una cantidad. Aguantando Mayús,
+  [meal/amountsLegend.tsx](@components/cells/meal/@components/amountsLegend.tsx) enseña al lado las que hacen algo.
   Los campos ([meal/amountFields.tsx](@components/cells/meal/@components/amountFields.tsx); un alimento añadido lleva
   la etiqueta "Añadido". La lista es una rejilla común a todas las filas: la columna de la unidad mide lo que la
   más larga de la lista, hasta 72 px, así que las cantidades quedan alineadas y la papelera junto a la unidad; un

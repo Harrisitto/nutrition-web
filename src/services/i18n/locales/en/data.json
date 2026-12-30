@@ -108,7 +108,17 @@
             "fixHint": "The client can change the recipe: the new one would be adjusted to these macros. Click to fix it",
             "fixed": "Recipe fixed",
             "fixedHint": "The client can't change it. Click to remove the lock",
-            "added": "Added"
+            "added": "Added",
+            "keys": {
+                "save": "Save",
+                "close": "Close",
+                "move": "Change amount",
+                "remove": "Remove",
+                "restore": "Restore",
+                "product": "Barcode",
+                "fix": "Fix recipe",
+                "unfix": "Remove the lock"
+            }
         },
         "daysOfWeek": {
             "0": "Monday",
@@ -364,6 +374,7 @@
                     "table": "Table",
                     "searchOptions": "Search Options",
                     "comments": "Comments",
+                    "amountsCard": "Amounts Card",
                     "planingToolbar": "Planning Toolbar"
                 },
                 "commands": {
@@ -387,6 +398,10 @@
                     "confirmOption": "Confirm Option",
                     "cancelOption": "Cancel Option",
                     "closeEditor": "Close Editor",
+                    "toggleFood": "Remove or Restore Food",
+                    "addFood": "Add Food",
+                    "openProduct": "Open Barcode",
+                    "toggleFixed": "Lock or Unlock Recipe",
                     "toggleDayTotals": "Toggle Day Totals",
                     "toggleRowsMenu": "Toggle Visible Rows Menu",
                     "toggleTrainingKcal": "Auto-Adjust: Training Kcal",

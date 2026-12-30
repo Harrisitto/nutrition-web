@@ -13,9 +13,6 @@ export interface CellLegendProps {
   pasteFrom: Cell | null;
 }
 
-// Las letras, en mayúscula como en el teclado
-const keyLabel = (key: string) => (key.length === 1 ? key.toUpperCase() : key);
-
 /** Las teclas que hacen algo en la celda, con las que haya configuradas */
 const CellLegend = ({ cell, isSelected, pasteFrom }: CellLegendProps) => {
   const { t } = useTranslation();
@@ -24,17 +21,17 @@ const CellLegend = ({ cell, isSelected, pasteFrom }: CellLegendProps) => {
 
   return (
     <KeyList>
-      {isSelected && <KeyRow shortcut={keyLabel(commands.selectCell)} text={t(cell.openLabel)} />}
+      {isSelected && <KeyRow shortcut={commands.selectCell} text={t(cell.openLabel)} />}
       {cell.options.map(({ command, label }) => (
-        <KeyRow key={command} shortcut={keyLabel(commands[command])} text={t(label)} />
+        <KeyRow key={command} shortcut={commands[command]} text={t(label)} />
       ))}
-      {cell.canCopy && <KeyRow shortcut={keyLabel(commands.copyCell)} text={t("data:dashboardTable.legend.copy")} />}
+      {cell.canCopy && <KeyRow shortcut={commands.copyCell} text={t("data:dashboardTable.legend.copy")} />}
       {mealToPaste ? (
         <MealPasteKeys meal={mealToPaste} isDrop={false} />
       ) : (
         pasteFrom && (
           <KeyRow
-            shortcut={keyLabel(commands.pasteCell)}
+            shortcut={commands.pasteCell}
             text={t("data:dashboardTable.legend.paste", { text: pasteFrom.text })}
           />
         )

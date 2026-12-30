@@ -72,6 +72,11 @@ const toRow = (from: DraftMealIngredient, change: Change, initial?: DraftMealIng
 export class MealDraft {
   static readonly key = keyOf;
 
+  /** Una línea de la receta quitada: sigue en la lista, a 0 */
+  static isRemoved(row: MealDraftRow) {
+    return row.recipeId !== null && row.isValid && row.amount === 0;
+  }
+
   readonly base: readonly DraftMealIngredient[];
   readonly edits: MealDraftEdits;
   readonly rows: readonly MealDraftRow[];

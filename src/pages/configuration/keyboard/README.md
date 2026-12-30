@@ -6,6 +6,8 @@ Cada atajo se puede reasignar pulsando una nueva tecla sobre el campo correspond
 
 `openTypes`, `addRecipe`, `openAmounts`, `addToDiet` y `createPreset` (tabla, por defecto t, r, e, d y p): cambiar el tipo de una comida, añadir una receta a un hueco vacío, editar sus cantidades, añadir su receta a la dieta y guardar un día como preajuste. Aguantando Mayús, la tabla enseña las que hacen algo en la celda.
 
+`amountsCard` (ficha de cantidades, por defecto x, a, b y l): quitar o recuperar el alimento de la cantidad enfocada, añadir un alimento, abrir su código de barras y poner o quitar el candado. Es un grupo aparte: sus teclas pueden repetir las de la tabla. Las que escriben o editan una cantidad (números, coma, punto, borrar, flechas...) no hacen nada ahí: gana escribir.
+
 `planingToolbar` (botonera de la planificación, por defecto 1, 2, 8 y 9): totales del día, panel de filas visibles y los dos ajustes automáticos.
 
 Debajo de los atajos hay tres formularios para la tabla de planificación:

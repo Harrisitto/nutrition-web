@@ -20,6 +20,7 @@ export interface TableActions {
   close(session?: Editing): void;
   /** Mueve la selección; al salir por un lado vuelve por el otro */
   move(rows: number, cols: number): void;
+  /** Copia una comida en una o varias celdas, con su receta o sin ella, y deja deshacerlo; no rechaza */
   copyMeal: ReturnType<typeof useCopyMeal>["copyMeal"];
   /** Guarda la comida de un día y sus ingredientes; false si algo falla */
   saveMeal: ReturnType<typeof useSaveMeal>["saveMeal"];
@@ -31,8 +32,11 @@ export interface TableActions {
   createMealDiet: ReturnType<typeof useMealDiet>["createMealDiet"];
   /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay(clone: { from: string; to: string[] }): void;
+  /** Guarda datos del día (comentario, evento, enlace, documento o entreno); lo que no se pasa no cambia */
   savePlaning: ReturnType<typeof useMutatePlaning>["mutate"];
+  /** Guarda las kcal de entreno del día y, con su ajuste automático, reajusta las comidas; no rechaza */
   saveTrainingKcal: ReturnType<typeof useSaveTraining>["saveTrainingKcal"];
+  /** Guarda los HC por hora de entreno del día y, con su ajuste automático, reajusta las comidas; no rechaza */
   saveTrainingHc: ReturnType<typeof useSaveTraining>["saveTrainingHc"];
   /** Pone un día predefinido en la fecha */
   applyPreset: ReturnType<typeof useApplyPreset>["applyPreset"];

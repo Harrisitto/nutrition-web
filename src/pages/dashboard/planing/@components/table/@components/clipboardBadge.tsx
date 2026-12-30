@@ -2,13 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
-import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
+import { legendStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useShiftHeld } from "@src/pages/dashboard/planing/@components/shared/hooks/shiftHeld";
 import type { Cell } from "./cells/@shared/data";
 import { MealCell } from "./cells/meal/data";
 import MealPasteKeys from "./cells/meal/@components/mealPasteKeys";
 import CellLegend, { type CellLegendProps } from "./cellLegend";
-import { KeyList } from "./keyList";
+import { KeyList, MoreInfoHint } from "./keyList";
 
 interface ClipboardBadgeProps {
   /** Celda copiada o arrastrada; null: no se muestra */
@@ -125,7 +125,7 @@ const ClipboardBadge = ({ from, to, legend, isDragging, hidden }: ClipboardBadge
       ref={badgeRef}
       aria-live="polite"
       // -translate-y-full: queda justo encima de la celda, sobre el hueco con la fila anterior
-      className={`pointer-events-none absolute z-30 flex w-max items-center gap-1 rounded-md bg-dark-green px-1.5 py-0.5 text-[10px] font-medium text-white-green shadow-sm transition-[left,top,opacity] duration-150 ${
+      className={`pointer-events-none absolute z-30 flex w-max items-center gap-1 ${legendStyle} transition-[left,top,opacity] duration-150 ${
         position?.isBelow ? "" : "-translate-y-full"} ${isLegendOpen ? "max-w-[260px]" : "max-w-[220px]"} ${
         hidden || !position ? "opacity-0" : isCopyShown || isLegendOpen ? "opacity-90" : "opacity-70"}`}
       style={{ left: position?.left ?? 0, top: position?.top ?? 0 }}
@@ -135,13 +135,7 @@ const ClipboardBadge = ({ from, to, legend, isDragging, hidden }: ClipboardBadge
       ) : (
         <>
           {copied()}
-          {isLegendShown && (
-            // Oculto a los lectores de pantalla: se repetiría en cada celda
-            <span aria-hidden className="flex shrink-0 items-center gap-1">
-              <ShortcutKey shortcut="⇧" />
-              {!isCopyShown && t("data:dashboardTable.legend.more")}
-            </span>
-          )}
+          {isLegendShown && <MoreInfoHint showText={!isCopyShown} />}
         </>
       )}
     </div>

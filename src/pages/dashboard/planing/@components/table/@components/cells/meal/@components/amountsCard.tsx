@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Macros } from "@src/helpers/macros";
-import type { MealDraft } from "@src/helpers/mealDraft";
+import { trapTab } from "@src/helpers/focus";
+import { MealDraft } from "@src/helpers/mealDraft";
 import type PlannedMeal from "@src/helpers/plannedMeal";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 import {
@@ -22,6 +23,9 @@ import LeaveWarning from "../../../inputs/default/leaveWarning";
 import { useLeaveGuard } from "@src/pages/dashboard/planing/@components/table/hooks/leaveGuard";
 import MealAmountFields from "./amountFields";
 import MealTotals from "./mealTotals";
+import AmountsLegend from "./amountsLegend";
+import { MoreInfoHint } from "../../../keyList";
+import { matchesAmountCommand } from "../@hooks/amountCommands";
 import { useTableActions } from "../../../../context/actions";
 import type { MealCell } from "../data";
 
@@ -53,6 +57,7 @@ const AmountsForm = ({
   const closeKey = useAppSelector(
     (state) => state.config.keyboardCommands.tableNavigation.exitCell,
   );
+  const commands = useAppSelector((state) => state.config.keyboardCommands.amountsCard);
   const { mealId, day: date } = cell;
   // recipeId null: comida sin receta, no hay nada que fijar. mealLabel: la receta ("Comida libre" si no tiene)
   const { recipeId, isFixed: wasFixed, prescribed: targetMacros, recipeName: mealLabel } = meal;
@@ -65,6 +70,11 @@ const AmountsForm = ({
   const [isFixed, setIsFixed] = useState(wasFixed);
   // Editor de ingredientes abierto, con el selector de producto de una fila si viene su clave; null: cerrado
   const [editor, setEditor] = useState<{ productKey?: string } | null>(null);
+
+  // Última cantidad con el foco: al volver del editor de ingredientes se sigue en ella
+  const [focus, setFocus] = useState<{ key: string | null; isActive: boolean }>({ key: null, isActive: false });
+  const focusRow = (key: string | null) =>
+    setFocus((prev) => (key === null ? { ...prev, isActive: false } : { key, isActive: true }));
 
   const foods = new Map(ingredients.map((row) => [row.ingredient_id, row.ingredient]));
   const foodOf = (id: number) => foods.get(id);
@@ -112,6 +122,10 @@ const AmountsForm = ({
     if (saved) onClose();
   };
 
+  // Con el aviso de cambios o mientras se guarda, las teclas de la ficha no hacen nada
+  const isBlocked = leave.isAsking || isPending;
+  const focusedRow = focus.isActive ? draft.rows.find((row) => MealDraft.key(row) === focus.key) : undefined;
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!draft.isValid || isPending) return;
@@ -120,14 +134,25 @@ const AmountsForm = ({
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
-    // Las teclas no llegan a la navegación de la tabla
-    e.stopPropagation();
+    // Las teclas no llegan a la navegación de la tabla. Mayús sí sale: la oye useShiftHeld, en window
+    if (e.key !== "Shift") e.stopPropagation();
     if (e.key === closeKey || e.key === "Escape") {
       e.preventDefault();
       // Con el aviso abierto, Escape solo lo quita
       if (leave.isAsking) leave.stay();
       else leave.requestClose();
+      return;
     }
+    trapTab(e, ref.current);
+    // Las de una fila ya las ha atendido MealAmountFields
+    if (e.defaultPrevented) return;
+    const command = Object.values(commands).find((key) => matchesAmountCommand(e, key));
+    if (command === undefined) return;
+    // Aunque ahora no haga nada, no se escribe en la cantidad
+    e.preventDefault();
+    if (isBlocked || e.repeat) return;
+    if (command === commands.addFood) setEditor({});
+    else if (command === commands.toggleFixed && recipeId !== null) setIsFixed((prev) => !prev);
   };
 
   const LockIcon = isFixed ? Lock : LockOpen;
@@ -177,9 +202,10 @@ const AmountsForm = ({
         <form onSubmit={handleSubmit} noValidate className="space-y-2">
           <div>
             <p className="text-sm font-bold text-dark-green">{mealLabel}</p>
-            <p className="text-[11px] text-text-muted">
-              {t("data:dashboardTable.amountsCard.title")}
-            </p>
+            <div className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+              <p>{t("data:dashboardTable.amountsCard.title")}</p>
+              <MoreInfoHint />
+            </div>
           </div>
           <MealTotals
             total={macros}
@@ -193,7 +219,9 @@ const AmountsForm = ({
           )}
 
           <MealAmountFields
-            focusFirst
+            autoFocusKey={focus.key}
+            onFocusRow={focusRow}
+            commands={isBlocked ? undefined : commands}
             draft={draft}
             onChange={setDraft}
             foodOf={foodOf}
@@ -243,6 +271,15 @@ const AmountsForm = ({
           </div>
         </form>
       </div>
+      {!isBlocked && (
+        <AmountsLegend
+          card={style}
+          row={focusedRow}
+          hasManyRows={draft.rows.length > 1}
+          canSave={draft.isValid}
+          isFixed={recipeId === null ? null : isFixed}
+        />
+      )}
     </div>,
     document.body,
   );

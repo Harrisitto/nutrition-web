@@ -19,6 +19,9 @@ export const TableCommands = () => {
   const commentsEditorEntries = Object.entries(
     appControls.commentsEditor,
   ) as Array<[keyof typeof appControls.commentsEditor, string]>;
+  const amountsCardEntries = Object.entries(
+    appControls.amountsCard,
+  ) as Array<[keyof typeof appControls.amountsCard, string]>;
   const planingToolbarEntries = Object.entries(
     appControls.planingToolbar,
   ) as Array<[keyof typeof appControls.planingToolbar, string]>;
@@ -44,6 +47,11 @@ export const TableCommands = () => {
             title={t("configuration.sections.keyboard.groups.comments")}
             entries={commentsEditorEntries}
             category="commentsEditor"
+          />
+          <RenderCommandGroup
+            title={t("configuration.sections.keyboard.groups.amountsCard")}
+            entries={amountsCardEntries}
+            category="amountsCard"
           />
           <RenderCommandGroup
             title={t("configuration.sections.keyboard.groups.planingToolbar")}

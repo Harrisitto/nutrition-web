@@ -108,7 +108,17 @@
             "fixHint": "El cliente puede cambiar la receta: la nueva se ajustaría a estos macros. Pulsa para fijarla",
             "fixed": "Receta fijada",
             "fixedHint": "El cliente no puede cambiarla. Pulsa para quitar el candado",
-            "added": "Añadido"
+            "added": "Añadido",
+            "keys": {
+                "save": "Guardar",
+                "close": "Cerrar",
+                "move": "Cambiar de cantidad",
+                "remove": "Quitar",
+                "restore": "Recuperar",
+                "product": "Código de barras",
+                "fix": "Fijar receta",
+                "unfix": "Quitar el candado"
+            }
         },
         "daysOfWeek": {
             "0": "Lunes",
@@ -365,6 +375,7 @@
                     "table": "Tabla",
                     "searchOptions": "Opciones de busqueda",
                     "comments": "Comentarios",
+                    "amountsCard": "Ficha de cantidades",
                     "planingToolbar": "Botonera de la planificación"
                 },
                 "commands": {
@@ -388,6 +399,10 @@
                     "confirmOption": "Confirmar opcion",
                     "cancelOption": "Cancelar opcion",
                     "closeEditor": "Cerrar editor",
+                    "toggleFood": "Quitar o recuperar el alimento",
+                    "addFood": "Añadir alimento",
+                    "openProduct": "Abrir el código de barras",
+                    "toggleFixed": "Fijar o soltar la receta",
                     "toggleDayTotals": "Mostrar u ocultar totales del día",
                     "toggleRowsMenu": "Abrir o cerrar filas visibles",
                     "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
