@@ -30,6 +30,6 @@ teclado). La usan [calendar](../calendar/README.md) y [table](../table/README.md
 
 La ventana, la ficha al pasar el ratón y los botones están en [shared](../shared/README.md).
 
-La clonación es `useClonePlanning` (`services/tanstack/user/clone.ts`), la misma para semanas y días: una RPC por
-destino, en paralelo, y un solo aviso. Las que se mantienen van en `keep` (`KeptMeal[]`, con su fecha de origen): la base de datos copia su receta con sus
+La clonación es `useClonePlanning` (`services/tanstack/user/clone.ts`), la misma para semanas y días: una sola RPC con
+todos los destinos (o se clona en todos o en ninguno) y un solo aviso. Las que se mantienen van en `keep` (`KeptMeal[]`, con su fecha de origen): la base de datos copia su receta con sus
 cantidades y deja el candado que diga. En las demás vuelve a elegirla, sin candado. El origen no cambia nunca.

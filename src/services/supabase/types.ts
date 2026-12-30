@@ -2246,15 +2246,18 @@ export type Database = {
       }
       catalog_updates: {
         Row: {
+          changes: Json | null
           id: number
           published_at: string
         }
         ComputedFields: never
         Insert: {
+          changes?: Json | null
           id?: number | null
           published_at?: string | null
         }
         Update: {
+          changes?: Json | null
           id?: number | null
           published_at?: string | null
         }
@@ -3344,6 +3347,7 @@ export type Database = {
           id: number
           name: string | null
           nutri_id: string
+          recipes: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -3351,12 +3355,14 @@ export type Database = {
           id?: number | null
           name?: string | null
           nutri_id?: string | null
+          recipes?: Json | null
         }
         Update: {
           created_at?: string | null
           id?: number | null
           name?: string | null
           nutri_id?: string | null
+          recipes?: Json | null
         }
         Relationships: [
           {
@@ -3496,6 +3502,7 @@ export type Database = {
           client_id: string | null
           comment: string
           id: number
+          meal_types: Json | null
           name: string
           nutri_id: string
           training_hc: number[]
@@ -3505,6 +3512,7 @@ export type Database = {
           client_id?: string | null
           comment?: string | null
           id?: number | null
+          meal_types?: Json | null
           name?: string | null
           nutri_id?: string | null
           training_hc?: number[] | null
@@ -3513,6 +3521,7 @@ export type Database = {
           client_id?: string | null
           comment?: string | null
           id?: number | null
+          meal_types?: Json | null
           name?: string | null
           nutri_id?: string | null
           training_hc?: number[] | null
@@ -5510,6 +5519,7 @@ export type Database = {
           client_id: string
           date: string
           fat: number | null
+          ingredients: Json | null
           is_fixed_recipe: boolean
           kcal: number | null
           meal_id: number
@@ -5544,6 +5554,7 @@ export type Database = {
           client_id?: string | null
           date?: string | null
           fat?: number | null
+          ingredients?: Json | null
           is_fixed_recipe?: boolean | null
           kcal?: number | null
           meal_id?: number | null
@@ -5557,6 +5568,7 @@ export type Database = {
           client_id?: string | null
           date?: string | null
           fat?: number | null
+          ingredients?: Json | null
           is_fixed_recipe?: boolean | null
           kcal?: number | null
           meal_id?: number | null
@@ -6176,6 +6188,16 @@ export type Database = {
         Returns: number
       }
       nutri_clients_export: { Args: { p_client_id: string }; Returns: Json }
+      nutri_diets_create_for_client: {
+        Args: {
+          p_client_id: string
+          p_is_for_all: boolean
+          p_meal_id: number
+          p_name: string
+          p_recipe_id: number
+        }
+        Returns: number
+      }
       nutri_has_active_subscription: {
         Args: { p_nutri_id: string }
         Returns: boolean
@@ -6578,8 +6600,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      user_planning_days_apply_preset: {
+        Args: { p_client_id: string; p_date: string; p_preset_id: number }
+        Returns: undefined
+      }
       user_planning_days_clone: {
         Args: { p_client_id: string; p_from: string; p_to: string }
+        Returns: undefined
+      }
+      user_planning_days_clone_many: {
+        Args: { p_client_id: string; p_from: string; p_keep?: Json; p_to: string[] }
         Returns: undefined
       }
       user_planning_days_clone_week: {
@@ -6588,6 +6618,10 @@ export type Database = {
           p_from_monday: string
           p_to_monday: string
         }
+        Returns: undefined
+      }
+      user_planning_days_clone_weeks: {
+        Args: { p_client_id: string; p_from_monday: string; p_keep?: Json; p_to_mondays: string[] }
         Returns: undefined
       }
       user_planning_days_macros: {
@@ -6697,6 +6731,16 @@ export type Database = {
         }
         Returns: Json
       }
+      user_planning_meals_copy_many: {
+        Args: {
+          p_client_id: string
+          p_from_date: string
+          p_from_meal: number
+          p_keep_recipe?: boolean
+          p_to: Json
+        }
+        Returns: Json
+      }
       user_planning_meals_generate: {
         Args: {
           p_changable_meal_ids: number[]
@@ -6751,6 +6795,16 @@ export type Database = {
           type_id: number
         }[]
       }
+      user_planning_meals_save_as_recipe: {
+        Args: {
+          p_client_id: string
+          p_date: string
+          p_is_for_all?: boolean
+          p_meal_id: number
+          p_name: string
+        }
+        Returns: number
+      }
       user_planning_meals_set_recipe: {
         Args: {
           p_client_id: string
@@ -6778,6 +6832,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      user_planning_meals_undo_copies: {
+        Args: { p_client_id: string; p_copies: Json }
+        Returns: number
       }
       user_planning_meals_undo_copy: {
         Args: { p_client_id: string; p_copy: Json }

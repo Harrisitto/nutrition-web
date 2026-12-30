@@ -1,12 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { supabase } from "@src/services/supabase/client";
-import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import { queryKeys } from "../keys";
 import { selectFoodProduct, toFoodProduct, type FoodProduct } from "./foodProducts";
-import { invalidateMacros } from "../user/macros";
+import type { MealIngredientInput } from "../user/meals";
 
 const INGREDIENTS_TABLE = "catalog_ingredients" as const;
 const MEAL_INGREDIENTS_TABLE = "user_planning_meal_ingredients" as const;
@@ -145,21 +144,6 @@ export const filterMealIngredients = (
   { date, mealId }: { date: string; mealId: number },
 ) => ingredients?.filter((el) => el.date === date && el.meal_id === mealId) ?? [];
 
-const useInvalidateMealIngredients = () => {
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-  const queryClient = useQueryClient();
-
-  return () => {
-    // Los ingredientes extra suman en los macros del día
-    invalidateMacros(userId);
-    // Cambiar las líneas de la receta cambia lo pautado en la comida (carbs, protein, fat)
-    queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
-    return queryClient.invalidateQueries({
-      queryKey: queryKeys({ userId }).user.mealIngredientsBase,
-    });
-  };
-};
-
 /**
  * Fila del borrador del editor, antes de guardarse. recipeId: la línea de la receta que edita
  * (amount 0 = quitada); null: un adicional
@@ -192,97 +176,28 @@ const sameRow = (a: DraftMealIngredient, b: DraftMealIngredient) =>
   a.recipeId === b.recipeId && a.ingredientId === b.ingredientId;
 
 /**
- * Guarda el borrador de una comida. La comida tiene que estar ya guardada en
- * user_planning_meals (la FK es compuesta).
- * - Adicionales: la comida queda exactamente con los del borrador (borra los suyos e
- *   inserta los nuevos). Las líneas de la receta no se tocan al borrar.
- * - Líneas de la receta: se actualizan las que cambian respecto a `saved`.
+ * El borrador como va en `ingredients` al guardar la comida: las líneas de la receta que cambian respecto a `saved`
+ * (las filas guardadas con las que empezó) y todos los adicionales, porque la comida queda exactamente con ellos
  */
-export const useSaveMealIngredients = () => {
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-  const invalidate = useInvalidateMealIngredients();
-  const { addMutationError } = useNotification();
-
-  return useMutation({
-    mutationFn: async ({
-      date,
-      mealId,
-      ingredients,
-      saved,
-    }: {
-      date: FromDate;
-      mealId: number;
-      ingredients: DraftMealIngredient[];
-      /** Filas guardadas de la comida con las que empezó el borrador */
-      saved: DraftMealIngredient[];
-    }) => {
-      if (!userId) {
-        throw new Error("User ID is required to save the ingredients of a meal");
-      }
-      const day = date.save();
-
-      // Solo las líneas que siguen en el borrador y han cambiado (si la receta ha cambiado al
-      // guardar la comida, las viejas ya no existen y el update no encuentra filas)
-      const changedLines = ingredients.filter((row) => {
-        if (row.recipeId === null) return false;
-        const before = saved.find((s) => sameRow(s, row));
-        return (
-          !before ||
-          before.amount !== row.amount ||
-          before.unitId !== row.unitId ||
-          before.product?.barcode !== row.product?.barcode
-        );
-      });
-      const updates = await Promise.all(
-        changedLines.map((row) =>
-          supabase
-            .from(MEAL_INGREDIENTS_TABLE)
-            .update({ amount: row.amount, unit_id: row.unitId, product_id: row.product?.barcode ?? null })
-            .eq("client_id", userId)
-            .eq("date", day)
-            .eq("meal_id", mealId)
-            .eq("recipe_id", row.recipeId!)
-            .eq("ingredient_id", row.ingredientId),
-        ),
+export const toMealIngredients = (
+  ingredients: DraftMealIngredient[],
+  saved: DraftMealIngredient[],
+): MealIngredientInput[] =>
+  ingredients
+    .filter((row) => {
+      if (row.recipeId === null) return true;
+      const before = saved.find((s) => sameRow(s, row));
+      return (
+        !before ||
+        before.amount !== row.amount ||
+        before.unitId !== row.unitId ||
+        before.product?.barcode !== row.product?.barcode
       );
-      const updateError = updates.find((r) => r.error)?.error;
-      if (updateError) throw updateError;
-
-      // Adicionales: solo recipe_id NULL (una línea de la receta no se puede borrar: 42501)
-      const { error: deleteError } = await supabase
-        .from(MEAL_INGREDIENTS_TABLE)
-        .delete()
-        .eq("client_id", userId)
-        .eq("date", day)
-        .eq("meal_id", mealId)
-        .is("recipe_id", null);
-      if (deleteError) throw deleteError;
-
-      const extras = ingredients.filter((row) => row.recipeId === null);
-      if (!extras.length) return [];
-
-      const { data, error } = await supabase
-        .from(MEAL_INGREDIENTS_TABLE)
-        .insert(
-          extras.map(({ ingredientId, amount, unitId, product }) => ({
-            client_id: userId,
-            date: day,
-            meal_id: mealId,
-            ingredient_id: ingredientId,
-            amount,
-            unit_id: unitId,
-            product_id: product?.barcode ?? null,
-          })),
-        )
-        .select("*");
-
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    // Tras un fallo a medias (líneas guardadas y adicionales no) se refresca igual
-    onSettled: invalidate,
-    onError: addMutationError,
-  });
-};
+    })
+    .map(({ recipeId, ingredientId, amount, unitId, product }) => ({
+      recipe_id: recipeId,
+      ingredient_id: ingredientId,
+      amount,
+      unit_id: unitId,
+      product_id: product?.barcode ?? null,
+    }));

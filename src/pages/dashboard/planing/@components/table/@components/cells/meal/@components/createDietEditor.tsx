@@ -1,16 +1,13 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetchClientCustomRecipes } from "@src/services/tanstack/user/customRecipes";
 import NameScopeEditor from "../../../inputs/default/nameScopeInput";
 import { useTableActions } from "../../../../context/actions";
-import type { DietProgress } from "../@hooks/mealDiet";
 import type { MealCell } from "../data";
 
 /** Crea la dieta del cliente con la receta de la comida */
 const CreateDietEditor = ({ cell, onClose }: { cell: MealCell; onClose: () => void }) => {
   const { t } = useTranslation();
   const actions = useTableActions();
-  const [progress, setProgress] = useState<DietProgress>({});
   const { meal } = cell;
   // Los demás clientes no ven una receta de este: no puede ir en la plantilla
   const { data: clientRecipes, isFetching, isError } = useFetchClientCustomRecipes();
@@ -29,12 +26,7 @@ const CreateDietEditor = ({ cell, onClose }: { cell: MealCell; onClose: () => vo
       }
       // Tampoco mientras no se sabe de quién es
       isAllDisabled={isClientRecipe || !isOwnerKnown}
-      isLocked={progress.dietId !== undefined}
-      onSave={async (value) => {
-        const pending = await cell.createDiet({ ...value, progress }, actions);
-        if (pending) setProgress(pending);
-        return !pending;
-      }}
+      onSave={(value) => cell.createDiet(value, actions)}
       onClose={onClose}
     />
   );

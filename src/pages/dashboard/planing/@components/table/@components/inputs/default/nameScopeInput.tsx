@@ -13,7 +13,6 @@ const NameScopeEditor = ({
   labels,
   help,
   isAllDisabled = false,
-  isLocked = false,
   onSave,
   onClose,
 }: {
@@ -26,8 +25,6 @@ const NameScopeEditor = ({
   help: ReactNode | ((isForAll: boolean) => ReactNode);
   /** No se puede elegir para todos */
   isAllDisabled?: boolean;
-  /** Ya se ha creado con ese nombre y alcance: solo se puede reintentar lo que falta */
-  isLocked?: boolean;
   /** false si falla: la ventana sigue abierta para reintentar */
   onSave: (value: { name: string; isForAll: boolean }) => Promise<boolean>;
   onClose: () => void;
@@ -39,7 +36,7 @@ const NameScopeEditor = ({
   const [isForAll, setIsForAll] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // «Para todos» puede dejar de valer cuando ya está elegido: no se guarda hasta elegir otra vez
-  const canSave = !!name.trim() && !isSaving && (isLocked || !(isForAll && isAllDisabled));
+  const canSave = !!name.trim() && !isSaving && !(isForAll && isAllDisabled);
 
   const save = async () => {
     if (!canSave) return;
@@ -73,14 +70,14 @@ const NameScopeEditor = ({
             value={name}
             maxLength={MAX_LENGTH}
             // readOnly y no disabled: no pierde el foco, y con él las teclas
-            readOnly={isLocked || isSaving}
+            readOnly={isSaving}
             // El propuesto, seleccionado: escribir lo sustituye
             onFocus={(e) => e.target.select()}
             onChange={(e) => setName(e.target.value)}
             className="w-full rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none read-only:opacity-60 focus:border-dark-green"
           />
         </label>
-        <fieldset disabled={isLocked || isSaving} className="space-y-1 disabled:opacity-60">
+        <fieldset disabled={isSaving} className="space-y-1 disabled:opacity-60">
           <legend className="text-xs font-semibold text-dark-green">{labels?.scope ?? t("data:dashboardTable.nameScope.scope")}</legend>
           {[false, true].map((option) => (
             <label key={String(option)} className="flex items-center gap-2 text-sm text-dark-green has-[:disabled]:opacity-60">

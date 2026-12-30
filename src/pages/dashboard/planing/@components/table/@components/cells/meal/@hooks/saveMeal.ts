@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import type FromDate from "@src/helpers/dates";
-import { useSaveMealIngredients, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
+import { toMealIngredients, type DraftMealIngredient } from "@src/services/tanstack/data/ingredients";
 import {
   useDeletePlaningMeal,
   useMutatePlaningMeals,
@@ -18,14 +18,12 @@ export type MealIngredientChanges = {
 export const useSaveMeal = () => {
   // `mutateAsync` es estable entre renders; el objeto de la mutación no (cambia con su estado)
   const { mutateAsync: saveMeals } = useMutatePlaningMeals();
-  const { mutateAsync: saveIngredients } = useSaveMealIngredients();
   const { mutateAsync: deleteMeals } = useDeletePlaningMeal();
 
   /**
-   * Orden obligado: la comida primero (los ingredientes cuelgan de ella por FK; si cambia la receta, la base
-   * de datos copia sus líneas nuevas y deja los adicionales) y después los ingredientes, si se han tocado:
-   * los adicionales se reemplazan y las líneas de la receta cambiadas a mano se actualizan.
-   * false si algo falla, para que el editor siga abierto y se pueda reintentar
+   * La comida y, si se han tocado, sus alimentos en una sola llamada: la base de datos guarda primero la comida (si
+   * cambia la receta, copia sus líneas nuevas y deja los adicionales) y después los alimentos. Si algo falla no se
+   * guarda nada: false, para que el editor siga abierto y se pueda reintentar
    */
   const saveMeal = useCallback(
     async ({
@@ -37,19 +35,20 @@ export const useSaveMeal = () => {
       date: FromDate;
       mealId: number;
       /** Sin ella la comida no cambia */
-      meal?: Omit<PlaningMealInput, "date" | "meal_id">;
+      meal?: Omit<PlaningMealInput, "date" | "meal_id" | "ingredients">;
       changes?: MealIngredientChanges;
     }) => {
+      if (!meal && !changes) return true;
+      const ingredients = changes && toMealIngredients(changes.ingredients, changes.saved);
       try {
-        if (meal) await saveMeals([{ date: date.save(), meal_id: mealId, ...meal }]);
-        if (changes) await saveIngredients({ date, mealId, ...changes });
+        await saveMeals([{ date: date.save(), meal_id: mealId, ...meal, ...(ingredients && { ingredients }) }]);
       } catch {
-        // El aviso ya lo da cada mutación
+        // El aviso ya lo da la mutación
         return false;
       }
       return true;
     },
-    [saveMeals, saveIngredients],
+    [saveMeals],
   );
 
   const deleteMeal = useCallback(

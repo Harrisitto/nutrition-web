@@ -46,6 +46,15 @@ const withRecipe = <T extends { recipe_rows: RecipeRow[] }>({ recipe_rows, ...me
 
 type MealType = NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>[number];
 
+/** Alimento de la columna `ingredients` de user_planning_meals; recipe_id null: adicional */
+export type MealIngredientInput = {
+  recipe_id: number | null;
+  ingredient_id: number;
+  amount: number;
+  unit_id: number;
+  product_id: string | null;
+};
+
 /** Comida que se guarda: date y meal_id la identifican; las demás columnas que no vienen no cambian */
 export type PlaningMealInput = Partial<
   Pick<ViewRow<"user_planning_meals">, "meal_id" | "recipe_id" | "is_fixed_recipe" | "recipe_comment">
@@ -54,6 +63,11 @@ export type PlaningMealInput = Partial<
   date: string;
   /** Macros que se pautan; null: sin pauta («Receta propia»). Sin `target`, la comida se queda con las suyas */
   target?: Macros | null;
+  /**
+   * Alimentos: los adicionales quedan exactamente los que vengan y de las líneas de la receta cambian las que
+   * vengan. Sin él no cambian
+   */
+  ingredients?: MealIngredientInput[];
 };
 
 /**
@@ -271,11 +285,12 @@ export const useMutatePlaningMeals = () => {
         date: m.date,
         meal_id: m.meal_id!,
         target: m.target,
-        // Sin fijar por defecto. Con recipe_id y sin fijar es una receta sugerida: sale esa y el cliente
-        // puede cambiarla
-        is_fixed_recipe: m.is_fixed_recipe ?? false,
+        // undefined: no se envía y no cambia. Con recipe_id y sin fijar es una receta sugerida: sale esa y el
+        // cliente puede cambiarla
+        is_fixed_recipe: m.is_fixed_recipe,
         recipe_id: m.recipe_id ?? null,
         recipe_comment: m.recipe_comment,
+        ingredients: m.ingredients,
       }));
 
       // Comida guardada antes de guardar: si tenía receta fija y deja de tenerla, se suelta
@@ -290,6 +305,19 @@ export const useMutatePlaningMeals = () => {
       const findPrevious = (m: { date: string; meal_id: number }) =>
         previous.find((p) => p.date === m.date && p.meal_id === m.meal_id);
 
+      // Solo con alimentos, la comida tiene que existir: si la han quitado mientras se editaba, la RPC la crearía
+      // sin pauta
+      if (
+        meal.some(
+          ({ date, meal_id, ingredients, ...values }) =>
+            ingredients &&
+            Object.values(values).every((value) => value === undefined) &&
+            !findPrevious({ date, meal_id: meal_id! }),
+        )
+      ) {
+        throw new Error("The meal no longer exists");
+      }
+
       // user_planning_meals_upsert solo escribe las claves que vienen. recipe_id va si se ha elegido
       // receta (fija o sugerida), o null al soltar una fija (la base de datos elige otra); si no, la
       // que tenía se queda y guardar solo el comentario no cambia la receta. recipe_comment solo si
@@ -299,7 +327,7 @@ export const useMutatePlaningMeals = () => {
         ...(target !== undefined && (toRpcMacros(target) ?? { carbs: null, protein: null, fat: null })),
         ...(m.is_fixed_recipe || recipe_id !== null
           ? { recipe_id }
-          : findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
+          : m.is_fixed_recipe === false && findPrevious(m)?.is_fixed_recipe && { recipe_id: null }),
         ...(recipe_comment !== undefined && { recipe_comment }),
       }));
 
@@ -328,13 +356,23 @@ export const useMutatePlaningMeals = () => {
       return data;
     },
     // 23514: receta fijada que no llega a las macros objetivo de la comida; 42501/55000: sin permiso o sin suscripción
-    onError: addMutationError,
-    onSuccess: (data) => {
+    onError: (error, variables) => {
+      addMutationError(error);
+      if (!variables.some((m) => m.ingredients)) return;
+      // Puede haberse guardado y fallar solo la relectura, o no existir ya la comida: se relee lo que hay
+      invalidateMacros(userId);
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealIngredientsBase });
+    },
+    onSuccess: (data, variables) => {
       invalidateMacros(userId);
       if (!data?.length) return;
-      queryClient.invalidateQueries({
+      const ingredientsRefresh = queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
+      const hasIngredients = variables.some((m) => m.ingredients);
+      // Cambiar las líneas de la receta cambia lo pautado: se releen las comidas de cualquier rango
+      if (hasIngredients) queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
       // La semana de las filas guardadas, no la que esté en pantalla: puede haber cambiado mientras guardaba
       const { start, end } = mealsWeekRange(new FromDate(data[0].date!));
       queryClient.setQueryData(
@@ -353,6 +391,8 @@ export const useMutatePlaningMeals = () => {
         },
       );
       refreshClientOrder();
+      // Con alimentos, la mutación acaba cuando ya se han releído
+      return hasIngredients ? ingredientsRefresh : undefined;
     }
   });
 
@@ -414,7 +454,7 @@ export const useDeletePlaningMeal = () => {
 
 /**
  * Refresca todo lo que cambia al copiar comidas o borrar un día: comidas, ingredientes, macros y orden de clientes. Por
- * defecto, del cliente seleccionado
+ * defecto, del cliente seleccionado. La promesa acaba cuando ya se han releído las comidas y sus ingredientes
  */
 export const useInvalidateMeals = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -423,39 +463,21 @@ export const useInvalidateMeals = () => {
 
   return (clientId = userId) => {
     invalidateMacros(clientId);
-    queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.mealsBase });
-    queryClient.invalidateQueries({
-      queryKey: queryKeys({ userId: clientId }).user.mealIngredientsBase,
-    });
     refreshClientOrder();
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.mealsBase }),
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.mealIngredientsBase }),
+    ]);
   };
 };
 
-/**
- * Espera todas las RPC (en paralelo), devuelve sus datos y falla si alguna ha fallado. allSettled y no all: con all la
- * mutación acabaría en el primer error, con otras copias aún en marcha, y se invalidaría antes de tiempo
- */
-export const runAll = async <T>(calls: PromiseLike<{ data: T; error: unknown }>[]) => {
-  const results = await Promise.allSettled(calls);
-  const errors = results.flatMap((result) =>
-    result.status === "rejected"
-      ? [result.reason]
-      : result.value.error
-        ? [result.value.error]
-        : [],
-  );
-  if (errors.length) {
-    throw new AggregateError(errors, `${errors.length}/${calls.length} copies failed`);
-  }
-  return results.flatMap((result) => (result.status === "fulfilled" ? [result.value.data] : []));
-};
+/** Copias hechas: el cliente, lo que la base de datos necesita para deshacerlas y cuántas son */
+export type CopiedMeals = { clientId: string; copies: Json; count: number };
 
-/** Copias hechas: el cliente y, por cada una, lo que la base de datos necesita para deshacerla */
-export type CopiedMeals = { clientId: string; copies: Json[] };
+type CopySlot = { date: string; mealId: number };
 
 /**
- * Copia varias comidas (RPC user_planning_meals_copy, una por par, en paralelo). Cada copia es atómica por separado y
- * se invalida una vez al acabar todas (onSettled: también si alguna ha fallado, porque las otras sí han cambiado datos).
+ * Copia una comida en una o varias (RPC user_planning_meals_copy_many, en una transacción: o todas o ninguna).
  * Con `keepRecipe` se copia tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige otra
  * receta para los mismos macros, sin candado. Devuelve lo que necesita `useUndoCopyMeal`
  */
@@ -465,49 +487,47 @@ export const useCopyPlaningMeal = () => {
 
   return useMutation({
     mutationFn: async ({
-      copies,
+      from,
+      to,
       keepRecipe,
     }: {
-      copies: {
-        from: { date: string; mealId: number };
-        to: { date: string; mealId: number };
-      }[];
+      from: CopySlot;
+      to: CopySlot[];
       keepRecipe: boolean;
     }): Promise<CopiedMeals> => {
       if (!userId) throw new Error("User ID is required to copy a meal");
-      const done = await runAll(
-        copies.map(({ from, to }) =>
-          supabase.rpc("user_planning_meals_copy", {
-            p_client_id: userId,
-            p_from_date: from.date,
-            p_from_meal: from.mealId,
-            p_to_date: to.date,
-            p_to_meal: to.mealId,
-            p_keep_recipe: keepRecipe,
-          }),
-        ),
-      );
-      return { clientId: userId, copies: done };
+      const { data, error } = await supabase.rpc("user_planning_meals_copy_many", {
+        p_client_id: userId,
+        p_from_date: from.date,
+        p_from_meal: from.mealId,
+        p_to: to.map(({ date, mealId }) => ({ date, meal_id: mealId })),
+        p_keep_recipe: keepRecipe,
+      });
+      if (error) throw error;
+      return { clientId: userId, copies: data, count: Array.isArray(data) ? data.length : 0 };
     },
-    onSettled: () => invalidate(),
+    // Sin esperar la relectura: el aviso con «Deshacer» sale en cuanto se copia
+    onSettled: () => void invalidate(),
   });
 };
 
 /**
- * Deshace lo que copió `useCopyPlaningMeal` (RPC user_planning_meals_undo_copy, una por copia, en paralelo): cada comida
- * vuelve a estar como antes, o se quita si no la había. Si ha cambiado después de copiarla, no la toca y falla. Es del
- * cliente en el que se copió, aunque ya haya otro seleccionado
+ * Deshace lo que copió `useCopyPlaningMeal` (RPC user_planning_meals_undo_copies): cada comida vuelve a estar como
+ * antes, o se quita si no la había. Las que han cambiado después de copiarlas no las toca y devuelve cuántas son. Es
+ * del cliente en el que se copió, aunque ya haya otro seleccionado
  */
 export const useUndoCopyMeal = () => {
   const invalidate = useInvalidateMeals();
 
   return useMutation({
-    mutationFn: ({ clientId, copies }: CopiedMeals) =>
-      runAll(
-        copies.map((copy) =>
-          supabase.rpc("user_planning_meals_undo_copy", { p_client_id: clientId, p_copy: copy }),
-        ),
-      ),
-    onSettled: (_data, _error, { clientId }) => invalidate(clientId),
+    mutationFn: async ({ clientId, copies }: CopiedMeals) => {
+      const { data, error } = await supabase.rpc("user_planning_meals_undo_copies", {
+        p_client_id: clientId,
+        p_copies: copies,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSettled: (_data, _error, { clientId }) => void invalidate(clientId),
   });
 };

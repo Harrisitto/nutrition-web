@@ -11,7 +11,8 @@ import { queryKeys } from "../keys";
  * - catalog_updates (id, published_at), catalog_update_changes (cada cambio con el jsonb de los cinco idiomas
  *   { es, en, pt, fr, de: { title, body } }, validado por la base) y catalog_update_feedback (solo lectura:
  *   nota 1-100 y comentario de cada nutricionista).
- * - No hay RPC: guardar es una secuencia de escrituras (novedad, cambios, borrados), sin transacción.
+ * - Guardar es una sola escritura en catalog_updates, con sus cambios en `changes`: los que llevan id se
+ *   modifican, los que no se crean y los que faltan se borran.
  * Los permisos los comprueba la base de datos; estos hooks solo sirven a la página de editores.
  */
 
@@ -34,8 +35,8 @@ export type EditorUpdate = {
   feedback: EditorUpdateFeedback[];
 };
 
-/** Cambio del formulario. `key` identifica su fila */
-export type DraftChange = { key: string | number; text: PartialChangeText };
+/** Cambio del formulario. Sin `id`: nuevo */
+export type DraftChange = { id?: number; text: PartialChangeText };
 
 /** Idiomas en los que falta el título o el texto de un cambio */
 const missingChangeLanguages = (text: PartialChangeText): ContentLanguage[] =>
@@ -100,16 +101,11 @@ export const useEditorUpdates = () =>
 const invalidateUpdates = () =>
   queryClient.invalidateQueries({ queryKey: queryKeys().data.editorUpdatesBase });
 
-/**
- * Lo que ya está en la base: el id de la novedad (null si es nueva) y el de cada cambio, por la key de su fila en el
- * formulario. Guardar lo actualiza con cada escritura, aunque falle después: así repetirlo no duplica nada.
- */
-export type SavedUpdate = { id: number | null; changeIds: Map<DraftChange["key"], number> };
-
 export type SaveEditorUpdate = {
-  saved: SavedUpdate;
+  /** null: novedad nueva */
+  id: number | null;
   publishedAt: string;
-  // Los que están en `saved` y no aquí se borran
+  // Los guardados que no estén se borran
   changes: DraftChange[];
 };
 
@@ -127,64 +123,26 @@ export const useSaveEditorUpdate = () => {
   const { addMutationError } = useNotification();
 
   return useMutation({
-    mutationFn: async ({ saved, ...update }: SaveEditorUpdate) => {
-      if (!update.changes.length) throw new Error("La novedad necesita al menos un cambio");
-      if (update.changes.some((c) => missingChangeLanguages(c.text).length)) {
+    mutationFn: async ({ id, publishedAt, changes }: SaveEditorUpdate) => {
+      if (!changes.length) throw new Error("La novedad necesita al menos un cambio");
+      if (changes.some((c) => missingChangeLanguages(c.text).length)) {
         throw new Error("Falta título o texto en algún idioma");
       }
 
-      let { id } = saved;
-      if (id === null) {
-        const { data, error } = await supabase
-          .from("catalog_updates")
-          .insert({ published_at: update.publishedAt })
-          .select("id")
-          .single();
-        if (error) throw error;
-        id = data.id;
-        saved.id = id;
-      } else {
-        const { error } = await supabase
-          .from("catalog_updates")
-          .update({ published_at: update.publishedAt })
-          .eq("id", id);
-        if (error) throw error;
-      }
-
-      for (const change of update.changes) {
-        const json = toJsonChange(change.text);
-        const changeId = saved.changeIds.get(change.key);
-        if (changeId === undefined) {
-          const { data, error } = await supabase
-            .from("catalog_update_changes")
-            .insert({ update_id: id, change: json })
-            .select("id")
-            .single();
-          if (error) throw error;
-          saved.changeIds.set(change.key, data.id);
-        } else {
-          const { error } = await supabase.from("catalog_update_changes").update({ change: json }).eq("id", changeId);
-          if (error) throw error;
-        }
-      }
-
-      const deleted = [...saved.changeIds].filter(([key]) => !update.changes.some((change) => change.key === key));
-      if (deleted.length) {
-        const { error } = await supabase
-          .from("catalog_update_changes")
-          .delete()
-          .in("id", deleted.map(([, changeId]) => changeId));
-        if (error) throw error;
-        deleted.forEach(([key]) => saved.changeIds.delete(key));
-      }
-      return id;
+      const values = {
+        published_at: publishedAt,
+        changes: changes.map((c) => ({ id: c.id, change: toJsonChange(c.text) })),
+      };
+      const query =
+        id === null
+          ? supabase.from("catalog_updates").insert(values)
+          : supabase.from("catalog_updates").update(values).eq("id", id);
+      const { data, error } = await query.select("id").single();
+      if (error) throw error;
+      return data.id;
     },
     onSuccess: invalidateUpdates,
-    // Si falla a medias, lo ya escrito se ve al recargar
-    onError: (error) => {
-      addMutationError(error);
-      invalidateUpdates();
-    },
+    onError: addMutationError,
   });
 };
 

@@ -3,8 +3,6 @@ import type PlannedMeal from "@src/helpers/plannedMeal";
 import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
 import { Cell, Row, type CellOption } from "../@shared/data";
-import type { DietProgress } from "./@hooks/mealDiet";
-import type { MealRecipeProgress } from "./@hooks/mealRecipe";
 import type { MealIngredientChanges } from "./@hooks/saveMeal";
 
 /** Lo que abre una comida además de su editor */
@@ -138,8 +136,8 @@ export class MealCell extends Cell {
     void actions.addMealToDiet(this);
   }
 
-  /** Crea la dieta del cliente con la receta; devuelve lo que falte por reintentar o null si ha ido bien */
-  createDiet(diet: { name: string; isForAll: boolean; progress: DietProgress }, actions: TableActions) {
+  /** Crea la dieta del cliente con la receta; false si falla */
+  createDiet(diet: { name: string; isForAll: boolean }, actions: TableActions) {
     return actions.createMealDiet({ cell: this, ...diet });
   }
 
@@ -147,11 +145,8 @@ export class MealCell extends Cell {
     actions.open(this, MEAL_VIEWS.saveRecipe);
   }
 
-  /** Guarda la comida como receta propia y la deja con ella; devuelve lo que falte por reintentar o null si ha ido bien */
-  saveAsRecipe(
-    recipe: { name: string; isForAll: boolean; progress: MealRecipeProgress | null },
-    actions: TableActions,
-  ) {
+  /** Guarda la comida como receta propia y la deja con ella; false si falla */
+  saveAsRecipe(recipe: { name: string; isForAll: boolean }, actions: TableActions) {
     return actions.saveMealAsRecipe({ cell: this, ...recipe });
   }
 

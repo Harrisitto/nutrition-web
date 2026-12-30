@@ -1,17 +1,18 @@
 import { useCallback } from "react";
 import type FromDate from "@src/helpers/dates";
-import { Macros } from "@src/helpers/macros";
-import { useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
-import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
-import { useInsertPreset, type Preset, type PresetValues } from "@src/services/tanstack/user/preset";
+import { useDeletePlaning } from "@src/services/tanstack/user/planing";
+import {
+  useApplyPresetToDay,
+  useInsertPreset,
+  type Preset,
+  type PresetValues,
+} from "@src/services/tanstack/user/preset";
 import { useNotification } from "@src/store/slices/notification/hook";
 
-// Poner un día predefinido, crearlo a partir de un día o limpiar el día. Al ponerlo, allSettled porque cada mutación ya avisa
-// de su error; se espera a las dos
+// Poner un día predefinido (una sola RPC), crearlo a partir de un día o limpiar el día
 export const useApplyPreset = () => {
   // `mutateAsync` es estable entre renders; el objeto de la mutación no (cambia con su estado)
-  const { mutateAsync: saveMeals } = useMutatePlaningMeals();
-  const { mutateAsync: savePlaning } = useMutatePlaning();
+  const { mutateAsync: applyToDay } = useApplyPresetToDay();
   const { mutateAsync: deletePlaning } = useDeletePlaning();
 
   const { mutateAsync: insertPreset } = useInsertPreset();
@@ -19,22 +20,13 @@ export const useApplyPreset = () => {
 
   const applyPreset = useCallback(
     async ({ date, preset }: { date: FromDate; preset: Preset }) => {
-      await Promise.allSettled([
-        saveMeals(
-          preset.meals.map((meal) => ({
-            date: date.save(),
-            meal_id: meal.meal.id,
-            target: Macros.ofType(meal.type),
-          })),
-        ),
-        savePlaning({
-          date,
-          comment: preset.comment ?? "",
-          training_hc: preset.training_hc,
-        }),
-      ]);
+      try {
+        await applyToDay({ date, presetId: preset.id });
+      } catch {
+        // El aviso ya lo da useApplyPresetToDay
+      }
     },
-    [saveMeals, savePlaning],
+    [applyToDay],
   );
 
   const createPreset = useCallback(

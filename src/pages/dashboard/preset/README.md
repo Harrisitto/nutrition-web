@@ -20,8 +20,9 @@ Al crear un preset desde un cliente se puede marcar «Para todos tus clientes»:
 
 Cambiar o borrar un preset no toca los días en los que ya se puso.
 
-Un preset son dos escrituras (el día y sus comidas). Si al crearlo fallan las comidas, se borra el día. Si falla al
-cambiarlo, el formulario sigue abierto: guardar otra vez termina lo que falta.
+El día y sus comidas se guardan en una sola escritura (`meal_types` de `nutri_predefined_days`): o entero o nada, y
+si falla, el formulario sigue abierto. Ponerlo en un día también es una sola llamada (`useApplyPresetToDay`, RPC
+`user_planning_days_apply_preset`).
 
 El tipo de receta de cada comida se elige con un desplegable con búsqueda por nombre (`components/shared/recipeTypes`).
 Cada desplegable lleva el `mealId` de su comida y, en los presets del cliente (no globales), `scoreByClient`: salen

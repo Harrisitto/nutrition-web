@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { CONTENT_LANGUAGES, type TranslatedText } from "@src/helpers/translatedText";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { supabase } from "@src/services/supabase/client";
 import { useNotification } from "@src/store/slices/notification/hook";
@@ -9,6 +8,8 @@ import { useGetAuthSession } from "../auth/get";
 import { selectIngredient } from "../data/ingredients";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
+import { useInvalidateMeals } from "./meals";
+import type FromDate from "@src/helpers/dates";
 
 /*
  * Recetas propias (vistas user_recipes + user_recipe_ingredients, schemas/schema_recipes_user_recipes.sql
@@ -204,111 +205,44 @@ export const useUpsertCustomRecipe = ({ toClient = false }: { toClient?: boolean
   });
 };
 
-type RecipeLineSettings = {
-  ingredient_id: number;
-  scale_factor: number | null;
-  weight_factor: number | null;
-  cooking_method_id: number | null;
-  comment: TranslatedText | null;
-};
-
-const selectRecipeSettings = "ingredient_id, scale_factor, weight_factor, cooking_method_id, comment" as const;
-
-/** Alimento de una receta que se crea a partir de una comida */
-export type NewRecipeLine = {
-  ingredientId: number;
-  /** El de la receta de partida, si se ha sustituido; si no, el mismo */
-  originalIngredientId: number | null;
-  amount: number;
-  unitId: number;
-  cookingMethodId: number;
-};
-
 /**
- * Crea una receta propia con los alimentos y las cantidades de una comida planificada, del cliente seleccionado o
- * (`toNutri`) del nutricionista. De la receta de partida (`baseId`) copia la descripción y cómo escala cada alimento;
- * la foto y las etiquetas no. Escribe en las vistas y no con upsert_custom_recipe, que pondría a todas las líneas la
- * cocción y el escalado por defecto
+ * Guarda los alimentos de una comida planificada del cliente seleccionado como receta propia, del cliente o
+ * (`p_is_for_all`) del nutricionista, y la pone en la comida (RPC user_planning_meals_save_as_recipe, en una
+ * transacción). Devuelve el id de la receta
  */
-export const useCreateRecipeFromMeal = () => {
+export const useSaveMealAsRecipe = () => {
   const clientId = useAppSelector((state) => state.config.selectedUserId);
-  const nutriId = useGetAuthSession().data?.userId;
+  const invalidateMeals = useInvalidateMeals();
   const { addMutationError } = useNotification();
 
   return useMutation({
     mutationFn: async ({
+      date,
+      mealId,
       name,
-      toNutri,
-      baseId,
-      lines,
+      isForAll,
     }: {
+      date: FromDate;
+      mealId: number;
       name: string;
-      toNutri: boolean;
-      /** null: comida sin receta */
-      baseId: number | null;
-      lines: NewRecipeLine[];
+      isForAll: boolean;
     }) => {
-      const ownerId = toNutri ? nutriId : clientId;
-      if (!ownerId) throw new Error("Owner ID is required to create a recipe");
-
-      const [catalog, own] = baseId
-        ? await Promise.all([
-            supabase
-              .from("catalog_recipes")
-              .select(`description, url, lines: catalog_recipe_ingredients(${selectRecipeSettings})`)
-              .eq("id", baseId)
-              .maybeSingle(),
-            supabase
-              .from(RECIPES_TABLE)
-              .select(`description, url, lines: user_recipe_ingredients(${selectRecipeSettings})`)
-              .eq("id", baseId)
-              .maybeSingle(),
-          ])
-        : [];
-      const readError = catalog?.error ?? own?.error;
-      if (readError) throw readError;
-      const base = catalog?.data ?? own?.data;
-      const settings = new Map((base?.lines as RecipeLineSettings[] | undefined)?.map((line) => [line.ingredient_id, line]));
-
-      const { data: created, error } = await supabase
-        .from(RECIPES_TABLE)
-        .insert({
-          user_id: ownerId,
-          name: Object.fromEntries(CONTENT_LANGUAGES.map((language) => [language, name])),
-          description: base?.description,
-          url: base?.url,
-        })
-        .select("id")
-        .single();
+      if (!clientId) throw new Error("User ID is required to save a meal as a recipe");
+      const { data, error } = await supabase.rpc("user_planning_meals_save_as_recipe", {
+        p_client_id: clientId,
+        p_date: date.save(),
+        p_meal_id: mealId,
+        p_name: name,
+        p_is_for_all: isForAll,
+      });
       if (error) throw error;
-      const { error: linesError } = await supabase.from("user_recipe_ingredients").insert(
-        lines.map(({ ingredientId, originalIngredientId, amount, unitId, cookingMethodId }) => {
-          const baseLine = settings.get(ingredientId);
-          // Un alimento sustituido escala como el que había; el comentario y el peso eran del otro
-          const scaling = baseLine ?? settings.get(originalIngredientId ?? ingredientId);
-          return {
-            recipe_id: created.id,
-            ingredient_id: ingredientId,
-            amount,
-            unit_id: unitId,
-            cooking_method_id: cookingMethodId,
-            // Uno que no está en la receta de partida escala, como por defecto en una receta propia
-            scale_factor: scaling ? scaling.scale_factor : 1,
-            // El peso de la receta de partida solo vale con su cocción; null: el de la cocción de la comida
-            weight_factor: baseLine?.cooking_method_id === cookingMethodId ? baseLine.weight_factor : null,
-            comment: baseLine?.comment ?? null,
-          };
-        }),
-      );
-      if (linesError) {
-        // Que no quede una receta vacía
-        await supabase.from(RECIPES_TABLE).delete().eq("id", created.id);
-        throw linesError;
-      }
-      return created.id;
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys().user.customRecipesAll });
+      // La ventana se cierra con la comida ya releída: hasta entonces la celda sigue con los adicionales, y añadirla
+      // a la dieta o volver a guardarla partiría de ellos
+      return invalidateMeals();
     },
     onError: addMutationError,
   });

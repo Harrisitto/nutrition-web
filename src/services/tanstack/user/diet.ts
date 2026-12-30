@@ -7,6 +7,14 @@ import { queryClient } from "../queryClient";
 import { invalidateDietDependentSelectors } from "../data/diets";
 import { useFetchSingleUser } from "./profile";
 
+/** Lo que cambia al ponerle una dieta a un cliente, además de su perfil */
+const invalidateAssignedDiet = (clientId: string, nutritionistId: string | undefined) => {
+  queryClient.invalidateQueries({ queryKey: queryKeys({ userId: nutritionistId }).user.fromNutritionist });
+  // Las filas copiadas de la plantilla
+  queryClient.invalidateQueries({ queryKey: queryKeys().data.dietRecipesBase });
+  invalidateDietDependentSelectors(clientId);
+};
+
 /**
  * Asigna una dieta al cliente (nutri_clients.diet_id; null = quitarla). Al asignarla, la base de datos copia
  * las recetas de la plantilla al cliente si aun no tiene filas de esa dieta. 23514 si la dieta no es del
@@ -25,10 +33,51 @@ export const useAssignClientDiet = ({ mutationKey }: { mutationKey?: MutationKey
     },
     onSuccess: (_data, { clientId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.single });
-      queryClient.invalidateQueries({ queryKey: queryKeys({ userId: nutritionistId }).user.fromNutritionist });
-      // Las filas copiadas de la plantilla
-      queryClient.invalidateQueries({ queryKey: queryKeys().data.dietRecipesBase });
-      invalidateDietDependentSelectors(clientId);
+      invalidateAssignedDiet(clientId, nutritionistId);
+    },
+    onError: addMutationError,
+  });
+};
+
+/**
+ * Crea una dieta con una receta y se la asigna al cliente (RPC nutri_diets_create_for_client, en una transacción).
+ * `isForAll`: la receta va en la plantilla; si no, solo en las filas del cliente. Devuelve el id de la dieta
+ */
+export const useCreateClientDiet = () => {
+  const nutritionistId = useGetAuthSession().data?.userId;
+  const { addMutationError } = useNotification();
+
+  return useMutation({
+    mutationFn: async ({
+      clientId,
+      name,
+      mealId,
+      recipeId,
+      isForAll,
+    }: {
+      clientId: string;
+      name: string;
+      mealId: number;
+      recipeId: number;
+      isForAll: boolean;
+    }) => {
+      const { data, error } = await supabase.rpc("nutri_diets_create_for_client", {
+        p_client_id: clientId,
+        p_name: name,
+        p_meal_id: mealId,
+        p_recipe_id: recipeId,
+        p_is_for_all: isForAll,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_data, { clientId }) => {
+      invalidateAssignedDiet(clientId, nutritionistId);
+      // Acaba con la dieta del cliente ya releída: hasta entonces, añadir otra comida abriría la ventana de crear otra
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.single }),
+        queryClient.invalidateQueries({ queryKey: queryKeys({ userId: nutritionistId }).data.diets }),
+      ]);
     },
     onError: addMutationError,
   });

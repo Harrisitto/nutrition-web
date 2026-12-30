@@ -8,7 +8,7 @@ la comida no tiene ninguna, recomienda como siempre.
 
 - `index.tsx` (`APP_ROUTES.DIETS`, en la barra lateral): lista de dietas a la izquierda (`@components/dietList`:
   crear, renombrar, duplicar, borrar) y la rejilla comida × recetas de la plantilla a la derecha. Duplicar copia las
-  recetas de la plantilla, no las de los clientes ni quién la tiene asignada; si falla a medias, borra la copia.
+  recetas de la plantilla, no las de los clientes ni quién la tiene asignada; la copia y sus recetas se guardan juntas.
 - `client/index.tsx` (`APP_ROUTES.FORM_CLIENT_DIET`, botón "Dieta" de la cabecera del planing, con el número de
   peticiones pendientes): selector de la dieta del cliente, sus peticiones pendientes (Aprobar / Rechazar) y su
   rejilla propia.
@@ -56,6 +56,7 @@ recetas propias usan `useFetchClientDietRows` (`user/diet.ts`): solo ids, sin no
 
 Desde una comida de la tabla, la tecla `addToDiet` ("d") añade su receta a la dieta del cliente o, si no tiene, crea una
 ([planing/table](../planing/@components/table/README.md)). La dieta sale siempre en la lista: «Todos los clientes» pone la
-receta en la plantilla y «Solo este cliente», solo en su copia.
+receta en la plantilla y «Solo este cliente», solo en su copia. Crear la dieta, asignarla y ponerle la receta es una
+sola llamada (`useCreateClientDiet`, RPC `nutri_diets_create_for_client`): todo o nada.
 
 Si el cliente seleccionado ha retirado su consentimiento de datos de salud (`is_health_data_hidden`), la lista de plantillas sigue disponible, pero la búsqueda de recetas no puntúa con él (la RPC fallaría con 42501) y se queda sin cliente de referencia.

@@ -217,6 +217,8 @@
             "copyMealWithRecipeSuccess": "Meal pasted with its recipe",
             "undoPaste": "Undo",
             "undoPasteSuccess": "Paste undone",
+            "undoPastePartial_one": "The rest have been undone; {{count}} meal has changed since you pasted it and stays as it is.",
+            "undoPastePartial_other": "The rest have been undone; {{count}} meals have changed since you pasted them and stay as they are.",
             "pasteSameMacros": "Same macros",
             "pasteSameRecipe": "Same recipe",
             "shift": "Shift",

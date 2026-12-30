@@ -4,7 +4,6 @@ import { recipeMacros } from "@src/helpers/food";
 import type { Macros } from "@src/helpers/macros";
 import NameScopeEditor from "../../../inputs/default/nameScopeInput";
 import { useTableActions } from "../../../../context/actions";
-import type { MealRecipeProgress } from "../@hooks/mealRecipe";
 import type { MealCell } from "../data";
 
 const macrosText = ({ hc, prot, fat }: Macros) => `H${Math.round(hc)} P${Math.round(prot)} G${Math.round(fat)}`;
@@ -13,7 +12,6 @@ const macrosText = ({ hc, prot, fat }: Macros) => `H${Math.round(hc)} P${Math.ro
 const SaveRecipeEditor = ({ cell, onClose }: { cell: MealCell; onClose: () => void }) => {
   const { t } = useTranslation();
   const actions = useTableActions();
-  const [progress, setProgress] = useState<MealRecipeProgress | null>(null);
   // Los de al abrir: al guardar, la comida cambia debajo
   const [{ hasRecipe, name, before, after, hasProducts }] = useState(() => {
     const { meal } = cell;
@@ -50,12 +48,7 @@ const SaveRecipeEditor = ({ cell, onClose }: { cell: MealCell; onClose: () => vo
           {hasProducts && <p>{t("data:dashboardTable.mealRecipe.lostProducts")}</p>}
         </>
       )}
-      isLocked={progress !== null}
-      onSave={async (value) => {
-        const failed = await cell.saveAsRecipe({ ...value, progress }, actions);
-        if (failed) setProgress(failed.pending);
-        return !failed;
-      }}
+      onSave={(value) => cell.saveAsRecipe(value, actions)}
       onClose={onClose}
     />
   );

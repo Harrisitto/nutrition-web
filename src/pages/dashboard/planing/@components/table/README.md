@@ -236,13 +236,14 @@ teclas configuradas en las acciones `move`, `open` y `close`:
 
 Añadir a la dieta ([mealDiet.ts](@components/cells/meal/@hooks/mealDiet.ts)) pone la receta en la copia del cliente, en esa
 comida. Sin dieta, abre la ventana de crearla; con una receta del cliente, solo para él, porque los demás no la ven. Una
-dieta solo guarda recetas: si la comida lleva adicionales, primero hay que guardarla como receta.
+dieta solo guarda recetas: si la comida lleva adicionales, primero hay que guardarla como receta. Crear la dieta es
+una sola llamada (`nutri_diets_create_for_client`).
 
 Guardar como receta ([mealRecipe.ts](@components/cells/meal/@hooks/mealRecipe.ts)) crea una receta propia con los
 alimentos y las cantidades de la comida, a nombre del cliente (la ven él y su nutricionista) o del nutricionista (la ven
-todos sus clientes), y la pone en la comida sin adicionales. La base de datos escala la receta nueva a la pauta, así que
-después se reponen las cantidades y los productos: el cliente come lo mismo, pero la pauta pasa a incluir los
-adicionales y puede cambiar el tipo. Si la receta se crea y falla ponerla, reintentar no crea otra. Guardar un día como preajuste guarda los tipos, no las recetas
+todos sus clientes), y la pone en la comida sin adicionales. Lo hace la base de datos en una sola llamada
+(`user_planning_meals_save_as_recipe`): el cliente come lo mismo, pero la pauta pasa a incluir los adicionales y puede
+cambiar el tipo. Guardar un día como preajuste guarda los tipos, no las recetas
 ([preset](../../../preset/README.md)).
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
@@ -450,7 +451,7 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   candado si es la fijada). Se abre en lo que hay guardado (la fijada, o "Sin receta fija"), así que guardar sin
   tocar nada no cambia la comida. Debajo está el comentario sobre la receta
   (`recipe_comment`, máx. 200 caracteres): va con cualquier guardado y vacío lo borra. `useMutatePlaningMeals` solo
-  lo envía si viene en la llamada, así los presets no lo pisan. "Limpiar", en la cabecera al lado de
+  lo envía si viene en la llamada, y poner un preajuste no lo manda, así que no lo pisa. "Limpiar", en la cabecera al lado de
   "Esc", quita la comida sin preguntar.
 
   "Añadir alimento", debajo de las cantidades, abre el editor de ingredientes. "Hecho" vuelve a la ficha con lo
@@ -520,10 +521,10 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   contenido de la ventana ([ModalShell.tsx](../../../../../components/global/ModalShell.tsx)): si lo sacaran, las
   teclas dejarían de llegarle.
   Al guardar la comida (`cell.save` → `actions.saveMeal`, en
-  [meal/@hooks/saveMeal.ts](@components/cells/meal/@hooks/saveMeal.ts)) van, en este orden: la comida con su pauta y
-  receta (`useMutatePlaningMeals`) y, si se han tocado, los ingredientes (`useSaveMealIngredients`: actualiza las
-  líneas de la receta cambiadas a mano, borra los adicionales con `recipe_id` NULL e inserta los del borrador).
-  Después cierra el modal. Si algo falla, el editor sigue abierto. Los macros se escalan con `Food.macros`.
+  [meal/@hooks/saveMeal.ts](@components/cells/meal/@hooks/saveMeal.ts)) van en una sola llamada (`useMutatePlaningMeals`)
+  la comida con su pauta y receta y, si se han tocado, sus alimentos (`ingredients`: las líneas de la receta cambiadas a
+  mano y todos los adicionales, que quedan exactamente así).
+  Después cierra el modal. Si falla no se guarda nada y el editor sigue abierto. Los macros se escalan con `Food.macros`.
 - Una receta sin fijar no se distingue de una elegida por la base de
   datos: al clonar un día o una semana se pregunta cuáles se mantienen, y se vuelve a elegir al generar el día y si
   cambian las etiquetas del cliente. Al crear la comida la base de datos cambiaría una receta sin fijar que no cumple
@@ -575,18 +576,17 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   umbral de 6px para que el click siga abriendo el editor. Cerca del borde de arriba o de abajo la página se desplaza sola
   (`SCROLL_THRESHOLD`), salvo al arrastrar un día: todos están en la misma fila. Solo se suelta sobre una celda compatible (`Cell.accepts`). Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
   otra celda compatible la marca (otra vez, la desmarca) (anillo discontinuo, `context/markedCellsContext.ts`); al soltar
-  se copia en las marcadas y en la de destino con una sola mutación: las RPC van en paralelo
-  (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs
+  se copia en las marcadas y en la de destino con una sola RPC: o en todas o en ninguna. Cancelar (Escape) no copia nada. Las copias son RPCs
   (una sola transacción: si algo falla no se guarda nada), en
   [meal/@hooks/copyMeal.ts](@components/cells/meal/@hooks/copyMeal.ts) y `services/tanstack/user/{meals,clone}.ts`:
-  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy`. Copia la pauta, el
+  - Comida sobre comida: `useCopyMeal` → `useCopyPlaningMeal` → `user_planning_meals_copy_many`. Copia la pauta, el
     comentario y los adicionales; lo que tuviera el destino se sustituye. Si se suelta o se pega con Mayús
     (`keepRecipe`) va tal cual, con su receta, sus cantidades y su candado; si no, la base de datos elige la receta
     para la misma pauta (puede salir la misma) y queda sin candado, aunque el origen lo lleve. El aviso lleva 5 s un botón «Deshacer» (`useUndoCopyMeal` →
-    `user_planning_meals_undo_copy`): cada comida de destino vuelve a estar como antes de copiar (receta, cantidades,
-    candado, comentario y pauta) o se quita si no la había. Solo se deshace la última copia, y si la comida ha
-    cambiado después la base de datos no la toca y sale un error.
-  - Día sobre día: `actions.cloneDay` → `requestClone` → `useClonePlanning` → `user_planning_days_clone`. El día de destino
+    `user_planning_meals_undo_copies`): cada comida de destino vuelve a estar como antes de copiar (receta, cantidades,
+    candado, comentario y pauta) o se quita si no la había. Solo se deshace la última copia. Las comidas cambiadas
+    después se quedan como están: si son todas sale un error y, si son algunas, se deshace el resto y se avisa de cuántas.
+  - Día sobre día: `actions.cloneDay` → `requestClone` → `useClonePlanning` → `user_planning_days_clone_many`. El día de destino
     queda con las mismas comidas e ingredientes que el origen. No copia `user_planing` (entreno,
     comentarios, eventos...). Si el día tiene recetas, antes abre [cloneDialog](../cloneDialog/README.md) para
     elegir cuáles se mantienen. Es la misma ventana que al clonar una semana en el calendario.

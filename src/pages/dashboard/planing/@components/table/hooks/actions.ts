@@ -20,7 +20,7 @@ export const useTableActionsValue = ({
   const { copyMeal } = useCopyMeal();
   const { saveMeal, deleteMeal } = useSaveMeal();
   const { addMealToDiet, createMealDiet } = useMealDiet(open);
-  const { saveMealAsRecipe } = useMealRecipe(saveMeal);
+  const { saveMealAsRecipe } = useMealRecipe();
   // Con el ajuste automatico activo tambien reajustan las comidas del dia
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   // `mutate` y no `mutateAsync`: nadie espera el resultado y el error ya lo avisa la mutación

@@ -13,13 +13,10 @@ const UNDO_DURATION = 5000;
 
 export type MealSlot = { date: string; mealId: number };
 
-/** La primera de las copias que fallaron: p. ej. 23514 type_retired (comida del tipo 23) */
-const firstError = (error: unknown) => (error instanceof AggregateError ? error.errors[0] : error);
-
 /**
- * Copia una comida a una o varias celdas con `useCopyPlaningMeal` (RPC user_planning_meals_copy, en
- * paralelo): la fila de `user_planning_meals` y sus ingredientes, cada copia en su transacción. Lo que
- * hubiera en el destino se sustituye. Un solo aviso para todas, con un botón que las deshace
+ * Copia una comida a una o varias celdas con `useCopyPlaningMeal` (RPC user_planning_meals_copy_many):
+ * la fila de `user_planning_meals` y sus ingredientes, todas en una transacción. Lo que hubiera en el
+ * destino se sustituye. Un solo aviso para todas, con un botón que las deshace
  */
 export const useCopyMeal = () => {
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado
@@ -29,11 +26,21 @@ export const useCopyMeal = () => {
 
   const undo = useCallback(
     async (copied: CopiedMeals) => {
+      let changed: number;
       try {
-        await undoCopyMeal(copied);
+        changed = await undoCopyMeal(copied);
       } catch (error) {
         console.error("Error undoing the copy of a meal:", error);
-        addMutationError(firstError(error));
+        addMutationError(error);
+        return;
+      }
+      // Las que han cambiado después de pegarlas se quedan como están
+      if (changed > 0) {
+        addNotification(
+          changed >= copied.count
+            ? { type: "error", message: "system:messages.checkErrors.copy_outdated" }
+            : { type: "info", message: "data:dashboardTable.actions.undoPastePartial", params: { count: changed } },
+        );
         return;
       }
       addNotification({
@@ -53,13 +60,10 @@ export const useCopyMeal = () => {
       if (!targets.length) return;
       let copied: CopiedMeals;
       try {
-        copied = await copyPlaningMeal({
-          copies: targets.map((slot) => ({ from, to: slot })),
-          keepRecipe,
-        });
+        copied = await copyPlaningMeal({ from, to: targets, keepRecipe });
       } catch (error) {
         console.error("Error copying meal:", error);
-        addMutationError(firstError(error));
+        addMutationError(error);
         return;
       }
       addNotification({

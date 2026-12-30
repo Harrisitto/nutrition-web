@@ -90,10 +90,12 @@ type ViewOverrides = {
                 Update: { rating?: number | null; comment?: string | null; seen?: boolean }
             }
             // Same migration, only for database editors. `change` is { es, en, pt, fr, de: { title, body } }
+            // changes: 20261230210000_atomic_saves.sql. Written with the update in one statement: on update, items with
+            // id change, items without id are created and the missing ones are deleted
             catalog_updates: {
-                Row: { id: number; published_at: string }
-                Insert: { published_at?: string }
-                Update: { published_at?: string }
+                Row: { id: number; published_at: string; changes: { id: number; change: Json }[] }
+                Insert: { published_at?: string; changes?: { id?: number; change: Json }[] }
+                Update: { published_at?: string; changes?: { id?: number; change: Json }[] }
             }
             catalog_update_changes: {
                 Row: { id: number; update_id: number; change: Json }
@@ -281,6 +283,11 @@ type ViewOverrides = {
                     // prescribes others; kcal (4/4/9) is read only. All null = nothing prescribed. type_id is legacy:
                     // the closest type is embedded with meal_type(...), null when none is close
                     kcal: number | null; carbs: number | null; protein: number | null; fat: number | null
+                    // 20261230210000_atomic_saves.sql: all the foods of the meal (recipe_id null = extra)
+                    ingredients: {
+                        recipe_id: number | null; ingredient_id: number; amount: number; unit_id: number
+                        cooking_method_id: number; product_id: string | null
+                    }[]
                 }
             }
             // amount in unit_id of that ingredient (catalog_ingredient_units). recipe_id (read-only): line of the
@@ -312,11 +319,17 @@ type ViewOverrides = {
                 Row: {
                     id: number; nutri_id: string; client_id: string | null; name: string
                     comment: string | null; training_hc: number[]
+                    // 20261230210000_atomic_saves.sql: all the meals of the day, written in the same statement
+                    meal_types: { meal_id: number; type_id: number }[]
                 }
                 Insert: {
                     name: string; client_id?: string | null; comment?: string | null; training_hc?: number[]
+                    meal_types?: { meal_id: number; type_id: number }[]
                 }
-                Update: { name?: string; comment?: string | null; training_hc?: number[] }
+                Update: {
+                    name?: string; comment?: string | null; training_hc?: number[]
+                    meal_types?: { meal_id: number; type_id: number }[]
+                }
             }
             nutri_predefined_meals: {
                 Row: { day_id: number; meal_id: number; type_id: number }
@@ -331,8 +344,12 @@ type ViewOverrides = {
             // Views of nutrition-proton/supabase/migrations/20261203150000_client_diets.sql. Written through INSTEAD OF triggers
             // (nutritionist writes without subscription give 55000). nutri_id defaults to auth.uid()
             nutri_diets: {
-                Row: { id: number; nutri_id: string; name: string | null; created_at: string }
-                Insert: { name: string }
+                // recipes (20261230210000_atomic_saves.sql): the template rows, only writable on insert
+                Row: {
+                    id: number; nutri_id: string; name: string | null; created_at: string
+                    recipes: { meal_id: number; recipe_id: number }[]
+                }
+                Insert: { name: string; recipes?: { meal_id: number; recipe_id: number }[] }
                 Update: { name?: string }
             }
             // client_id null = template row; revised_at null = request of the client, pending. Only revised_at

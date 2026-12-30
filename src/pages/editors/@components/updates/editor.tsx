@@ -23,7 +23,6 @@ import {
   useSaveEditorUpdate,
   type EditorUpdate,
   type EditorUpdateChange,
-  type SavedUpdate,
 } from "@src/services/tanstack/data/editorUpdates";
 import { fieldStyle, secondaryButtonStyle } from "../styles";
 import { TranslatedInput } from "@src/components/shared/translatedText/formInput";
@@ -125,11 +124,6 @@ const EditorForm = ({
   const { form, derivedState: changes } = useForm({ ...initial, calculateDerivedState: getChanges });
   const publishedAt = useField(form, "publishedAt");
   const { rows, addRow, removeRow } = useGroup(form, "changes");
-  // Lo actualiza el propio guardado (SavedUpdate)
-  const [saved] = useState<SavedUpdate>(() => ({
-    id: update?.id ?? null,
-    changeIds: new Map(update?.changes.map(({ id }) => [id, id])),
-  }));
   const [showMissing, setShowMissing] = useState(false);
   const saveMutation = useSaveEditorUpdate();
   const deleteMutation = useDeleteEditorUpdate();
@@ -150,10 +144,12 @@ const EditorForm = ({
     setShowMissing(false);
     saveMutation.mutate(
       {
-        saved,
+        id: update?.id ?? null,
         publishedAt: new Date(publishedAt.value).toISOString(),
         changes: changes.map(({ key, values: { title, body } }) => ({
-          key,
+          // Solo la key de un cambio que ya estaba es su id (createChange). Los añadidos aquí van sin él: si se vuelve
+          // a guardar sin salir, la base los sustituye, no los duplica
+          id: typeof key === "number" ? key : undefined,
           text: Object.fromEntries(CONTENT_LANGUAGES.map((code) => [code, { title: title[code], body: body[code] }])),
         })),
       },

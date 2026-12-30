@@ -218,6 +218,8 @@
             "copyMealWithRecipeSuccess": "Comida pegada con su receta",
             "undoPaste": "Deshacer",
             "undoPasteSuccess": "Pegado deshecho",
+            "undoPastePartial_one": "Se ha deshecho el resto; {{count}} comida ha cambiado después de pegarla y se queda como está.",
+            "undoPastePartial_other": "Se ha deshecho el resto; {{count}} comidas han cambiado después de pegarlas y se quedan como están.",
             "pasteSameMacros": "Mismos macros",
             "pasteSameRecipe": "Misma receta",
             "shift": "Mayús",

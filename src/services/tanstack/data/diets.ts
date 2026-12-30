@@ -67,18 +67,9 @@ export const useInsertDiet = () => {
     mutationFn: async ({ name, fromDietId }: { name: string; fromDietId?: number }) => {
       const recipes = fromDietId ? await fetchTemplateRows(fromDietId) : [];
       // nutri_id lo pone la base de datos
-      const { data: diet, error } = await supabase.from("nutri_diets").insert({ name }).select().single();
+      // La dieta y las filas de su plantilla en la misma sentencia
+      const { data: diet, error } = await supabase.from("nutri_diets").insert({ name, recipes }).select().single();
       if (error) throw error;
-      if (!recipes.length) return diet;
-
-      const { error: recipesError } = await supabase
-        .from("nutri_diet_recipes")
-        .insert(recipes.map((recipe) => ({ ...recipe, diet_id: diet.id })));
-      if (recipesError) {
-        // Que no quede una copia sin sus recetas
-        await supabase.from("nutri_diets").delete().eq("id", diet.id);
-        throw recipesError;
-      }
       return diet;
     },
     onSuccess: invalidate,

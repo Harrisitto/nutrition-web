@@ -7,6 +7,8 @@ import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { isUniqueViolation } from "@src/services/supabase/errors";
 import { useGetAuthSession } from "../auth/get";
+import type FromDate from "@src/helpers/dates";
+import { useInvalidateMeals } from "./meals";
 
 /*
  * Días predefinidos del nutricionista (vistas nutri_predefined_days + nutri_predefined_meals): un nombre,
@@ -40,48 +42,7 @@ export type PresetValues = {
     meals: PresetMeal[];
 };
 
-const insertMeals = async (presetId: number, meals: PresetMeal[]) => {
-    if (!meals.length) return;
-    const { error } = await supabase
-        .from("nutri_predefined_meals")
-        .insert(meals.map((meal) => ({ day_id: presetId, ...meal })));
-    if (error) throw error;
-};
-
-// Deja en el preset las comidas dadas. Se compara con lo guardado y no con lo que abrió el formulario: si un guardado
-// se queda a medias, repetirlo termina lo que falta
-const replaceMeals = async (presetId: number, meals: PresetMeal[]) => {
-    const { data: saved, error } = await supabase
-        .from("nutri_predefined_meals")
-        .select("meal_id, type_id")
-        .eq("day_id", presetId);
-    if (error) throw error;
-
-    const savedTypes = new Map(saved.map((meal) => [meal.meal_id, meal.type_id]));
-    await insertMeals(presetId, meals.filter((meal) => !savedTypes.has(meal.meal_id)));
-
-    for (const { meal_id, type_id } of meals) {
-        if (!savedTypes.has(meal_id) || savedTypes.get(meal_id) === type_id) continue;
-        const { error: updateError } = await supabase
-            .from("nutri_predefined_meals")
-            .update({ type_id })
-            .eq("day_id", presetId)
-            .eq("meal_id", meal_id);
-        if (updateError) throw updateError;
-    }
-
-    const kept = new Set(meals.map((meal) => meal.meal_id));
-    const removed = saved.map((meal) => meal.meal_id).filter((mealId) => !kept.has(mealId));
-    if (!removed.length) return;
-    const { error: deleteError } = await supabase
-        .from("nutri_predefined_meals")
-        .delete()
-        .eq("day_id", presetId)
-        .in("meal_id", removed);
-    if (deleteError) throw deleteError;
-};
-
-// Tras cualquier cambio, también si falla a medias, se vuelven a leer las listas: un preset global sale en la de cada
+// Tras cualquier cambio, también si falla, se vuelven a leer las listas: un preset global sale en la de cada
 // cliente. Con la promesa devuelta, la mutación termina cuando la lista ya está al día
 const refreshPresets = () => queryClient.invalidateQueries({ queryKey: queryKeys().user.presetsBase });
 
@@ -143,20 +104,11 @@ export const useInsertPreset = () => {
     return useMutation({
         mutationFn: async ({ global, meals, ...day }: PresetValues & { global: boolean }) => {
             if (!global && !userId) throw new Error("User ID is required to insert preset");
-            const { data, error } = await supabase
+            // El día y sus comidas en la misma sentencia
+            const { error } = await supabase
                 .from("nutri_predefined_days")
-                .insert({ ...day, client_id: global ? null : userId })
-                .select("id")
-                .single();
+                .insert({ ...day, meal_types: meals, client_id: global ? null : userId });
             if (error) throw error;
-
-            try {
-                await insertMeals(data.id, meals);
-            } catch (mealsError) {
-                // Sin sus comidas no sirve: que no quede un preset vacío
-                await supabase.from("nutri_predefined_days").delete().eq("id", data.id);
-                throw mealsError;
-            }
         },
         onSettled: refreshPresets,
         onError,
@@ -172,15 +124,45 @@ export const useMutatePreset = () => {
             // single: si el preset ya no existe, es un error y no un guardado sin efecto
             const { error } = await supabase
                 .from("nutri_predefined_days")
-                .update(day)
+                // meal_types deja el día solo con esas comidas, en la misma sentencia
+                .update({ ...day, meal_types: meals })
                 .eq("id", presetId)
                 .select("id")
                 .single();
             if (error) throw error;
-            await replaceMeals(presetId, meals);
         },
         onSettled: refreshPresets,
         onError,
+    });
+};
+
+/**
+ * Pone un preajuste en un día del cliente seleccionado: entreno, comentario y la pauta de sus comidas
+ * (RPC user_planning_days_apply_preset). Todo o nada
+ */
+export const useApplyPresetToDay = () => {
+    const userId = useAppSelector((state) => state.config.selectedUserId);
+    const language = useLanguageCode();
+    const invalidateMeals = useInvalidateMeals();
+    const { addMutationError } = useNotification();
+
+    return useMutation({
+        mutationFn: async ({ date, presetId }: { date: FromDate; presetId: number }) => {
+            if (!userId) throw new Error("User ID is required to apply a preset");
+            const { error } = await supabase.rpc("user_planning_days_apply_preset", {
+                p_client_id: userId,
+                p_date: date.save(),
+                p_preset_id: presetId,
+            });
+            if (error) throw error;
+        },
+        onError: addMutationError,
+        onSettled: (_data, _error, { date }) => {
+            invalidateMeals();
+            // Entreno y comentario del día
+            const { start, end } = date.weekRange();
+            queryClient.invalidateQueries({ queryKey: queryKeys({ userId, language }).user.planing(start, end) });
+        },
     });
 };
 

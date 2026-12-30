@@ -3,21 +3,13 @@ import {
   isPendingRequest,
   useApproveDietRecipe,
   useFetchDiets,
-  useInsertDiet,
   useInsertDietRecipe,
 } from "@src/services/tanstack/data/diets";
-import { useAssignClientDiet, useFetchClientDietRows } from "@src/services/tanstack/user/diet";
+import { useCreateClientDiet, useFetchClientDietRows } from "@src/services/tanstack/user/diet";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { useNotification } from "@src/store/slices/notification/hook";
 import type { TableActions } from "../../../../context/actions";
 import { MEAL_VIEWS, type MealCell } from "../data";
-
-/** Lo que ya se ha hecho al crear una dieta: si algo falla, al reintentar no se repite */
-export interface DietProgress {
-  dietId?: number;
-  isInTemplate?: boolean;
-  isAssigned?: boolean;
-}
 
 /** La receta de una comida, para la dieta. Una dieta solo guarda recetas: con adicionales, antes hay que guardarla como receta */
 const dietRecipe = ({ meal }: MealCell) =>
@@ -29,8 +21,7 @@ export const useMealDiet = (open: TableActions["open"]) => {
   const { data: diets } = useFetchDiets();
   const { data: rows } = useFetchClientDietRows();
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado
-  const { mutateAsync: insertDiet } = useInsertDiet();
-  const { mutateAsync: assignDiet } = useAssignClientDiet();
+  const { mutateAsync: createDiet } = useCreateClientDiet();
   const { mutateAsync: insertRecipe } = useInsertDietRecipe();
   const { mutateAsync: approveRecipe } = useApproveDietRecipe();
   const { add: addNotification } = useNotification();
@@ -74,51 +65,29 @@ export const useMealDiet = (open: TableActions["open"]) => {
   /**
    * Crea una dieta con la receta de la comida y se la pone al cliente. Las dietas son siempre del nutricionista:
    * `isForAll` pone la receta en la plantilla, que se copia a quien se le asigne; si no, solo en la copia del cliente.
-   * Devuelve lo que falta por reintentar (con `progress`), o null si ha ido todo bien
+   * false si no se ha creado
    */
   const createMealDiet = useCallback(
-    async ({
-      cell,
-      name,
-      isForAll,
-      progress,
-    }: {
-      cell: MealCell;
-      name: string;
-      isForAll: boolean;
-      progress: DietProgress;
-    }): Promise<DietProgress | null> => {
+    async ({ cell, name, isForAll }: { cell: MealCell; name: string; isForAll: boolean }) => {
       const recipe = dietRecipe(cell);
-      if (!client || !recipe || isBusyRef.current) return progress;
-      const done = { ...progress };
+      if (!client || !recipe || isBusyRef.current) return false;
       isBusyRef.current = true;
       try {
-        const { mealId } = cell;
-        done.dietId ??= (await insertDiet({ name })).id;
-        const { dietId } = done;
-        if (isForAll && !done.isInTemplate) {
-          await insertRecipe({ dietId, clientId: null, mealId, recipe });
-          done.isInTemplate = true;
-        }
-        if (!done.isAssigned) {
-          await assignDiet({ clientId: client.id, dietId });
-          done.isAssigned = true;
-        }
-        if (!isForAll) await insertRecipe({ dietId, clientId: client.id, mealId, recipe });
+        await createDiet({ clientId: client.id, name, mealId: cell.mealId, recipeId: recipe.id, isForAll });
         addNotification({
           type: "success",
           message: "data:dashboardTable.mealDiet.created",
           params: { recipe: recipe.name, diet: name },
         });
-        return null;
+        return true;
       } catch {
-        // El aviso ya lo da cada mutación
-        return done;
+        // El aviso ya lo da la mutación
+        return false;
       } finally {
         isBusyRef.current = false;
       }
     },
-    [client, insertDiet, insertRecipe, assignDiet, addNotification],
+    [client, createDiet, addNotification],
   );
 
   return { addMealToDiet, createMealDiet };

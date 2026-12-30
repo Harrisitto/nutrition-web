@@ -231,6 +231,5 @@ nutricionista no las pide). Código en `@components/updates/`.
 - `feedback.tsx`: solo lectura. Valoración media, cuántos nutricionistas la han visto y sus comentarios (sin
   nombre: la vista no lo da).
 
-Guardar no es transaccional (no hay RPC): escribe la novedad, luego cada cambio y al final borra los quitados.
-Si falla a medias se avisa y se recarga la lista. El formulario se queda con los ids ya creados: volver a guardar los
-actualiza, no los duplica.
+Guardar es una sola escritura en `catalog_updates`, con los cambios en `changes`: o entero o nada. Los cambios añadidos
+en el formulario van sin id, así que volver a guardar sin salir los sustituye y no los duplica.
