@@ -517,7 +517,8 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
   ([cells/preset/presetCell.tsx](@components/cells/preset/presetCell.tsx)) van dentro de
   [cells/draggableCell.tsx](@components/cells/draggableCell.tsx) (dnd-kit, con la `Cell` como dato).
   El `DndContext` está en [index.tsx](index.tsx) y su lógica en [hooks/events/drag.ts](hooks/events/drag.ts), con un
-  umbral de 6px para que el click siga abriendo el editor. Solo se suelta sobre una celda compatible (`Cell.accepts`). Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
+  umbral de 6px para que el click siga abriendo el editor. Cerca del borde de arriba o de abajo la página se desplaza sola
+  (`SCROLL_THRESHOLD`), salvo al arrastrar un día: todos están en la misma fila. Solo se suelta sobre una celda compatible (`Cell.accepts`). Durante el arrastre, pulsar la tecla `markCell` (Configuración → Teclado, por defecto espacio) sobre
   otra celda compatible la marca (otra vez, la desmarca) (anillo discontinuo, `context/markedCellsContext.ts`); al soltar
   se copia en las marcadas y en la de destino con una sola mutación: las RPC van en paralelo
   (`Promise.allSettled`) y se invalida una vez, al acabar todas, aunque alguna falle. Cancelar (Escape) no copia nada. Las copias son RPCs

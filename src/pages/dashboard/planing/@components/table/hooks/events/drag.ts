@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
   PointerSensor,
   pointerWithin,
@@ -12,19 +12,25 @@ import { toCommandKey } from "@src/helpers/keyboard";
 import { useAppSelector } from "@src/store/store";
 import type { Cell } from "../../@components/cells/@shared/data";
 import type { CellDndData } from "../../@components/cells/draggableCell";
+import { PresetCell } from "../../@components/cells/preset/data";
 import type { TableActions } from "../../context/actions";
 
 // Fuera del hook: un objeto nuevo en cada render cambiaría los sensores y repintaría
 // todas las DraggableCell, con memo o sin él
 const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } };
 
+// Cerca de qué borde se desplaza sola la página, en proporción a su alto. Por defecto es 0.2: en las filas de arriba, llevar
+// una comida a otro día de su fila movía la página y la celda se iba de debajo del ratón
+const SCROLL_THRESHOLD = { x: 0.2, y: 0.05 };
+
 const cellOf = (data: unknown) => (data as CellDndData | undefined)?.cell;
 
 /**
  * Arrastrar una celda sobre otra la copia (`Cell.copyTo`). Devuelve las props del `DndContext`, las celdas
- * marcadas, para resaltarlas, y la arrastrada y la de debajo, para ClipboardBadge
+ * marcadas, para resaltarlas, y la arrastrada y la de debajo, para ClipboardBadge. `scrollRef`: el contenedor que
+ * desplaza la tabla a lo ancho
  */
-const useCellDrag = (actions: TableActions) => {
+const useCellDrag = (actions: TableActions, scrollRef: RefObject<HTMLElement | null>) => {
   // El umbral de distancia deja pasar el click normal (abrir el editor) sin iniciar un arrastre
   const sensors = useSensors(useSensor(PointerSensor, POINTER_SENSOR_OPTIONS));
 
@@ -94,9 +100,16 @@ const useCellDrag = (actions: TableActions) => {
     [actions, reset],
   );
 
+  // Un día solo se suelta en otro, y están todos en su fila: se desplaza la tabla, si no cabe a lo ancho, pero no la página
+  const canScroll = useCallback(
+    (element: Element) => !(dragging instanceof PresetCell) || element === scrollRef.current,
+    [dragging, scrollRef],
+  );
+
   const dndProps = {
     sensors,
     collisionDetection: pointerWithin,
+    autoScroll: { threshold: SCROLL_THRESHOLD, canScroll },
     onDragStart: ({ active }: DragStartEvent) => {
       setDragging(cellOf(active.data.current) ?? null);
     },

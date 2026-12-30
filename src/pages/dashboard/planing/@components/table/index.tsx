@@ -84,7 +84,7 @@ export const WeeklyMeals = () => {
 
   const hasCells = editableRows.length > 0 && dayDates.length > 0;
   useKeyboardNavigation({ hasCells, selectedCell, isEditorOpen, closesOnExit, actions });
-  const { dragCells, markedIds, dndProps } = useCellDrag(actions);
+  const { dragCells, markedIds, dndProps } = useCellDrag(actions, scrollRef);
 
   const columns = useTableColumns(dayDates.length);
 
