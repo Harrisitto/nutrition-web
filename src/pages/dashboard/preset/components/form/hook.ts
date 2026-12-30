@@ -8,6 +8,7 @@ import {
   useFetchAllMealTypes,
   useFetchMeals,
 } from "@src/services/tanstack/data/meals";
+import type { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import type { Preset } from "@src/services/tanstack/user/preset";
 import { createContext, useCallback, useContext, useMemo } from "react";
 
@@ -16,8 +17,43 @@ type MealType = NonNullable<
   ReturnType<typeof useFetchAllMealTypes>["data"]
 >[number];
 
-/** Preset con el que se abre el formulario: para cambiarlo (edit) o para crear otro a partir de él (copy) */
-export type PresetDraft = { mode: "edit" | "copy"; preset: Preset; name: string };
+/** Lo que un preset guarda de un día de la planificación. Llega en el `state` de la navegación: solo datos */
+export type PlannedDay = {
+  /** "YYYY-MM-DD" */
+  date: string;
+  comment: string | null;
+  training_hc: number[] | null;
+  meals: NonNullable<ReturnType<typeof useFetchPlaningMealsForDate>["data"]>;
+};
+
+/**
+ * Con qué se abre el formulario: un preset, para cambiarlo (edit) o para crear otro a partir de él (copy), o un día
+ * de la planificación, para crear uno con lo que lleva (day)
+ */
+export type PresetDraft =
+  | { mode: "edit" | "copy"; preset: Preset; name: string }
+  | { mode: "day"; day: PlannedDay };
+
+/** Valores con los que empieza el formulario. Una comida del día sin tipo cercano (type null) empieza vacía */
+const initialValues = (draft: PresetDraft | null) => {
+  if (!draft) return { name: "", comment: "", trainingHc: [], types: new Map<number, number | null>() };
+  if (draft.mode === "day") {
+    const { comment, training_hc, meals } = draft.day;
+    return {
+      name: "",
+      comment: comment ?? "",
+      trainingHc: training_hc ?? [],
+      types: new Map(meals.map(({ meal_id, type }) => [meal_id, type?.id ?? null])),
+    };
+  }
+  const { comment, training_hc, meals } = draft.preset;
+  return {
+    name: draft.name,
+    comment: comment ?? "",
+    trainingHc: training_hc,
+    types: new Map<number, number | null>(meals.map(({ meal, type }) => [meal.id, type.id])),
+  };
+};
 
 const HC_HOURS = 24;
 const VISIBLE_HC_HOURS = 5;
@@ -25,6 +61,7 @@ const VISIBLE_HC_HOURS = 5;
 export const fieldIds = {
   name: "name",
   comment: "comment",
+  forAllClients: "forAllClients",
   meal: {
     generateId: (mealId: number) => `meal-${mealId}`,
     isId: (fieldId: string) => fieldId.startsWith("meal-"),
@@ -69,6 +106,16 @@ const createCommentField = (comment: string) =>
       label: "forms:preset.fields.comment",
     },
   });
+
+// Desde un cliente, un preset nuevo es suyo salvo que se marque: entonces es global
+const forAllClientsField = defineField({
+  id: fieldIds.forAllClients,
+  type: "checkbox",
+  currentValue: false,
+  inputProps: {
+    label: "forms:preset.fields.forAllClients",
+  },
+});
 
 // El selector carga sus propias opciones (búsqueda paginada), el config no depende de ellas. Ordena por los
 // usos en esa comida; en un preset del cliente, por su planificación (en uno global no hay cliente)
@@ -161,12 +208,13 @@ const useCreateConfig = (global: boolean, draft: PresetDraft | null) => {
   const mealsQuery = useFetchMeals({ onlyVisible: false });
 
   return useMemo(() => {
-    const typeOfMeal = new Map(draft?.preset.meals.map(({ meal, type }) => [meal.id, type.id]));
+    const { name, comment, trainingHc, types } = initialValues(draft);
     return [
-      createNameField(draft?.name ?? ""),
-      createCommentField(draft?.preset.comment ?? ""),
-      ...(mealsQuery.data ?? []).map((meal) => createFieldForMeal(meal, global, typeOfMeal.get(meal.id) ?? null)),
-      ...createFieldForTrainingHc(draft?.preset.training_hc ?? []),
+      createNameField(name),
+      createCommentField(comment),
+      ...(global || draft?.mode === "edit" ? [] : [forAllClientsField]),
+      ...(mealsQuery.data ?? []).map((meal) => createFieldForMeal(meal, global, types.get(meal.id) ?? null)),
+      ...createFieldForTrainingHc(trainingHc),
     ];
   }, [mealsQuery.data, global, draft]);
 };

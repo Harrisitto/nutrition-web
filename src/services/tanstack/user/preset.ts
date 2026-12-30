@@ -135,12 +135,13 @@ export const useFetchPresets = ({ global = false }: { global?: boolean } = {}) =
     })
 }
 
-export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) => {
+/** Crea un preset: global o, si no, del cliente seleccionado */
+export const useInsertPreset = () => {
     const userId = useAppSelector((state) => state.config.selectedUserId);
     const onError = usePresetError();
 
     return useMutation({
-        mutationFn: async ({ meals, ...day }: PresetValues) => {
+        mutationFn: async ({ global, meals, ...day }: PresetValues & { global: boolean }) => {
             if (!global && !userId) throw new Error("User ID is required to insert preset");
             const { data, error } = await supabase
                 .from("nutri_predefined_days")

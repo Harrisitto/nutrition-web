@@ -7,7 +7,8 @@ import type { InputState } from "@src/hooks/form/types";
 export const useSubmit = () => {
     const { form } = useContextFormPreset();
     const { draft, discard } = usePresetDraft();
-    const insertPreset = useInsertPreset({ global: useIsGlobalPreset() });
+    const isGlobal = useIsGlobalPreset();
+    const insertPreset = useInsertPreset();
     const mutatePreset = useMutatePreset();
     const { addFormSubmitSucess } = useNotification();
 
@@ -62,7 +63,7 @@ export const useSubmit = () => {
             addFormSubmitSucess();
         };
         if (draft?.mode === "edit") mutatePreset.mutate({ presetId: draft.preset.id, ...values }, { onSuccess });
-        else insertPreset.mutate(values, { onSuccess });
+        else insertPreset.mutate({ ...values, global: isGlobal || !!data[fieldIds.forAllClients] }, { onSuccess });
     };
 
     return { onSubmit, isPending: insertPreset.isPending || mutatePreset.isPending };

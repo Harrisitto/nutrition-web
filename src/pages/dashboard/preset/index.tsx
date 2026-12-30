@@ -1,4 +1,5 @@
 import { FieldMeal, FieldText, FieldTrainingHc, Provider, Resume, SubmitPreset } from "./components/form/logicComponents";
+import { DayNotice } from "./components/form/dayNotice";
 import { List } from "./components/manage";
 import { Description, FormResume, FormTitle, Meals, Title, TrainingHc } from "./components/text";
 
@@ -12,6 +13,7 @@ const PageUserPreset = ({ global = false }: { global?: boolean }) => {
         <div className="grid grid-cols-1 md:grid-cols-[720px_minmax(0,1fr)] gap-4 items-start">
           <div className="rounded-lg border border-nutrition-green/20 p-6">
             <FormTitle />
+            <DayNotice />
             <FieldText />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>

@@ -268,8 +268,9 @@ La cabecera de cada día ([cells/preset/presetCell.tsx](@components/cells/preset
 fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
 cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro. La flecha junto al nombre dice
 que se abre algo: los preajustes ([preset/@components/presetSelectInput.tsx](@components/cells/preset/@components/presetSelectInput.tsx)). Se abre sin
-ninguno marcado, para que un Enter de más no sustituya las comidas del día. Si el día tiene algo, en la cabecera de la
-ventana sale "Limpiar", que pregunta antes ([clearDayConfirm.tsx](@components/cells/preset/@components/clearDayConfirm.tsx), con el
+ninguno marcado, para que un Enter de más no sustituya las comidas del día. Si el día tiene comidas, "Guardar como
+preajuste" lo abre en el formulario de preajustes ([preset/README.md](../../../preset/README.md)). Si el día tiene
+algo, en la cabecera de la ventana sale "Limpiar", que pregunta antes ([clearDayConfirm.tsx](@components/cells/preset/@components/clearDayConfirm.tsx), con el
 foco en "Cancelar") y borra el día entero (`cell.clear` → `useDeletePlaning`): la base de datos borra con él sus comidas.
 
 ## Barra de totales del día

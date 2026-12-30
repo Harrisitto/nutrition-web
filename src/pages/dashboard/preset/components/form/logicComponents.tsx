@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import {
   DraftContext,
   fieldIds,
+  type PlannedDay,
   type PresetDraft,
   PresetFormProvider,
   ScopeContext,
@@ -15,8 +16,10 @@ import {
   useFetchUserWeightForDateRange,
 } from "@src/services/tanstack/user/info";
 import FromDate from "@src/helpers/dates";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppSelector } from "@src/store/store";
+import useAppNavigation from "@src/hooks/navigation";
+import { APP_ROUTES } from "@src/hooks/navigation/routes";
 
 const DraftProvider = ({
   draft,
@@ -58,7 +61,15 @@ export const Provider = ({
 }) => {
   const scope = useMemo(() => ({ global }), [global]);
   const clientId = useAppSelector((state) => state.config.selectedUserId);
-  const [draft, setDraft] = useState<PresetDraft | null>(null);
+  // «Guardar como preajuste», en la cabecera de un día de la planificación, trae aquí ese día
+  const { location, navigateTo } = useAppNavigation();
+  const plannedDay = (location.state as { plannedDay?: PlannedDay } | null)?.plannedDay;
+  const [draft, setDraft] = useState<PresetDraft | null>(plannedDay ? { mode: "day", day: plannedDay } : null);
+
+  // Se abre una vez: al recargar o volver atrás después de guardarlo no sale otra vez
+  useEffect(() => {
+    if (plannedDay) navigateTo(APP_ROUTES.FORM_PRESET, { replace: true });
+  }, [plannedDay, navigateTo]);
 
   // Lo abierto es del cliente que había: con otro seleccionado, se guardaría en el que no es
   const [draftClientId, setDraftClientId] = useState(clientId);
@@ -96,7 +107,7 @@ export const FieldText = () => {
   const formPreset = useContextFormPreset();
   return formPreset.Fields.filter((field) => {
     const key = field.key ?? "";
-    return key === fieldIds.name || key === fieldIds.comment;
+    return key === fieldIds.name || key === fieldIds.comment || key === fieldIds.forAllClients;
   });
 };
 

@@ -87,8 +87,9 @@
             "confirm": "Clonar"
         },
         "presetDay": {
-            "hint": "Pulsa para poner un preajuste o limpiar el día. Arrástralo a otro día para clonarlo",
+            "hint": "Pulsa para poner un preajuste, guardar el día como preajuste o limpiarlo. Arrástralo a otro día para clonarlo",
             "empty": "No tienes preajustes. Créalos en la página Preajustes.",
+            "saveAsPreset": "Guardar como preajuste",
             "clearTitle": "Limpiar el {{day}}",
             "clearWarning": "Se borra todo lo que haya en el día: comidas, entreno, comentario, evento, enlace y documento. No se puede deshacer.",
             "clearConfirm": "Limpiar el día"
