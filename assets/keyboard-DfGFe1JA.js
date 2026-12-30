@@ -1,0 +1,1 @@
+const a=t=>t===" "?"Space":t,r=(t,e)=>e.length===1?t.key.toLowerCase()===e.toLowerCase():a(t.key)===e,s=t=>!!t.target?.closest?.("input:not([type='checkbox']), textarea, select, [contenteditable='true']"),n=t=>t.defaultPrevented||t.repeat||t.ctrlKey||t.metaKey||t.altKey?!1:!s(t);export{s as a,n as i,r as m,a as t};
