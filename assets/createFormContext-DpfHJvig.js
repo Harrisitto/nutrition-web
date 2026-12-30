@@ -1,1 +1,0 @@
-import{r as o,j as u}from"./index-DJbtUMpu.js";function a(e){const r=o.createContext(null);return{Provider:({children:t,...n})=>{const s=e(n);return u.jsx(r.Provider,{value:s,children:t})},useFormContext:()=>{const t=o.useContext(r);if(!t)throw new Error(`The context of ${e.name} must be used within its Provider`);return t}}}export{a as c};
