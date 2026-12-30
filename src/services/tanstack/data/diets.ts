@@ -47,16 +47,39 @@ const useInvalidateDiets = () => {
   return () => queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).data.diets });
 };
 
+// Recetas de la plantilla (client_id null), sin las copias de los clientes
+const fetchTemplateRows = async (dietId: number) => {
+  const { data, error } = await supabase
+    .from("nutri_diet_recipes")
+    .select("meal_id, recipe_id")
+    .eq("diet_id", dietId)
+    .is("client_id", null);
+  if (error) throw error;
+  return data;
+};
+
+/** Crea una dieta: vacía o, con `fromDietId`, con las recetas de la plantilla de esa otra */
 export const useInsertDiet = () => {
   const invalidate = useInvalidateDiets();
   const { addMutationError } = useNotification();
 
   return useMutation({
-    // nutri_id lo pone la base de datos
-    mutationFn: async (name: string) => {
-      const { data, error } = await supabase.from("nutri_diets").insert({ name }).select().single();
+    mutationFn: async ({ name, fromDietId }: { name: string; fromDietId?: number }) => {
+      const recipes = fromDietId ? await fetchTemplateRows(fromDietId) : [];
+      // nutri_id lo pone la base de datos
+      const { data: diet, error } = await supabase.from("nutri_diets").insert({ name }).select().single();
       if (error) throw error;
-      return data;
+      if (!recipes.length) return diet;
+
+      const { error: recipesError } = await supabase
+        .from("nutri_diet_recipes")
+        .insert(recipes.map((recipe) => ({ ...recipe, diet_id: diet.id })));
+      if (recipesError) {
+        // Que no quede una copia sin sus recetas
+        await supabase.from("nutri_diets").delete().eq("id", diet.id);
+        throw recipesError;
+      }
+      return diet;
     },
     onSuccess: invalidate,
     onError: addMutationError,

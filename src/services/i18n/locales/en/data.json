@@ -1499,6 +1499,7 @@
             "empty": "You have no diets yet.",
             "untitled": "Untitled",
             "rename": "Rename",
+            "duplicate": "Duplicate",
             "delete": "Delete",
             "save": "Save",
             "cancel": "Cancel",
