@@ -1,0 +1,1 @@
+const r=4,_=2,s=a=>a*4,i=(a,c)=>a.reduce((t,n)=>t+n.amount*(c(n)??0),0),e=a=>s((a?.training_hc??[]).reduce((c,t)=>c+(t||0),0)),o=a=>e(a)-(a?.training_kcal||0),l=({planning:a,raceKcal:c,bmr:t})=>o(a)+c-t,K=(a,c)=>{const t=new Map;return a.forEach(n=>{n.date&&t.set(n.date,(t.get(n.date)??0)+c(n))}),t};export{_ as K,r as a,l as d,s as h,K as k,i as r,e as t};
