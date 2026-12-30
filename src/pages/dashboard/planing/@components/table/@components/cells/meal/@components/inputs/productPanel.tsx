@@ -31,8 +31,8 @@ const ProductCard = ({ product, onPick }: { product: FoodProduct; onPick: () => 
               className="size-full object-contain"
             />
             {/* La licencia de las fotos pide citar la fuente */}
-            <span className="absolute inset-x-1 bottom-1 flex items-center gap-1 rounded bg-white-green/95 px-1 py-0.5 text-[9px] text-text-body">
-              <img src={logo} alt="" className="size-3 shrink-0" />
+            <span className="absolute bottom-0.5 right-0.5 flex max-w-[calc(100%-4px)] items-center gap-0.5 rounded bg-white-green/70 px-1 text-[8px] text-text-muted">
+              <img src={logo} alt="" className="size-2.5 shrink-0" />
               <span className="min-w-0 leading-tight">Open Food Facts · CC BY-SA</span>
             </span>
           </div>
