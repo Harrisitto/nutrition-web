@@ -1,6 +1,6 @@
-import { FieldMeal, FieldText, FieldTrainingHc, InsertData, Provider, Resume } from "./components/form/logicComponents";
+import { FieldMeal, FieldText, FieldTrainingHc, Provider, Resume, SubmitPreset } from "./components/form/logicComponents";
 import { List } from "./components/manage";
-import { Description, FormResume, Meals, NewPreset, Title, TrainingHc } from "./components/text";
+import { Description, FormResume, FormTitle, Meals, Title, TrainingHc } from "./components/text";
 
 const PageUserPreset = ({ global = false }: { global?: boolean }) => {
   return (
@@ -11,7 +11,7 @@ const PageUserPreset = ({ global = false }: { global?: boolean }) => {
         <div className="my-6" />
         <div className="grid grid-cols-1 md:grid-cols-[720px_minmax(0,1fr)] gap-4 items-start">
           <div className="rounded-lg border border-nutrition-green/20 p-6">
-            <NewPreset />
+            <FormTitle />
             <FieldText />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -30,7 +30,7 @@ const PageUserPreset = ({ global = false }: { global?: boolean }) => {
                 <Resume />
               </div>
             </div>
-            <InsertData />
+            <SubmitPreset />
           </div>
           <List />
         </div>

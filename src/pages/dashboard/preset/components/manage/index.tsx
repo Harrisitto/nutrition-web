@@ -1,28 +1,26 @@
 import {
+  type Preset,
   useDeletePreset,
   useFetchPresets,
 } from "@src/services/tanstack/user/preset";
-import { ChevronDown, Trash } from "lucide-react";
+import { ChevronDown, Copy, Pencil, Trash } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chart } from "./trainingHcChart";
 import { KcalResume } from "./kcalResume";
 import { hcToKcal } from "@src/helpers/nutrition";
 import { MacrosResume } from "./macrosResume";
-import { useIsGlobalPreset } from "../form/hook";
-
-type Preset = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
+import { useIsGlobalPreset, usePresetDraft } from "../form/hook";
+import { deleteButtonStyle, iconButtonStyle } from "@src/components/styles";
 
 const Header = ({
-  id,
-  title,
+  preset,
   isShared,
   isSelected,
   viewDetails,
 }: {
-  id: number;
-  title: string;
-  // Preset global visto desde un cliente: solo se gestiona en configuración
+  preset: Preset;
+  // Preset global visto desde un cliente: aquí solo se puede duplicar, se gestiona en configuración
   isShared: boolean;
   isSelected: boolean;
   viewDetails: () => void;
@@ -30,8 +28,26 @@ const Header = ({
   const { t } = useTranslation();
   const isGlobal = useIsGlobalPreset();
   const deleteQuery = useDeletePreset({ global: isGlobal });
+  const { draft, open, discard } = usePresetDraft();
+  const { name } = preset;
+  const isEditing = draft?.mode === "edit" && draft.preset.id === preset.id;
+
+  const openForm = (mode: "edit" | "copy") =>
+    open({ mode, preset, name: mode === "copy" ? t("system:messages.copyName", { name }) : name });
+
+  const onDelete = () => {
+    if (!window.confirm(t("forms:preset.confirmDelete", { name }))) return;
+    deleteQuery.mutate(preset.id, {
+      onSuccess: () => {
+        if (isEditing) discard();
+      },
+    });
+  };
+
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-nutrition-green/20 bg-white-green/60 px-4 py-3 transition-colors hover:bg-white-green/80">
+    <div
+      className={`flex items-center justify-between gap-3 rounded-xl border bg-white-green/60 px-4 py-3 transition-colors hover:bg-white-green/80 ${isEditing ? "border-nutrition-green" : "border-nutrition-green/20"}`}
+    >
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-2 text-left font-bold"
@@ -43,23 +59,48 @@ const Header = ({
         <h3
           className={`truncate text-sm md:text-base ${isSelected ? "font-semibold text-text-title" : "font-medium text-text-subtitle"}`}
         >
-          {title}
+          {name}
         </h3>
       </button>
-      {isShared ? (
+      {isShared && (
         <span className="shrink-0 rounded-md bg-nutrition-green/10 px-2 py-1 text-xs font-semibold text-dark-green">
           {t("forms:preset.globalBadge")}
         </span>
-      ) : (
+      )}
+      <div className="flex shrink-0 items-center gap-1">
+        {!isShared && (
+          <button
+            type="button"
+            title={t("forms:preset.actions.edit")}
+            aria-label={t("forms:preset.actions.editName", { name })}
+            onClick={() => openForm("edit")}
+            className={iconButtonStyle}
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+        )}
         <button
           type="button"
-          className="rounded-md p-2 text-text-muted transition-colors hover:bg-nutrition-red/10 hover:text-nutrition-red"
-          aria-label={`Delete ${title}`}
-          onClick={() => deleteQuery.mutateAsync(id)}
+          title={t("forms:preset.actions.copy")}
+          aria-label={t("forms:preset.actions.copyName", { name })}
+          onClick={() => openForm("copy")}
+          className={iconButtonStyle}
         >
-          <Trash className="h-4 w-4 cursor-pointer" />
+          <Copy className="h-4 w-4" />
         </button>
-      )}
+        {!isShared && (
+          <button
+            type="button"
+            title={t("forms:preset.actions.delete")}
+            aria-label={t("forms:preset.actions.deleteName", { name })}
+            onClick={onDelete}
+            disabled={deleteQuery.isPending}
+            className={deleteButtonStyle}
+          >
+            <Trash className="h-4 w-4" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };
@@ -129,8 +170,7 @@ const RenderOne = ({ preset }: { preset: Preset }) => {
   return (
     <div className="">
       <Header
-        id={preset.id}
-        title={preset.name}
+        preset={preset}
         isShared={!isGlobal && preset.client_id === null}
         isSelected={viewDetails}
         viewDetails={() => setViewDetails((prev) => !prev)}

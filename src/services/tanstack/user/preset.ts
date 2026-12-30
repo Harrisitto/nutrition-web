@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { queryClient } from "../queryClient";
 import { useAppSelector } from "@src/store/store";
+import { useNotification } from "@src/store/slices/notification/hook";
+import { isUniqueViolation } from "@src/services/supabase/errors";
 import { useGetAuthSession } from "../auth/get";
 
 /*
@@ -20,6 +22,7 @@ const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
         day_id,
         meal: catalog_meals(
             id,
+            position,
             name: name->>${languageCode}
         ),
         type: recipe_type(
@@ -28,45 +31,67 @@ const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
         ))` as const;
 }
 
-const updatePresetList = (
-    newPreset: Preset
-) => {
-    // Un preset global aparece en la lista de cada cliente: se refrescan todas
-    if (newPreset.client_id === null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys().user.presetsBase });
-        return;
-    }
-    queryClient.setQueryData<Preset[]>(
-        queryKeys({
-            userId: newPreset.client_id,
-        }).user.presets,
-        (oldData) => {
-            if (!oldData) return [newPreset];
-            const list = new Map(oldData.map(preset => [preset.id, preset]));
-            list.set(newPreset.id, newPreset);
-            return Array.from(list.values());
-        }
-    );
-}
+type PresetMeal = { meal_id: number; type_id: number };
 
-const removePresetFromList = (
-    presetId: number,
-    userId: string | null
-) => {
-    if (userId === null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys().user.presetsBase });
-        return;
+type PresetValues = {
+    name: string;
+    comment: string;
+    training_hc: number[];
+    meals: PresetMeal[];
+};
+
+const insertMeals = async (presetId: number, meals: PresetMeal[]) => {
+    if (!meals.length) return;
+    const { error } = await supabase
+        .from("nutri_predefined_meals")
+        .insert(meals.map((meal) => ({ day_id: presetId, ...meal })));
+    if (error) throw error;
+};
+
+// Deja en el preset las comidas dadas. Se compara con lo guardado y no con lo que abrió el formulario: si un guardado
+// se queda a medias, repetirlo termina lo que falta
+const replaceMeals = async (presetId: number, meals: PresetMeal[]) => {
+    const { data: saved, error } = await supabase
+        .from("nutri_predefined_meals")
+        .select("meal_id, type_id")
+        .eq("day_id", presetId);
+    if (error) throw error;
+
+    const savedTypes = new Map(saved.map((meal) => [meal.meal_id, meal.type_id]));
+    await insertMeals(presetId, meals.filter((meal) => !savedTypes.has(meal.meal_id)));
+
+    for (const { meal_id, type_id } of meals) {
+        if (!savedTypes.has(meal_id) || savedTypes.get(meal_id) === type_id) continue;
+        const { error: updateError } = await supabase
+            .from("nutri_predefined_meals")
+            .update({ type_id })
+            .eq("day_id", presetId)
+            .eq("meal_id", meal_id);
+        if (updateError) throw updateError;
     }
-    queryClient.setQueryData<Preset[]>(
-        queryKeys({
-            userId,
-        }).user.presets,
-        (oldData) => {
-            if (!oldData) return [];
-            return oldData.filter(preset => preset.id !== presetId);
-        }
-    );
-}
+
+    const kept = new Set(meals.map((meal) => meal.meal_id));
+    const removed = saved.map((meal) => meal.meal_id).filter((mealId) => !kept.has(mealId));
+    if (!removed.length) return;
+    const { error: deleteError } = await supabase
+        .from("nutri_predefined_meals")
+        .delete()
+        .eq("day_id", presetId)
+        .in("meal_id", removed);
+    if (deleteError) throw deleteError;
+};
+
+// Tras cualquier cambio, también si falla a medias, se vuelven a leer las listas: un preset global sale en la de cada
+// cliente. Con la promesa devuelta, la mutación termina cuando la lista ya está al día
+const refreshPresets = () => queryClient.invalidateQueries({ queryKey: queryKeys().user.presetsBase });
+
+const usePresetError = () => {
+    const { add, addMutationError } = useNotification();
+    return (error: unknown) => {
+        if (isUniqueViolation(error)) add({ type: "error", message: "forms:preset.errors.duplicatedName" });
+        else addMutationError(error);
+    };
+};
 
 // global: solo los presets con client_id null. Si no, los globales más los del cliente
 export const useFetchPresets = ({ global = false }: { global?: boolean } = {}) => {
@@ -84,7 +109,11 @@ export const useFetchPresets = ({ global = false }: { global?: boolean } = {}) =
         queryFn: async () => {
             const query = supabase
                 .from("nutri_predefined_days")
-                .select(selectFromMeal(languageCode));
+                .select(selectFromMeal(languageCode))
+                // Por orden de creación: sin él, un preset editado cambiaría de sitio en la lista
+                .order("id")
+                // Por la posición de la comida en el día. Tiene que estar también en el select
+                .order("meal(position)", { referencedTable: "meals" });
 
             if (global) {
                 if (!nutriId) throw new Error("Nutritionist ID is required to fetch global presets");
@@ -108,71 +137,55 @@ export const useFetchPresets = ({ global = false }: { global?: boolean } = {}) =
 
 export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) => {
     const userId = useAppSelector((state) => state.config.selectedUserId);
-    const { data: session } = useGetAuthSession();
-    const nutriId = session?.userId;
-    const languageCode = useLanguageCode();
+    const onError = usePresetError();
 
     return useMutation({
-        mutationFn: async ({
-            name,
-            comment,
-            meals,
-            training_hc = []
-        }: {
-            name: string;
-            comment: string;
-            training_hc?: number[];
-            meals: {
-                meal_id: number;
-                type_id: number;
-            }[];
-        }) => {
+        mutationFn: async ({ meals, ...day }: PresetValues) => {
             if (!global && !userId) throw new Error("User ID is required to insert preset");
-            if (!nutriId) throw new Error("Nutritionist ID is required to insert preset");
             const { data, error } = await supabase
                 .from("nutri_predefined_days")
-                .insert({
-                    client_id: global ? null : userId,
-                    name: name,
-                    comment: comment,
-                    training_hc: training_hc,
-                })
-                .select()
+                .insert({ ...day, client_id: global ? null : userId })
+                .select("id")
                 .single();
-
             if (error) throw error;
-            const presetId = data.id;
 
-            const { error: mealsError } = await supabase
-                .from("nutri_predefined_meals")
-                .insert(
-                    meals.map((meal) => ({
-                        day_id: presetId,
-                        meal_id: meal.meal_id,
-                        type_id: meal.type_id,
-                    }))
-                );
-            if (mealsError) throw mealsError;
-
-            const { data: insertedPreset, error: fetchError } = await supabase
-                .from("nutri_predefined_days")
-                .select(selectFromMeal(languageCode))
-                .eq("id", presetId)
-                .single();
-
-            if (fetchError) throw fetchError;
-
-            return insertedPreset;
+            try {
+                await insertMeals(data.id, meals);
+            } catch (mealsError) {
+                // Sin sus comidas no sirve: que no quede un preset vacío
+                await supabase.from("nutri_predefined_days").delete().eq("id", data.id);
+                throw mealsError;
+            }
         },
-        onSuccess: (data) => {
-            if (!data) return;
-            updatePresetList(data);
-        }
-    })
-}
+        onSettled: refreshPresets,
+        onError,
+    });
+};
+
+/** Cambia un preset guardado. Los días en los que ya se puso no cambian */
+export const useMutatePreset = () => {
+    const onError = usePresetError();
+
+    return useMutation({
+        mutationFn: async ({ presetId, meals, ...day }: PresetValues & { presetId: number }) => {
+            // single: si el preset ya no existe, es un error y no un guardado sin efecto
+            const { error } = await supabase
+                .from("nutri_predefined_days")
+                .update(day)
+                .eq("id", presetId)
+                .select("id")
+                .single();
+            if (error) throw error;
+            await replaceMeals(presetId, meals);
+        },
+        onSettled: refreshPresets,
+        onError,
+    });
+};
 
 export const useDeletePreset = ({ global = false }: { global?: boolean } = {}) => {
     const userId = useAppSelector((state) => state.config.selectedUserId);
+    const onError = usePresetError();
 
     return useMutation({
         mutationFn: async (presetId: number) => {
@@ -184,22 +197,14 @@ export const useDeletePreset = ({ global = false }: { global?: boolean } = {}) =
             if (global) {
                 const { error } = await query.is("client_id", null);
                 if (error) throw error;
-                return presetId;
+                return;
             }
 
             if (!userId) throw new Error("User ID is required to delete preset");
             const { error } = await query.eq("client_id", userId);
-
             if (error) throw error;
-            return presetId;
         },
-        onSuccess: (presetId) => {
-            if (global) {
-                removePresetFromList(presetId, null);
-                return;
-            }
-            if (!userId) return;
-            removePresetFromList(presetId, userId);
-        }
-    })
-}
+        onSettled: refreshPresets,
+        onError,
+    });
+};

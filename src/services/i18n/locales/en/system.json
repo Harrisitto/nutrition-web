@@ -13,6 +13,7 @@
         "noSubscription": "You need an active subscription to make changes.",
         "clientPermissionDenied": "You don't have permission to view or change this client's data. They may have withdrawn their consent.",
         "clear": "Clear",
+        "copyName": "{{name}} (copy)",
         "search": "Search",
         "noResults": "No results",
         "save": "Save",

@@ -5,8 +5,24 @@
         "globalBadge": "Global",
         "title": "Preajustes de usuario para planificacion",
         "description": "Crea y gestiona tus propios preajustes para completar rapidamente los formularios al crear un nuevo plan o receta.",
+        "confirmDelete": "¿Borrar el preajuste «{{name}}»? Los días en los que ya lo pusiste no cambian.",
+        "confirmDiscard": "Hay cambios sin guardar en el formulario. ¿Descartarlos?",
+        "errors": {
+            "duplicatedName": "Ya hay un preajuste con ese nombre: ponle otro."
+        },
+        "actions": {
+            "edit": "Editar",
+            "editName": "Editar {{name}}",
+            "copy": "Duplicar",
+            "copyName": "Duplicar {{name}}",
+            "delete": "Borrar",
+            "deleteName": "Borrar {{name}}"
+        },
         "fields": {
             "newPreset": "Nuevo preajuste",
+            "editPreset": "Editar «{{name}}»",
+            "copyPreset": "Duplicar «{{name}}»",
+            "saveChanges": "Guardar cambios",
             "name": "Nombre del preajuste",
             "meals": "Comidas",
             "formResume": "Resumen del formulario",

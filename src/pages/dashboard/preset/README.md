@@ -1,9 +1,18 @@
 En esta pagina los nutricionistas pueden crear días de planificación estandard para ser guardados.
 Luego los podrán cargar en la planificación.
 
-Se guardan las recetas, los hidratos por hora de entrenamiento, el comentario.
+Se guardan el tipo de cada comida, los hidratos por hora de entrenamiento y el comentario.
 
-También se pueden eliminar los preset viejos que ya no se vayan a usar.
+El formulario sirve para crear un preset, cambiarlo («Editar») o crear otro a partir de él («Duplicar»): los botones
+de la lista lo abren con sus datos (`PresetDraft`, en `components/form/hook.ts`). Con un cliente, los globales solo
+se pueden duplicar y la copia es de ese cliente: se cambian y se borran en configuración. Si hay cambios sin guardar, pregunta
+antes de abrir otro. Al cambiar de cliente vuelve a «Nuevo preajuste».
+
+Cambiar o borrar un preset no toca los días en los que ya se puso.
+
+Un preset son dos escrituras (el día y sus comidas). Si al crearlo fallan las comidas, se borra el día. Si falla al
+cambiarlo, el formulario sigue abierto: guardar otra vez termina lo que falta.
+
 El tipo de receta de cada comida se elige con un desplegable con búsqueda por nombre (`components/shared/recipeTypes`).
 Cada desplegable lleva el `mealId` de su comida y, en los presets del cliente (no globales), `scoreByClient`: salen
 primero los tipos más puestos a ese cliente en esa comida el último mes (RPC `scored_search_recipe_types_for_client`

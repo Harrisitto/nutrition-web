@@ -5,8 +5,24 @@
         "globalBadge": "Global",
         "title": "User Presets For Planing",
         "description": "Create and manage your own presets to quickly fill in the forms when creating a new plan or recipe.",
+        "confirmDelete": "Delete the preset “{{name}}”? The days where you already used it won't change.",
+        "confirmDiscard": "There are unsaved changes in the form. Discard them?",
+        "errors": {
+            "duplicatedName": "There is already a preset with that name: choose another one."
+        },
+        "actions": {
+            "edit": "Edit",
+            "editName": "Edit {{name}}",
+            "copy": "Duplicate",
+            "copyName": "Duplicate {{name}}",
+            "delete": "Delete",
+            "deleteName": "Delete {{name}}"
+        },
         "fields": {
             "newPreset": "New Preset",
+            "editPreset": "Edit “{{name}}”",
+            "copyPreset": "Duplicate “{{name}}”",
+            "saveChanges": "Save changes",
             "name": "Preset Name",
             "meals": "Meals",
             "formResume": "Form Resume",
