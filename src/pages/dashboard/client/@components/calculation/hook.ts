@@ -18,6 +18,13 @@ const DEFAULT_FAT_PER_KG = 0.8;
 
 export type LatestMeasures = NonNullable<ReturnType<typeof useFetchLatestMeasures>["data"]>;
 
+/** Medidas de las que parte el cálculo, en el orden en que se enseñan */
+export const BODY_MEASURES = [
+  { key: "weight", unit: "kg" },
+  { key: "height", unit: "cm" },
+  { key: "bodyFat", unit: "%" },
+] as const;
+
 export type ClientBasics = { birth_date: string | null; gender: string };
 
 export const toBodyData = (client: ClientBasics, measures: LatestMeasures): BodyData => ({

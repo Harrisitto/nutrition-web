@@ -668,7 +668,7 @@
         },
         "data": {
             "title": "Athlete's data",
-            "hint": "Taken from their profile and Measures. A corrected measure is saved with today's date.",
+            "hint": "Taken from their profile and Measures. Only what you change is saved; measures, with today's date.",
             "gender": "Sex",
             "genders": {
                 "male": "Male",
@@ -685,9 +685,7 @@
             "ffm": "{{kg}} kg fat-free",
             "measuredOn": "Measured on {{date}}",
             "missing": "Not recorded",
-            "edit": "Correct: {{label}}",
-            "save": "Save: {{label}}",
-            "cancel": "Cancel"
+            "edit": "Edit data"
         },
         "formula": {
             "title": "Basal formula",

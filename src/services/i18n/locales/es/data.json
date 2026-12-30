@@ -670,7 +670,7 @@
         },
         "data": {
             "title": "Datos del deportista",
-            "hint": "Son los de su perfil y los de Medidas. Al corregir una medida se guarda con la fecha de hoy.",
+            "hint": "Son los de su perfil y los de Medidas. Solo se guarda lo que cambies; las medidas, con la fecha de hoy.",
             "gender": "Sexo",
             "genders": {
                 "male": "Hombre",
@@ -687,9 +687,7 @@
             "ffm": "{{kg}} kg sin grasa",
             "measuredOn": "Medido el {{date}}",
             "missing": "Sin registrar",
-            "edit": "Corregir: {{label}}",
-            "save": "Guardar: {{label}}",
-            "cancel": "Cancelar"
+            "edit": "Editar datos"
         },
         "formula": {
             "title": "Fórmula del basal",

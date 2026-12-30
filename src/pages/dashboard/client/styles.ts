@@ -12,6 +12,9 @@ export const inputStyle =
 export const linkButtonStyle =
   "inline-flex items-center gap-1 text-xs font-semibold text-nutrition-green underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nutrition-green/50";
 
+export const secondaryButtonStyle =
+  "inline-flex shrink-0 items-center gap-2 rounded-lg border border-nutrition-green/30 bg-white px-4 py-2 text-sm font-semibold text-nutrition-green transition hover:bg-white-green/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nutrition-green/50 disabled:opacity-50";
+
 export const tagStyle =
   "shrink-0 rounded-full bg-nutrition-green px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white";
 

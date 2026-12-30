@@ -20,7 +20,7 @@ Las cuentas están en `src/helpers/energy.ts`, sin nada de React:
 
 Los hidratos son lo que queda hasta la base, no un objetivo.
 
-Peso, altura, % de grasa, fecha de nacimiento y sexo son los del perfil y los de Medidas: al corregirlos aquí se guardan allí.
+Peso, altura, % de grasa, fecha de nacimiento y sexo son los del perfil y los de Medidas. Se ven en una franja y se corrigen en la ventana de «Editar datos», que los guarda allí: solo lo que cambia, y las medidas con la fecha de hoy.
 
 Una **pauta** es el cálculo con una fecha «desde». La vigente es la última cuya fecha ha llegado y las anteriores se quedan en el historial. No puede empezar antes de hoy y se puede borrar mientras no haya empezado.
 

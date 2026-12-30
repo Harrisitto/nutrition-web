@@ -82,6 +82,13 @@ const updateUserMeasure = (updateData: UserMeasure) => {
   });
 };
 
+const onMeasureSaved = (data: UserMeasure) => {
+  updateUserMeasure(data);
+  invalidateMeasures(data.client_id);
+  // El peso y el BMR también cambian los macros
+  invalidateMacros(data.client_id);
+};
+
 export const useFetchAllMeasures = () => {
   const languageCode = useLanguageCode();
   return useQuery({
@@ -240,12 +247,35 @@ export const useInsertUserMeasure = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => {
-      updateUserMeasure(data);
-      invalidateMeasures(userId);
-      // El peso y el BMR también cambian los macros
-      invalidateMacros(userId);
+    onSuccess: onMeasureSaved,
+  });
+};
+
+/** Corrige el valor de una medida que ya tiene registro ese día: la base solo admite uno por día */
+export const useUpdateUserMeasure = () => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  return useMutation({
+    mutationKey: queryKeys({
+      userId,
+    }).user.measuresBase,
+    mutationFn: async ({
+      measure_id,
+      date,
+      value,
+    }: Pick<UserMeasure, "measure_id" | "date" | "value">) => {
+      if (!userId) throw new Error("No authenticated user found");
+      const { data, error } = await supabase
+        .from("user_measurements")
+        .update({ value })
+        .eq("client_id", userId)
+        .eq("measure_id", measure_id)
+        .eq("date", date)
+        .select(USER_MEASURE_COLS)
+        .single();
+      if (error) throw error;
+      return data;
     },
+    onSuccess: onMeasureSaved,
   });
 };
 

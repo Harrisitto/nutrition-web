@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { parseAmount } from "@src/helpers/food";
 import { inputStyle } from "../../styles";
 import { useFormat } from "../format";
@@ -24,10 +24,9 @@ export const NumberField = ({
   min = -Infinity,
   max = Infinity,
   maxDecimals = 0,
-  disabled,
-  placeholder,
   className = "w-24",
-}: {
+  ...inputProps
+}: Pick<ComponentProps<"input">, "autoFocus" | "disabled" | "placeholder" | "required"> & {
   value: number | null;
   onChange: (value: number | null) => void;
   label: string;
@@ -38,8 +37,6 @@ export const NumberField = ({
   min?: number;
   max?: number;
   maxDecimals?: number;
-  disabled?: boolean;
-  placeholder?: string;
   className?: string;
 }) => {
   const format = useFormat();
@@ -56,18 +53,19 @@ export const NumberField = ({
   return (
     <span className="inline-flex items-center gap-1.5">
       <input
+        {...inputProps}
         type="text"
         inputMode={signed ? "text" : "decimal"}
         aria-label={label}
         aria-invalid={isInvalid}
         value={shown}
-        disabled={disabled}
-        placeholder={placeholder}
         onChange={(event) => {
           setDraft(event.target.value);
           const parsed = parse(event.target.value, signed);
           if (parsed !== undefined) onChange(parsed);
         }}
+        // Lo escrito sustituye al valor en vez de añadirse detrás
+        onFocus={(event) => event.target.select()}
         onBlur={() => setDraft(null)}
         className={`${inputStyle} ${className} text-right font-semibold tabular-nums`}
       />

@@ -168,7 +168,7 @@ export const useUpdateClientBasics = () => {
 
   return useMutation({
     mutationFn: async (
-      values: { birth_date: string } | { gender: "male" | "female" },
+      values: { birth_date?: string; gender?: "male" | "female" },
     ) => {
       if (!clientId) throw new Error('No authenticated user found')
       const { error } = await supabase
