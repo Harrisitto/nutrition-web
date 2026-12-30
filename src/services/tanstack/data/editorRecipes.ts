@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
+import { fetchAllPages } from "@src/services/supabase/fetchAllPages";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { Json } from "@src/services/supabase/types";
 import type { ContentStatus } from "@src/services/supabase/database";
@@ -259,27 +260,21 @@ export const useEditorRecipes = () =>
     refetchOnWindowFocus: true,
   });
 
-// PostgREST devuelve como mucho 1000 filas por petición
-const PAGE_SIZE = 1000;
-
 /** Ids de las recetas que encajan en el tipo (una fila por línea que escala en user_recipe_type_ingredients) */
 export const useRecipeIdsOfType = (typeId: number | null) =>
   useQuery({
     queryKey: queryKeys().data.editorRecipeIdsOfType(typeId ?? 0),
     queryFn: async () => {
-      const ids = new Set<number>();
-      for (let from = 0; ; from += PAGE_SIZE) {
-        const { data, error } = await supabase
+      const rows = await fetchAllPages((from, to) =>
+        supabase
           .from("user_recipe_type_ingredients")
           .select("recipe_id, ingredient_id")
           .eq("type_id", typeId!)
           .order("recipe_id")
           .order("ingredient_id")
-          .range(from, from + PAGE_SIZE - 1);
-        if (error) throw error;
-        data.forEach((row) => row.recipe_id !== null && ids.add(row.recipe_id));
-        if (data.length < PAGE_SIZE) return ids;
-      }
+          .range(from, to),
+      );
+      return new Set(rows.flatMap((row) => (row.recipe_id === null ? [] : [row.recipe_id])));
     },
     enabled: typeId !== null,
   });

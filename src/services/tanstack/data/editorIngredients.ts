@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
+import { fetchAllPages } from "@src/services/supabase/fetchAllPages";
 import type { ContentStatus } from "@src/services/supabase/database";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { PartialTranslatedText, TranslatedText } from "@src/helpers/translatedText";
@@ -46,38 +47,32 @@ export type EditorIngredientDetail = {
   recipeCount: number;
 };
 
-// PostgREST devuelve como mucho 1000 filas por petición
-const PAGE_SIZE = 1000;
-
 const fetchIngredients = async () => {
-  const ingredients: EditorIngredient[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+  const rows = await fetchAllPages((from, to) =>
+    supabase
       .from("catalog_ingredients")
       .select("id, name, kcal, protein, carbs, sugars, fat, fat_saturated, fiber, salt, source_id, weighing_state_id, status")
       .order("id")
-      .range(from, from + PAGE_SIZE - 1);
-    if (error) throw error;
-    ingredients.push(
-      ...data.map((row) => ({
-        id: row.id,
-        name: toPartial(row.name),
-        // La vista no marca los macros como NOT NULL
-        kcal: row.kcal ?? 0,
-        protein: row.protein ?? 0,
-        carbs: row.carbs ?? 0,
-        fat: row.fat ?? 0,
-        sugars: row.sugars,
-        fat_saturated: row.fat_saturated,
-        fiber: row.fiber,
-        salt: row.salt,
-        weighingStateId: row.weighing_state_id,
-        sourceId: row.source_id,
-        status: row.status,
-      })),
-    );
-    if (data.length < PAGE_SIZE) return ingredients;
-  }
+      .range(from, to),
+  );
+  return rows.map(
+    (row): EditorIngredient => ({
+      id: row.id,
+      name: toPartial(row.name),
+      // La vista no marca los macros como NOT NULL
+      kcal: row.kcal ?? 0,
+      protein: row.protein ?? 0,
+      carbs: row.carbs ?? 0,
+      fat: row.fat ?? 0,
+      sugars: row.sugars,
+      fat_saturated: row.fat_saturated,
+      fiber: row.fiber,
+      salt: row.salt,
+      weighingStateId: row.weighing_state_id,
+      sourceId: row.source_id,
+      status: row.status,
+    }),
+  );
 };
 
 /** Todos los ingredientes, en todos los estados */
