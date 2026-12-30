@@ -93,7 +93,11 @@
             "saveAsPreset": "Guardar como preajuste",
             "clearTitle": "Limpiar el {{day}}",
             "clearWarning": "Se borra todo lo que haya en el día: comidas, entreno, comentario, evento, enlace y documento. No se puede deshacer.",
-            "clearConfirm": "Limpiar el día"
+            "clearConfirm": "Limpiar el día",
+            "created": "Preajuste «{{name}}» guardado",
+            "createTitle": "Guardar el día como preajuste",
+            "createHelp": "Guarda el tipo de cada comida, el comentario y los hidratos de entrenamiento. Las recetas y las cantidades no se guardan.",
+            "untypedMeals": "Sin tipo, se quedan fuera: {{meals}}"
         },
         "amountsCard": {
             "open": "Editar gramos",

@@ -3,12 +3,10 @@ import type FromDate from "@src/helpers/dates";
 import { Macros } from "@src/helpers/macros";
 import { useMutatePlaningMeals } from "@src/services/tanstack/user/meals";
 import { useDeletePlaning, useMutatePlaning } from "@src/services/tanstack/user/planing";
-import type { Preset } from "@src/services/tanstack/user/preset";
-import useAppNavigation from "@src/hooks/navigation";
-import { APP_ROUTES } from "@src/hooks/navigation/routes";
-import type { PlannedDay } from "@src/pages/dashboard/preset/components/form/hook";
+import { useInsertPreset, type Preset, type PresetValues } from "@src/services/tanstack/user/preset";
+import { useNotification } from "@src/store/slices/notification/hook";
 
-// Poner un día predefinido, llevar un día al formulario que crea uno o limpiar el día. Al ponerlo, allSettled porque cada mutación ya avisa
+// Poner un día predefinido, crearlo a partir de un día o limpiar el día. Al ponerlo, allSettled porque cada mutación ya avisa
 // de su error; se espera a las dos
 export const useApplyPreset = () => {
   // `mutateAsync` es estable entre renders; el objeto de la mutación no (cambia con su estado)
@@ -16,7 +14,8 @@ export const useApplyPreset = () => {
   const { mutateAsync: savePlaning } = useMutatePlaning();
   const { mutateAsync: deletePlaning } = useDeletePlaning();
 
-  const { navigateTo } = useAppNavigation();
+  const { mutateAsync: insertPreset } = useInsertPreset();
+  const { add: addNotification } = useNotification();
 
   const applyPreset = useCallback(
     async ({ date, preset }: { date: FromDate; preset: Preset }) => {
@@ -38,9 +37,22 @@ export const useApplyPreset = () => {
     [saveMeals, savePlaning],
   );
 
-  const openPresetForm = useCallback(
-    (plannedDay: PlannedDay) => navigateTo(APP_ROUTES.FORM_PRESET, { state: { plannedDay } }),
-    [navigateTo],
+  const createPreset = useCallback(
+    async ({ isForAll, preset }: { isForAll: boolean; preset: PresetValues }) => {
+      try {
+        await insertPreset({ ...preset, global: isForAll });
+      } catch {
+        // El aviso ya lo da useInsertPreset
+        return false;
+      }
+      addNotification({
+        type: "success",
+        message: "data:dashboardTable.presetDay.created",
+        params: { name: preset.name },
+      });
+      return true;
+    },
+    [insertPreset, addNotification],
   );
 
   const clearDay = useCallback(
@@ -56,5 +68,5 @@ export const useApplyPreset = () => {
     [deletePlaning],
   );
 
-  return { applyPreset, openPresetForm, clearDay };
+  return { applyPreset, createPreset, clearDay };
 };

@@ -5,6 +5,9 @@ import ClearDayConfirm from "./clearDayConfirm";
 import { useFetchPresets } from "@src/services/tanstack/user/preset";
 import { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import { hasPlanningContent, useFetchPlanning } from "@src/services/tanstack/user/planing";
+import useAppNavigation from "@src/hooks/navigation";
+import { APP_ROUTES } from "@src/hooks/navigation/routes";
+import type { PlannedDay } from "@src/pages/dashboard/preset/components/form/hook";
 import { cancelButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
 import type { CellEditorProps } from "../../@shared/data";
@@ -16,21 +19,32 @@ type PresetOption = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[numb
  * Pone un preajuste en el día o, si tiene comidas, lo lleva al formulario de preajustes para guardarlo como uno nuevo.
  * «Limpiar», solo si el día tiene algo, lo vacía después de preguntar
  */
-const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
+const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell" | "onClose">) => {
   const { t } = useTranslation();
   const actions = useTableActions();
+  const { navigateTo } = useAppNavigation();
   const { data: presets = [], isLoading, isError } = useFetchPresets();
   const { data: weekMeals } = useFetchPlaningMealsForDate({ date: cell.day });
   const { data: weekDays } = useFetchPlanning({ forDate: cell.day });
   const [isClearing, setIsClearing] = useState(false);
 
   const emptyText = isError ? "system:messages.error" : "data:dashboardTable.presetDay.empty";
-  const hasMeals = !!weekMeals?.some((meal) => meal.date === cell.date);
+  const meals = weekMeals?.filter((meal) => meal.date === cell.date) ?? [];
   const planned = weekDays?.find((el) => el.date === cell.date);
-  const hasContent = hasMeals || (!!planned && hasPlanningContent(planned));
+  const hasContent = meals.length > 0 || (!!planned && hasPlanningContent(planned));
 
   const handleSave = (preset: PresetOption) => {
     cell.apply(preset, actions).then(onClose);
+  };
+
+  const saveAsPreset = () => {
+    const plannedDay: PlannedDay = {
+      date: cell.date,
+      comment: planned?.comment ?? null,
+      training_hc: planned?.training_hc ?? null,
+      meals,
+    };
+    navigateTo(APP_ROUTES.FORM_PRESET, { state: { plannedDay } });
   };
 
   if (isClearing) {
@@ -52,11 +66,12 @@ const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
       emptyText={t(isLoading ? "system:messages.loading" : emptyText)}
       searchable
       listFooter={
-        cell.planned && (
+        // Con las dos queries, para no guardar un día a medias
+        !!weekDays && meals.length > 0 && (
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => cell.saveAsPreset(actions)}
+              onClick={saveAsPreset}
               // Enter y Espacio pulsan el botón: que no lleguen a la lista, que los usa para elegir
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") e.stopPropagation();
@@ -82,4 +97,4 @@ const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
   );
 };
 
-export default PresetDayEditor;
+export default PresetPicker;

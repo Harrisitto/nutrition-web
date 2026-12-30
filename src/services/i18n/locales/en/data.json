@@ -93,7 +93,11 @@
             "saveAsPreset": "Save as preset",
             "clearTitle": "Clear {{day}}",
             "clearWarning": "Everything on this day is deleted: meals, training, comment, event, link and document. This can't be undone.",
-            "clearConfirm": "Clear the day"
+            "clearConfirm": "Clear the day",
+            "created": "Preset “{{name}}” saved",
+            "createTitle": "Save the day as a preset",
+            "createHelp": "Saves the type of each meal, the comment and the training carbs. Recipes and amounts are not saved.",
+            "untypedMeals": "Without a type, left out: {{meals}}"
         },
         "amountsCard": {
             "open": "Edit amounts",

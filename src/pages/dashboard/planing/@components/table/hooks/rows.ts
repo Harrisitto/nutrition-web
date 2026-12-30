@@ -2,8 +2,7 @@ import { useMemo } from "react";
 import { useFetchPlanning } from "@src/services/tanstack/user/planing";
 import { useFetchMeals } from "@src/services/tanstack/data/meals";
 import { HeaderRow, type Row } from "../@components/cells/@shared/data";
-import { PresetRow } from "../@components/cells/preset/data";
-import type { PlannedDay } from "@src/pages/dashboard/preset/components/form/hook";
+import { PresetRow, type PresetDay } from "../@components/cells/preset/data";
 import { AutoGenerateRow } from "../@components/cells/autoGenerate/data";
 import { MealRow } from "../@components/cells/meal/data";
 import { TrainingHcRow, TrainingKcalRow } from "../@components/cells/training/data";
@@ -38,6 +37,8 @@ const useTableRows = () => {
   const { t } = useTranslation();
   const planingQuery = useFetchPlanning();
   const mealsQuery = useFetchMeals();
+  // También las ocultas en la configuración: un preajuste guarda todas las comidas del día
+  const allMeals = useFetchMeals({ onlyVisible: false }).data;
   const userMeals = useFetchPlaningMealsForDate();
   const mealMacros = useFetchMealMacrosForDateRange();
   const { data: weekIngredients } = useFetchMealIngredientsForDate();
@@ -116,28 +117,28 @@ const useTableRows = () => {
   }, [raceTotalsByDate, t, dispatch, navigateTo]);
 
   const createPresetRow = useMemo(() => {
-    const days = new Map<string, PlannedDay>();
+    const days = new Map<string, PresetDay>();
+    const dayOf = (date: string) => {
+      const day = days.get(date) ?? { meals: [], untypedMeals: [], comment: "", trainingHc: [] };
+      days.set(date, day);
+      return day;
+    };
     // Con las dos queries, para no guardar un día a medias
     if (planingQuery.data && userMeals.data) {
-      userMeals.data.forEach((meal) => {
-        const { date } = meal;
+      planingQuery.data.forEach(({ date, comment, training_hc }) => {
+        const day = dayOf(date);
+        day.comment = comment ?? "";
+        day.trainingHc = (training_hc ?? []).map((hc) => hc ?? 0);
+      });
+      userMeals.data.forEach(({ date, meal_id, type }) => {
         if (!date) return;
-        const day = days.get(date);
-        if (day) {
-          day.meals.push(meal);
-          return;
-        }
-        const planned = planingQuery.data.find((el) => el.date === date);
-        days.set(date, {
-          date,
-          comment: planned?.comment ?? null,
-          training_hc: planned?.training_hc ?? null,
-          meals: [meal],
-        });
+        const day = dayOf(date);
+        if (type) day.meals.push({ meal_id, type_id: type.id });
+        else day.untypedMeals.push(allMeals?.find((meal) => meal.id === meal_id)?.name ?? "-");
       });
     }
     return new PresetRow({ label: t("data:dashboardTable.navigation.presets"), days });
-  }, [planingQuery.data, userMeals.data, t]);
+  }, [planingQuery.data, userMeals.data, allMeals, t]);
 
   const createAutoGenerateRow = useMemo(() => {
     return new AutoGenerateRow({

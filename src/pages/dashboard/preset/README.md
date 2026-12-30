@@ -8,11 +8,13 @@ de la lista lo abren con sus datos (`PresetDraft`, en `components/form/hook.ts`)
 se pueden duplicar y la copia es de ese cliente: se cambian y se borran en configuración. Si hay cambios sin guardar, pregunta
 antes de abrir otro. Al cambiar de cliente vuelve a «Nuevo preajuste».
 
-También se crea con un día ya planificado: «Guardar como preajuste», en la ventana de la cabecera del día, o la tecla
-`createPreset` ("p") sobre ese día lo traen aquí (`PlannedDay`, en el `state` de la navegación). El formulario avisa
-(`components/form/dayNotice.tsx`) de las comidas cuyas cantidades no son las de un tipo: se pone el más parecido, el que
-da la base de datos en `meal_type`, o quedan vacías si no hay ninguno. Las recetas, los gramos y los alimentos añadidos
-no se guardan.
+También se crea con un día ya planificado: «Guardar como preajuste», en la ventana de la cabecera del día, trae aquí
+ese día (`PlannedDay`, en el `state` de la navegación). El formulario avisa (`components/form/dayNotice.tsx`) de las
+comidas cuyas cantidades no son las de un tipo: se pone el más parecido, el que da la base de datos en `meal_type`, o
+quedan vacías si no hay ninguno. Las recetas, los gramos y los alimentos añadidos no se guardan.
+
+Sin pasar por el formulario, la tecla `createPreset` ("p") sobre un día de la tabla guarda lo mismo en una ventana con el
+nombre y para quién es. Las comidas sin tipo se quedan fuera, y la ventana dice cuáles.
 
 Al crear un preset desde un cliente se puede marcar «Para todos tus clientes»: entonces es global.
 

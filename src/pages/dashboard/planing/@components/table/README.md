@@ -59,8 +59,9 @@ clic o Enter → actions.open(cell, view) → editing = { cellId, view } → Day
 Sin `view` se abre el editor de la celda. Si un tipo de celda abre más cosas, las define en su `data.ts` como
 `CellView` ([context/state.ts](context/state.ts)); la tabla no sabe cuáles son, solo cómo se abren (`isBesideCell`).
 Hoy, las comidas, en `MEAL_VIEWS` ([meal/data.ts](@components/cells/meal/data.ts)): `types`, la lista de tipos
-(clic derecho o tecla), `recipes`, todas las recetas (tecla, en un hueco), `amounts`, la ficha de cantidades (lápiz o tecla), y `diet`, crear la dieta del
-cliente. La ventana de crearla y la de guardar una receta son la misma, [nameScopeInput.tsx](@components/inputs/default/nameScopeInput.tsx): nombre y para quién.
+(clic derecho o tecla), `recipes`, todas las recetas (tecla, en un hueco), `amounts`, la ficha de cantidades (lápiz o tecla), y `diet`, crear la dieta del cliente. Y los días,
+en `PRESET_VIEWS` ([preset/data.ts](@components/cells/preset/data.ts)): `create`, guardar el día como preajuste. Las dos
+ventanas de crear son la misma, [nameScopeInput.tsx](@components/inputs/default/nameScopeInput.tsx): nombre y para quién.
 
 Lo normal es abrirse encima de la tabla y seleccionar la celda. Con `isBesideCell` (`amounts`) se abre al lado: no
 mueve la selección, que centraría la fila y separaría la ficha de su celda, ni le quita el resaltado. Con cualquier
@@ -231,7 +232,7 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   (`Cell.openLabel`).
 - Cambiar tipo (`openTypes`, "t"), cantidades (`openAmounts`, "e"), guardar como receta (`saveAsRecipe`, "g", solo con
   adicionales) y añadir a la dieta (`addToDiet`, "d", solo sin ellos) en las comidas, y
-  guardar como preajuste (`createPreset`, "p") en los días con comidas → `Cell.options`.
+  guardar como preajuste (`createPreset`, "p") en los días → `Cell.options`.
 
 Añadir a la dieta ([mealDiet.ts](@components/cells/meal/@hooks/mealDiet.ts)) pone la receta en la copia del cliente, en esa
 comida. Sin dieta, abre la ventana de crearla; con una receta del cliente, solo para él, porque los demás no la ven. Una
@@ -241,7 +242,7 @@ Guardar como receta ([mealRecipe.ts](@components/cells/meal/@hooks/mealRecipe.ts
 alimentos y las cantidades de la comida, a nombre del cliente (la ven él y su nutricionista) o del nutricionista (la ven
 todos sus clientes), y la pone en la comida sin adicionales. La base de datos escala la receta nueva a la pauta, así que
 después se reponen las cantidades y los productos: el cliente come lo mismo, pero la pauta pasa a incluir los
-adicionales y puede cambiar el tipo. Si la receta se crea y falla ponerla, reintentar no crea otra. Guardar un día como preajuste abre su formulario
+adicionales y puede cambiar el tipo. Si la receta se crea y falla ponerla, reintentar no crea otra. Guardar un día como preajuste guarda los tipos, no las recetas
 ([preset](../../../preset/README.md)).
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
@@ -272,7 +273,7 @@ le pasa `{ cell, isEditing, isHighlighted }` (`CellProps`) y al editor, que solo
 
 | `ALL_IDS` | Componente | Editor |
 | --- | --- | --- |
-| `INPUT_PRESET` | [CellPresetDay](@components/cells/preset/presetCell.tsx) | [PresetDayEditor](@components/cells/preset/@components/presetSelectInput.tsx) |
+| `INPUT_PRESET` | [CellPresetDay](@components/cells/preset/presetCell.tsx) | [PresetDayEditor](@components/cells/preset/@components/presetEditor.tsx) |
 | `INPUT_AUTO_GENERATE` | [CellAutoGenerate](@components/cells/autoGenerate/autoGenerateCell.tsx) | [AutoGenerateEditor](@components/cells/autoGenerate/@components/autoGenerateInput.tsx) |
 | `INPUT_MEAL` | [CellMeal](@components/cells/meal/mealCell.tsx) | [MealEditor](@components/cells/meal/@components/mealEditor.tsx) (`MealTypeEditor` o la ficha de cantidades, según `view`) |
 | `INPUT_TRAINING_HC` | [CellNumeric](@components/cells/training/numericCell.tsx) | [NumericCellEditor](@components/cells/training/@components/numericCellEditor.tsx) |

@@ -25,7 +25,7 @@ export const useTableActionsValue = ({
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   // `mutate` y no `mutateAsync`: nadie espera el resultado y el error ya lo avisa la mutación
   const { mutate: savePlaning } = useMutatePlaning();
-  const { applyPreset, openPresetForm, clearDay } = useApplyPreset();
+  const { applyPreset, createPreset, clearDay } = useApplyPreset();
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado
   const { mutateAsync: generateDay } = useGeneratePlaningDay();
 
@@ -59,7 +59,7 @@ export const useTableActionsValue = ({
       saveTrainingKcal,
       saveTrainingHc,
       applyPreset,
-      openPresetForm,
+      createPreset,
       clearDay,
       generateDay,
     }),
@@ -78,7 +78,7 @@ export const useTableActionsValue = ({
       saveTrainingKcal,
       saveTrainingHc,
       applyPreset,
-      openPresetForm,
+      createPreset,
       clearDay,
       generateDay,
     ],

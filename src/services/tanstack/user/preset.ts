@@ -33,7 +33,7 @@ const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
 
 type PresetMeal = { meal_id: number; type_id: number };
 
-type PresetValues = {
+export type PresetValues = {
     name: string;
     comment: string;
     training_hc: number[];
