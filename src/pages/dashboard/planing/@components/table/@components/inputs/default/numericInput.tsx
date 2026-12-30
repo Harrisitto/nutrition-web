@@ -38,6 +38,8 @@ const NumericEditor = ({
           min={0}
           value={value > 0 ? value : ""}
           placeholder="0"
+          // Seleccionado al abrir: escribir sustituye el número que hay
+          onFocus={(e) => e.target.select()}
           onChange={(e) => setValue(getRoundedNumber(Number(e.target.value)))}
           onKeyDown={(e) => {
             if (e.key === saveKey) {
