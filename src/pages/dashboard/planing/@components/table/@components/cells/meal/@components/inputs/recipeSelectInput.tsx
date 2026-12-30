@@ -585,6 +585,11 @@ const RecipeSelectEditor = ({
             {t("data:dashboardTable.recipePicker.handAmountsNote")}
           </p>
         )}
+        {prescribesRecipe && recipeTarget?.isEmpty && (
+          <p role="alert" className="text-right text-[11px] text-red-700">
+            {t("data:dashboardTable.recipePicker.noMacros")}
+          </p>
+        )}
         {isConfirming ? (
           <div
             role="alert"

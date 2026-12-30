@@ -34,6 +34,8 @@ export interface ConfigState {
       addRecipe: string;
       /** Abre las cantidades de la comida */
       openAmounts: string;
+      /** Guarda la comida, con sus adicionales, como receta */
+      saveAsRecipe: string;
       /** Añade la receta de la comida a la dieta del cliente */
       addToDiet: string;
       /** Guarda el día como preajuste */
@@ -171,6 +173,7 @@ export const defaultKeyboardCommands = {
     openTypes: "t",
     addRecipe: "r",
     openAmounts: "e",
+    saveAsRecipe: "g",
     addToDiet: "d",
     createPreset: "p",
   },

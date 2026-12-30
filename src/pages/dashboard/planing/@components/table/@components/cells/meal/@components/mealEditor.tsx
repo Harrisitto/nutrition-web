@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import MealTypeEditor from "./inputs/mealSelectInput";
 import MealAmountsCard from "./amountsCard";
 import CreateDietEditor from "./createDietEditor";
+import SaveRecipeEditor from "./saveRecipeEditor";
 import type { CellEditorProps } from "../../@shared/data";
 import { MEAL_VIEWS, type MealCell } from "../data";
 
@@ -23,11 +24,12 @@ const MealAmounts = ({ cell, cellRef, onClose }: CellEditorProps<MealCell>) => {
   return anchor && <MealAmountsCard cell={cell} anchor={anchor} onClose={onClose} />;
 };
 
-/** El editor de una comida: la ficha de cantidades, crear la dieta o el de tipos y recetas, según `view` */
+/** El editor de una comida: la ficha de cantidades, crear la dieta, guardar la receta o el de tipos y recetas, según `view` */
 const MealEditor = (props: CellEditorProps<MealCell>) => {
   const { cell, view, onClose } = props;
   if (view === MEAL_VIEWS.amounts) return <MealAmounts {...props} />;
   if (view === MEAL_VIEWS.diet) return <CreateDietEditor cell={cell} onClose={onClose} />;
+  if (view === MEAL_VIEWS.saveRecipe) return <SaveRecipeEditor cell={cell} onClose={onClose} />;
   return (
     <MealTypeEditor
       cell={cell}

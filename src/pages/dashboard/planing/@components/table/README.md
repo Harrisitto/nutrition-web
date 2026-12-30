@@ -229,13 +229,19 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   de su dieta primero, sin elegir antes un tipo. Se guarda como «Receta propia»: sin pauta y con las cantidades de partida.
   En una comida sin receta no hay tecla, porque la de abrir ya lleva a las recetas; la leyenda la llama «Añadir receta»
   (`Cell.openLabel`).
-- Cambiar tipo (`openTypes`, "t"), cantidades (`openAmounts`, "e") y añadir a la dieta (`addToDiet`, "d") en las comidas, y
+- Cambiar tipo (`openTypes`, "t"), cantidades (`openAmounts`, "e"), guardar como receta (`saveAsRecipe`, "g", solo con
+  adicionales) y añadir a la dieta (`addToDiet`, "d", solo sin ellos) en las comidas, y
   guardar como preajuste (`createPreset`, "p") en los días → `Cell.options`.
 
 Añadir a la dieta ([mealDiet.ts](@components/cells/meal/@hooks/mealDiet.ts)) pone la receta en la copia del cliente, en esa
-comida. Una dieta solo guarda recetas: si la comida lleva adicionales, primero crea una receta propia que los incluye
-(`useRecipeForDiet`), con las cantidades de partida de la receta, no las de ese día, o usa la que ya haya igual. La comida
-planificada no cambia. Sin dieta, abre la ventana de crearla. Guardar un día como preajuste guarda los tipos, no las recetas
+comida. Sin dieta, abre la ventana de crearla; con una receta del cliente, solo para él, porque los demás no la ven. Una
+dieta solo guarda recetas: si la comida lleva adicionales, primero hay que guardarla como receta.
+
+Guardar como receta ([mealRecipe.ts](@components/cells/meal/@hooks/mealRecipe.ts)) crea una receta propia con los
+alimentos y las cantidades de la comida, a nombre del cliente (la ven él y su nutricionista) o del nutricionista (la ven
+todos sus clientes), y la pone en la comida sin adicionales. La base de datos escala la receta nueva a la pauta, así que
+después se reponen las cantidades y los productos: el cliente come lo mismo, pero la pauta pasa a incluir los
+adicionales y puede cambiar el tipo. Si la receta se crea y falla ponerla, reintentar no crea otra. Guardar un día como preajuste guarda los tipos, no las recetas
 ([preset](../../../preset/README.md)).
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)

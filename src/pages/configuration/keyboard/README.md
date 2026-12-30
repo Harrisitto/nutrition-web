@@ -4,7 +4,7 @@ Cada atajo se puede reasignar pulsando una nueva tecla sobre el campo correspond
 
 `markCell` (tabla, por defecto espacio): mientras se arrastra una celda de la planificación, marca la que está debajo para copiar también en ella al soltar; pulsarla otra vez la desmarca.
 
-`openTypes`, `addRecipe`, `openAmounts`, `addToDiet` y `createPreset` (tabla, por defecto t, r, e, d y p): cambiar el tipo de una comida, añadir una receta a un hueco vacío, editar sus cantidades, añadir su receta a la dieta y guardar un día como preajuste. Aguantando Mayús, la tabla enseña las que hacen algo en la celda.
+`openTypes`, `addRecipe`, `openAmounts`, `saveAsRecipe`, `addToDiet` y `createPreset` (tabla, por defecto t, r, e, g, d y p): cambiar el tipo de una comida, añadir una receta a un hueco vacío, editar sus cantidades, guardarla como receta si lleva alimentos añadidos, añadir su receta a la dieta y guardar un día como preajuste. Aguantando Mayús, la tabla enseña las que hacen algo en la celda.
 
 `amountsCard` (ficha de cantidades, por defecto x, a, b y l): quitar o recuperar el alimento de la cantidad enfocada, añadir un alimento, abrir su código de barras y poner o quitar el candado. Es un grupo aparte: sus teclas pueden repetir las de la tabla. Las que escriben o editan una cantidad (números, coma, punto, borrar, flechas...) no hacen nada ahí: gana escribir.
 

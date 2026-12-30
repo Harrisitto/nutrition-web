@@ -1,11 +1,12 @@
 import { useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { cleanAmount, Food } from "@src/helpers/food";
+import { CONTENT_LANGUAGES, type TranslatedText } from "@src/helpers/translatedText";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { supabase } from "@src/services/supabase/client";
+import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import { useGetAuthSession } from "../auth/get";
-import { selectIngredient, type MealIngredient } from "../data/ingredients";
+import { selectIngredient } from "../data/ingredients";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
 
@@ -203,152 +204,113 @@ export const useUpsertCustomRecipe = ({ toClient = false }: { toClient?: boolean
   });
 };
 
-const RECIPE_NAME_MAX_LENGTH = 120;
-
-type Translated = Record<string, string>;
-type RecipeLine = {
+type RecipeLineSettings = {
   ingredient_id: number;
-  amount: number;
-  unit_id: number;
   scale_factor: number | null;
   weight_factor: number | null;
-  cooking_method_id: number;
-  comment: Translated | null;
+  cooking_method_id: number | null;
+  comment: TranslatedText | null;
 };
 
-const selectRecipeLines =
-  "ingredient_id, amount, unit_id, scale_factor, weight_factor, cooking_method_id, comment" as const;
+const selectRecipeSettings = "ingredient_id, scale_factor, weight_factor, cooking_method_id, comment" as const;
 
-/** Las líneas de la receta más los adicionales; uno que ya está en la receta suma a su línea, en la unidad de ella */
-const withExtras = (lines: RecipeLine[], extras: MealIngredient[]): RecipeLine[] => {
-  const result = new Map(lines.map((line) => [line.ingredient_id, line]));
-  for (const extra of extras) {
-    const line = result.get(extra.ingredient_id);
-    const food = new Food({ units: extra.ingredient?.units ?? [] });
-    const unitGrams = line && food.grams(1, line.unit_id);
-    result.set(
-      extra.ingredient_id,
-      line && unitGrams
-        ? { ...line, amount: cleanAmount(line.amount + food.grams(extra.amount, extra.unit_id) / unitGrams) }
-        : {
-            ingredient_id: extra.ingredient_id,
-            amount: cleanAmount(extra.amount),
-            unit_id: extra.unit_id,
-            // Los valores por defecto de un alimento de una receta propia: escala, con el peso de su cocción
-            scale_factor: 1,
-            weight_factor: null,
-            cooking_method_id: extra.cooking_method_id,
-            comment: null,
-          },
-    );
-  }
-  return [...result.values()];
+/** Alimento de una receta que se crea a partir de una comida */
+export type NewRecipeLine = {
+  ingredientId: number;
+  /** El de la receta de partida, si se ha sustituido; si no, el mismo */
+  originalIngredientId: number | null;
+  amount: number;
+  unitId: number;
+  cookingMethodId: number;
 };
-
-/** Mismos alimentos y cantidades. Las cantidades son `real` en la base de datos: se comparan sin su ruido */
-const sameLines = (
-  a: Pick<RecipeLine, "ingredient_id" | "amount" | "unit_id">[],
-  b: Pick<RecipeLine, "ingredient_id" | "amount" | "unit_id">[],
-) =>
-  a.length === b.length &&
-  a.every((line) =>
-    b.some(
-      (other) =>
-        other.ingredient_id === line.ingredient_id &&
-        other.unit_id === line.unit_id &&
-        cleanAmount(other.amount) === cleanAmount(line.amount),
-    ),
-  );
 
 /**
- * La receta que se puede poner en una dieta para una comida planificada: la suya o, si lleva adicionales, una propia
- * con las cantidades de partida de la receta más los adicionales ("Receta + nueces"). Si ya existe una igual, esa: así
- * repetirlo no la duplica. `isShared`: la dieta es para todos los clientes, así que la receta no puede ser de uno: se
- * crea del nutricionista, y también se copia una propia del cliente aunque no lleve adicionales.
- * Escribe en las vistas y no con upsert_custom_recipe, que pondría a todas las líneas la cocción y el escalado por
- * defecto y dejaría el nombre en un solo idioma
+ * Crea una receta propia con los alimentos y las cantidades de una comida planificada, del cliente seleccionado o
+ * (`toNutri`) del nutricionista. De la receta de partida (`baseId`) copia la descripción y cómo escala cada alimento;
+ * la foto y las etiquetas no. Escribe en las vistas y no con upsert_custom_recipe, que pondría a todas las líneas la
+ * cocción y el escalado por defecto
  */
-export const useRecipeForDiet = () => {
-  const language = useLanguageCode();
+export const useCreateRecipeFromMeal = () => {
   const clientId = useAppSelector((state) => state.config.selectedUserId);
   const nutriId = useGetAuthSession().data?.userId;
+  const { addMutationError } = useNotification();
 
   return useMutation({
     mutationFn: async ({
-      recipeId,
-      extras,
-      isShared,
+      name,
+      toNutri,
+      baseId,
+      lines,
     }: {
-      recipeId: number;
-      extras: MealIngredient[];
-      isShared: boolean;
-    }): Promise<{ id: number; name: string }> => {
-      const ownerId = isShared ? nutriId : clientId;
+      name: string;
+      toNutri: boolean;
+      /** null: comida sin receta */
+      baseId: number | null;
+      lines: NewRecipeLine[];
+    }) => {
+      const ownerId = toNutri ? nutriId : clientId;
       if (!ownerId) throw new Error("Owner ID is required to create a recipe");
 
-      const [catalog, own] = await Promise.all([
-        supabase
-          .from("catalog_recipes")
-          .select(`name, description, url, lines: catalog_recipe_ingredients(${selectRecipeLines})`)
-          .eq("id", recipeId)
-          .maybeSingle(),
-        supabase
-          .from(RECIPES_TABLE)
-          .select(`user_id, name, description, url, lines: user_recipe_ingredients(${selectRecipeLines})`)
-          .eq("id", recipeId)
-          .maybeSingle(),
-      ]);
-      const readError = catalog.error ?? own.error;
+      const [catalog, own] = baseId
+        ? await Promise.all([
+            supabase
+              .from("catalog_recipes")
+              .select(`description, url, lines: catalog_recipe_ingredients(${selectRecipeSettings})`)
+              .eq("id", baseId)
+              .maybeSingle(),
+            supabase
+              .from(RECIPES_TABLE)
+              .select(`description, url, lines: user_recipe_ingredients(${selectRecipeSettings})`)
+              .eq("id", baseId)
+              .maybeSingle(),
+          ])
+        : [];
+      const readError = catalog?.error ?? own?.error;
       if (readError) throw readError;
-      const base = catalog.data ?? own.data;
-      if (!base) throw new Error("Recipe not found");
-
-      const names = base.name as Translated;
-      const isOfClient = !catalog.data && own.data?.user_id !== nutriId;
-      if (!extras.length && !(isShared && isOfClient)) return { id: recipeId, name: names[language] ?? "" };
-
-      // Los nombres de los adicionales en todos los idiomas, como el de la receta
-      const { data: foods, error: foodsError } = await supabase
-        .from("catalog_ingredients")
-        .select("id, name")
-        .in("id", extras.map((extra) => extra.ingredient_id));
-      if (foodsError) throw foodsError;
-      const nameIn = (lang: string) => {
-        const added = foods.flatMap((food) => (food.name as Translated | null)?.[lang]?.toLocaleLowerCase(lang) ?? []);
-        return [names[lang], added.join(", ")].filter(Boolean).join(" + ").slice(0, RECIPE_NAME_MAX_LENGTH).trim();
-      };
-      const newNames = Object.fromEntries(Object.keys(names).map((lang) => [lang, nameIn(lang)]));
-      const name = newNames[language] ?? "";
-      const lines = withExtras(base.lines as RecipeLine[], extras);
-
-      const { data: sameName, error: sameNameError } = await supabase
-        .from(RECIPES_TABLE)
-        .select("id, lines: user_recipe_ingredients(ingredient_id, amount, unit_id)")
-        .eq("user_id", ownerId)
-        .eq(`name->>${language}`, name);
-      if (sameNameError) throw sameNameError;
-      const existing = sameName.find((recipe) => sameLines(recipe.lines, lines));
-      if (existing) return { id: existing.id, name };
+      const base = catalog?.data ?? own?.data;
+      const settings = new Map((base?.lines as RecipeLineSettings[] | undefined)?.map((line) => [line.ingredient_id, line]));
 
       const { data: created, error } = await supabase
         .from(RECIPES_TABLE)
-        .insert({ user_id: ownerId, name: newNames, description: base.description, url: base.url })
+        .insert({
+          user_id: ownerId,
+          name: Object.fromEntries(CONTENT_LANGUAGES.map((language) => [language, name])),
+          description: base?.description,
+          url: base?.url,
+        })
         .select("id")
         .single();
       if (error) throw error;
-      const { error: linesError } = await supabase
-        .from("user_recipe_ingredients")
-        .insert(lines.map((line) => ({ ...line, recipe_id: created.id })));
+      const { error: linesError } = await supabase.from("user_recipe_ingredients").insert(
+        lines.map(({ ingredientId, originalIngredientId, amount, unitId, cookingMethodId }) => {
+          const baseLine = settings.get(ingredientId);
+          // Un alimento sustituido escala como el que había; el comentario y el peso eran del otro
+          const scaling = baseLine ?? settings.get(originalIngredientId ?? ingredientId);
+          return {
+            recipe_id: created.id,
+            ingredient_id: ingredientId,
+            amount,
+            unit_id: unitId,
+            cooking_method_id: cookingMethodId,
+            // Uno que no está en la receta de partida escala, como por defecto en una receta propia
+            scale_factor: scaling ? scaling.scale_factor : 1,
+            // El peso de la receta de partida solo vale con su cocción; null: el de la cocción de la comida
+            weight_factor: baseLine?.cooking_method_id === cookingMethodId ? baseLine.weight_factor : null,
+            comment: baseLine?.comment ?? null,
+          };
+        }),
+      );
       if (linesError) {
         // Que no quede una receta vacía
         await supabase.from(RECIPES_TABLE).delete().eq("id", created.id);
         throw linesError;
       }
-      return { id: created.id, name };
+      return created.id;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys().user.customRecipesAll });
     },
+    onError: addMutationError,
   });
 };
 

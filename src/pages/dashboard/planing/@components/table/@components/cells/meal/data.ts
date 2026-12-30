@@ -4,6 +4,7 @@ import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
 import { Cell, Row, type CellOption } from "../@shared/data";
 import type { DietProgress } from "./@hooks/mealDiet";
+import type { MealRecipeProgress } from "./@hooks/mealRecipe";
 import type { MealIngredientChanges } from "./@hooks/saveMeal";
 
 /** Lo que abre una comida además de su editor */
@@ -16,6 +17,8 @@ export const MEAL_VIEWS = {
   amounts: { isBesideCell: true },
   /** Crear la dieta del cliente con la receta, si aún no tiene */
   diet: { isBesideCell: false },
+  /** Guardar la comida, con sus adicionales, como receta */
+  saveRecipe: { isBesideCell: false },
 } satisfies Record<string, CellView>;
 
 /** Fila de una comida (desayuno, comida...) a lo largo de la semana */
@@ -140,6 +143,18 @@ export class MealCell extends Cell {
     return actions.createMealDiet({ cell: this, ...diet });
   }
 
+  openSaveRecipe(actions: TableActions) {
+    actions.open(this, MEAL_VIEWS.saveRecipe);
+  }
+
+  /** Guarda la comida como receta propia y la deja con ella; devuelve lo que falte por reintentar o null si ha ido bien */
+  saveAsRecipe(
+    recipe: { name: string; isForAll: boolean; progress: MealRecipeProgress | null },
+    actions: TableActions,
+  ) {
+    return actions.saveMealAsRecipe({ cell: this, ...recipe });
+  }
+
   /** Las recetas por defecto (id negativo, "Comida libre") no son de verdad */
   get hasRecipe() {
     return (this.meal?.recipeId ?? 0) > 0;
@@ -173,7 +188,14 @@ export class MealCell extends Cell {
       label: "data:dashboardTable.legend.openAmounts",
       run: (actions) => this.openAmounts(actions),
     });
-    if (this.hasRecipe) {
+    // Una dieta solo guarda recetas: con adicionales, primero hay que guardar la comida como receta
+    if (this.meal.extras.length) {
+      options.push({
+        command: "saveAsRecipe",
+        label: "data:dashboardTable.legend.saveAsRecipe",
+        run: (actions) => this.openSaveRecipe(actions),
+      });
+    } else if (this.hasRecipe) {
       options.push({
         command: "addToDiet",
         label: "data:dashboardTable.legend.addToDiet",

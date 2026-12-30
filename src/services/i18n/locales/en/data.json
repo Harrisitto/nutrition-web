@@ -57,6 +57,7 @@
             "fix": "Fix recipe",
             "fixHint": "Shown with a lock, the client can't pick another",
             "canChange": "they can change it",
+            "noMacros": "This recipe adds up to no macros, so there is nothing to prescribe: it can't be saved in this slot.",
             "handAmountsNote": "You changed recipe amounts: unless it is fixed, if the client changes it, the new one is adjusted to these macros.",
             "unfixConfirm": {
                 "text": "The recipe is fixed. If you save without fixing it, the client will be able to change it.",
@@ -229,6 +230,7 @@
             "openTypes": "Change type",
             "addRecipe": "Add recipe",
             "openAmounts": "Edit amounts",
+            "saveAsRecipe": "Save as recipe",
             "addToDiet": "Add to diet",
             "createPreset": "Save as preset"
         },
@@ -238,13 +240,27 @@
             "client": "Only this client",
             "all": "All clients"
         },
+        "mealRecipe": {
+            "title": "Save as recipe",
+            "owner": "Owner",
+            "client": "This client",
+            "nutri": "Nutritionist",
+            "clientHelp": "This client and you will see it. Your other clients won't.",
+            "nutriHelp": "All your clients will see it. Only you can change it.",
+            "help": "It is saved with the foods and amounts of this meal, including the added ones. The client keeps the same amounts.",
+            "prescription": "The added foods now count towards the prescribed macros, from {{before}} to {{after}}, and the type may change.",
+            "lost": "The photo and tags of the original recipe are not copied.",
+            "lostProducts": "Branded products are not saved in the recipe, but this meal keeps them.",
+            "newPrescription": "The meal had no prescribed macros: it now gets {{after}}.",
+            "saved": "Recipe “{{recipe}}” saved. You can now add it to the diet with the {{key}} key"
+        },
         "mealDiet": {
             "added": "“{{recipe}}” added to the diet “{{diet}}”",
             "alreadyAdded": "“{{recipe}}” is already in the diet “{{diet}}”",
             "created": "Diet “{{diet}}” created with “{{recipe}}”",
             "createTitle": "Create diet",
             "createHelp": "The client has no diet: one is created with “{{recipe}}” in this meal and assigned to them. It shows up in your list of diets either way. With “All clients”, the recipe goes in the template and anyone you assign it to gets it; with “Only this client”, just them.",
-            "extrasHelp": "The meal has added foods: an own recipe that includes them is saved."
+            "clientRecipeHelp": "This recipe belongs to the client and the others can't see it: the diet can only be for them."
         },
         "userInfo": {
             "email": "Email",
@@ -391,6 +407,7 @@
                     "openTypes": "Change Meal Type",
                     "addRecipe": "Add a Recipe to an Empty Meal",
                     "openAmounts": "Edit Meal Amounts",
+                    "saveAsRecipe": "Save Meal as Recipe",
                     "addToDiet": "Add Recipe to Diet",
                     "createPreset": "Save Day as Preset",
                     "optionUp": "Previous Option",

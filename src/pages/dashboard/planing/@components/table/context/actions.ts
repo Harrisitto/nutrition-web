@@ -4,6 +4,7 @@ import type { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { Cell } from "../@components/cells/@shared/data";
 import type { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
 import type { useMealDiet } from "../@components/cells/meal/@hooks/mealDiet";
+import type { useMealRecipe } from "../@components/cells/meal/@hooks/mealRecipe";
 import type { useSaveMeal } from "../@components/cells/meal/@hooks/saveMeal";
 import type { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import type { useSaveTraining } from "../@components/cells/training/@hooks/training";
@@ -30,6 +31,8 @@ export interface TableActions {
   addMealToDiet: ReturnType<typeof useMealDiet>["addMealToDiet"];
   /** Crea la dieta del cliente con la receta de la comida; no rechaza */
   createMealDiet: ReturnType<typeof useMealDiet>["createMealDiet"];
+  /** Crea una receta propia con lo que lleva la comida y la deja con ella, con las mismas cantidades; no rechaza */
+  saveMealAsRecipe: ReturnType<typeof useMealRecipe>["saveMealAsRecipe"];
   /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay(clone: { from: string; to: string[] }): void;
   /** Guarda datos del día (comentario, evento, enlace, documento o entreno); lo que no se pasa no cambia */

@@ -57,6 +57,7 @@
             "fix": "Fijar receta",
             "fixHint": "Le sale con candado y no puede elegir otra",
             "canChange": "puede cambiarla",
+            "noMacros": "Esta receta no suma macros, así que no hay nada que pautar: no se puede guardar en este hueco.",
             "handAmountsNote": "Has cambiado gramos de la receta: sin fijar, si el cliente la cambia, la nueva se ajusta a estos macros.",
             "unfixConfirm": {
                 "text": "La receta está fijada. Si guardas sin fijar, el cliente podrá cambiarla.",
@@ -230,6 +231,7 @@
             "openTypes": "Cambiar tipo",
             "addRecipe": "Añadir receta",
             "openAmounts": "Editar cantidades",
+            "saveAsRecipe": "Guardar como receta",
             "addToDiet": "Añadir a la dieta",
             "createPreset": "Guardar como preajuste"
         },
@@ -239,13 +241,27 @@
             "client": "Solo este cliente",
             "all": "Todos los clientes"
         },
+        "mealRecipe": {
+            "title": "Guardar como receta",
+            "owner": "A nombre de",
+            "client": "Este cliente",
+            "nutri": "Nutricionista",
+            "clientHelp": "La veréis este cliente y tú. Tus otros clientes no.",
+            "nutriHelp": "La verán todos tus clientes. Solo tú podrás cambiarla.",
+            "help": "Se guarda con los alimentos y las cantidades de esta comida, también los añadidos. El cliente sigue con las mismas cantidades.",
+            "prescription": "Los añadidos pasan a contar en la pauta de la comida, de {{before}} a {{after}}, y puede cambiar el tipo.",
+            "lost": "La foto y las etiquetas de la receta original no se copian.",
+            "lostProducts": "Los productos de marca no se guardan en la receta, pero siguen en esta comida.",
+            "newPrescription": "La comida no tenía pauta: pasa a tener {{after}}.",
+            "saved": "Receta «{{recipe}}» guardada. Ya puedes añadirla a la dieta con la tecla {{key}}"
+        },
         "mealDiet": {
             "added": "«{{recipe}}» añadida a la dieta «{{diet}}»",
             "alreadyAdded": "«{{recipe}}» ya está en la dieta «{{diet}}»",
             "created": "Dieta «{{diet}}» creada con «{{recipe}}»",
             "createTitle": "Crear dieta",
             "createHelp": "El cliente no tiene dieta: se crea una con «{{recipe}}» en esta comida y se le asigna. Saldrá en tu lista de dietas en los dos casos. Con «Todos los clientes», la receta va en la plantilla y la tendrá cualquiera a quien se la asignes; con «Solo este cliente», nadie más.",
-            "extrasHelp": "La comida lleva alimentos añadidos: se guarda una receta propia que los incluye."
+            "clientRecipeHelp": "Esta receta es del cliente y los demás no la ven: la dieta solo puede ser para él."
         },
         "userInfo": {
             "email": "Correo",
@@ -392,6 +408,7 @@
                     "openTypes": "Cambiar el tipo de la comida",
                     "addRecipe": "Añadir una receta a un hueco vacío",
                     "openAmounts": "Editar cantidades de la comida",
+                    "saveAsRecipe": "Guardar la comida como receta",
                     "addToDiet": "Añadir la receta a la dieta",
                     "createPreset": "Guardar el día como preajuste",
                     "optionUp": "Opcion anterior",
