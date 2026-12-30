@@ -2,6 +2,7 @@ import { useImperativeHandle, type Ref, type RefObject } from "react";
 import type FromDate from "@src/helpers/dates";
 import { useTableActions } from "../context/actions";
 import useCellClipboard from "../hooks/events/clipboard";
+import useCellOptions from "../hooks/events/options";
 import useHoveredCell from "../hooks/hoveredCell";
 import type { Cell, Row } from "./cells/@shared/data";
 import ClipboardBadge from "./clipboardBadge";
@@ -21,11 +22,10 @@ interface TableClipboardProps {
   dragCells: { from: Cell | null; to: Cell | null } | null;
   isEditorOpen: boolean;
   tableRef: RefObject<HTMLTableElement | null>;
-  scrollRef: RefObject<HTMLDivElement | null>;
 }
 
 /**
- * Copiar y pegar con el teclado y su aviso. Aparte de la tabla porque guarda la celda de debajo del ratón: en
+ * Las teclas que actúan sobre una celda (copiar, pegar y las propias de cada una) y su etiqueta. Aparte de la tabla porque guarda la celda de debajo del ratón: en
  * `WeeklyMeals`, cada cambio de celda volvería a renderizar la tabla entera
  */
 const TableClipboard = ({
@@ -37,30 +37,27 @@ const TableClipboard = ({
   dragCells,
   isEditorOpen,
   tableRef,
-  scrollRef,
 }: TableClipboardProps) => {
   const actions = useTableActions();
   const { hovered, releaseHover } = useHoveredCell(tableRef);
   useImperativeHandle(ref, () => ({ releaseHover }), [releaseHover]);
 
-  // C y V van a la celda de debajo del ratón o, si no hay, a la resaltada
+  // C, V y las propias de cada celda van a la celda de debajo del ratón o, si no hay, a la resaltada
   const hoveredDate = hovered ? dayDates[hovered.col] : undefined;
   const hoveredCell = hoveredDate
     ? editableRows.find((row) => row.key === hovered?.rowKey)?.cell(hoveredDate.save())
     : undefined;
-  const clipboard = useCellClipboard({
-    target: hoveredCell ?? selectedCell,
-    select,
-    isEditorOpen,
-    actions,
-  });
+  const target = hoveredCell ?? selectedCell;
+  const isDragging = dragCells !== null;
+  const { pasteFrom, ...clipboard } = useCellClipboard({ target, select, isEditorOpen, actions });
+  useCellOptions({ target, isDisabled: isEditorOpen || isDragging, actions });
 
   return (
     <ClipboardBadge
       {...(dragCells ?? clipboard)}
-      isDragging={dragCells !== null}
+      legend={target && !isDragging ? { cell: target, isSelected: target.id === selectedCell?.id, pasteFrom } : null}
+      isDragging={isDragging}
       hidden={isEditorOpen}
-      scrollRef={scrollRef}
     />
   );
 };

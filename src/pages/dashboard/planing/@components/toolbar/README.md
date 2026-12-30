@@ -41,6 +41,10 @@ Lo que se teclea en los campos de la cabecera no llega a la navegación de la ta
 ([../header/keyboard.ts](../header/keyboard.ts)): si no, en una nota las flechas no moverían el cursor y Enter no
 saltaría de línea.
 
+Un botón de la página pulsado con el ratón no se queda con el foco ([../shared/mouseFocus.ts](../shared/mouseFocus.ts)): si
+no, Enter y espacio volverían a pulsarlo (plegar un apartado, por ejemplo) en vez de llegar a la tabla. Con Tab y Enter sí
+lo conserva.
+
 El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso.
 Los dos salen de la RPC `user_measurements_bmr` (basal sin el factor, factor y si es el de por defecto), que
 resuelve el factor en la base; `get_bmr` es su producto. Una sola consulta: `useFetchBmr` (el producto, para los

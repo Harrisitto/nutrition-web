@@ -4,6 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import { queryClient } from "../queryClient";
 import { useAppSelector } from "@src/store/store";
+import { useNotification } from "@src/store/slices/notification/hook";
+import { isUniqueViolation } from "@src/services/supabase/errors";
 import { useGetAuthSession } from "../auth/get";
 
 /*
@@ -13,6 +15,16 @@ import { useGetAuthSession } from "../auth/get";
  */
 
 export type Preset = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
+
+export type PresetInput = {
+    name: string;
+    comment: string;
+    training_hc?: number[];
+    meals: {
+        meal_id: number;
+        type_id: number;
+    }[];
+};
 
 const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
     return `*,
@@ -41,7 +53,8 @@ const updatePresetList = (
             userId: newPreset.client_id,
         }).user.presets,
         (oldData) => {
-            if (!oldData) return [newPreset];
+            // Sin la lista en caché se pedirá entera: con solo el nuevo parecería que no hay más
+            if (!oldData) return undefined;
             const list = new Map(oldData.map(preset => [preset.id, preset]));
             list.set(newPreset.id, newPreset);
             return Array.from(list.values());
@@ -106,11 +119,13 @@ export const useFetchPresets = ({ global = false }: { global?: boolean } = {}) =
     })
 }
 
+/** Crea un preajuste con sus comidas. Avisa de sus errores; el éxito, no */
 export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) => {
     const userId = useAppSelector((state) => state.config.selectedUserId);
     const { data: session } = useGetAuthSession();
     const nutriId = session?.userId;
     const languageCode = useLanguageCode();
+    const { add, addMutationError } = useNotification();
 
     return useMutation({
         mutationFn: async ({
@@ -118,15 +133,7 @@ export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) =
             comment,
             meals,
             training_hc = []
-        }: {
-            name: string;
-            comment: string;
-            training_hc?: number[];
-            meals: {
-                meal_id: number;
-                type_id: number;
-            }[];
-        }) => {
+        }: PresetInput) => {
             if (!global && !userId) throw new Error("User ID is required to insert preset");
             if (!nutriId) throw new Error("Nutritionist ID is required to insert preset");
             const { data, error } = await supabase
@@ -143,16 +150,22 @@ export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) =
             if (error) throw error;
             const presetId = data.id;
 
-            const { error: mealsError } = await supabase
-                .from("nutri_predefined_meals")
-                .insert(
-                    meals.map((meal) => ({
-                        day_id: presetId,
-                        meal_id: meal.meal_id,
-                        type_id: meal.type_id,
-                    }))
-                );
-            if (mealsError) throw mealsError;
+            if (meals.length) {
+                const { error: mealsError } = await supabase
+                    .from("nutri_predefined_meals")
+                    .insert(
+                        meals.map((meal) => ({
+                            day_id: presetId,
+                            meal_id: meal.meal_id,
+                            type_id: meal.type_id,
+                        }))
+                    );
+                if (mealsError) {
+                    // Que no quede un preajuste sin comidas, que además ocuparía el nombre al reintentar
+                    await supabase.from("nutri_predefined_days").delete().eq("id", presetId);
+                    throw mealsError;
+                }
+            }
 
             const { data: insertedPreset, error: fetchError } = await supabase
                 .from("nutri_predefined_days")
@@ -167,7 +180,11 @@ export const useInsertPreset = ({ global = false }: { global?: boolean } = {}) =
         onSuccess: (data) => {
             if (!data) return;
             updatePresetList(data);
-        }
+        },
+        onError: (error) => {
+            if (isUniqueViolation(error)) add({ type: "error", message: "forms:preset.duplicateName" });
+            else addMutationError(error);
+        },
     })
 }
 

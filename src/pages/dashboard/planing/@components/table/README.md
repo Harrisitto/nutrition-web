@@ -36,6 +36,17 @@ evento + Cell → actions → contexto (TableStateContext) → UI            p. 
    [hooks/actions.ts](hooks/actions.ts).
 3. **Lo que dependa del tipo de celda** va en un método de su `data.ts` que recibe `actions`.
 
+### Una tecla que actúa sobre una celda
+
+Se define en la clase de la celda; no hace falta otro listener ni tocar la leyenda:
+
+1. La tecla, en `keyboardCommands.tableNavigation` del slice `config` (tipo y valor por defecto) y su nombre en
+   `configuration.sections.keyboard.commands` (es/en).
+2. En el `data.ts` de la celda, un elemento más en `get options()`: `{ command, label, run }`, con el texto en
+   `dashboardTable.legend`. `run(actions)` llama a un método de la celda.
+3. Si la acción no se puede hacer (la comida no tiene receta, el día está vacío), `options` no la devuelve: así ni sale en
+   la leyenda ni la tecla hace nada.
+
 ### Abrir un modal
 
 Si es de una celda, se abre con `actions.open(cell, view)`:
@@ -47,8 +58,10 @@ clic o Enter → actions.open(cell, view) → editing = { cellId, view } → Day
 
 Sin `view` se abre el editor de la celda. Si un tipo de celda abre más cosas, las define en su `data.ts` como
 `CellView` ([context/state.ts](context/state.ts)); la tabla no sabe cuáles son, solo cómo se abren (`isBesideCell`).
-Hoy solo las comidas, en `MEAL_VIEWS` ([meal/data.ts](@components/cells/meal/data.ts)): `types`, la lista de tipos
-(clic derecho), y `amounts`, la ficha de cantidades (lápiz).
+Hoy, las comidas, en `MEAL_VIEWS` ([meal/data.ts](@components/cells/meal/data.ts)): `types`, la lista de tipos
+(clic derecho o tecla), `recipes`, todas las recetas (tecla, en un hueco), `amounts`, la ficha de cantidades (lápiz o tecla), y `diet`, crear la dieta del cliente. Y los días,
+en `PRESET_VIEWS` ([preset/data.ts](@components/cells/preset/data.ts)): `create`, guardar el día como preajuste. Las dos
+ventanas de crear son la misma, [nameScopeInput.tsx](@components/inputs/default/nameScopeInput.tsx): nombre y para quién.
 
 Lo normal es abrirse encima de la tabla y seleccionar la celda. Con `isBesideCell` (`amounts`) se abre al lado: no
 mueve la selección, que centraría la fila y separaría la ficha de su celda, ni le quita el resaltado. Con cualquier
@@ -64,8 +77,8 @@ de la celda, porque los eventos de un portal suben por React y arrastrarían la 
   2. Pintarla en su editor según `view` ([mealEditor.tsx](@components/cells/meal/@components/mealEditor.tsx)).
   3. Llamar a `actions.open(cell, VISTA)` desde el botón, un listener o un método de la celda.
 
-Para abrirlo con una tecla nueva basta con que el listener llame a `actions.open(selectedCell)` o a un método de la
-celda (`openTypes`, `openAmounts`).
+Para abrirlo con una tecla nueva, un elemento en `Cell.options` cuyo `run` llame a un método de la celda (`openTypes`,
+`openAmounts`).
 
 Si es de varias celdas o se usa también fuera de la tabla, lleva un provider por encima de la tabla y una acción
 propia. Hoy solo el de clonar (`actions.cloneDay` → `requestClone`, `CloneProvider`), que usa también el calendario
@@ -100,6 +113,9 @@ y a veces no se abre.
 - **[hooks/events/clipboard.ts](hooks/events/clipboard.ts)** — copiar y pegar por teclado. Lo monta
   [@components/tableClipboard.tsx](@components/tableClipboard.tsx) con la celda de debajo del ratón y el aviso, aparte de
   `index.tsx` para que mover el ratón no vuelva a renderizar la tabla.
+- **[hooks/events/options.ts](hooks/events/options.ts)** — las teclas propias de cada celda (`Cell.options`), sobre la
+  misma celda que copiar y pegar.
+- **[@components/cellLegend.tsx](@components/cellLegend.tsx)** — la leyenda de una celda: las teclas que hacen algo en ella.
 - **[hooks/events/drag.ts](hooks/events/drag.ts)** — arrastrar una celda sobre otra para copiarla.
 - **[cells/@shared/data.ts](@components/cells/@shared/data.ts)** — `ALL_IDS`, las clases base `Row` (la semana) y
   `Cell` (una fila en un día), `ValueCell` (celda con un valor en texto), `HeaderRow` (cabeceras de sección), `CellProps` y `CellEditorProps`.
@@ -204,6 +220,22 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   con Mayús.
   Al pegar deja de mostrarse (`CopiedCell.isPasted`), pero se puede seguir pegando en otras celdas. Con el editor
   cerrado, la tecla `exitCell` (Escape) vacía el portapapeles.
+- Leyenda: la misma etiqueta dice «⇧ Más info» en la celda en la que actúan las teclas y, aguantando Mayús
+  ([shiftHeld.ts](../shared/hooks/shiftHeld.ts)), las enseña: abrir (solo en la resaltada, que es en la que actúa Enter),
+  las de `Cell.options`, copiar y pegar si hay algo que se pueda pegar. Sale debajo de la celda si encima no cabe, y la
+  ficha de la comida se esconde mientras tanto.
+- Añadir receta (`addRecipe`, "r") en un hueco sin comida: abre todas las recetas del cliente (`MEAL_VIEWS.recipes`), las
+  de su dieta primero, sin elegir antes un tipo. Se guarda como «Receta propia»: sin pauta y con las cantidades de partida.
+  En una comida sin receta no hay tecla, porque la de abrir ya lleva a las recetas; la leyenda la llama «Añadir receta»
+  (`Cell.openLabel`).
+- Cambiar tipo (`openTypes`, "t"), cantidades (`openAmounts`, "e") y añadir a la dieta (`addToDiet`, "d") en las comidas, y
+  guardar como preajuste (`createPreset`, "p") en los días → `Cell.options`.
+
+Añadir a la dieta ([mealDiet.ts](@components/cells/meal/@hooks/mealDiet.ts)) pone la receta en la copia del cliente, en esa
+comida. Una dieta solo guarda recetas: si la comida lleva adicionales, primero crea una receta propia que los incluye
+(`useRecipeForDiet`), con las cantidades de partida de la receta, no las de ese día, o usa la que ya haya igual. La comida
+planificada no cambia. Sin dieta, abre la ventana de crearla. Guardar un día como preajuste guarda los tipos, no las recetas
+([preset](../../../preset/README.md)).
 
 Al hacer click directamente en una celda, `actions.open(cell)` (en `hooks/selection.ts`)
 salta la selección a esa celda y abre su editor (con una `view` que se abre al lado, la selección no se mueve). Busca la fila por `Row.key`,
@@ -233,7 +265,7 @@ le pasa `{ cell, isEditing, isHighlighted }` (`CellProps`) y al editor, que solo
 
 | `ALL_IDS` | Componente | Editor |
 | --- | --- | --- |
-| `INPUT_PRESET` | [CellPresetDay](@components/cells/preset/presetCell.tsx) | [PresetDayEditor](@components/cells/preset/@components/presetSelectInput.tsx) |
+| `INPUT_PRESET` | [CellPresetDay](@components/cells/preset/presetCell.tsx) | [PresetDayEditor](@components/cells/preset/@components/presetEditor.tsx) |
 | `INPUT_AUTO_GENERATE` | [CellAutoGenerate](@components/cells/autoGenerate/autoGenerateCell.tsx) | [AutoGenerateEditor](@components/cells/autoGenerate/@components/autoGenerateInput.tsx) |
 | `INPUT_MEAL` | [CellMeal](@components/cells/meal/mealCell.tsx) | [MealEditor](@components/cells/meal/@components/mealEditor.tsx) (`MealTypeEditor` o la ficha de cantidades, según `view`) |
 | `INPUT_TRAINING_HC` | [CellNumeric](@components/cells/training/numericCell.tsx) | [NumericCellEditor](@components/cells/training/@components/numericCellEditor.tsx) |
@@ -392,6 +424,10 @@ conservan. Como lo demás del borrador, no se guarda hasta pulsar "Guardar".
     quede la que se ha visto: la base de datos no garantiza elegir dos veces la misma. Recibe las macros del objetivo;
     si la RPC falla, o el objetivo no tiene macros («Receta propia», no se pide), se guarda sin receta y la elige al
     guardar.
+  - En «Receta propia» no hay macros a las que escalar. La lista se abre en las recetas propias (en todas, si la comida
+    no tiene receta o se está añadiendo una) y el interruptor cambia entre unas y otras. Una de la lista de todas se
+    guarda pautando las macros que suma con sus cantidades de partida, porque sin pauta la base de datos solo admite
+    recetas propias; la comida pasa a tener el tipo más cercano. Una propia, desde su lista, se guarda sin pauta.
   - Con gramos de la receta cambiados a mano (los que "Cantidades del tipo" devolvería), una nota encima de los
     botones, sin bloquear: al guardar, la comida pasa a tener pautado lo que suman, y sin candado, si el cliente
     cambia la receta, la nueva se ajusta a esas macros. Los alimentos añadidos se quedan siempre, así que no avisan.

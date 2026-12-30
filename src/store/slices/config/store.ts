@@ -28,6 +28,16 @@ export interface ConfigState {
       copyCell: string;
       /** Pega lo copiado en la celda resaltada (solo si es del mismo tipo) */
       pasteCell: string;
+      /** Abre los tipos de la comida */
+      openTypes: string;
+      /** Abre las recetas en un hueco sin comida */
+      addRecipe: string;
+      /** Abre las cantidades de la comida */
+      openAmounts: string;
+      /** Añade la receta de la comida a la dieta del cliente */
+      addToDiet: string;
+      /** Guarda el día como preajuste */
+      createPreset: string;
     };
     selectOptions: {
       optionUp: string;
@@ -148,6 +158,11 @@ export const defaultKeyboardCommands = {
     markCell: "Space",
     copyCell: "c",
     pasteCell: "v",
+    openTypes: "t",
+    addRecipe: "r",
+    openAmounts: "e",
+    addToDiet: "d",
+    createPreset: "p",
   },
   selectOptions: {
     optionUp: "ArrowUp",

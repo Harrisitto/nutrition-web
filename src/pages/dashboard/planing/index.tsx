@@ -11,6 +11,7 @@ import { ClientDataSection } from "./@components/header/collapsible";
 import { FoodPreferencesSection } from "./@components/header/foodPreferences";
 import { NotesSection } from "./@components/header/notes";
 import { stopTableKeys } from "./@components/header/keyboard";
+import { releaseMouseFocus } from "./@components/shared/mouseFocus";
 import { WeeklyMeals } from "./@components/table";
 import { PlaningToolbar } from "./@components/toolbar";
 import { CloneProvider } from "./@components/cloneDialog/provider";
@@ -18,7 +19,7 @@ import { CloneProvider } from "./@components/cloneDialog/provider";
 const PagePlaningForm = () => {
   return (
     <CloneProvider>
-      <div>
+      <div onClick={releaseMouseFocus}>
         {/* items-start: con los datos y las notas plegados, la columna de la izquierda es más baja que el calendario */}
         <div className="flex flex-row items-start gap-2 m-4 justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-2 justify-start" onKeyDown={stopTableKeys}>

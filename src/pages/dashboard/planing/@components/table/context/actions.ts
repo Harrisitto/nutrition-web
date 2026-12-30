@@ -3,6 +3,7 @@ import type { useGeneratePlaningDay } from "@src/services/tanstack/user/generate
 import type { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { Cell } from "../@components/cells/@shared/data";
 import type { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
+import type { useMealDiet } from "../@components/cells/meal/@hooks/mealDiet";
 import type { useSaveMeal } from "../@components/cells/meal/@hooks/saveMeal";
 import type { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import type { useSaveTraining } from "../@components/cells/training/@hooks/training";
@@ -24,6 +25,10 @@ export interface TableActions {
   saveMeal: ReturnType<typeof useSaveMeal>["saveMeal"];
   /** Quita la comida de un día; no rechaza */
   deleteMeal: ReturnType<typeof useSaveMeal>["deleteMeal"];
+  /** Añade la receta de la comida a la dieta del cliente o, si no tiene, abre la ventana de crearla; no rechaza */
+  addMealToDiet: ReturnType<typeof useMealDiet>["addMealToDiet"];
+  /** Crea la dieta del cliente con la receta de la comida; no rechaza */
+  createMealDiet: ReturnType<typeof useMealDiet>["createMealDiet"];
   /** Pregunta qué recetas se mantienen, si hay alguna, y clona */
   cloneDay(clone: { from: string; to: string[] }): void;
   savePlaning: ReturnType<typeof useMutatePlaning>["mutate"];
@@ -31,6 +36,8 @@ export interface TableActions {
   saveTrainingHc: ReturnType<typeof useSaveTraining>["saveTrainingHc"];
   /** Pone un día predefinido en la fecha */
   applyPreset: ReturnType<typeof useApplyPreset>["applyPreset"];
+  /** Guarda un preajuste, del cliente o de todos; false si falla */
+  createPreset: ReturnType<typeof useApplyPreset>["createPreset"];
   /** Borra todo lo planificado en el día, también sus comidas; false si falla */
   clearDay: ReturnType<typeof useApplyPreset>["clearDay"];
   /** Genera las comidas de un día; rechaza si la RPC falla */

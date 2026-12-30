@@ -83,7 +83,7 @@ const CellMeal = ({ cell, isEditing, isHighlighted }: CellProps<MealCell>) => {
         }}
       </DraggableCell>
 
-      {hoverAnchor && !isEditing && <MealHoverCard date={date} mealId={mealId} anchor={hoverAnchor} />}
+      {hoverAnchor && !isEditing && <MealHoverCard date={date} mealId={mealId} anchor={hoverAnchor} hidesOnShift />}
     </>
   );
 };

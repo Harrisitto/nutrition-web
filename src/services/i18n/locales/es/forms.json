@@ -5,6 +5,7 @@
         "globalBadge": "Global",
         "title": "Preajustes de usuario para planificacion",
         "description": "Crea y gestiona tus propios preajustes para completar rapidamente los formularios al crear un nuevo plan o receta.",
+        "duplicateName": "Ya hay un preajuste con ese nombre para este cliente. Pon otro.",
         "fields": {
             "newPreset": "Nuevo preajuste",
             "name": "Nombre del preajuste",

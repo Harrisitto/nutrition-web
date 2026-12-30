@@ -1,26 +1,79 @@
 import type { Preset } from "@src/services/tanstack/user/preset";
 import type { TableActions } from "../../../context/actions";
-import { Cell, Row } from "../@shared/data";
+import type { CellView } from "../../../context/state";
+import { Cell, Row, type CellOption } from "../@shared/data";
+
+/** Lo que abre un día además de la lista de preajustes */
+export const PRESET_VIEWS = {
+  /** Guardar el día como preajuste */
+  create: { isBesideCell: false },
+} satisfies Record<string, CellView>;
+
+/** Lo que un preajuste guarda de un día */
+export interface PresetDay {
+  /** El tipo de cada comida planificada */
+  meals: { meal_id: number; type_id: number }[];
+  /** Nombres de las comidas sin tipo: un preajuste no las puede guardar */
+  untypedMeals: string[];
+  comment: string;
+  trainingHc: number[];
+}
 
 /** Fila de los días de la semana: cabecera de cada columna y preset del día */
 export class PresetRow extends Row<PresetCell> {
-  constructor(label: string) {
+  // Fecha ("YYYY-MM-DD") -> lo planificado ese día
+  private days: Map<string, PresetDay>;
+
+  constructor({ label, days }: { label: string; days: Map<string, PresetDay> }) {
     super({ id: "INPUT_PRESET", label });
+    this.days = days;
   }
 
   protected override createCell(date: string) {
-    return new PresetCell(this, date);
+    return new PresetCell(this, date, this.days.get(date));
   }
 }
 
 export class PresetCell extends Cell {
+  /** undefined: el día no tiene nada, o aún no ha llegado */
+  readonly planned?: PresetDay;
+
+  constructor(row: PresetRow, date: string, planned?: PresetDay) {
+    super(row, date);
+    this.planned = planned;
+  }
+
   override get canCopy() {
     return true;
+  }
+
+  /** Hay algo que un preajuste pueda guardar */
+  private get canCreatePreset() {
+    const { planned } = this;
+    return !!planned && (planned.meals.length > 0 || !!planned.comment || planned.trainingHc.some((hc) => hc > 0));
+  }
+
+  override get options(): CellOption[] {
+    if (!this.canCreatePreset) return [];
+    return [
+      {
+        command: "createPreset",
+        label: "data:dashboardTable.legend.createPreset",
+        run: (actions) => actions.open(this, PRESET_VIEWS.create),
+      },
+    ];
   }
 
   /** Pone en el día las comidas, el comentario y los HC del preset */
   apply(preset: Preset, actions: TableActions) {
     return actions.applyPreset({ date: this.day, preset });
+  }
+
+  /** Guarda el día como preajuste, del cliente o de todos; false si falla */
+  createPreset({ name, isForAll }: { name: string; isForAll: boolean }, actions: TableActions) {
+    if (!this.planned) return Promise.resolve(false);
+    const { meals, comment, trainingHc } = this.planned;
+    return actions.createPreset({ isForAll, preset: { name, comment, meals, training_hc: trainingHc } });
   }
 
   /** Borra las comidas y el resto de lo planificado en el día; false si falla */

@@ -4,6 +4,7 @@ import { useGeneratePlaningDay } from "@src/services/tanstack/user/generate";
 import { useMutatePlaning } from "@src/services/tanstack/user/planing";
 import type { TableActions } from "../context/actions";
 import { useCopyMeal } from "../@components/cells/meal/@hooks/copyMeal";
+import { useMealDiet } from "../@components/cells/meal/@hooks/mealDiet";
 import { useSaveMeal } from "../@components/cells/meal/@hooks/saveMeal";
 import { useApplyPreset } from "../@components/cells/preset/@hooks/preset";
 import { useSaveTraining } from "../@components/cells/training/@hooks/training";
@@ -17,11 +18,12 @@ export const useTableActionsValue = ({
 }: Pick<TableActions, "open" | "close" | "move">) => {
   const { copyMeal } = useCopyMeal();
   const { saveMeal, deleteMeal } = useSaveMeal();
+  const { addMealToDiet, createMealDiet } = useMealDiet(open);
   // Con el ajuste automatico activo tambien reajustan las comidas del dia
   const { saveTrainingKcal, saveTrainingHc } = useSaveTraining();
   // `mutate` y no `mutateAsync`: nadie espera el resultado y el error ya lo avisa la mutación
   const { mutate: savePlaning } = useMutatePlaning();
-  const { applyPreset, clearDay } = useApplyPreset();
+  const { applyPreset, createPreset, clearDay } = useApplyPreset();
   // `mutateAsync` es estable; el objeto de la mutación cambia con su estado
   const { mutateAsync: generateDay } = useGeneratePlaningDay();
 
@@ -48,10 +50,13 @@ export const useTableActionsValue = ({
       copyMeal,
       saveMeal,
       deleteMeal,
+      addMealToDiet,
+      createMealDiet,
       savePlaning,
       saveTrainingKcal,
       saveTrainingHc,
       applyPreset,
+      createPreset,
       clearDay,
       generateDay,
     }),
@@ -63,10 +68,13 @@ export const useTableActionsValue = ({
       copyMeal,
       saveMeal,
       deleteMeal,
+      addMealToDiet,
+      createMealDiet,
       savePlaning,
       saveTrainingKcal,
       saveTrainingHc,
       applyPreset,
+      createPreset,
       clearDay,
       generateDay,
     ],

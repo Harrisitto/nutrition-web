@@ -91,7 +91,11 @@
             "empty": "No tienes preajustes. Créalos en la página Preajustes.",
             "clearTitle": "Limpiar el {{day}}",
             "clearWarning": "Se borra todo lo que haya en el día: comidas, entreno, comentario, evento, enlace y documento. No se puede deshacer.",
-            "clearConfirm": "Limpiar el día"
+            "clearConfirm": "Limpiar el día",
+            "created": "Preajuste «{{name}}» guardado",
+            "createTitle": "Guardar el día como preajuste",
+            "createHelp": "Guarda el tipo de cada comida, el comentario y los hidratos de entrenamiento. Las recetas y las cantidades no se guardan.",
+            "untypedMeals": "Sin tipo, se quedan fuera: {{meals}}"
         },
         "amountsCard": {
             "open": "Editar gramos",
@@ -207,6 +211,31 @@
             "cannotPasteHere": "No se puede pegar aquí: la celda es de otro tipo",
             "cloneSuccess": "Semana clonada correctamente",
             "cloneError": "Ocurrio un error al clonar la semana. Intentalo de nuevo."
+        },
+        "legend": {
+            "more": "Más info",
+            "open": "Abrir",
+            "copy": "Copiar",
+            "paste": "Pegar {{text}}",
+            "openTypes": "Cambiar tipo",
+            "addRecipe": "Añadir receta",
+            "openAmounts": "Editar cantidades",
+            "addToDiet": "Añadir a la dieta",
+            "createPreset": "Guardar como preajuste"
+        },
+        "nameScope": {
+            "name": "Nombre",
+            "scope": "Para quién",
+            "client": "Solo este cliente",
+            "all": "Todos los clientes"
+        },
+        "mealDiet": {
+            "added": "«{{recipe}}» añadida a la dieta «{{diet}}»",
+            "alreadyAdded": "«{{recipe}}» ya está en la dieta «{{diet}}»",
+            "created": "Dieta «{{diet}}» creada con «{{recipe}}»",
+            "createTitle": "Crear dieta",
+            "createHelp": "El cliente no tiene dieta: se crea una con «{{recipe}}» en esta comida y se le asigna. Saldrá en tu lista de dietas en los dos casos. Con «Todos los clientes», la receta va en la plantilla y la tendrá cualquiera a quien se la asignes; con «Solo este cliente», nadie más.",
+            "extrasHelp": "La comida lleva alimentos añadidos: se guarda una receta propia que los incluye."
         },
         "userInfo": {
             "email": "Correo",
@@ -349,6 +378,11 @@
                     "markCell": "Marcar celda al arrastrar",
                     "copyCell": "Copiar celda",
                     "pasteCell": "Pegar celda",
+                    "openTypes": "Cambiar el tipo de la comida",
+                    "addRecipe": "Añadir una receta a un hueco vacío",
+                    "openAmounts": "Editar cantidades de la comida",
+                    "addToDiet": "Añadir la receta a la dieta",
+                    "createPreset": "Guardar el día como preajuste",
                     "optionUp": "Opcion anterior",
                     "optionDown": "Opcion siguiente",
                     "confirmOption": "Confirmar opcion",

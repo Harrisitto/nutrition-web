@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useCardPosition } from "./hooks/cardPosition";
 import { useMealPreview } from "./hooks/mealPreview";
+import { useShiftHeld } from "./hooks/shiftHeld";
 import type FromDate from "@src/helpers/dates";
 import MealIngredientLines from "./ingredientLines";
 import MealMacrosLine from "./macrosLine";
@@ -15,19 +16,23 @@ interface MealHoverCardProps {
   title?: string;
   /** Posición de la celda en la ventana */
   anchor: DOMRect;
+  /** Se aparta mientras se aguanta Mayús: taparía la leyenda de la celda */
+  hidesOnShift?: boolean;
 }
 
 /**
  * Cantidades de la comida (receta y adicionales) al lado de la celda. Va fuera de ella (y sin recibir el puntero) porque
  * dentro crecería tapando las comidas de arriba y de abajo, y no se podría pasar de una a otra
  */
-const MealHoverCard = ({ date, mealId, title, anchor }: MealHoverCardProps) => {
+const MealHoverCard = ({ date, mealId, title, anchor, hidesOnShift = false }: MealHoverCardProps) => {
   const { t } = useTranslation();
   const { recipeLines, extraLines, macros } = useMealPreview({ date, mealId });
   const lineCount = recipeLines.length + extraLines.length;
   const { ref, style } = useCardPosition(anchor, CARD_WIDTH, lineCount);
 
-  if (!lineCount) return null;
+  const isShiftHeld = useShiftHeld();
+
+  if (!lineCount || (hidesOnShift && isShiftHeld)) return null;
 
   return createPortal(
     // Por encima de ModalShell (z-[1200]): también sale sobre la tabla de clonar

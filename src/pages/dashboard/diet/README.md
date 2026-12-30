@@ -53,4 +53,8 @@ Las dos listas se refrescan al cambiar la dieta o sus recetas, solo las de ese c
 recetas propias usan `useFetchClientDietRows` (`user/diet.ts`): solo ids, sin nombres ni fotos. «Pendiente» es
 `isPendingRequest` (`revised_at` null).
 
+Desde una comida de la tabla, la tecla `addToDiet` ("d") añade su receta a la dieta del cliente o, si no tiene, crea una
+([planing/table](../planing/@components/table/README.md)). La dieta sale siempre en la lista: «Todos los clientes» pone la
+receta en la plantilla y «Solo este cliente», solo en su copia.
+
 Si el cliente seleccionado ha retirado su consentimiento de datos de salud (`is_health_data_hidden`), la lista de plantillas sigue disponible, pero la búsqueda de recetas no puntúa con él (la RPC fallaría con 42501) y se queda sin cliente de referencia.

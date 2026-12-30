@@ -91,7 +91,11 @@
             "empty": "You have no presets. Create them on the Presets page.",
             "clearTitle": "Clear {{day}}",
             "clearWarning": "Everything on this day is deleted: meals, training, comment, event, link and document. This can't be undone.",
-            "clearConfirm": "Clear the day"
+            "clearConfirm": "Clear the day",
+            "created": "Preset “{{name}}” saved",
+            "createTitle": "Save the day as a preset",
+            "createHelp": "Saves the type of each meal, the comment and the training carbs. Recipes and amounts are not saved.",
+            "untypedMeals": "Without a type, left out: {{meals}}"
         },
         "amountsCard": {
             "open": "Edit amounts",
@@ -206,6 +210,31 @@
             "cannotPasteHere": "Cannot paste here: the cell is of a different type",
             "cloneSuccess": "Week cloned successfully",
             "cloneError": "An error occurred while cloning the week. Please try again."
+        },
+        "legend": {
+            "more": "More info",
+            "open": "Open",
+            "copy": "Copy",
+            "paste": "Paste {{text}}",
+            "openTypes": "Change type",
+            "addRecipe": "Add recipe",
+            "openAmounts": "Edit amounts",
+            "addToDiet": "Add to diet",
+            "createPreset": "Save as preset"
+        },
+        "nameScope": {
+            "name": "Name",
+            "scope": "Who it is for",
+            "client": "Only this client",
+            "all": "All clients"
+        },
+        "mealDiet": {
+            "added": "“{{recipe}}” added to the diet “{{diet}}”",
+            "alreadyAdded": "“{{recipe}}” is already in the diet “{{diet}}”",
+            "created": "Diet “{{diet}}” created with “{{recipe}}”",
+            "createTitle": "Create diet",
+            "createHelp": "The client has no diet: one is created with “{{recipe}}” in this meal and assigned to them. It shows up in your list of diets either way. With “All clients”, the recipe goes in the template and anyone you assign it to gets it; with “Only this client”, just them.",
+            "extrasHelp": "The meal has added foods: an own recipe that includes them is saved."
         },
         "userInfo": {
             "email": "Email",
@@ -348,6 +377,11 @@
                     "markCell": "Mark Cell While Dragging",
                     "copyCell": "Copy Cell",
                     "pasteCell": "Paste Cell",
+                    "openTypes": "Change Meal Type",
+                    "addRecipe": "Add a Recipe to an Empty Meal",
+                    "openAmounts": "Edit Meal Amounts",
+                    "addToDiet": "Add Recipe to Diet",
+                    "createPreset": "Save Day as Preset",
                     "optionUp": "Previous Option",
                     "optionDown": "Next Option",
                     "confirmOption": "Confirm Option",

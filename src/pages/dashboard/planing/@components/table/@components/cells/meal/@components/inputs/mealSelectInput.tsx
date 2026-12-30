@@ -34,12 +34,15 @@ interface MealTypeEditorProps {
   cell: MealCell;
   /** Abre en la lista de tipos aunque la comida ya tenga uno (clic derecho en la celda) */
   startInTypes?: boolean;
+  /** Sin comida, abre en todas las recetas en vez de en los tipos */
+  startInRecipes?: boolean;
   onClose: () => void;
 }
 
 const MealTypeForm = ({
   cell,
   startInTypes = false,
+  startInRecipes = false,
   onClose,
   customRecipeTypeId,
 }: MealTypeEditorProps & { customRecipeTypeId: number }) => {
@@ -65,9 +68,9 @@ const MealTypeForm = ({
   // Comentario sobre la receta: se conserva al pasar de un tipo a otro
   const [recipeComment, setRecipeComment] = useState(() => meal?.comment ?? "");
   // Opción cuyas recetas se están mostrando (null = listado de tipos). Una comida ya puesta se abre en las suyas,
-  // salvo con el clic derecho
+  // salvo con el clic derecho. Para añadir una receta sin tipo, en «Receta propia»: la pauta sale de la receta
   const [recipeOption, setRecipeOption] = useState<number | null>(
-    () => (startInTypes ? null : (currentOptionId ?? null)),
+    () => (startInTypes ? null : (currentOptionId ?? (startInRecipes ? customRecipeTypeId : null))),
   );
 
   // Filas ya guardadas (líneas de la receta y adicionales): el editor parte de ellas
@@ -112,13 +115,16 @@ const MealTypeForm = ({
     recipeId: number | null,
     isFixed: boolean,
     changes?: MealIngredientChanges,
+    recipeTarget?: Macros,
   ) => {
     const option = options.find((opt) => opt.id === optionId);
+    // «Receta propia» no pauta macros, aunque su opción aún no haya llegado en la lista
+    const optionTarget = optionId === customRecipeTypeId ? null : option && Macros.ofType(option);
     setIsSaving(true);
     const saved = await cell.save(
       {
         // La opción que ya tiene la comida no cambia su pauta (puede llevar cantidades ajustadas)
-        target: optionId === currentOptionId || !option ? undefined : Macros.ofType(option),
+        target: recipeTarget ?? (optionId === currentOptionId ? undefined : optionTarget),
         recipeId,
         isFixed,
         comment: recipeComment,
@@ -142,6 +148,7 @@ const MealTypeForm = ({
 
   if (recipeOption !== null) {
     const isCurrent = recipeOption === currentOptionId;
+    const isAdding = startInRecipes && !meal && recipeOption === customRecipeTypeId;
     return (
       <RecipeSelectEditor
         // Otro tipo, otra lista: nada de lo seleccionado sirve
@@ -149,6 +156,8 @@ const MealTypeForm = ({
         typeId={recipeOption === CURRENT_TARGET_ID ? null : recipeOption}
         // Lo pautado solo vale con la opción que ya tiene la comida; otra pauta las macros de su tipo
         targetMacros={isCurrent ? currentTarget : null}
+        startInAll={isAdding || (isCurrent && !cell.hasRecipe)}
+        needsRecipe={isAdding}
         mealId={mealId}
         date={date}
         current={
@@ -161,7 +170,7 @@ const MealTypeForm = ({
         onChangeComment={setRecipeComment}
         // Se guarda recortado y vacío es NULL
         hasCommentChanges={recipeComment.trim() !== (meal?.comment ?? "").trim()}
-        onSave={(recipeId, isFixed, changes) => saveMeal(recipeOption, recipeId, isFixed, changes)}
+        onSave={(...args) => saveMeal(recipeOption, ...args)}
         onClear={meal && (() => cell.remove(actions).then(onClose))}
         onChangeType={() => setRecipeOption(null)}
         onClose={onClose}

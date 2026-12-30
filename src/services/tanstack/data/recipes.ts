@@ -117,7 +117,7 @@ type TopRecipesCursor = { inDiet: boolean; score: number; id: number } | null;
  * Recetas que el cliente puede planificar en un tipo, ordenadas por score (RPC
  * scored_search_recipes_for_type) y paginadas por cursor: del catálogo, del cliente y de su
  * nutricionista que llegan a las macros del tipo, o a `macros` (el objetivo de la comida) si vienen.
- * En el tipo de receta propia, cualquiera de ellas.
+ * Sin tipo ni macros, cualquiera de ellas.
  * Con `mealId`, primero las de la dieta del cliente para esa comida (in_diet)
  */
 export const useFetchTopRecipesForUser = ({
@@ -127,7 +127,7 @@ export const useFetchTopRecipesForUser = ({
     search = '',
     enabled = true,
 }: {
-    /** null: solo por `macros` */
+    /** null: solo por `macros` o, sin ellas, todas */
     typeId?: number | null;
     mealId?: number;
     macros?: Macros | null;

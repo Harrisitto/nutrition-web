@@ -41,7 +41,7 @@ export const WeeklyMeals = () => {
 
   // Centra verticalmente la fila seleccionada al navegar con teclado. Con el ratón no: la fila se movería debajo de él
   const centeredRef = useRef(centerRequest);
-  // Contenedor con scroll horizontal: ClipboardBadge se recoloca al desplazarlo
+  // Contenedor con scroll horizontal
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   useEffect(() => {
@@ -110,7 +110,6 @@ export const WeeklyMeals = () => {
                 dragCells={dragCells}
                 isEditorOpen={isEditorOpen}
                 tableRef={tableRef}
-                scrollRef={scrollRef}
               />
               <div
                 ref={scrollRef}

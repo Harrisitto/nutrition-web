@@ -2,7 +2,6 @@ import { fieldIds, useContextFormPreset, useIsGlobalPreset } from "./hook";
 import { useInsertPreset } from "@src/services/tanstack/user/preset";
 import { useCallback } from "react";
 import type { InputState } from "@src/hooks/form/types";
-import { t } from "i18next";
 import { useGetAuthSession } from "@src/services/tanstack/auth/get";
 
 export const useInsert = () => {
@@ -67,8 +66,8 @@ export const useInsert = () => {
             if(!result.id) throw new Error("Invalid response from server: missing preset ID");
             formPreset.form.reset();
         } catch (error) {
+            // El aviso ya lo da useInsertPreset
             console.error("Error inserting preset:", error);
-            alert(t("forms:preset.insertError"));
         }
 
     }, [formPreset, insertPreset, userId]);

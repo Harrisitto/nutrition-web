@@ -5,6 +5,7 @@
         "globalBadge": "Global",
         "title": "User Presets For Planing",
         "description": "Create and manage your own presets to quickly fill in the forms when creating a new plan or recipe.",
+        "duplicateName": "There is already a preset with that name for this client. Use another one.",
         "fields": {
             "newPreset": "New Preset",
             "name": "Preset Name",

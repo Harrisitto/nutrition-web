@@ -90,6 +90,9 @@ const useCellClipboard = ({
   return {
     from: copied && !copied.isPasted ? copied.cell : null,
     to: copied && target?.accepts(copied.cell) ? target : null,
+    /** Para la leyenda: lo que pegaría la tecla en `target`, aunque ya se haya pegado en otra */
+    pasteFrom:
+      copied && target && target.id !== copied.cell.id && target.accepts(copied.cell) ? copied.cell : null,
   };
 };
 

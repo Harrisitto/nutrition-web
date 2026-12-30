@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import FromDate from "@src/helpers/dates";
+import type { ConfigState } from "@src/store/slices/config/store";
 import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
 
@@ -19,6 +20,15 @@ export const ALL_IDS = {
 } as const;
 
 export type AllIdsValues = (typeof ALL_IDS)[keyof typeof ALL_IDS];
+
+/** Algo que se puede hacer con una celda con una tecla. Lo leen el listener y la leyenda, que así no enseña nada que no funcione */
+export interface CellOption {
+  /** Su tecla, en `config.keyboardCommands.tableNavigation` */
+  command: keyof ConfigState["keyboardCommands"]["tableNavigation"];
+  /** Clave i18n de lo que hace, para la leyenda */
+  label: string;
+  run(actions: TableActions): void;
+}
 
 /** Una fila de la tabla: guarda los datos de la semana. Cada día se pide como `Cell` */
 export abstract class Row<C extends Cell = Cell> {
@@ -98,6 +108,16 @@ export class Cell {
 
   get canCopy() {
     return false;
+  }
+
+  /** Qué hace la tecla de abrir, en la leyenda */
+  get openLabel() {
+    return "data:dashboardTable.legend.open";
+  }
+
+  /** Lo que se puede hacer ahora con la celda, además de abrirla, copiarla y pegar. Lo que no se pueda, no sale */
+  get options(): CellOption[] {
+    return [];
   }
 
   /** Texto corto que identifica la celda fuera de la tabla (en el portapapeles) */

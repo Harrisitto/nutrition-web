@@ -9,4 +9,7 @@ esas piezas.
 - **[macroChip.tsx](macroChip.tsx)**: el chip de kcal o de un macro.
 - **[hooks/hoverAnchor.ts](hooks/hoverAnchor.ts)** y **[hooks/cardPosition.ts](hooks/cardPosition.ts)**: cuándo y
   dónde sale una ficha flotante al lado de una celda.
+- **[hooks/shiftHeld.ts](hooks/shiftHeld.ts)**: si se está aguantando Mayús (leyenda de las celdas).
+- **[mouseFocus.ts](mouseFocus.ts)**: que un botón pulsado con el ratón no se quede con el foco ni con las teclas de la
+  tabla.
 - **[styles.ts](styles.ts)**: botones de las ventanas y fichas (cancelar, confirmar y borrar).

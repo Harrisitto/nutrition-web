@@ -12,7 +12,7 @@ import type { PresetCell } from "../data";
 type PresetOption = NonNullable<ReturnType<typeof useFetchPresets>["data"]>[number];
 
 /** Pone un preajuste en el día. «Limpiar», solo si el día tiene algo, lo vacía después de preguntar */
-const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
+const PresetPicker = ({ cell, onClose }: Pick<CellEditorProps<PresetCell>, "cell" | "onClose">) => {
   const { t } = useTranslation();
   const actions = useTableActions();
   const { data: presets = [], isLoading, isError } = useFetchPresets();
@@ -61,4 +61,4 @@ const PresetDayEditor = ({ cell, onClose }: CellEditorProps<PresetCell>) => {
   );
 };
 
-export default PresetDayEditor;
+export default PresetPicker;

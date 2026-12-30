@@ -2,15 +2,20 @@ import type { Macros } from "@src/helpers/macros";
 import type PlannedMeal from "@src/helpers/plannedMeal";
 import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
-import { Cell, Row } from "../@shared/data";
+import { Cell, Row, type CellOption } from "../@shared/data";
+import type { DietProgress } from "./@hooks/mealDiet";
 import type { MealIngredientChanges } from "./@hooks/saveMeal";
 
 /** Lo que abre una comida además de su editor */
 export const MEAL_VIEWS = {
   /** El editor, en la lista de tipos (clic derecho) */
   types: { isBesideCell: false },
+  /** El editor, en todas las recetas, para un hueco sin comida */
+  recipes: { isBesideCell: false },
   /** La ficha de cantidades (lápiz) */
   amounts: { isBesideCell: true },
+  /** Crear la dieta del cliente con la receta, si aún no tiene */
+  diet: { isBesideCell: false },
 } satisfies Record<string, CellView>;
 
 /** Fila de una comida (desayuno, comida...) a lo largo de la semana */
@@ -116,8 +121,66 @@ export class MealCell extends Cell {
     actions.open(this, MEAL_VIEWS.types);
   }
 
+  /** En un hueco sin comida, las recetas sin elegir antes un tipo */
+  addRecipe(actions: TableActions) {
+    actions.open(this, MEAL_VIEWS.recipes);
+  }
+
   openAmounts(actions: TableActions) {
     if (this.meal) actions.open(this, MEAL_VIEWS.amounts);
+  }
+
+  /** Añade la receta a la dieta del cliente o, si no tiene, abre la ventana de crearla */
+  addToDiet(actions: TableActions) {
+    void actions.addMealToDiet(this);
+  }
+
+  /** Crea la dieta del cliente con la receta; devuelve lo que falte por reintentar o null si ha ido bien */
+  createDiet(diet: { name: string; isForAll: boolean; progress: DietProgress }, actions: TableActions) {
+    return actions.createMealDiet({ cell: this, ...diet });
+  }
+
+  /** Las recetas por defecto (id negativo, "Comida libre") no son de verdad */
+  get hasRecipe() {
+    return (this.meal?.recipeId ?? 0) > 0;
+  }
+
+  /** Una comida se abre en sus recetas: sin ninguna, abrirla es añadirla */
+  override get openLabel() {
+    return this.meal && !this.hasRecipe ? "data:dashboardTable.legend.addRecipe" : super.openLabel;
+  }
+
+  override get options(): CellOption[] {
+    const options: CellOption[] = [
+      {
+        command: "openTypes",
+        label: "data:dashboardTable.legend.openTypes",
+        run: (actions) => this.openTypes(actions),
+      },
+    ];
+    // Con comida, aunque no tenga receta, ya las abre la tecla de abrir
+    if (this.isLoaded && !this.meal) {
+      options.push({
+        command: "addRecipe",
+        label: "data:dashboardTable.legend.addRecipe",
+        run: (actions) => this.addRecipe(actions),
+      });
+    }
+    // Sin las filas de la comida la ficha no se pinta, y no se sabe si lleva adicionales
+    if (!this.meal?.ingredients) return options;
+    options.push({
+      command: "openAmounts",
+      label: "data:dashboardTable.legend.openAmounts",
+      run: (actions) => this.openAmounts(actions),
+    });
+    if (this.hasRecipe) {
+      options.push({
+        command: "addToDiet",
+        label: "data:dashboardTable.legend.addToDiet",
+        run: (actions) => this.addToDiet(actions),
+      });
+    }
+    return options;
   }
 
   // Un hueco sin comida no tiene nada que copiar (como al arrastrar)

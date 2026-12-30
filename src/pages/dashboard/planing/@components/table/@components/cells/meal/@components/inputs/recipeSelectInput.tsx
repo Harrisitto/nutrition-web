@@ -37,7 +37,8 @@ import { useMealGoal } from "../../@hooks/mealGoal";
 import { useMealDraft } from "../../@hooks/mealDraft";
 import type { MealIngredientChanges } from "../../@hooks/saveMeal";
 import IngredientsEditor from "./ingredientsSelectInput";
-import type { Macros } from "@src/helpers/macros";
+import { Macros } from "@src/helpers/macros";
+import { recipeMacros } from "@src/helpers/food";
 import { useCustomRecipeTypeId } from "@src/services/tanstack/data/catalogIds";
 
 const NO_RECIPE_ID = -1;
@@ -58,6 +59,10 @@ interface RecipeOption {
 interface RecipeSelectEditorProps {
   /** Tipo que se planifica; null = solo `targetMacros` (la comida no tiene un tipo cercano) */
   typeId: number | null;
+  /** En «Receta propia», abre en todas las recetas y no solo en las propias */
+  startInAll?: boolean;
+  /** Se abre para añadir una receta: no se ofrece dejar que la elija la base de datos */
+  needsRecipe?: boolean;
   /** Comida que se planifica: primero las recetas de la dieta del cliente para ella */
   mealId: number;
   /** Macros pautadas en la comida; null = se planifica `typeId`: las recetas se escalan a sus macros */
@@ -72,13 +77,15 @@ interface RecipeSelectEditorProps {
   /** El comentario no es el guardado: cuenta como cambio al cerrar */
   hasCommentChanges?: boolean;
   /**
-   * recipeId null: sin receta, la elige la base de datos. `changes` solo si se han tocado los ingredientes.
+   * recipeId null: sin receta, la elige la base de datos. `changes` solo si se han tocado los ingredientes. `target`:
+   * las macros que hay que pautar con la receta, si no son las del tipo.
    * Guarda y cierra el editor; si falla, sigue abierto
    */
   onSave: (
     recipeId: number | null,
     isFixed: boolean,
     changes?: MealIngredientChanges,
+    target?: Macros,
   ) => Promise<unknown>;
   /** Quitar la comida; sin ella no hay nada que quitar */
   onClear?: () => void;
@@ -93,6 +100,8 @@ interface RecipeSelectEditorProps {
  */
 const RecipeSelectEditor = ({
   typeId,
+  startInAll = false,
+  needsRecipe = false,
   mealId,
   targetMacros,
   date,
@@ -115,12 +124,11 @@ const RecipeSelectEditor = ({
   const defaultShowCustom = useAppSelector(
     (state) => state.config.defaults.displayDefaultNutritionistRecipes,
   );
-  const [showCustomSetting, setShowCustom] = useState(defaultShowCustom);
-  // «Receta propia» (macros a cero) no tiene recetas del catálogo que escalen: solo se ofrecen las propias,
-  // todas, con sus cantidades de partida
+  // «Receta propia» no tiene macros a las que escalar: las recetas salen todas, con sus cantidades de partida. Se abre
+  // en las propias
   const customRecipeTypeId = useCustomRecipeTypeId();
   const isCustomRecipeType = typeId === customRecipeTypeId;
-  const showCustom = isCustomRecipeType || showCustomSetting;
+  const [showCustom, setShowCustom] = useState(defaultShowCustom || (isCustomRecipeType && !startInAll));
 
   const [search, setSearch] = useState("");
   // Se abre en lo que ya tiene: guardar sin tocar nada no cambia la comida
@@ -137,7 +145,7 @@ const RecipeSelectEditor = ({
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { type, target } = useMealGoal({ typeId, macros: targetMacros });
+  const { type, target: goal } = useMealGoal({ typeId, macros: targetMacros });
   const { data: mealSlots } = useFetchMeals({ onlyVisible: false });
   const goalName = typeId === null ? t("data:dashboardTable.currentMacros") : type?.name;
   const title = [mealSlots?.find((slot) => slot.id === mealId)?.name, goalName]
@@ -146,19 +154,22 @@ const RecipeSelectEditor = ({
 
   // Receta que saldría sin elegir ninguna. Con una sin fijar es la misma: guardar no la cambia
   const keepsCurrent = current !== null && !current.isFixed;
-  const preview = useFetchMealRecipePreview({ date, mealId, macros: target, enabled: !keepsCurrent });
+  const preview = useFetchMealRecipePreview({ date, mealId, macros: goal, enabled: !keepsCurrent });
   const previewId = keepsCurrent ? current.id : (preview.data ?? null);
   const { data: previewRecipe } = useFetchMealRecipe({ recipeId: previewId });
 
   // Solo se pide la lista visible: catálogo o recetas propias, las dos solo con las recetas que se
   // pueden escalar: las del catálogo, al objetivo de la comida (o al tipo que se planifica); las
-  // propias, filtradas por el tipo (su RPC no recibe macros). Sin tipo cercano, o en «Receta propia»: todas las
-  // propias (typeId null)
-  const topRecipes = useFetchTopRecipesForUser({ typeId, mealId, macros: targetMacros, enabled: !showCustom });
-  const customRecipesForType = useFetchCustomRecipesForType({
-    typeId: isCustomRecipeType ? null : typeId,
-    enabled: showCustom,
+  // propias, filtradas por el tipo (su RPC no recibe macros). En «Receta propia», sin tipo (null): todas. Sin tipo
+  // cercano, también todas las propias
+  const listTypeId = isCustomRecipeType ? null : typeId;
+  const topRecipes = useFetchTopRecipesForUser({
+    typeId: listTypeId,
+    mealId,
+    macros: targetMacros,
+    enabled: !showCustom,
   });
+  const customRecipesForType = useFetchCustomRecipesForType({ typeId: listTypeId, enabled: showCustom });
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage } = showCustom
     ? customRecipesForType
     : topRecipes;
@@ -215,11 +226,11 @@ const RecipeSelectEditor = ({
     // La actual arriba: la lista va paginada por puntuación y podría quedar lejos
     const currentOption = recipes.find((recipe) => recipe.id === current?.id) ?? current;
     return [
-      { id: NO_RECIPE_ID, name: t("data:dashboardTable.noFixedRecipe") },
+      ...(needsRecipe ? [] : [{ id: NO_RECIPE_ID, name: t("data:dashboardTable.noFixedRecipe") }]),
       ...(currentOption ? [currentOption] : []),
       ...recipes.filter((recipe) => recipe.id !== current?.id),
     ];
-  }, [showCustom, customRecipesForType.data, topRecipes.data, customInDiet, current, t]);
+  }, [showCustom, customRecipesForType.data, topRecipes.data, customInDiet, current, needsRecipe, t]);
 
   const visibleOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -232,17 +243,43 @@ const RecipeSelectEditor = ({
   const selected = visibleOptions.at(selectedIndex);
   const isNoRecipe = selected?.id === NO_RECIPE_ID;
   const recipeId = isNoRecipe ? previewId : (selected?.id ?? null);
+  // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
+  // del objetivo al guardar: las de mealLines. Los adicionales se quedan siempre
+  const isSameRecipe = current !== null && recipeId === current.id;
+  // Sin pauta, la base de datos solo admite recetas propias. Al elegir en «Receta propia» una de la lista de todas se
+  // pautan las macros que suma con sus cantidades de partida
+  const prescribesRecipe = isCustomRecipeType && !showCustom && recipeId !== null && !isSameRecipe;
+  const baseLines = useFetchMealRecipeLines({
+    date,
+    mealId,
+    macros: goal,
+    recipeId: prescribesRecipe ? recipeId : null,
+  });
+  const recipeTarget = useMemo(() => {
+    if (!baseLines.data || !catalog) return undefined;
+    const { prot, fat, hc } = recipeMacros(
+      baseLines.data.map((line) => ({
+        amount: line.amount,
+        unit_id: line.unitId,
+        ingredient: catalogById.get(line.ingredientId),
+      })),
+    );
+    const round = (grams: number) => Math.round(grams * 10) / 10;
+    return new Macros(round(prot), round(fat), round(hc));
+  }, [baseLines.data, catalog, catalogById]);
+  const target = prescribesRecipe ? recipeTarget : goal;
   // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
   const {
     data: mealLines,
     isPending: isPendingLines,
-    isError: linesFailed,
+    isError: mealLinesFailed,
   } = useFetchMealRecipeLines({
     date,
     mealId,
     macros: target,
     recipeId,
   });
+  const linesFailed = mealLinesFailed || baseLines.isError;
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -262,9 +299,6 @@ const RecipeSelectEditor = ({
     listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
   };
 
-  // Con la misma receta siguen sus líneas, con los ajustes hechos a mano. Si cambia, la base de datos copia las
-  // del objetivo al guardar: las de mealLines. Los adicionales se quedan siempre
-  const isSameRecipe = current !== null && recipeId === current.id;
   // Hasta que llegan no se enseñan cantidades ni macros: saldrían sin las líneas de la receta
   const isWaitingLines = !isSameRecipe && recipeId !== null && isPendingLines;
   const savedLines = isSameRecipe
@@ -300,8 +334,11 @@ const RecipeSelectEditor = ({
   const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
   const isConfirming = needsUnfixConfirm && selected !== undefined && confirmFor === selected.id;
 
+  // Sin saber qué pautar, la receta no se guardaría
+  const canSave = !!selected && !isSaving && draft.isValid && (!prescribesRecipe || !!recipeTarget);
+
   const save = (isFixed: boolean, confirmed = false) => {
-    if (!selected || isSaving || !draft.isValid) return;
+    if (!canSave) return;
     if (!isFixed && !confirmed && needsUnfixConfirm) {
       setConfirmFor(selected.id);
       return;
@@ -312,6 +349,7 @@ const RecipeSelectEditor = ({
       recipeId,
       isFixed && !isNoRecipe,
       hasChanges ? { ingredients: draft.toSave(), saved: [...draft.base] } : undefined,
+      prescribesRecipe ? recipeTarget : undefined,
     ).finally(() => setIsSaving(false));
   };
 
@@ -416,10 +454,10 @@ const RecipeSelectEditor = ({
   };
 
   // Con receta prevista no hace falta texto: «Guardar · puede cambiarla» ya lo dice
-  const noRecipeHint = preview.isLoading || (!keepsCurrent && !target)
+  const noRecipeHint = preview.isLoading || (!keepsCurrent && !goal)
     ? t("system:messages.loading")
     : // Con un objetivo sin macros no se pide: no se sabe cuál saldrá
-      preview.isError || (!keepsCurrent && target?.isEmpty)
+      preview.isError || (!keepsCurrent && goal?.isEmpty)
       ? t("data:dashboardTable.recipePicker.noneUnknown")
       : previewId === null
         ? t("data:dashboardTable.recipePicker.noneEmpty")
@@ -442,16 +480,14 @@ const RecipeSelectEditor = ({
             }}
             className="min-w-0 flex-1 rounded-lg border border-nutrition-green/30 px-3 py-2 text-sm text-dark-green outline-none focus:border-dark-green"
           />
-          {!isCustomRecipeType && (
-            <label
-              className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-dark-green"
-              // Mantiene el foco en el buscador para seguir usando el teclado en la lista
-              onMouseDown={(e) => e.preventDefault()}
-            >
-              {t("data:dashboardTable.recipeSource.nutritionistRecipes")}
-              <InputComponent.Toggle checked={showCustom} onChange={setShowCustom} />
-            </label>
-          )}
+          <label
+            className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-dark-green"
+            // Mantiene el foco en el buscador para seguir usando el teclado en la lista
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {t("data:dashboardTable.recipeSource.nutritionistRecipes")}
+            <InputComponent.Toggle checked={showCustom} onChange={setShowCustom} />
+          </label>
           <button type="button" onClick={onChangeType} className={cancelButtonStyle}>
             {t("data:dashboardTable.recipePicker.changeType")}
           </button>
@@ -576,7 +612,7 @@ const RecipeSelectEditor = ({
             {!isNoRecipe && (
               <button
                 type="button"
-                disabled={!selected || isSaving || !draft.isValid}
+                disabled={!canSave}
                 title={t("data:dashboardTable.recipePicker.fixHint")}
                 onClick={() => save(true)}
                 className={`${cancelButtonStyle} flex items-center gap-1.5`}
@@ -588,7 +624,7 @@ const RecipeSelectEditor = ({
             {/* El de la derecha es el de Enter */}
             <button
               type="button"
-              disabled={!selected || isSaving || !draft.isValid}
+              disabled={!canSave}
               title={t("data:dashboardTable.recipePicker.suggestHint")}
               onClick={() => save(false)}
               className={`${confirmButtonStyle} flex flex-col items-center leading-tight`}
