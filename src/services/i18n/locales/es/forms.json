@@ -92,11 +92,15 @@
     },
     "tableDefaults": {
         "title": "Valores por defecto",
-        "description": "Cómo se abren los selectores de la tabla de planificación.",
+        "description": "Cómo se abren los selectores de la tabla de planificación y si sale el aviso de Mayús.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Recetas propias al elegir receta",
                 "description": "El selector de recetas se abre con las recetas del nutricionista y del cliente en vez de las de la base de datos."
+            },
+            "showShiftHint": {
+                "label": "Aviso «⇧ Más info»",
+                "description": "El aviso que sigue a la celda y el de la ficha de cantidades. Sin él, las teclas de la celda salen igual al mantener pulsada Mayús."
             }
         }
     },

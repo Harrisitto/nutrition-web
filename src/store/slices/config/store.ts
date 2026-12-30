@@ -77,7 +77,7 @@ export interface ConfigState {
     onTrainingKcalChange: boolean;
     onTrainingCarbsChange: boolean;
   };
-  /** Valores con los que se abren los selectores de la tabla de planificación */
+  /** Opciones de la tabla de planificación: con qué valor se abren los selectores y si sale el aviso de Mayús */
   defaults: DefaultsState;
 }
 
@@ -87,10 +87,13 @@ export interface DefaultsState {
    * (user_recipes) en vez de las del catálogo (catalog_recipes)
    */
   displayDefaultNutritionistRecipes: boolean;
+  /** El aviso «⇧ Más info» en la celda y en la ficha de cantidades. Aguantando Mayús, las teclas salen siempre */
+  showShiftHint: boolean;
 }
 
 export const initialDefaults: DefaultsState = {
   displayDefaultNutritionistRecipes: false,
+  showShiftHint: true,
 };
 
 /**

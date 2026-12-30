@@ -223,7 +223,8 @@ teclas configuradas en las acciones `move`, `open` y `close`:
 - Leyenda: la misma etiqueta dice «⇧ Más info» en la celda en la que actúan las teclas y, aguantando Mayús
   ([shiftHeld.ts](../shared/hooks/shiftHeld.ts)), las enseña: abrir (solo en la resaltada, que es en la que actúa Enter),
   las de `Cell.options`, copiar y pegar si hay algo que se pueda pegar. Sale debajo de la celda si encima no cabe, y la
-  ficha de la comida se esconde mientras tanto.
+  ficha de la comida se esconde mientras tanto. El aviso se quita en la configuración
+  (`config.defaults.showShiftHint`), también en la ficha de cantidades; la lista sale siempre al aguantar Mayús.
 - Añadir receta (`addRecipe`, "r") en un hueco sin comida: abre todas las recetas del cliente (`MEAL_VIEWS.recipes`), las
   de su dieta primero, sin elegir antes un tipo. Se guarda como «Receta propia»: sin pauta y con las cantidades de partida.
   En una comida sin receta no hay tecla, porque la de abrir ya lleva a las recetas; la leyenda la llama «Añadir receta»

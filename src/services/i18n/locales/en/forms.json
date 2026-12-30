@@ -92,11 +92,15 @@
     },
     "tableDefaults": {
         "title": "Defaults",
-        "description": "How the planning table pickers open.",
+        "description": "How the planning table pickers open and whether the Shift hint is shown.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Own recipes when choosing a recipe",
                 "description": "The recipe picker opens with the nutritionist's and client's recipes instead of the database ones."
+            },
+            "showShiftHint": {
+                "label": "“⇧ More info” hint",
+                "description": "The hint that follows the cell and the one in the amounts card. Without it, the cell’s keys still appear while holding Shift."
             }
         }
     },

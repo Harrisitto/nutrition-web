@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ClipboardCopy } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useAppSelector } from "@src/store/store";
 import { useDaysOfWeek } from "@src/hooks/helpers/language";
 import { legendStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useShiftHeld } from "@src/pages/dashboard/planing/@components/shared/hooks/shiftHeld";
@@ -35,6 +36,7 @@ const hasLegend = ({ cell, isSelected, pasteFrom }: CellLegendProps) =>
 
 /**
  * La etiqueta de una celda. Sin nada copiado, que con Mayús hay más información; aguantando Mayús, su leyenda (CellLegend).
+ * El aviso se puede quitar en la configuración (`showShiftHint`); la leyenda sale siempre.
  * Lo copiado con la tecla `copyCell` (ver hooks/events/clipboard.ts), hasta que se pega, o la comida que se arrastra. En la
  * propia celda copiada dice "Copiado"; en otra donde se puede pegar, qué se copia al pegar o soltar si es una comida
  * (MealPasteKeys) o, si no, el día, la fila y el valor copiados (`Cell.text`). Va encima de la esquina
@@ -49,8 +51,11 @@ const ClipboardBadge = ({ from, to, legend, isDragging, hidden }: ClipboardBadge
   const meal = from instanceof MealCell ? from.meal : undefined;
   // De lo que se arrastra solo se avisa en las comidas: es donde Mayús cambia lo que pasa al soltar
   const isCopyShown = !!from && !!to && (!isDragging || !!meal);
+  const isHintShown = useAppSelector((state) => state.config.defaults.showShiftHint);
   const isLegendShown = !!legend && hasLegend(legend);
   const isLegendOpen = useShiftHeld() && isLegendShown && !hidden;
+  // Sigue montada y colocada en su celda: al pulsar Mayús, la leyenda no llega desde otro sitio
+  const isEmpty = !isCopyShown && !isLegendOpen && !isHintShown;
   const cell = isCopyShown ? to : isLegendShown ? legend.cell : null;
   const rowKey = cell?.row.key ?? null;
   const dayIndex = cell?.day.weekdayIndex ?? 0;
@@ -125,7 +130,7 @@ const ClipboardBadge = ({ from, to, legend, isDragging, hidden }: ClipboardBadge
       ref={badgeRef}
       aria-live="polite"
       // -translate-y-full: queda justo encima de la celda, sobre el hueco con la fila anterior
-      className={`pointer-events-none absolute z-30 flex w-max items-center gap-1 ${legendStyle} transition-[left,top,opacity] duration-150 ${
+      className={`${isEmpty ? "invisible " : ""}pointer-events-none absolute z-30 flex w-max items-center gap-1 ${legendStyle} transition-[left,top,opacity] duration-150 ${
         position?.isBelow ? "" : "-translate-y-full"} ${isLegendOpen ? "max-w-[260px]" : "max-w-[220px]"} ${
         hidden || !position ? "opacity-0" : isCopyShown || isLegendOpen ? "opacity-90" : "opacity-70"}`}
       style={{ left: position?.left ?? 0, top: position?.top ?? 0 }}
