@@ -1,4 +1,5 @@
 import { ALL_IDS, type Row } from "./@shared/data";
+import WeekOffset from "./preset/@components/weekOffset";
 import { rowLabelStyle, sectionHeaderBoxStyle } from "../../styles";
 
 interface CellRowLabelProps {
@@ -9,17 +10,18 @@ const CellRowLabel = ({ row }: CellRowLabelProps) => {
   const { isFullWidth, label } = row.original;
   // El preset row funciona como cabecera visual (nombres de los días), así
   // que su celda de etiqueta comparte el mismo estilo que las cabeceras.
-  const isHeaderRow = isFullWidth || row.original.getRowId() === ALL_IDS.INPUT_PRESET;
+  const isPresetRow = row.original.getRowId() === ALL_IDS.INPUT_PRESET;
+  const isHeaderRow = isFullWidth || isPresetRow;
 
   return (
     <div
       className={
         isHeaderRow
-          ? sectionHeaderBoxStyle
+          ? `${sectionHeaderBoxStyle} bg-nutrition-green`
           : `${rowLabelStyle} items-start text-left`
       }
     >
-      <span className="font-semibold">{label}</span>
+      <span className="font-semibold">{isPresetRow ? <WeekOffset /> : label}</span>
     </div>
   );
 };

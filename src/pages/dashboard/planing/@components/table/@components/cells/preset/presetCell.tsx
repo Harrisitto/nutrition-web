@@ -26,7 +26,9 @@ const CellPresetDay = ({ cell, isHighlighted }: CellProps<PresetCell>) => {
           onClick={() => open(cell)}
           aria-haspopup="dialog"
           title={t("data:dashboardTable.presetDay.hint")}
-          className={`${sectionHeaderBoxStyle} group w-full cursor-pointer capitalize transition-colors hover:bg-dark-green ${
+          className={`${sectionHeaderBoxStyle} group w-full cursor-pointer capitalize transition-colors ${
+            isToday ? "bg-nutrition-blue hover:bg-gray-blue-700" : "bg-nutrition-green hover:bg-dark-green"
+          } ${
             isHighlighted ? highlightRingOnDarkStyle : ""
           }`}
         >
@@ -37,9 +39,7 @@ const CellPresetDay = ({ cell, isHighlighted }: CellProps<PresetCell>) => {
           </span>
           <span
             title={isToday ? t("data:calendar.today") : undefined}
-            className={`mt-0.5 rounded px-1.5 text-[11px] font-medium normal-case tracking-normal ${
-              isToday ? "bg-white-green font-bold text-nutrition-green" : "text-white-green/75"
-            }`}
+            className="mt-0.5 px-1.5 text-[11px] font-medium normal-case tracking-normal text-white-green/75"
           >
             {dayDate}
           </span>

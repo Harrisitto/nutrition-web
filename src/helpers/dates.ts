@@ -82,6 +82,11 @@ class FromDate extends Date {
     return this.save() === new FromDate().save();
   }
 
+  /** Semanas (de lunes a domingo) desde la de hoy hasta la suya: 0 la de hoy, negativo si ya ha pasado */
+  weeksFromToday(): number {
+    return new FromDate().thisMonday().daysUntil(this.thisMonday()) / 7;
+  }
+
   /** Días de calendario hasta `other` (negativo si es anterior), sin que los cambios de hora cuenten */
   daysUntil(other: FromDate): number {
     // En UTC todos los días duran 24 h

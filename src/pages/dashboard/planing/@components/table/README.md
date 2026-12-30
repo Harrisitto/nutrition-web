@@ -306,7 +306,9 @@ filas de cabecera de sección ocupan todo el ancho con `colSpan`.
 
 La cabecera de cada día ([cells/preset/presetCell.tsx](@components/cells/preset/presetCell.tsx)) lleva debajo del nombre la
 fecha corta en el idioma de la web ("28 dic"), para leer la semana sin subir al calendario, también cuando
-cambia de mes. El día de hoy, si está en la semana, lleva la fecha sobre fondo claro. La flecha junto al nombre dice
+cambia de mes. El día de hoy, si está en la semana, va en azul.
+En la esquina, en vez del nombre de la fila, a cuántas semanas está de la de hoy: «+1 semana», «-2 semanas» o «Esta
+semana» ([weekOffset.tsx](@components/cells/preset/@components/weekOffset.tsx)). La flecha junto al nombre dice
 que se abre algo: los preajustes ([preset/@components/presetSelectInput.tsx](@components/cells/preset/@components/presetSelectInput.tsx)). Se abre sin
 ninguno marcado, para que un Enter de más no sustituya las comidas del día. Si el día tiene comidas, "Guardar como
 preajuste" lo abre en el formulario de preajustes ([preset/README.md](../../../preset/README.md)). Si el día tiene

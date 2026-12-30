@@ -3,15 +3,15 @@
 // utilities. Structure comes from background contrast and spacing instead.
 
 const headerVisual =
-  "bg-nutrition-green px-3 py-2 text-xs font-bold uppercase tracking-wide text-white-green";
+  "px-3 py-2 text-xs font-bold uppercase tracking-wide text-white-green";
 
 // Section-header rows span the full table width as a plain <td>, so this
 // variant must stay block-level (a `<td>` can't be `display: flex`).
-export const sectionHeaderTdStyle = `${headerVisual} text-center`;
+export const sectionHeaderTdStyle = `${headerVisual} bg-nutrition-green text-center`;
 
 // Same look, usable inside a <div>/<button> (row-label cell, preset-day cell).
 // Alto fijo: la etiqueta de la fila y los días miden lo mismo (un h-full no se
-// aplica dentro de un <td>).
+// aplica dentro de un <td>). El fondo lo pone cada uno: verde, o azul en el día de hoy.
 export const sectionHeaderBoxStyle = `${headerVisual} flex h-[50px] w-full flex-col items-center justify-center text-center`;
 
 export const rowLabelStyle =

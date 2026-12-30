@@ -2,16 +2,19 @@
 
 [index.tsx](index.tsx) (`PlaningToolbar`) va entre la cabecera del cliente y la tabla semanal. Junta en un sitio fijo
 los controles de la tabla, que antes estaban repartidos (la tarjeta de ajuste automático bajo el calendario, el botón de
-la barra en la fila "Generar"). Todo son preferencias del nutricionista del slice `config`, no datos del cliente.
+la barra en la fila "Generar"). Salvo la semana, todo son preferencias del nutricionista del slice `config`, no datos del cliente.
 
 | Grupo | Botones | Tecla | Estado |
 |---|---|---|---|
+| Semana (izquierda) | Semana anterior y siguiente ([@components/weekButtons.tsx](@components/weekButtons.tsx)) | Ctrl + ← y Ctrl + → (fijas) | `selectedDay` |
 | Totales del día (izquierda) | Muestra u oculta la barra fija. Su detalle se abre solo desde la propia barra (⇕) | 1 | `showRowsInTable.dayTotals` (se guarda) |
 | Filas visibles (izquierda, junto al anterior) | Panel ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con un botón por cada comida (verde oscuro) y cada fila fija de la tabla (verde claro), tachado si está oculta, en zonas separadas por una línea, «Mostrar todas» y un enlace a Configuración → Teclado, donde además se ordenan las comidas | 2 | `showMealsInTable`, `showRowsInTable` (se guardan) |
 | Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | 8 y 9 | `autoAdjustMeals` (se guarda) |
 
 - Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el panel),
   se cambian en Configuración → Teclado y no actúan mientras se escribe en un campo ni con un modal abierto.
+- Ctrl + flecha tampoco actúa con la ficha de cantidades o el panel de filas abiertos. Se escucha en captura y con
+  `preventDefault`, para que la tabla no mueva además la selección.
 - Cada botón enseña su tecla ([shared/shortcutKey.tsx](../shared/shortcutKey.tsx)).
 - Se queda fija arriba mientras se baja por la tabla.
 - Los botones activos van en verde oscuro y los inactivos con contorno ([styles.ts](styles.ts)).

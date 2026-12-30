@@ -88,6 +88,9 @@
             "confirm": "Clonar"
         },
         "presetDay": {
+            "thisWeek": "Esta semana",
+            "weekOffset_one": "{{offset}} semana",
+            "weekOffset_other": "{{offset}} semanas",
             "hint": "Pulsa para poner un preajuste, guardar el día como preajuste o limpiarlo. Arrástralo a otro día para clonarlo",
             "empty": "No tienes preajustes. Créalos en la página Preajustes.",
             "saveAsPreset": "Guardar como preajuste",
@@ -971,6 +974,8 @@
     },
     "planing": {
         "toolbar": {
+            "previousWeek": "Semana anterior",
+            "nextWeek": "Semana siguiente",
             "label": "Herramientas de la planificación",
             "dayTotalsHint": "Mostrar u ocultar la barra de totales del día",
             "autoAdjust": "Ajuste automático",

@@ -12,13 +12,17 @@ export const matchesCommand = (e: KeyboardEvent, command: string) =>
     ? e.key.toLowerCase() === command.toLowerCase()
     : toCommandKey(e.key) === command;
 
+/**
+ * Si se está escribiendo en algún campo de la página (buscadores, etc.). En una casilla no se escribe: un interruptor con
+ * el foco no debe bloquear los atajos
+ */
+export const isTyping = (e: KeyboardEvent) =>
+  !!(e.target as HTMLElement | null)?.closest?.("input:not([type='checkbox']), textarea, select, [contenteditable='true']");
+
 /** Si un keydown de window puede tratarse como atajo de la página */
 export const isShortcutEvent = (e: KeyboardEvent) => {
   if (e.defaultPrevented || e.repeat) return false;
   // Ctrl/Cmd+C y similares siguen siendo los del navegador
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  // Escribiendo en algún campo de la página (buscadores, etc.). En una casilla no se escribe: un interruptor con el
-  // foco no debe bloquear los atajos
-  const el = e.target as HTMLElement | null;
-  return !el?.closest("input:not([type='checkbox']), textarea, select, [contenteditable='true']");
+  return !isTyping(e);
 };

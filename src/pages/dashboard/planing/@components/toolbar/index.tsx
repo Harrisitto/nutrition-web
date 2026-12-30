@@ -4,6 +4,7 @@ import { PanelBottom, WandSparkles } from "lucide-react";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
+import WeekButtons from "./@components/weekButtons";
 import RowsMenu from "./@components/rowsMenu";
 import { ShortcutKey } from "@src/pages/dashboard/planing/@components/shared/shortcutKey";
 import { toolbarButtonStyle } from "./styles";
@@ -45,9 +46,9 @@ const AUTO_ADJUST: { option: AutoAdjustOption; label: string; command: "toggleTr
 ];
 
 /**
- * Botonera entre la cabecera y la tabla de la planificación. A la izquierda, lo que se ve en la tabla: la barra de
- * totales del día y las filas visibles; a la derecha, el ajuste automático de comidas. Todo son preferencias guardadas
- * del nutricionista. El detalle de la barra se abre desde la propia barra.
+ * Botonera entre la cabecera y la tabla de la planificación. A la izquierda, cambiar de semana y lo que se ve en
+ * la tabla: la barra de totales del día y las filas visibles; a la derecha, el ajuste automático de comidas. Salvo la semana, todo
+ * son preferencias guardadas del nutricionista. El detalle de la barra se abre desde la propia barra.
  */
 export const PlaningToolbar = () => {
   const { t } = useTranslation();
@@ -70,6 +71,8 @@ export const PlaningToolbar = () => {
       onKeyDown={stopTableKeys}
       className="sticky top-0 z-30 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-nutrition-green/20 bg-white px-3 py-2 shadow-sm"
     >
+      <WeekButtons />
+
       <div className="flex items-center gap-1.5">
         <ToggleButton
           pressed={showTotals}
