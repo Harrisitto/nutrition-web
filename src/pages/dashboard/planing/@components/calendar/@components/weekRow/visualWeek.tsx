@@ -39,20 +39,21 @@ export const WeekRowVisual = ({
     >();
 
     const mealsMap = mealsQuery.createMap();
+    const daysMap = new Map(planningQuery.data?.map((dayData) => [dayData.date, dayData]));
 
-    if (planningQuery.data?.length) {
-      planningQuery.data.forEach((dayData) => {
-        map.set(dayData.date, {
-          flags: {
-            hasEvent: !!dayData.event,
-            hasPlaning: !!mealsMap.get(dayData.date)?.length,
-            hasTraining:
-              !!dayData.training_hc?.length || !!dayData.training_kcal,
-          },
-          eventTitle: dayData.event,
-        });
+    // Los días de las dos consultas: al poner la primera comida de un día vacío, ese día aún no está en `planningQuery`
+    new Set([...daysMap.keys(), ...mealsMap.keys()]).forEach((date) => {
+      const dayData = daysMap.get(date);
+      map.set(date, {
+        flags: {
+          hasEvent: !!dayData?.event,
+          hasPlaning: !!mealsMap.get(date)?.length,
+          hasTraining:
+            !!dayData?.training_hc?.length || !!dayData?.training_kcal,
+        },
+        eventTitle: dayData?.event,
       });
-    }
+    });
 
     return map;
     // También con las comidas: suelen llegar después que los días (al cargar o tras clonar una semana) y de
