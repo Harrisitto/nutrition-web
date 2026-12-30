@@ -249,16 +249,21 @@ const RecipeSelectEditor = ({
   // Sin pauta, la base de datos solo admite recetas propias. Al elegir en «Receta propia» una de la lista de todas se
   // pautan las macros que suma con sus cantidades de partida
   const prescribesRecipe = isCustomRecipeType && !showCustom && recipeId !== null && !isSameRecipe;
-  const baseLines = useFetchMealRecipeLines({
+  // Las de la lista, en las unidades de la receta: con ellas la base de datos comprueba si llega a la pauta. En las del
+  // cliente el redondeo podría dejarla fuera, y al guardar se pondría otra. Las propias llegan sin líneas en la lista
+  // de todas y se guardan aunque no encajen: esas, de la RPC
+  const listedLines = prescribesRecipe ? listLines.get(recipeId) : undefined;
+  const ownBaseLines = useFetchMealRecipeLines({
     date,
     mealId,
     macros: goal,
-    recipeId: prescribesRecipe ? recipeId : null,
+    recipeId: listedLines?.length === 0 ? recipeId : null,
   });
+  const baseLines = listedLines?.length ? listedLines : ownBaseLines.data;
   const recipeTarget = useMemo(() => {
-    if (!baseLines.data || !catalog) return undefined;
+    if (!baseLines || !catalog) return undefined;
     const { prot, fat, hc } = recipeMacros(
-      baseLines.data.map((line) => ({
+      baseLines.map((line) => ({
         amount: line.amount,
         unit_id: line.unitId,
         ingredient: catalogById.get(line.ingredientId),
@@ -266,7 +271,7 @@ const RecipeSelectEditor = ({
     );
     const round = (grams: number) => Math.round(grams * 10) / 10;
     return new Macros(round(prot), round(fat), round(hc));
-  }, [baseLines.data, catalog, catalogById]);
+  }, [baseLines, catalog, catalogById]);
   const target = prescribesRecipe ? recipeTarget : goal;
   // Las que va a guardar la base en esta comida, en la unidad con la que el cliente tomó cada alimento por última vez
   const {
@@ -279,7 +284,7 @@ const RecipeSelectEditor = ({
     macros: target,
     recipeId,
   });
-  const linesFailed = mealLinesFailed || baseLines.isError;
+  const linesFailed = mealLinesFailed || ownBaseLines.isError;
 
   // Cerca del final, con el teclado o porque la búsqueda deja pocas, se piden más
   useEffect(() => {
@@ -334,8 +339,9 @@ const RecipeSelectEditor = ({
   const needsUnfixConfirm = !!current?.isFixed && !isNoRecipe;
   const isConfirming = needsUnfixConfirm && selected !== undefined && confirmFor === selected.id;
 
-  // Sin saber qué pautar, la receta no se guardaría
-  const canSave = !!selected && !isSaving && draft.isValid && (!prescribesRecipe || !!recipeTarget);
+  // Sin nada que pautar (aún no se sabe, o la receta no suma macros), la base de datos podría poner otra receta
+  const hasPrescription = !prescribesRecipe || (!!recipeTarget && !recipeTarget.isEmpty);
+  const canSave = !!selected && !isSaving && draft.isValid && hasPrescription;
 
   const save = (isFixed: boolean, confirmed = false) => {
     if (!canSave) return;

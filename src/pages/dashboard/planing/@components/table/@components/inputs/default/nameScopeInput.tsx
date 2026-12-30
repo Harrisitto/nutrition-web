@@ -39,6 +39,8 @@ const NameScopeEditor = ({
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Una letra configurada para guardar o salir, en el nombre se escribe
+    if (e.key.length === 1 && e.target instanceof HTMLInputElement && e.target.type === "text") return;
     // En un botón, Enter es pulsarlo
     if (e.key === saveData && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
