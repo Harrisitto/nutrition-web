@@ -5,7 +5,7 @@ import { primaryButtonStyle } from "@src/components/styles";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { ContentStatus } from "@src/services/supabase/database";
-import { useEditorIngredients } from "@src/services/tanstack/data/editorIngredients";
+import { useEditorIngredientOptions, useEditorIngredients } from "@src/services/tanstack/data/editorIngredients";
 import { localizedText } from "@src/services/tanstack/data/editorRecipeTypes";
 import { fieldStyle } from "../styles";
 import { contentStatusStyle } from "../catalog/status";
@@ -21,6 +21,9 @@ export const IngredientsList = ({ onSelect, onNew }: { onSelect: (id: number) =>
   const [searchStr, setSearchStr] = useState("");
   const [status, setStatus] = useState<ContentStatus | "">("");
   const { data: ingredients, isLoading, isError } = useEditorIngredients();
+  const { data: options } = useEditorIngredientOptions();
+  const nameOf = (items: { id: number; name: string }[] | undefined, id: number | null) =>
+    items?.find((item) => item.id === id)?.name ?? "—";
 
   const named = useMemo(
     () =>
@@ -89,10 +92,12 @@ export const IngredientsList = ({ onSelect, onNew }: { onSelect: (id: number) =>
               <tr>
                 <th className="px-3 py-2">{t("data:databaseEditors.ingredients.id")}</th>
                 <th className="px-3 py-2">{t("data:databaseEditors.ingredients.name")}</th>
+                <th className="px-3 py-2">{t("data:databaseEditors.ingredients.weighingState")}</th>
                 <th className="px-3 py-2 text-right">{t("data:databaseEditors.ingredients.carbs")}</th>
                 <th className="px-3 py-2 text-right">{t("data:databaseEditors.ingredients.protein")}</th>
                 <th className="px-3 py-2 text-right">{t("data:databaseEditors.ingredients.fat")}</th>
                 <th className="px-3 py-2 text-right">{t("data:databaseEditors.ingredients.kcal")}</th>
+                <th className="px-3 py-2">{t("data:databaseEditors.ingredients.source")}</th>
                 <th className="px-3 py-2 text-right">{t("data:databaseEditors.ingredients.statusColumn")}</th>
               </tr>
             </thead>
@@ -116,10 +121,12 @@ export const IngredientsList = ({ onSelect, onNew }: { onSelect: (id: number) =>
                       {ingredient.label}
                     </button>
                   </td>
+                  <td className="px-3 py-2 text-text-muted">{nameOf(options?.weighingStates, ingredient.weighingStateId)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{ingredient.carbs}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{ingredient.protein}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{ingredient.fat}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{ingredient.kcal}</td>
+                  <td className="px-3 py-2 text-text-muted">{nameOf(options?.sources, ingredient.sourceId)}</td>
                   <td className="px-3 py-2 text-right">
                     <span className={contentStatusStyle[ingredient.status]}>
                       {t(`data:databaseEditors.ingredients.status.${ingredient.status}`)}

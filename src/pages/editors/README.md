@@ -97,43 +97,62 @@ y retraducir textos ya traducidos.
 
 ## Común a los formularios
 
-En `@components/`: `languageTabs.tsx` (pestañas de idioma), `chips.tsx` (etiquetas y grupos que se marcan),
-`errorMessage.ts` (texto de un error). El texto en los cinco idiomas es `components/shared/translatedText/formInput.tsx` (tipo de
-campo `translatedText` de `useForm`). Las novedades y los tipos de comida usan `useForm`; las recetas y los ingredientes, aún no.
+En `@components/`: `languageTabs.tsx` (pestañas de idioma) y `errorMessage.ts` (texto de un error). En
+`components/shared/`, con su tipo de campo de `useForm`: `translatedText/` (texto en los cinco idiomas, `translatedText`) y
+`chips/` (etiquetas y grupos que se marcan, `chips`). Las novedades, los tipos de comida y los ingredientes usan `useForm`;
+las recetas, aún no.
 
 ## Ingredientes
 
 Datos en `services/tanstack/data/editorIngredients.ts` sobre las vistas `catalog_ingredients`,
 `catalog_ingredient_units` y `catalog_ingredient_tag_assignments`. Código en `@components/ingredients/`.
 
-- `list.tsx`: id, nombre (idioma de la interfaz, o español si falta), hidratos, proteína, grasa, kcal y estado, por
-  nombre. Buscador por nombre, filtro por estado y botón de ingrediente nuevo. La lista se pide por páginas de 1000.
-- `editor.tsx` (con `form.ts` y `units.tsx`): selector de idioma como el de las recetas y nombre; «Generar
-  traducciones» rellena solo los idiomas vacíos y no guarda. Debajo, nutrición por 100 g, estado de pesaje, fuente
-  (opcional; las publicadas y la que ya tenga, con «(retirada)» si lo está), unidades y etiquetas. Las unidades y etiquetas se piden del ingrediente que se abre.
+- `list.tsx`: id, nombre (idioma de la interfaz, o español si falta), estado de pesaje, hidratos, proteína, grasa,
+  kcal, fuente y estado, por nombre. Buscador por nombre, filtro por estado y botón de ingrediente nuevo. La lista se pide por páginas de 1000.
+- `editor.tsx` (con `form.ts`, `nutritionLabel.tsx`, `similar.tsx`, `nameChecks.ts` y `units.tsx`): selector de idioma
+  como el de las recetas y nombre; «Generar traducciones» rellena solo los idiomas vacíos y no guarda. Debajo, la
+  nutrición por 100 g con el aspecto y el orden de la tabla de un envase, estado de pesaje, fuente (las publicadas y la
+  que ya tenga, con «(retirada)» si lo está), unidades y etiquetas. Las unidades y etiquetas se piden del ingrediente
+  que se abre.
 - `catalogDialog.tsx`: la ventana de unidades, de estados de pesaje o de fuentes (ver «Ventana de catálogos»), que se
-  abre con «Buscar y gestionar unidades / estados / fuentes».
+  abre desde la línea del final del formulario, para crear o cambiar lo que falte en las listas.
 
 Reglas:
 
 - Se guarda todo de una vez con la RPC `catalog_ingredients_upsert`: las unidades y las etiquetas van enteras.
 - Guardar exige el nombre en los cinco idiomas, kcal, proteína, hidratos y grasa. Azúcares, saturadas, fibra y sal
   son opcionales (vacío: `null`). Se admite coma o punto y 2 decimales; kcal hasta 900, cada valor en gramos hasta
-  100, proteína + hidratos + grasa hasta 105 (margen de redondeo), azúcares no más que hidratos y saturadas no más
-  que grasa.
-- Debajo de las kcal salen las calculadas con las macros (4/4/9). Si difieren más del 20 % y más de 20 kcal se
-  avisa, sin bloquear (fibra, alcohol y polialcoholes pueden explicarlo).
-- El estado de pesaje es obligatorio en un ingrediente nuevo; uno antiguo sin él se puede guardar así.
-- De 1 a 20 unidades, sin repetir, con los gramos de 1 unidad y la cantidad mínima que se puede planificar. Un
-  ingrediente nuevo empieza con gramos, cuyos gramos son siempre 1.
+  100, proteína + hidratos + grasa + fibra hasta 105 (margen de redondeo), azúcares no más que hidratos y saturadas no
+  más que grasa.
+- Debajo de las kcal salen las calculadas con las macros y la fibra (4/4/9 y 2; sin dato de fibra, 0). Si difieren más
+  del 10 % y más de 15 kcal se avisa, sin bloquear (alcohol, polialcoholes y ácidos orgánicos pueden explicarlo).
+- El estado de pesaje y la fuente son obligatorios en un ingrediente nuevo (sin una fuente concreta, «Estimación»); uno
+  antiguo que no los tenga se puede guardar así.
+- De 1 a 20 unidades, sin repetir, con los gramos de 1 unidad y su `min_scale`: la cantidad mínima que se puede
+  planificar y también el salto con el que se ajusta («Se ajusta de 0,25 en 0,25»). Va plegado y sale con el más usado
+  en el catálogo para esa unidad (1 si no la usa nadie). Si ese valor lo lleva menos del 60 % de los que tienen la
+  unidad («Unidad», «Cucharada»), depende del alimento y al añadirla sale desplegado para revisarlo. Los ml salen con
+  un peso de 1 g, que se corrige en aceites o salsas. Al cambiar la unidad de una fila se ponen el peso y el ajuste de
+  la nueva. Un ingrediente nuevo empieza con gramos, que siempre pesan 1 y se ajustan de 1 en 1: su fila no enseña
+  ninguna de las dos cosas.
 - Las dietas e intolerancias de los clientes filtran por las etiquetas: solo las que el ingrediente cumple.
-- Si otro ingrediente no retirado tiene el mismo nombre en español se avisa, sin bloquear.
+- Si otro ingrediente no retirado tiene el mismo nombre en español se avisa, sin bloquear. Al escribir un nombre nuevo
+  salen además hasta 5 parecidos, con su estado de pesaje, kcal y macros: los que comparten dos palabras o tienen todas
+  las del otro («Tomate frito Orlando» encuentra «Tomate frito» y «Tomate»).
+- Los productos de marca, solo si el genérico no sirve, llevan la marca al final del nombre y sin traducir: no hay campo
+  de marca. No tienen relación con los productos de Open Food Facts, que se eligen en cada comida planificada.
+- Se avisa, sin bloquear, si el nombre en español no cuadra con el estado de pesaje («Arroz cocido» en Crudo).
+- Los hidratos van sin la fibra, como en las etiquetas europeas. USDA los da con ella: al elegir esa fuente se recuerda
+  junto a los hidratos.
 - Un ingrediente nuevo es un borrador. Se publica (desde borrador o retirado) y se retira con
-  `ingredient_transition`, sin cambios pendientes y con confirmación. No se borra.
+  `ingredient_transition`, con confirmación. Retirar, sin cambios pendientes. No se borra.
+- Con cambios pendientes, «Publicar» pasa a «Guardar y publicar»: son dos llamadas, así que si falla la segunda queda
+  guardado con el estado que tenía y se avisa.
 - Retirar lo quita de las búsquedas y de los cambios; las recetas publicadas (se dice cuántas) y las comidas que ya
   lo usan lo conservan.
-- Cambiar nutrientes o unidades de uno publicado pide confirmación al guardar: se recalculan las recetas y las
-  comidas planificadas que lo usan.
+- Cambiar nutrientes o unidades de uno publicado o retirado pide confirmación al guardar y dice en cuántas recetas
+  publicadas está: se recalculan sus cantidades, pueden cambiar los tipos en los que encajan y cambian los macros de las
+  comidas planificadas que lo tienen.
 - La base da 23514 (valor no válido o una receta publicada dejaría de encajar en sus tipos), 23503 (se quita una
   unidad en uso) y 22023; cada uno con su mensaje.
 

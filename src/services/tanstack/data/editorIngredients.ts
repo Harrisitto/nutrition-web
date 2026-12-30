@@ -75,6 +75,39 @@ const fetchIngredients = async () => {
   );
 };
 
+/**
+ * Cantidad mínima habitual de cada unidad en el catálogo, por el id de la unidad. `mixed`: depende del alimento (huevo 1,
+ * plátano 0,25), así que hay que revisarla en cada uno
+ */
+type UsualMinScales = Record<number, { value: number; mixed: boolean }>;
+
+/** Con lo que sale rellena una unidad al añadirla */
+export type UnitDefaults = {
+  // Las unidades «g» y «ml»
+  gramUnitId: number | undefined;
+  mlUnitId: number | undefined;
+  minScales: UsualMinScales;
+};
+
+// Parte de los alimentos con esa unidad que tiene que usar la más habitual para fiarse de ella
+const CLEAR_MAJORITY = 0.6;
+
+/** La más usada; si empatan, la menor */
+const usualMinScales = (rows: { unit_id: number; min_scale: number }[]): UsualMinScales => {
+  const uses = new Map<number, Map<number, number>>();
+  for (const { unit_id, min_scale } of rows) {
+    const counts = uses.get(unit_id) ?? new Map<number, number>();
+    uses.set(unit_id, counts.set(min_scale, (counts.get(min_scale) ?? 0) + 1));
+  }
+  return Object.fromEntries(
+    [...uses].map(([unitId, counts]) => {
+      const [[value, count]] = [...counts].sort(([a, usesA], [b, usesB]) => usesB - usesA || a - b);
+      const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+      return [unitId, { value, mixed: count < CLEAR_MAJORITY * total }];
+    }),
+  );
+};
+
 /** Todos los ingredientes, en todos los estados */
 export const useEditorIngredients = () =>
   useQuery({
@@ -117,23 +150,33 @@ export const useEditorIngredientDetail = (id: number | null) =>
 
 /**
  * Unidades, etiquetas, estados de pesaje y fuentes entre los que elige el formulario. Unidades, estados y fuentes
- * vienen en todos los estados de publicación: quien los usa filtra
+ * vienen en todos los estados de publicación: quien los usa filtra. Con la cantidad mínima habitual de cada unidad, que
+ * la base no guarda
  */
 export const useEditorIngredientOptions = () => {
   const language = useLanguageCode();
   return useQuery({
     queryKey: queryKeys({ language }).data.editorIngredientOptions,
     queryFn: async () => {
-      const [units, tags, states, sources] = await Promise.all([
+      const [units, tags, states, sources, ingredientUnits] = await Promise.all([
         supabase.from("catalog_units").select(`id, symbol, status, fullName: name, name: name->>${language}, es: name->>es`).order("id"),
         supabase.from("catalog_ingredient_tags").select(`id, name: ingredient_name->>${language}, es: ingredient_name->>es`),
         supabase.from("catalog_weighing_states").select(`id, status, fullName: name, name: name->>${language}, es: name->>es`).order("id"),
         supabase.from("catalog_sources").select("id, name, url, status").order("name"),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("catalog_ingredient_units")
+            .select("unit_id, min_scale")
+            .order("ingredient_id")
+            .order("unit_id")
+            .range(from, to),
+        ),
       ]);
       if (units.error) throw units.error;
       if (tags.error) throw tags.error;
       if (states.error) throw states.error;
       if (sources.error) throw sources.error;
+      const unitId = (symbol: string) => units.data.find((unit) => unit.symbol === symbol)?.id;
       return {
         units: units.data.map(toNamedItem),
         tags: tags.data
@@ -143,6 +186,11 @@ export const useEditorIngredientOptions = () => {
         sources: sources.data.map(
           (source): EditorSourceItem => ({ id: source.id, name: source.name, url: source.url, status: source.status }),
         ),
+        unitDefaults: {
+          gramUnitId: unitId("g"),
+          mlUnitId: unitId("ml"),
+          minScales: usualMinScales(ingredientUnits),
+        } satisfies UnitDefaults,
       };
     },
     staleTime: 30 * 60 * 1000,
@@ -191,10 +239,18 @@ export type SaveEditorIngredient = {
   tagIds: number[];
 };
 
-/** Crea (como borrador) o actualiza un ingrediente entero sin tocar su estado. Devuelve su id */
+const transitionIngredient = async (id: number, to: Extract<ContentStatus, "published" | "retired">) => {
+  const { error } = await supabase.rpc("ingredient_transition", { p_ingredient_id: id, p_to: to });
+  if (error) throw error;
+};
+
+/**
+ * Crea (como borrador) o actualiza un ingrediente entero y, con `publish`, lo publica. Son dos llamadas: si falla la
+ * segunda, el ingrediente ya está guardado, así que no falla la mutación y el error va en `publishError`
+ */
 export const useSaveEditorIngredient = () =>
   useMutation({
-    mutationFn: async (ingredient: SaveEditorIngredient) => {
+    mutationFn: async ({ publish, ...ingredient }: SaveEditorIngredient & { publish: boolean }) => {
       const { data, error } = await supabase.rpc("catalog_ingredients_upsert", {
         p_id: ingredient.id,
         p_name: ingredient.name,
@@ -205,7 +261,13 @@ export const useSaveEditorIngredient = () =>
         p_tag_ids: ingredient.tagIds,
       });
       if (error) throw error;
-      return data;
+      const publishError: unknown = publish
+        ? await transitionIngredient(data, "published").then(
+            () => null,
+            (e) => e,
+          )
+        : null;
+      return { id: data, publishError };
     },
     onSuccess: (_, { id }) => invalidateIngredients(id === null),
   });
@@ -213,9 +275,7 @@ export const useSaveEditorIngredient = () =>
 /** Publica o retira un ingrediente (RPC ingredient_transition) */
 export const useTransitionEditorIngredient = () =>
   useMutation({
-    mutationFn: async ({ id, to }: { id: number; to: Extract<ContentStatus, "published" | "retired"> }) => {
-      const { error } = await supabase.rpc("ingredient_transition", { p_ingredient_id: id, p_to: to });
-      if (error) throw error;
-    },
+    mutationFn: ({ id, to }: { id: number; to: Extract<ContentStatus, "published" | "retired"> }) =>
+      transitionIngredient(id, to),
     onSuccess: () => invalidateIngredients(),
   });

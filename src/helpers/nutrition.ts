@@ -1,5 +1,8 @@
 export const KCAL_PER_HC_GRAM = 4;
 
+// Como en las etiquetas europeas
+export const KCAL_PER_FIBER_GRAM = 2;
+
 export const hcToKcal = (hc: number) => hc * KCAL_PER_HC_GRAM;
 
 /**
