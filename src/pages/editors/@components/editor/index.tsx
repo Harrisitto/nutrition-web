@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ChevronLeft, Languages, Loader } from "lucide-react";
+import { ChevronLeft, Copy, Languages, Loader } from "lucide-react";
 import { cardStyle, primaryButtonStyle } from "@src/components/styles";
 import { normalizeSearch } from "@src/components/shared/recipes/helpers";
 import { useNotification } from "@src/store/slices/notification/hook";
@@ -27,6 +27,7 @@ import { actionBarStyle, fieldStyle, secondaryButtonStyle, statusBadgeStyle } fr
 import { EditorLines } from "./lines";
 import {
   CONTENT_LANGUAGES,
+  dropOutdatedLanguages,
   missingLanguages,
   sourceLanguage,
   trimText,
@@ -50,6 +51,32 @@ type FormState = Pick<EditorRecipe, "lines" | "groupIds" | "tagIds"> & {
 type TextField = "name" | "description";
 
 const EMPTY_FORM: FormState = { name: {}, description: {}, lines: [], groupIds: [], tagIds: [] };
+
+const toForm = ({ name, description, lines, groupIds, tagIds }: EditorRecipe): FormState => ({
+  name,
+  description,
+  lines,
+  groupIds,
+  tagIds,
+});
+
+// Copia de una receta para crear otra. El nombre va solo en español: hay que cambiarlo, y así «Generar traducciones»
+// rellena los demás idiomas, que con los de la original se darían por hechos
+const toCopy = (recipe: EditorRecipe): FormState => ({ ...toForm(recipe), name: { es: recipe.name.es } });
+
+// Sin las traducciones que se han quedado atrás al cambiar el español en el nombre, la preparación o un comentario
+const withoutOutdated = (form: FormState, before: FormState): FormState => {
+  const comments = new Map(before.lines.map((line) => [line.ingredientId, line.comment]));
+  return {
+    ...form,
+    name: dropOutdatedLanguages(form.name, before.name),
+    description: dropOutdatedLanguages(form.description, before.description),
+    lines: form.lines.map((line) => ({
+      ...line,
+      comment: dropOutdatedLanguages(line.comment, comments.get(line.ingredientId) ?? {}),
+    })),
+  };
+};
 
 // Para saber si hay cambios sin guardar: mismo contenido, sin importar el orden de grupos y etiquetas
 const formKey = (form: FormState) =>
@@ -78,13 +105,19 @@ const EditorForm = ({
   recipeId,
   status,
   initial,
+  copyOf,
   onSaved,
+  onDuplicate,
   goBack,
 }: {
   recipeId: number | null;
   status: EditorRecipeStatus | null;
   initial: FormState;
+  // Receta de la que sale esta, si es una copia
+  copyOf?: EditorRecipe;
   onSaved: (id: number) => void;
+  // Solo en una receta guardada
+  onDuplicate?: () => void;
   goBack: () => void;
 }) => {
   const { t } = useTranslation();
@@ -108,6 +141,9 @@ const EditorForm = ({
   const unpublish = useUnpublishRecipe();
   const translate = useTranslateText();
 
+  // Lo guardado en la base. De una copia todavía nada: toda ella son cambios sin guardar
+  const saved = copyOf ? EMPTY_FORM : initial;
+
   const formRef = useRef(form);
   formRef.current = form;
 
@@ -115,7 +151,9 @@ const EditorForm = ({
   const scale = useScaleDraftByType(rpcLines);
   const liveFits = rpcLines?.length ? scale.data : undefined;
   const fitTypeIds = (liveFits ?? []).filter((row) => row.fits).map((row) => row.type_id);
-  const dirty = formKey(form) !== formKey(initial);
+  const dirty = formKey(form) !== formKey(saved);
+  const upToDate = withoutOutdated(form, initial);
+  const outdated = formKey(upToDate) !== formKey(form);
 
   const ingredientNames = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient.name ?? ""])), [catalog]);
   const typeColumns = form.lines.map((line) => ({
@@ -182,7 +220,7 @@ const EditorForm = ({
 
   const onSave = () => {
     setError(null);
-    const saveLines = toSaveLines(form.lines, initial.lines);
+    const saveLines = toSaveLines(form.lines, saved.lines);
     if (!rpcLines || !saveLines) return;
     // Un comentario de línea a medias no se guarda: la base exige los cinco idiomas (22023)
     if (saveLines.incomplete.length) {
@@ -311,7 +349,11 @@ const EditorForm = ({
           {status ? (
             <span className={statusBadgeStyle[status]}>{t(`data:databaseEditors.recipes.status.${status}`)}</span>
           ) : (
-            <span className="text-sm font-semibold text-text-title">{t("data:databaseEditors.editor.newTitle")}</span>
+            <span className="text-sm font-semibold text-text-title">
+              {copyOf
+                ? t("data:databaseEditors.editor.copyTitle", { name: copyOf.name.es, id: copyOf.id })
+                : t("data:databaseEditors.editor.newTitle")}
+            </span>
           )}
         </div>
         {status === "request" && <p className="text-sm text-amber-800">{t("data:databaseEditors.editor.request")}</p>}
@@ -321,6 +363,8 @@ const EditorForm = ({
           <input
             type="text"
             lang={lng}
+            // Una copia se abre desde la barra de abajo: el foco sube al nombre, que es lo primero que hay que cambiar
+            autoFocus={!!copyOf}
             value={form.name[lng] ?? ""}
             onChange={(e) => setText("name", lng, e.target.value)}
             className={`${fieldStyle} w-full`}
@@ -423,6 +467,14 @@ const EditorForm = ({
               : t("data:databaseEditors.editor.translate.none")}
           </p>
         )}
+        {outdated && (
+          <p role="status" className="text-sm text-amber-800">
+            {t("data:databaseEditors.editor.outdated.message")}{" "}
+            <button type="button" onClick={() => setForm(upToDate)} disabled={busy} className="font-semibold underline disabled:opacity-50">
+              {t("data:databaseEditors.editor.outdated.clear")}
+            </button>
+          </p>
+        )}
         {pendingTranslation && (
           <p className="text-xs text-text-muted">{t("data:databaseEditors.aiNotice")}</p>
         )}
@@ -432,6 +484,12 @@ const EditorForm = ({
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
+          {onDuplicate && (
+            <button type="button" onClick={onDuplicate} disabled={busy || dirty} className={secondaryButtonStyle}>
+              <Copy size={16} />
+              {t("data:databaseEditors.editor.duplicate")}
+            </button>
+          )}
           {pendingTranslation && (
             <button type="button" onClick={onTranslate} disabled={busy || !canTranslate} className={secondaryButtonStyle}>
               {translate.isPending ? <Loader size={16} className="animate-spin" /> : <Languages size={16} />}
@@ -464,14 +522,19 @@ const EditorForm = ({
   );
 };
 
-// Editor de una receta del catálogo (recipeId) o de una nueva (null). Al guardar una nueva, onSaved recibe su id
+// Editor de una receta del catálogo (recipeId) o de una nueva (null), vacía o copia de otra (copyOf). Al guardar una
+// nueva, onSaved recibe su id
 export const RecipeEditor = ({
   recipeId,
+  copyOf,
   onSaved,
+  onDuplicate,
   goBack,
 }: {
   recipeId: number | null;
+  copyOf?: EditorRecipe;
   onSaved: (id: number) => void;
+  onDuplicate: (recipe: EditorRecipe) => void;
   goBack: () => void;
 }) => {
   const { data: recipe, isLoading } = useEditorRecipe(recipeId);
@@ -489,11 +552,13 @@ export const RecipeEditor = ({
   // La key remonta el formulario con lo guardado cuando cambia la receta o su estado
   return (
     <EditorForm
-      key={recipe ? `${recipe.id}-${recipe.status}-${formKey({ ...recipe, name: recipe.name, description: recipe.description })}` : "new"}
+      key={recipe ? `${recipe.id}-${recipe.status}-${formKey(toForm(recipe))}` : copyOf ? `copy-${copyOf.id}` : "new"}
       recipeId={recipeId}
       status={recipe?.status ?? null}
-      initial={recipe ? { name: recipe.name, description: recipe.description, lines: recipe.lines, groupIds: recipe.groupIds, tagIds: recipe.tagIds } : EMPTY_FORM}
+      initial={recipe ? toForm(recipe) : copyOf ? toCopy(copyOf) : EMPTY_FORM}
+      copyOf={copyOf}
       onSaved={onSaved}
+      onDuplicate={recipe && (() => onDuplicate(recipe))}
       goBack={goBack}
     />
   );

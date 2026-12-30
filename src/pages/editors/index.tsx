@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
+import type { EditorRecipe } from "@src/services/tanstack/data/editorRecipes";
 import { RecipesList } from "./@components/list";
 import { RecipeEditor } from "./@components/editor";
 import { Updates } from "./@components/updates";
@@ -12,12 +13,13 @@ import { Ingredients } from "./@components/ingredients";
 const SECTIONS = ["recipes", "ingredients", "types", "updates"] as const;
 
 // Página de los editores de la base de datos. ProtectedRoute (databaseEditorRequired) ya deja fuera al resto.
-// Cuatro secciones: recetas, ingredientes, tipos de comida y novedades de la app. En recetas alterna la lista de recetas y el editor de una receta (su id) o de una nueva ("new")
+// Cuatro secciones: recetas, ingredientes, tipos de comida y novedades de la app. En recetas alterna la lista de recetas
+// y el editor de una receta (su id), de una nueva ("new") o de la copia de otra (la receta copiada)
 const PageDatabaseEditors = () => {
   const { t } = useTranslation();
   const { navigateTo } = useAppNavigation();
   const [section, setSection] = useState<(typeof SECTIONS)[number]>("recipes");
-  const [selected, setSelected] = useState<number | "new" | null>(null);
+  const [selected, setSelected] = useState<number | "new" | EditorRecipe | null>(null);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
@@ -62,8 +64,10 @@ const PageDatabaseEditors = () => {
         <RecipesList onSelectRecipe={setSelected} onNewRecipe={() => setSelected("new")} />
       ) : (
         <RecipeEditor
-          recipeId={selected === "new" ? null : selected}
+          recipeId={typeof selected === "number" ? selected : null}
+          copyOf={typeof selected === "object" ? selected : undefined}
           onSaved={setSelected}
+          onDuplicate={setSelected}
           goBack={() => setSelected(null)}
         />
       )}

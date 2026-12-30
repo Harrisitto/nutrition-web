@@ -1106,6 +1106,12 @@
                 }
             },
             "newTitle": "Nueva receta",
+            "copyTitle": "Nueva receta a partir de «{{name}}» (id {{id}})",
+            "duplicate": "Duplicar",
+            "outdated": {
+                "message": "Has cambiado un texto en español y sus traducciones siguen siendo las de antes. Si ya no dicen lo mismo, vacíalas y genera las nuevas.",
+                "clear": "Vaciar esas traducciones"
+            },
             "name": "Nombre",
             "duplicateName": "Ya hay otra receta con este nombre en el catálogo.",
             "description": "Preparación",

@@ -1104,6 +1104,12 @@
                 }
             },
             "newTitle": "New recipe",
+            "copyTitle": "New recipe based on \"{{name}}\" (id {{id}})",
+            "duplicate": "Duplicate",
+            "outdated": {
+                "message": "You have changed a Spanish text and its translations are still the previous ones. If they no longer say the same, clear them and generate new ones.",
+                "clear": "Clear those translations"
+            },
             "name": "Name",
             "duplicateName": "There is already another recipe with this name in the catalog.",
             "description": "Preparation",
