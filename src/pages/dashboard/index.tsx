@@ -3,7 +3,7 @@ import { ClientTab } from "./@components/clientTab";
 import { HealthDataGate } from "./@components/healthDataGate";
 import { AnimationLoading } from "@src/components/global/Animations";
 import { useGetAuthInfo } from "@src/services/tanstack/auth/get";
-import { useAdoptProfileLanguage } from "@src/services/tanstack/auth/mutate";
+import { useAdoptProfileLanguage, useSyncTimeZone } from "@src/services/tanstack/auth/mutate";
 import { useFetchNutritionistUsers } from "@src/services/tanstack/user/profile";
 import { useFetchHasSuscription } from "./@queries/hasSuscription";
 import { ManageAuthState } from "../configuration/authManagement";
@@ -54,6 +54,7 @@ const ClientGate = ({ children }: { children: ReactNode }) => {
 export default function PageDashboard() {
 
   useAdoptProfileLanguage();
+  useSyncTimeZone();
 
   const allClients = useFetchNutritionistUsers();
   const nutriInfoQuery = useGetAuthInfo();

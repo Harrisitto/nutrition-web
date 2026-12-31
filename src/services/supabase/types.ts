@@ -2466,6 +2466,7 @@ export type Database = {
           nutri_name: string | null
           phone: string
           prefered_language: string
+          time_zone: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -2488,6 +2489,7 @@ export type Database = {
           nutri_name?: string | null
           phone?: string | null
           prefered_language?: string | null
+          time_zone?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -2509,6 +2511,7 @@ export type Database = {
           nutri_name?: string | null
           phone?: string | null
           prefered_language?: string | null
+          time_zone?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -3614,6 +3617,7 @@ export type Database = {
           processing_agreement_accepted_at: string | null
           processing_agreement_pending: boolean | null
           processing_agreement_version: number | null
+          time_zone: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -3625,6 +3629,7 @@ export type Database = {
           processing_agreement_accepted_at?: string | null
           processing_agreement_pending?: boolean | null
           processing_agreement_version?: number | null
+          time_zone?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -3635,6 +3640,7 @@ export type Database = {
           processing_agreement_accepted_at?: string | null
           processing_agreement_pending?: boolean | null
           processing_agreement_version?: number | null
+          time_zone?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -4744,6 +4750,7 @@ export type Database = {
           scheduled_on: string | null
           start_time: string | null
           status: string
+          time_zone: string | null
           video_url: string | null
         }
         ComputedFields: never
@@ -4757,6 +4764,7 @@ export type Database = {
           scheduled_on?: string | null
           start_time?: string | null
           status?: string | null
+          time_zone?: string | null
           video_url?: string | null
         }
         Update: {
@@ -4769,6 +4777,7 @@ export type Database = {
           scheduled_on?: string | null
           start_time?: string | null
           status?: string | null
+          time_zone?: string | null
           video_url?: string | null
         }
         Relationships: [

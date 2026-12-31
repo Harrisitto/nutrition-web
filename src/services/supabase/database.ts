@@ -55,6 +55,8 @@ type NutriProfileRow = {
     processing_agreement_accepted_at?: string | null
     processing_agreement_version?: number | null
     processing_agreement_pending?: boolean
+    // 20261231110000_time_zones.sql: IANA name; null = not known yet
+    time_zone: string | null
 }
 
 // Columns the nutritionist can change (GRANT UPDATE ... ON public.nutri_clients)
@@ -71,12 +73,12 @@ type ViewOverrides = {
             }
             // Views of nutrition-proton/supabase/migrations/20261112120000_schema_users_views.sql.
             // Insert/Update follow the GRANTs of each view (id and nutri_id default to auth.uid())
-            // language_code is computed from user_settings, so gen types marks it never; the INSTEAD OF
-            // UPDATE trigger writes it (GRANT UPDATE(language_code))
+            // language_code and time_zone are computed from user_settings, so gen types marks them never; the
+            // INSTEAD OF UPDATE trigger writes them (GRANT UPDATE(language_code), UPDATE(time_zone))
             nutri_profile: {
                 Row: NutriProfileRow
                 Insert: { id?: string; name?: string }
-                Update: { name?: string; language_code?: string }
+                Update: { name?: string; language_code?: string; time_zone?: string }
             }
             nutri_videos: {
                 Row: { id: number; nutri_id: string; url: string; name: string; description: string; updated_at: string }
@@ -408,15 +410,15 @@ type ViewOverrides = {
                 Row: {
                     id: number; nutri_id: string; nutri_name: string; client_id: string
                     scheduled_on: string | null; start_time: string | null; video_url: string | null
-                    description: string | null; status: string; created_at: string
+                    description: string | null; status: string; created_at: string; time_zone: string | null
                 }
                 Insert: {
                     nutri_id?: string; client_id: string; scheduled_on?: string | null; start_time?: string | null
-                    video_url?: string | null; description?: string | null; status?: string
+                    video_url?: string | null; description?: string | null; status?: string; time_zone?: string | null
                 }
                 Update: {
                     scheduled_on?: string | null; start_time?: string | null; video_url?: string | null
-                    description?: string | null; status?: string
+                    description?: string | null; status?: string; time_zone?: string | null
                 }
                 Relationships: [
                     { foreignKeyName: "appointments_client_id_fkey"; columns: ["client_id"]; isOneToOne: false

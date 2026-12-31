@@ -121,6 +121,38 @@ export const useSaveProfileLanguage = () => {
   };
 };
 
+/**
+ * Guarda la zona horaria del navegador (nombre IANA) en user_settings.time_zone, compartida con la app, si
+ * no es la que hay. Una vez por carga del dashboard; si falla no se avisa: se reintenta en la siguiente.
+ */
+export const useSyncTimeZone = () => {
+  const { data: profile } = useGetAuthInfo();
+  const synced = useRef(false);
+
+  const { mutate } = useMutation({
+    mutationFn: async ({ id, time_zone }: { id: string; time_zone: string }) => {
+      const { data, error } = await supabase
+        .from("nutri_profile")
+        .update({ time_zone })
+        .eq("id", id)
+        .select()
+        .single()
+      if (error) throw error
+      return data
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys().auth.profile, () => data)
+    },
+  })
+
+  useEffect(() => {
+    if (!profile || synced.current) return;
+    synced.current = true;
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    if (profile.time_zone !== timeZone) mutate({ id: profile.id, time_zone: timeZone });
+  }, [profile, mutate]);
+};
+
 export const useVerifyAuth = ({
   email,
 }: { email: string }) => {
