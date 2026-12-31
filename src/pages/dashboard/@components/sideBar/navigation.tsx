@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES, type AppRoute } from "@src/hooks/navigation/routes";
+import { canLeavePage } from "@src/hooks/navigation/unsavedChanges";
 import { useAppSelector } from "@src/store/store";
 import {
   SettingsIcon,
@@ -42,7 +43,9 @@ const SidebarNavItem = ({
   return (
     <button
       type="button"
-      onClick={() => navigateTo(to)}
+      onClick={() => {
+        if (canLeavePage()) navigateTo(to);
+      }}
       title={!sidebarOpen ? label : undefined}
       aria-label={label}
       aria-current={isActive ? "page" : undefined}

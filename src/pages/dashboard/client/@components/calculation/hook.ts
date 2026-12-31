@@ -5,6 +5,7 @@ import {
   calculateEnergy,
   macroTargets,
   recommendedFormula,
+  SUGGESTED_ADJUSTMENT,
   type BasalSource,
   type BodyData,
   type EnergyPlanInput,
@@ -84,6 +85,18 @@ const initialState = (plan: EnergyPlan | undefined, factor: number): FormState =
         reason: "",
       };
 
+/** Lo que se guarda en la pauta: la fórmula recomendada y el ajuste sugerido, ya resueltos */
+const toPlan = (state: FormState, recommended: BasalSource) => {
+  const formula = state.formula ?? recommended;
+  return {
+    ...state,
+    formula,
+    manualBasalKcal: formula === "manual" ? state.manualBasalKcal : null,
+    adjustment: state.adjustment ?? SUGGESTED_ADJUSTMENT[state.goal],
+    reason: state.reason.trim(),
+  };
+};
+
 /** Estado del cálculo: parte de la última pauta guardada, aunque no haya empezado, y recalcula con cada cambio */
 export const useCalculation = ({
   body,
@@ -96,8 +109,11 @@ export const useCalculation = ({
   plans: EnergyPlan[];
 }) => {
   const [state, setState] = useState(() => initialState(sortPlans(plans)[0], factor));
+  // Lo último que se guardó o, si no, con lo que se abrió
+  const [saved, setSaved] = useState(state);
   const recommended = recommendedFormula(body, state.isAthlete);
   const inForce = planInForce(plans);
+  const plan = toPlan(state, recommended);
 
   const input: EnergyPlanInput & { isAthlete: boolean; reason: string } = useMemo(
     () => ({ ...state, formula: state.formula ?? recommended }),
@@ -116,6 +132,11 @@ export const useCalculation = ({
     input,
     result,
     macros,
+    plan,
+    /** Lo escrito daría una pauta distinta */
+    isDirty: JSON.stringify(plan) !== JSON.stringify(toPlan(saved, recommended)),
+    // Lo que se escriba mientras se guarda sigue contando como cambio
+    markSaved: () => setSaved(state),
     recommended,
     inForce,
     correction: { previous: previousCorrection, added: input.correctionKcal - previousCorrection },

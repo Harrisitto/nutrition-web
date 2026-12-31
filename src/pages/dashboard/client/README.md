@@ -1,13 +1,12 @@
 # Deportista
 
-Lo que se sabe del cliente seleccionado y no cambia de un día a otro, en dos pestañas (`index.tsx`). Se abre con el botón «Deportista» de la planificación, en la ruta que antes era solo de medidas.
+Lo que se sabe del cliente seleccionado y no cambia de un día a otro, en tres pestañas (`index.tsx`). Se abre con el botón «Deportista» de la planificación, en la ruta que antes era solo de medidas.
 
 - **Cálculo** (`@components/calculation`): kcal del día sin entreno, con proteína y grasa objetivo.
 - **Medidas** (`@components/measures`): lo medido, con la única gráfica del peso.
+- **Historial** (`@components/history`): lo que se ha pautado.
 
-El **Historial** (`@components/history`) enseña lo que se ha pautado. Se abre con un botón de la cabecera, encima de la pestaña en la que se estaba.
-
-La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en todas las vistas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
+La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en todas las pestañas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
 
 ## Cálculo
 
@@ -34,6 +33,8 @@ Una **pauta** es el cálculo con una fecha «desde». La vigente es la última c
 
 El cálculo se abre con la última pauta guardada, aunque no haya empezado.
 
+Con cambios sin guardar pregunta antes de salir (`src/hooks/navigation/unsavedChanges.ts`): al volver a la planificación, en la barra lateral, al elegir otro cliente, al abrir una semana desde el Historial y al recargar o cerrar. Cuenta como cambio lo que daría una pauta distinta de la guardada; la fecha «desde» sola, no. Con el botón Atrás del navegador no pregunta: `HashRouter` no deja parar esa navegación.
+
 ### El peso y lo planificado
 
 Las cuentas están en `src/helpers/weightTracking.ts`. El peso esperado de cada semana sale de lo planificado y empieza de nuevo con cada pauta.
@@ -54,11 +55,14 @@ Cada nutricionista puede quitar las dos cosas en Configuración (`config.default
 
 ## Historial
 
-- **Lo pautado cada semana**: media diaria en g/kg de hidratos, proteína y grasa, contando solo los días planificados y con el intra incluido. Plegada, la tabla semana a semana, con los días planificados y el peso.
+- **Lo pautado cada semana** (`plannedWeeks.tsx`): media diaria en g/kg de hidratos, proteína y grasa, contando solo los días planificados y con el intra incluido. Una gráfica por macro.
+- **Día a día** (`plannedDays.tsx`): el calendario y, al lado, la semana que se toca. Debajo en pantallas estrechas.
+  - **Calendario** (`weeksCalendar.tsx`): una fila por semana, de la más reciente a la más antigua, con el macro elegido de cada día y su media. El macro se elige encima, porque solo cambia el calendario. El color va del día más bajo al más alto de esas fechas: compara al cliente consigo mismo, sin umbrales. Encima de las semanas, su pauta y su mes cuando cambian; una semana entre dos meses es del que tiene más días. Empieza en la primera semana con algo planificado.
+  - **Semana** (`weekDetail.tsx`): medias de los tres macros y peso, con el dato de la semana anterior, y los tres macros de cada día. Las barras van de cero al día más alto de esas fechas. De partida, la última semana con algo planificado. El botón la abre en la planificación.
 - **Día planificado**: el que tiene desayuno, comida y cena. El de una carrera, desayuno y cena.
 - **Cambios de pauta**: las guardadas, con lo que salía al guardarlas.
 
-Las fechas son las mismas en Medidas y en el Historial (`periodState.ts`): 3, 6 o 12 meses, o a mano hasta dos años. Las dos vistas usan la misma gráfica (`timelineChart.tsx`).
+Las fechas son las mismas en Medidas y en el Historial (`periodState.ts`): 3, 6 o 12 meses, o a mano hasta dos años. Las dos pestañas usan la misma gráfica (`timelineChart.tsx`).
 
 ## Provisional
 

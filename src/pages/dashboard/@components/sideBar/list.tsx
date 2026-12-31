@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setSelectedUserId } from "@src/store/slices/config/store";
 import useAppNavigation from "../../../../hooks/navigation";
 import { APP_ROUTES } from "../../../../hooks/navigation/routes";
+import { canLeavePage } from "../../../../hooks/navigation/unsavedChanges";
 
 
 const checkUpcomingMeals = (planingDateStr: string | undefined): boolean => {
@@ -91,7 +92,7 @@ const SingleClient = ({
         ${sidebarOpen ? "w-full p-1 my-1" : "w-full p-1 my-2 flex justify-center"}
       `}
       onClick={() => {
-        setSelectedUser(id);
+        if (canLeavePage()) setSelectedUser(id);
       }}
     >
       {/* Forzamos que el contenedor z-10 sea un flex centrado si la barra está cerrada */}

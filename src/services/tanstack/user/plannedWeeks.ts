@@ -12,12 +12,25 @@ const BREAKFAST = 1;
 const LUNCH = 4;
 const DINNER = 6;
 
+/** En g/kg, con el intra y las tomas de carrera */
+type MacrosPerKg = { hc: number; prot: number; fat: number };
+
+export type PlannedDay = {
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** Nombre de la carrera de ese día */
+  race: string | null;
+  /** null si no está planificado */
+  perKg: MacrosPerKg | null;
+};
+
 export type PlannedWeek = {
   /** Lunes, "YYYY-MM-DD" */
   weekStart: string;
-  plannedDays: number;
-  /** Media diaria en g/kg de los días planificados, con el intra y las tomas de carrera. null si no hay ninguno */
-  perKg: { hc: number; prot: number; fat: number } | null;
+  /** De lunes a domingo */
+  days: PlannedDay[];
+  /** Media de los días planificados. null si no hay ninguno */
+  perKg: MacrosPerKg | null;
 };
 
 /** Un día está planificado con desayuno, comida y cena. El de una carrera, con desayuno y cena */
@@ -63,22 +76,37 @@ export const useFetchPlannedWeeks = (period: Period) => {
       meals.forEach(({ date, meal_id }) =>
         mealsByDate.set(date, (mealsByDate.get(date) ?? new Set()).add(meal_id)),
       );
-      const raceDates = new Set(races.map(({ date }) => date));
+      const raceNames = new Map(races.map(({ date, name }) => [date, name]));
 
-      return weeks.map((days, index) => {
-        const planned = days.filter(({ date }) =>
-          isPlanned(mealsByDate.get(date), raceDates.has(date)),
-        );
+      return mondays.map((monday, index) => {
+        const macrosByDate = new Map(weeks[index].map((day) => [day.date, day]));
+        const days = Array.from({ length: 7 }, (_, offset): PlannedDay => {
+          const date = new FromDate(monday).incrementDay(offset).save();
+          const macros = macrosByDate.get(date);
+          return {
+            date,
+            race: raceNames.get(date) ?? null,
+            perKg:
+              macros && isPlanned(mealsByDate.get(date), raceNames.has(date))
+                ? {
+                    hc: Number(macros.total_eating_hc_per_kg ?? 0),
+                    prot: Number(macros.total_eating_prot_per_kg ?? 0),
+                    fat: Number(macros.total_eating_fat_per_kg ?? 0),
+                  }
+                : null,
+          };
+        });
+        const planned = days.flatMap(({ perKg }) => (perKg ? [perKg] : []));
         return {
-          weekStart: mondays[index],
-          plannedDays: planned.length,
+          weekStart: monday,
+          days,
           perKg:
             planned.length === 0
               ? null
               : {
-                  hc: mean(planned.map((day) => Number(day.total_eating_hc_per_kg ?? 0))),
-                  prot: mean(planned.map((day) => Number(day.total_eating_prot_per_kg ?? 0))),
-                  fat: mean(planned.map((day) => Number(day.total_eating_fat_per_kg ?? 0))),
+                  hc: mean(planned.map(({ hc }) => hc)),
+                  prot: mean(planned.map(({ prot }) => prot)),
+                  fat: mean(planned.map(({ fat }) => fat)),
                 },
         };
       });

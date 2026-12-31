@@ -31,7 +31,7 @@ export const SavePlan = ({
     () => nextPlan(plans)?.from ?? new FromDate().thisMonday().incrementDay(7).save(),
   );
 
-  const { input, result, body, update } = calculation;
+  const { input, plan, result, body, update, markSaved } = calculation;
   const { basalKcal, baseKcal } = result;
   const isComplete =
     basalKcal !== null &&
@@ -40,21 +40,24 @@ export const SavePlan = ({
     isActivityFactorValid(input.activityFactor) &&
     isPerKgRangeValid(input.protein) &&
     isPerKgRangeValid(input.fat);
-  const isReplacing = plans.some((plan) => plan.from === from);
+  const isReplacing = plans.some((saved) => saved.from === from);
 
   const save = () => {
     if (!isComplete || from < today) return;
     savePlan.mutate(
       {
-        ...input,
-        manualBasalKcal: input.formula === "manual" ? input.manualBasalKcal : null,
-        adjustment: result.adjustmentKcal,
+        ...plan,
         from,
-        reason: input.reason.trim(),
         weightKg: body.weightKg,
         basalKcal,
       },
-      { onSuccess: () => addFormSubmitSucess(), onError: addMutationError },
+      {
+        onSuccess: () => {
+          markSaved();
+          addFormSubmitSucess();
+        },
+        onError: addMutationError,
+      },
     );
   };
 

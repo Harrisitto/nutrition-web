@@ -663,7 +663,8 @@
         "range": "{{low}} a {{high}}",
         "tabs": {
             "calculation": "Cálculo",
-            "measures": "Medidas"
+            "measures": "Medidas",
+            "history": "Historial"
         },
         "data": {
             "title": "Datos del deportista",
@@ -823,7 +824,8 @@
             "reasonPlaceholder": "Por ejemplo: no baja de peso",
             "save": "Guardar pauta",
             "replaces": "Ya hay una pauta para ese día: esta la sustituye.",
-            "incomplete": "Para guardarla, revisa el basal, el factor (de {{min}} a {{max}}) y los g/kg de proteína y grasa."
+            "incomplete": "Para guardarla, revisa el basal, el factor (de {{min}} a {{max}}) y los g/kg de proteína y grasa.",
+            "unsaved": "Hay cambios en el cálculo sin guardar como pauta. ¿Salir y perderlos?"
         },
         "period": {
             "months": "{{count}} meses",
@@ -876,21 +878,24 @@
             }
         },
         "history": {
-            "open": "Historial",
-            "close": "Cerrar historial",
             "weeks": {
                 "title": "Lo pautado cada semana",
                 "hint": "Media diaria en g/kg de los días planificados, con el intra incluido.",
-                "open": "Ver semana a semana",
-                "empty": "No hay ningún día planificado en estas fechas.",
-                "week": "Semana del",
-                "days": "Días planificados",
-                "daysOf": "{{count}} de 7",
-                "hc": "Hidratos (g/kg)",
-                "prot": "Proteína (g/kg)",
-                "fat": "Grasa (g/kg)",
-                "weight": "Peso (kg)",
-                "weighIns": "Pesajes"
+                "empty": "No hay ningún día planificado en estas fechas."
+            },
+            "days": {
+                "title": "Día a día",
+                "hint": "En g/kg de cada día planificado, con el intra incluido. Cuanto más oscuro, más cantidad. Toca una semana para ver su detalle.",
+                "choose": "Macro que se enseña",
+                "mean": "Media",
+                "unplanned": "Sin planificar o a medias",
+                "race": "Carrera",
+                "planned": "{{planned}} de {{total}} días planificados",
+                "before": "antes {{value}}",
+                "day": "Día",
+                "previousWeek": "Semana anterior",
+                "nextWeek": "Semana siguiente",
+                "open": "Abrir esta semana en la planificación"
             },
             "title": "Cambios de pauta",
             "empty": "Todavía no hay ninguna.",

@@ -34,6 +34,12 @@ export const useFormat = () => {
       /** Sin el año, para las semanas */
       dayMonth: (value: string) =>
         new FromDate(value).toLocaleDateString(language, { day: "numeric", month: "numeric" }),
+      /** «21–27 de diciembre» */
+      dateRange: (start: string, end: string) =>
+        new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).formatRange(
+          new FromDate(start),
+          new FromDate(end),
+        ),
       decimalSeparator: language === "en" ? "." : ",",
     };
   }, [language, t]);

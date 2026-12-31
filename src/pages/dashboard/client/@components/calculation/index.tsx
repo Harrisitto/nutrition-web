@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AnimationLoading } from "@src/components/global/Animations";
 import FromDate from "@src/helpers/dates";
+import { useUnsavedChanges } from "@src/hooks/navigation/unsavedChanges";
 import { useFetchEnergyPlans, type EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import {
   useFetchBmrBreakdown,
@@ -74,11 +75,13 @@ const CalculationForm = ({
   plans: EnergyPlan[];
   activityFactor: { factor: number; isDefaultFactor: boolean };
 }) => {
+  const { t } = useTranslation();
   const calculation = useCalculation({
     body: toBodyData(client, measures, weekWeightKg),
     factor,
     plans,
   });
+  useUnsavedChanges(calculation.isDirty, t("data:clientPage.plan.unsaved"));
 
   return (
     <div className="flex flex-col gap-5">

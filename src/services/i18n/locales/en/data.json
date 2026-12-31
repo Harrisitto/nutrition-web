@@ -661,7 +661,8 @@
         "range": "{{low}} to {{high}}",
         "tabs": {
             "calculation": "Calculation",
-            "measures": "Measures"
+            "measures": "Measures",
+            "history": "History"
         },
         "data": {
             "title": "Athlete's data",
@@ -821,7 +822,8 @@
             "reasonPlaceholder": "For example: not losing weight",
             "save": "Save plan",
             "replaces": "There is already a plan for that day: this one replaces it.",
-            "incomplete": "To save it, check the basal, the factor (from {{min}} to {{max}}) and the protein and fat g/kg."
+            "incomplete": "To save it, check the basal, the factor (from {{min}} to {{max}}) and the protein and fat g/kg.",
+            "unsaved": "There are changes in the calculation not saved as a plan. Leave and lose them?"
         },
         "period": {
             "months": "{{count}} months",
@@ -874,21 +876,24 @@
             }
         },
         "history": {
-            "open": "History",
-            "close": "Close history",
             "weeks": {
                 "title": "What was planned each week",
                 "hint": "Daily mean in g/kg of the planned days, including intra-workout.",
-                "open": "See week by week",
-                "empty": "There are no planned days in these dates.",
-                "week": "Week of",
-                "days": "Planned days",
-                "daysOf": "{{count}} of 7",
-                "hc": "Carbs (g/kg)",
-                "prot": "Protein (g/kg)",
-                "fat": "Fat (g/kg)",
-                "weight": "Weight (kg)",
-                "weighIns": "Weigh-ins"
+                "empty": "There are no planned days in these dates."
+            },
+            "days": {
+                "title": "Day by day",
+                "hint": "In g/kg for each planned day, including intra-workout. The darker, the more. Tap a week to see its detail.",
+                "choose": "Macro shown",
+                "mean": "Mean",
+                "unplanned": "Not planned, or only partly",
+                "race": "Race",
+                "planned": "{{planned}} of {{total}} days planned",
+                "before": "was {{value}}",
+                "day": "Day",
+                "previousWeek": "Previous week",
+                "nextWeek": "Next week",
+                "open": "Open this week in the planning"
             },
             "title": "Plan changes",
             "empty": "There are none yet.",
