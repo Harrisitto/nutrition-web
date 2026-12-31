@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
 import { fatFreeMass, type BodyData, type Gender } from "@src/helpers/energy";
-import ModalShell from "@src/pages/dashboard/planing/@components/shared/portal";
+import ModalShell from "@src/components/global/ModalShell";
 import {
   MEASURE_IDS,
+  MEASURE_RANGES,
   useInsertUserMeasure,
   useUpdateUserMeasure,
 } from "@src/services/tanstack/user/measures";
@@ -16,11 +17,28 @@ import { useFormat } from "../format";
 import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
 import { NumberField } from "./numberField";
 
-const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
+const Row = ({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  /** Sale en lugar de `hint` */
+  error?: string;
+  children: ReactNode;
+}) => (
   <label className="flex items-center justify-between gap-4 border-b border-fade-green py-2.5">
     <span className="flex min-w-0 flex-col">
       <span className="text-sm font-medium text-text-body">{label}</span>
-      {hint && <span className={hintStyle}>{hint}</span>}
+      {error ? (
+        <span role="alert" className="text-xs font-medium text-red-700">
+          {error}
+        </span>
+      ) : (
+        hint && <span className={hintStyle}>{hint}</span>
+      )}
     </span>
     {children}
   </label>
@@ -51,15 +69,29 @@ export const EditClientData = ({
   const [birthDate, setBirthDate] = useState(client.birth_date ?? "");
   const [gender, setGender] = useState<Gender | "">(body.gender ?? "");
   const [values, setValues] = useState<Record<keyof typeof MEASURE_IDS, number | null>>({
-    weight: body.weightKg,
-    height: body.heightCm,
-    bodyFat: body.bodyFatPct,
+    // El último registro, no body.weightKg: ese es la media de la semana
+    weight: measures[MEASURE_IDS.weight]?.value ?? null,
+    height: measures[MEASURE_IDS.height]?.value ?? null,
+    bodyFat: measures[MEASURE_IDS.bodyFat]?.value ?? null,
   });
   const today = new FromDate().save();
   // Con lo escrito, para ver el efecto antes de guardar
   const ffm = fatFreeMass({ ...body, weightKg: values.weight, bodyFatPct: values.bodyFat });
 
+  // Solo lo que se cambia: un registro antiguo fuera de los límites no impide corregir lo demás
+  const isOutOfRange = (key: keyof typeof MEASURE_IDS) => {
+    const value = values[key];
+    const { min, max } = MEASURE_RANGES[key];
+    return (
+      value !== null &&
+      value !== measures[MEASURE_IDS[key]]?.value &&
+      (value < min || value > max)
+    );
+  };
+  const hasErrors = BODY_MEASURES.some(({ key }) => isOutOfRange(key));
+
   const save = async () => {
+    if (hasErrors) return;
     const basics = {
       ...(birthDate && birthDate !== client.birth_date && { birth_date: birthDate }),
       ...(gender && gender !== body.gender && { gender }),
@@ -118,6 +150,11 @@ export const EditClientData = ({
             key={key}
             label={t(`data:clientPage.data.${key}`)}
             hint={measureHint(key)}
+            error={
+              isOutOfRange(key)
+                ? t("data:clientPage.data.outOfRange", { ...MEASURE_RANGES[key], unit })
+                : undefined
+            }
           >
             <NumberField
               label={t(`data:clientPage.data.${key}`)}
@@ -125,6 +162,7 @@ export const EditClientData = ({
               value={values[key]}
               onChange={(value) => setValues((current) => ({ ...current, [key]: value }))}
               maxDecimals={1}
+              {...MEASURE_RANGES[key]}
               // Lo que más se corrige es el peso
               autoFocus={key === "weight"}
               required={measures[MEASURE_IDS[key]] !== undefined}
@@ -158,7 +196,7 @@ export const EditClientData = ({
           <button type="button" onClick={onClose} disabled={isSaving} className={secondaryButtonStyle}>
             {t("system:messages.cancel")}
           </button>
-          <button type="submit" disabled={isSaving} className={primaryButtonStyle}>
+          <button type="submit" disabled={isSaving || hasErrors} className={primaryButtonStyle}>
             {t("system:messages.save")}
           </button>
         </div>

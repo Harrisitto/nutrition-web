@@ -1,34 +1,54 @@
 # Deportista
 
-Lo que se sabe del cliente seleccionado y no cambia de un día a otro, en tres pestañas (`index.tsx`). Se abre con el botón «Deportista» de la planificación, en la ruta que antes era solo de medidas.
+Lo que se sabe del cliente seleccionado y no cambia de un día a otro, en dos pestañas (`index.tsx`). Se abre con el botón «Deportista» de la planificación, en la ruta que antes era solo de medidas.
 
 - **Cálculo** (`@components/calculation`): kcal del día sin entreno, con proteína y grasa objetivo.
 - **Medidas**: la página de `../measures`, sin cambios.
-- **Ficha** (`@components/record`): pendiente de diseñar.
 
-La cabecera enseña la pauta vigente en las tres pestañas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
+La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en las dos pestañas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
 
 ## Cálculo
 
 Las cuentas están en `src/helpers/energy.ts`, sin nada de React:
 
-1. **Basal según la fórmula**: Mifflin-St Jeor, Harris-Benedict (revisión de 1984), Ten Haaf 2014 o Cunningham. Se ven las cuatro. Se recomienda Cunningham si hay % de grasa, Ten Haaf si es un deportista entrenado y Mifflin en el resto.
-2. **Basal que se usa**: se puede corregir a mano. Se guarda la diferencia con la fórmula, no el valor, para que siga al peso. Corregirlo fija la fórmula; elegir otra quita la corrección.
-3. **Gasto sin entreno**: basal × factor de actividad, que va de 1 a 2,5. De partida, el registrado o el que pone la base si no hay ninguno (`user_measurements_bmr`).
-4. **Ajuste**: el sugerido para el objetivo (−300, 0 o +300) o uno escrito a mano.
-5. **Base del día**: gasto + ajuste. Si se escribe la base, lo que cambia es el ajuste.
+1. **Basal**: Mifflin-St Jeor, Harris-Benedict (revisión de 1984), Ten Haaf 2014, Cunningham o «Manual». Se ven las cuatro fórmulas. Se recomienda Cunningham si hay % de grasa, Ten Haaf si es un deportista entrenado (marcado de partida) y Mifflin en el resto. Esa casilla se guarda con la pauta, no en el perfil: solo sirve para elegir fórmula. El manual es un valor fijo: no cambia con el peso, y la pantalla dice desde cuándo está y con qué peso.
+2. **Factor de actividad**, de 1 a 2,5 y sin contar el entreno. De partida, el registrado o el que pone la base si no hay ninguno (`user_measurements_bmr`).
+3. **Corrección**: lo que gasta de más o de menos frente a basal × factor. 0 de partida, escrita a mano o sacada de «Comparar pesos».
+4. **Gasto sin entreno**: basal × factor + corrección.
+5. **Ajuste**: el sugerido para el objetivo (−300, 0 o +300) o uno escrito a mano.
+6. **Base del día**: gasto + ajuste. Si se escribe la base, lo que cambia es el ajuste.
 
-Los hidratos son lo que queda hasta la base, no un objetivo.
+Proteína y grasa llevan un solo valor en g/kg (1,5 y 0,8 de partida). Quien quiera un rango pulsa «Añadir máximo». Los hidratos son lo que queda hasta la base, no un objetivo: con rango, su mínimo sale con el máximo de las otras dos, y al revés.
 
-Peso, altura, % de grasa, fecha de nacimiento y sexo son los del perfil y los de Medidas. Se ven en una franja y se corrigen en la ventana de «Editar datos», que los guarda allí: solo lo que cambia, y las medidas con la fecha de hoy.
+Peso, altura, % de grasa, fecha de nacimiento y sexo son los del perfil y los de Medidas. El peso es el de esta semana (`get_weight`), el mismo que usa la planificación. Se ven en una franja y se corrigen en la ventana de «Editar datos», que los guarda allí: solo lo que cambia, con la fecha de hoy y dentro de unos límites para cazar errores de tecleo (`MEASURE_RANGES`).
 
-Una **pauta** es el cálculo con una fecha «desde». La vigente es la última cuya fecha ha llegado y las anteriores se quedan en el historial. No puede empezar antes de hoy y se puede borrar mientras no haya empezado.
+Las explicaciones largas (qué significa cada factor, qué es la corrección) van plegadas debajo de su fila. A la vista queda una línea con lo que hace falta para rellenar la casilla, y los avisos.
+
+Los campos son `NumberField` y no `useForm`: se recalculan unos a otros mientras se escribe.
+
+### Pautas
+
+Una **pauta** es el cálculo con una fecha «desde». La vigente es la última cuya fecha ha llegado y las anteriores se quedan en el historial. Hay una por fecha: guardar otra ese día la sustituye. Puede empezar hoy o después (se propone el lunes siguiente) y se cambia o se borra hasta el día en que empieza, incluido.
+
+El cálculo se abre con la última pauta guardada, aunque no haya empezado.
+
+### El peso y lo planificado
+
+Las cuentas están en `src/helpers/weightTracking.ts`. El peso esperado de cada semana sale de lo planificado y empieza de nuevo con cada pauta.
+
+- **Aviso**: las tres últimas semanas con peso, a más de medio kilo de lo esperado y hacia el mismo lado. Las dos primeras de la pauta son la referencia y no cuentan. Desaparece al corregir, o si ya hay guardada una pauta con otra corrección.
+- **«Comparar pesos»**: lo que ha cambiado el peso entre dos semanas de la pauta vigente frente a lo que tocaba, a 7.700 kcal por kilo. Enseña el cumplimiento que ha apuntado el cliente. Nada se aplica solo.
+- **La corrección nueva se suma a la de la pauta vigente**, porque esas semanas ya se planificaron con ella. Si se cambia la fórmula o el factor, la pantalla avisa de que hay que revisarla.
+
+Cada nutricionista puede quitar las dos cosas en Configuración (`config.defaults.compareWeight`). La casilla de la corrección sigue.
 
 ## Provisional
 
 - Las pautas se guardan en la caché de TanStack Query (`src/services/tanstack/user/energyPlans.ts`) y se pierden al recargar. Falta su tabla en la base de datos.
+- El peso esperado lo tiene que dar la base. Mientras, `src/services/tanstack/user/weightWeeks.ts` no devuelve semanas: ni aviso ni «Comparar pesos».
 - La planificación sigue usando `get_bmr`, no este cálculo.
+- La base del día de la cabecera y del historial es la que salía al guardar la pauta. La vigente tendrá que ser la de la base, con el peso de la semana.
 - Mifflin está aquí y en la base (`user_measurements_bmr`). Falta acordar si las cuatro fórmulas se calculan allí.
-- Los ids de peso, altura y % de grasa (`MEASURE_IDS`) están escritos en la web: la base solo da el del factor.
+- Los ids de las medidas (`MEASURE_IDS`, `COMPLIANCE_MEASURE_ID`), sus límites y las 7.700 kcal por kilo están escritos en la web, y tienen que salir de la base.
 
-El aviso amarillo de la pestaña lo dice y se quita cuando las dos cosas estén hechas.
+El aviso amarillo de la pestaña lo dice y se quita cuando esté hecho.

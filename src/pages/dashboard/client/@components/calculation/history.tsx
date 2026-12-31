@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
+import { energyFromBasal, type PerKgRange } from "@src/helpers/energy";
 import {
+  canDelete,
   hasStarted,
   planInForce,
   sortPlans,
@@ -21,8 +23,8 @@ import { useFormat } from "../format";
 const cellStyle = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
 
 /**
- * Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una. Las que aún no han
- * empezado se pueden borrar
+ * Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una. Se pueden borrar hasta el día en
+ * que empiezan
  */
 export const History = ({ plans }: { plans: EnergyPlan[] }) => {
   const { t } = useTranslation();
@@ -33,8 +35,10 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
 
   const remove = (plan: EnergyPlan) => {
     const message = t("data:clientPage.history.deleteConfirm", { date: format.date(plan.from) });
-    if (window.confirm(message)) deletePlan.mutate(plan.id, { onError: addMutationError });
+    if (window.confirm(message)) deletePlan.mutate(plan.from, { onError: addMutationError });
   };
+
+  const perKg = ({ min, max }: PerKgRange) => (min === null ? "–" : format.range(min, max ?? min, 1));
 
   return (
     <section className={sectionStyle} aria-labelledby="calculation-history">
@@ -53,13 +57,22 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
                     {t(`data:clientPage.history.${key}`)}
                   </th>
                 ))}
-                {(["weight", "basal", "factor", "adjustment", "base", "protein", "fat"] as const).map(
-                  (key) => (
-                    <th key={key} scope="col" className="px-3 py-1 text-right font-medium">
-                      {t(`data:clientPage.history.${key}`)}
-                    </th>
-                  ),
-                )}
+                {(
+                  [
+                    "weight",
+                    "basal",
+                    "factor",
+                    "correction",
+                    "adjustment",
+                    "base",
+                    "protein",
+                    "fat",
+                  ] as const
+                ).map((key) => (
+                  <th key={key} scope="col" className="px-3 py-1 text-right font-medium">
+                    {t(`data:clientPage.history.${key}`)}
+                  </th>
+                ))}
                 <th scope="col" className="px-3 py-1 text-left font-medium">
                   {t("data:clientPage.history.reason")}
                 </th>
@@ -68,11 +81,11 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
             </thead>
             <tbody>
               {sortPlans(plans).map((plan) => (
-                <tr key={plan.id} className="border-t border-nutrition-green/15 text-text-body">
+                <tr key={plan.from} className="border-t border-nutrition-green/15 text-text-body">
                   <td className="whitespace-nowrap px-3 py-2">
                     <span className="flex items-center gap-2">
                       {format.date(plan.from)}
-                      {plan.id === current?.id && (
+                      {plan.from === current?.from && (
                         <span className={tagStyle}>{t("data:clientPage.history.inForce")}</span>
                       )}
                       {!hasStarted(plan) && (
@@ -87,30 +100,22 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
                     {t(`data:clientPage.formula.names.${plan.formula}`)}
                   </td>
                   <td className={cellStyle}>
-                    {plan.snapshot.weightKg === null ? "–" : format.number(plan.snapshot.weightKg, 1)}
+                    {plan.weightKg === null ? "–" : format.number(plan.weightKg, 1)}
                   </td>
-                  <td className={cellStyle}>
-                    {format.number(plan.snapshot.formulaKcal + plan.basalOffset)}
-                    {plan.basalOffset !== 0 && (
-                      <span className={hintStyle}> ({format.signed(plan.basalOffset)})</span>
-                    )}
-                  </td>
+                  <td className={cellStyle}>{format.number(plan.basalKcal)}</td>
                   <td className={cellStyle}>
                     {plan.activityFactor === null ? "–" : format.number(plan.activityFactor, 2)}
                   </td>
-                  <td className={cellStyle}>{format.signed(plan.adjustment ?? 0)}</td>
+                  <td className={cellStyle}>{format.signed(plan.correctionKcal)}</td>
+                  <td className={cellStyle}>{format.signed(plan.adjustment)}</td>
                   <td className={`${cellStyle} font-semibold text-text-title`}>
-                    {format.number(plan.snapshot.baseKcal)}
+                    {format.number(energyFromBasal(plan, plan.basalKcal).baseKcal ?? 0)}
                   </td>
-                  <td className={cellStyle}>
-                    {plan.proteinPerKg === null ? "–" : format.number(plan.proteinPerKg, 2)}
-                  </td>
-                  <td className={cellStyle}>
-                    {plan.fatPerKg === null ? "–" : format.number(plan.fatPerKg, 2)}
-                  </td>
+                  <td className={cellStyle}>{perKg(plan.protein)}</td>
+                  <td className={cellStyle}>{perKg(plan.fat)}</td>
                   <td className="min-w-40 px-3 py-2">{plan.reason || "–"}</td>
                   <td className="px-1 text-right">
-                    {!hasStarted(plan) && (
+                    {canDelete(plan) && (
                       <button
                         type="button"
                         className={deleteButtonStyle}

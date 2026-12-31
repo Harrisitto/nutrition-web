@@ -8,6 +8,9 @@ import { KCAL_PER_GRAM } from "./macros";
 export const FORMULA_IDS = ["mifflin", "harrisBenedict", "tenHaaf", "cunningham"] as const;
 export type FormulaId = (typeof FORMULA_IDS)[number];
 
+/** De dónde sale el basal. «manual» es un valor escrito, por ejemplo medido, que no cambia con el peso */
+export type BasalSource = FormulaId | "manual";
+
 export const ENERGY_GOALS = ["lose", "maintain", "gain"] as const;
 export type EnergyGoal = (typeof ENERGY_GOALS)[number];
 
@@ -22,6 +25,15 @@ export type Gender = "male" | "female";
 
 /** Factor de actividad que se admite, sin contar el entreno */
 export const ACTIVITY_FACTOR_RANGE = { min: 1, max: 2.5 } as const;
+
+/** Factores que se explican en pantalla, sin contar el entreno. El último vale para 2 o más */
+export const ACTIVITY_LEVELS = [
+  { id: "resting", factor: 1.2 },
+  { id: "seated", factor: 1.4 },
+  { id: "mixed", factor: 1.6 },
+  { id: "standing", factor: 1.8 },
+  { id: "physical", factor: 2 },
+] as const;
 
 export const isActivityFactorValid = (factor: number | null): factor is number =>
   factor !== null && factor >= ACTIVITY_FACTOR_RANGE.min && factor <= ACTIVITY_FACTOR_RANGE.max;
@@ -93,45 +105,48 @@ export const ageAt = (birth: Date, today: Date): number => {
   return today.getFullYear() - birth.getFullYear() - (hadBirthday ? 0 : 1);
 };
 
+/** Objetivo en g/kg. El máximo es opcional: sin él, el objetivo es un solo número */
+export type PerKgRange = { min: number | null; max: number | null };
+
+export const isPerKgRangeValid = ({ min, max }: PerKgRange) =>
+  min !== null && (max === null || max >= min);
+
 /** Lo que decide el nutricionista. Lo demás se calcula a partir de esto y de los datos del cliente */
 export type EnergyPlanInput = {
-  formula: FormulaId;
-  /**
-   * Corrección del basal a mano, como diferencia con la fórmula (0 = el de la fórmula). Guardar la diferencia
-   * y no el valor hace que siga al peso cuando cambie
-   */
-  basalOffset: number;
+  formula: BasalSource;
+  /** Solo cuenta con la fórmula «manual» */
+  manualBasalKcal: number | null;
   activityFactor: number | null;
+  /** Lo que gasta de más o de menos frente a basal × factor. Se suma al gasto, no al basal */
+  correctionKcal: number;
   goal: EnergyGoal;
   /** null = el propuesto para el objetivo */
   adjustment: number | null;
-  proteinPerKg: number | null;
-  fatPerKg: number | null;
+  protein: PerKgRange;
+  fat: PerKgRange;
 };
 
 export type EnergyResult = {
-  formulaKcal: number | null;
   basalKcal: number | null;
-  /** Gasto sin entreno: basal × factor de actividad */
+  /** Gasto sin entreno: basal × factor de actividad + corrección */
   expenditureKcal: number | null;
   adjustmentKcal: number;
   /** Kcal del día antes de sumar el entrenamiento */
   baseKcal: number | null;
 };
 
-/** Se redondea en cada paso para que las cifras que se ven cuadren entre sí */
-export const calculateEnergy = (plan: EnergyPlanInput, body: BodyData): EnergyResult => {
-  const raw = basalKcal(plan.formula, body);
-  const formulaKcal = raw === null ? null : Math.round(raw);
-  const basal = formulaKcal === null ? null : formulaKcal + plan.basalOffset;
+/** Del basal a la base del día. Se redondea en cada paso para que las cifras que se ven cuadren entre sí */
+export const energyFromBasal = (
+  plan: Pick<EnergyPlanInput, "activityFactor" | "correctionKcal" | "goal" | "adjustment">,
+  basal: number | null,
+): EnergyResult => {
   const expenditureKcal =
     basal === null || plan.activityFactor === null
       ? null
-      : Math.round(basal * plan.activityFactor);
+      : Math.round(basal * plan.activityFactor) + plan.correctionKcal;
   const adjustmentKcal = plan.adjustment ?? SUGGESTED_ADJUSTMENT[plan.goal];
 
   return {
-    formulaKcal,
     basalKcal: basal,
     expenditureKcal,
     adjustmentKcal,
@@ -139,37 +154,58 @@ export const calculateEnergy = (plan: EnergyPlanInput, body: BodyData): EnergyRe
   };
 };
 
+export const calculateEnergy = (plan: EnergyPlanInput, body: BodyData): EnergyResult => {
+  const basal = plan.formula === "manual" ? plan.manualBasalKcal : basalKcal(plan.formula, body);
+  return energyFromBasal(plan, basal === null ? null : Math.round(basal));
+};
+
 export type MacroTarget = { grams: number; perKg: number; pct: number };
+/** Sin máximo, los dos extremos son iguales */
+export type MacroRange = { low: MacroTarget; high: MacroTarget };
 
 /**
- * Proteína y grasa objetivo, y los hidratos que quedan hasta la base. Los hidratos son un resultado, no un
- * objetivo, y pueden salir negativos si proteína y grasa pasan de la base
+ * Proteína y grasa objetivo, y los hidratos que quedan hasta la base: el mínimo de hidratos sale con el máximo de
+ * proteína y grasa, y al revés. Son un resultado, no un objetivo, y pueden salir negativos si las otras dos pasan de
+ * la base
  */
 export const macroTargets = (
-  { proteinPerKg, fatPerKg }: Pick<EnergyPlanInput, "proteinPerKg" | "fatPerKg">,
+  { protein, fat }: Pick<EnergyPlanInput, "protein" | "fat">,
   baseKcal: number | null,
   weightKg: number | null,
-): { protein: MacroTarget | null; fat: MacroTarget | null; carbs: MacroTarget | null } => {
+): { protein: MacroRange | null; fat: MacroRange | null; carbs: MacroRange | null } => {
   if (baseKcal === null || baseKcal <= 0 || weightKg === null)
     return { protein: null, fat: null, carbs: null };
 
-  const fromGrams = (grams: number, kcalPerGram: number): MacroTarget => ({
+  const target = (grams: number, kcalPerGram: number): MacroTarget => ({
     grams,
     perKg: grams / weightKg,
     pct: ((grams * kcalPerGram) / baseKcal) * 100,
   });
-
-  const protein =
-    proteinPerKg === null ? null : fromGrams(proteinPerKg * weightKg, KCAL_PER_GRAM.prot);
-  const fat = fatPerKg === null ? null : fromGrams(fatPerKg * weightKg, KCAL_PER_GRAM.fat);
-  const carbs =
-    protein === null || fat === null
+  const range = (perKg: PerKgRange, kcalPerGram: number): MacroRange | null =>
+    perKg.min === null
       ? null
-      : fromGrams(
-          (baseKcal - protein.grams * KCAL_PER_GRAM.prot - fat.grams * KCAL_PER_GRAM.fat) /
-            KCAL_PER_GRAM.hc,
-          KCAL_PER_GRAM.hc,
-        );
+      : {
+          low: target(perKg.min * weightKg, kcalPerGram),
+          high: target((perKg.max ?? perKg.min) * weightKg, kcalPerGram),
+        };
 
-  return { protein, fat, carbs };
+  const proteinRange = range(protein, KCAL_PER_GRAM.prot);
+  const fatRange = range(fat, KCAL_PER_GRAM.fat);
+  if (!proteinRange || !fatRange) return { protein: proteinRange, fat: fatRange, carbs: null };
+
+  const carbsWith = (prot: MacroTarget, fatTarget: MacroTarget) =>
+    target(
+      (baseKcal - prot.grams * KCAL_PER_GRAM.prot - fatTarget.grams * KCAL_PER_GRAM.fat) /
+        KCAL_PER_GRAM.hc,
+      KCAL_PER_GRAM.hc,
+    );
+
+  return {
+    protein: proteinRange,
+    fat: fatRange,
+    carbs: {
+      low: carbsWith(proteinRange.high, fatRange.high),
+      high: carbsWith(proteinRange.low, fatRange.low),
+    },
+  };
 };

@@ -4,10 +4,9 @@ import { useAppSelector } from "@src/store/store";
 import PageMeasures from "../measures";
 import { Calculation } from "./@components/calculation";
 import { ClientHeader } from "./@components/header";
-import { ClientRecord } from "./@components/record";
 import { tabStyle } from "./styles";
 
-const TABS = ["calculation", "measures", "record"] as const;
+const TABS = ["calculation", "measures"] as const;
 type Tab = (typeof TABS)[number];
 
 const PageClient = () => {
@@ -51,11 +50,6 @@ const PageClient = () => {
       {tab === "measures" && (
         <div role="tabpanel" id="client-panel-measures" aria-labelledby="client-tab-measures">
           <PageMeasures />
-        </div>
-      )}
-      {tab === "record" && (
-        <div role="tabpanel" id="client-panel-record" aria-labelledby="client-tab-record">
-          <ClientRecord />
         </div>
       )}
     </div>

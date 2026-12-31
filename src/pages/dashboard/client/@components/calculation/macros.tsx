@@ -1,30 +1,114 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { MacroTarget } from "@src/helpers/energy";
-import { hintStyle, sectionStyle, sectionTitleStyle } from "../../styles";
+import { isPerKgRangeValid, type MacroRange, type PerKgRange } from "@src/helpers/energy";
+import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
 import type { CalculationState } from "./hook";
 import { NumberField } from "./numberField";
 
 const cellStyle = "py-2 text-right tabular-nums";
 
-/** Proteína y grasa objetivo (opcionales) y los hidratos que quedan hasta la base */
+const Row = ({
+  label,
+  action,
+  perKg,
+  range,
+}: {
+  label: string;
+  action?: ReactNode;
+  perKg: ReactNode;
+  range: MacroRange | null;
+}) => {
+  const format = useFormat();
+  return (
+    <tr className="border-t border-nutrition-green/15">
+      <th scope="row" className="py-2 text-left text-sm font-normal text-text-body">
+        <span className="block">{label}</span>
+        {action}
+      </th>
+      <td className={cellStyle}>{perKg}</td>
+      <td className={`${cellStyle} font-semibold text-text-title`}>
+        {range ? format.range(range.low.grams, range.high.grams) : "–"}
+      </td>
+      <td className={cellStyle}>{range ? format.range(range.low.pct, range.high.pct) : "–"}</td>
+    </tr>
+  );
+};
+
+/** Un solo valor en g/kg. El máximo, para quien quiera un rango, se añade aparte */
+const TargetRow = ({
+  macro,
+  value,
+  range,
+  onChange,
+}: {
+  macro: string;
+  value: PerKgRange;
+  range: MacroRange | null;
+  onChange: (value: PerKgRange) => void;
+}) => {
+  const { t } = useTranslation();
+  // Se recuerda aparte del valor para que la casilla no desaparezca al vaciarla y escribir otro
+  const [isMaxOpen, setIsMaxOpen] = useState(value.max !== null);
+  const hasMax = isMaxOpen || value.max !== null;
+  const actionText = t(`data:clientPage.macros.${hasMax ? "removeMax" : "addMax"}`);
+
+  return (
+    <Row
+      label={macro}
+      range={range}
+      action={
+        <button
+          type="button"
+          aria-label={`${actionText}: ${macro}`}
+          onClick={() => {
+            setIsMaxOpen(!hasMax);
+            if (hasMax) onChange({ ...value, max: null });
+          }}
+          className={`${linkButtonStyle} text-left`}
+        >
+          {actionText}
+        </button>
+      }
+      perKg={
+        <span className="inline-flex items-center gap-1.5">
+          <NumberField
+            label={t(`data:clientPage.macros.${hasMax ? "min" : "target"}`, { macro })}
+            value={value.min}
+            onChange={(min) => onChange({ ...value, min })}
+            maxDecimals={1}
+            required
+            className="w-16"
+          />
+          {hasMax && (
+            <>
+              <span className="text-text-muted">{t("data:clientPage.macros.to")}</span>
+              <NumberField
+                label={t("data:clientPage.macros.max", { macro })}
+                value={value.max}
+                onChange={(max) => onChange({ ...value, max })}
+                min={value.min ?? undefined}
+                maxDecimals={1}
+                placeholder={t("data:clientPage.macros.maxPlaceholder")}
+                autoFocus={value.max === null}
+                className="w-16"
+              />
+            </>
+          )}
+        </span>
+      }
+    />
+  );
+};
+
+/** Proteína y grasa objetivo, y los hidratos que quedan hasta la base */
 export const Macros = ({ calculation }: { calculation: CalculationState }) => {
   const { t } = useTranslation();
   const format = useFormat();
   const { input, macros, update } = calculation;
 
-  const row = (label: string, target: MacroTarget | null, perKg: ReactNode) => (
-    <tr className="border-t border-nutrition-green/15">
-      <th scope="row" className="py-2 text-left text-sm font-normal text-text-body">
-        {label}
-      </th>
-      <td className={cellStyle}>{perKg}</td>
-      <td className={`${cellStyle} font-semibold text-text-title`}>
-        {target ? format.number(target.grams) : "–"}
-      </td>
-      <td className={cellStyle}>{target ? format.number(target.pct) : "–"}</td>
-    </tr>
+  const hasInvalidRange = [input.protein, input.fat].some(
+    (range) => range.min !== null && !isPerKgRangeValid(range),
   );
 
   return (
@@ -35,46 +119,47 @@ export const Macros = ({ calculation }: { calculation: CalculationState }) => {
         </h2>
         <p className={hintStyle}>{t("data:clientPage.macros.hint")}</p>
       </div>
-      <table className="w-full table-fixed text-sm">
-        <thead>
-          <tr className="text-right text-xs text-text-muted">
-            <th />
-            <th scope="col" className="w-24 font-medium">g/kg</th>
-            <th scope="col" className="w-20 font-medium">g</th>
-            <th scope="col" className="w-20 font-medium">% kcal</th>
-          </tr>
-        </thead>
-        <tbody>
-          {row(
-            t("data:clientPage.macros.protein"),
-            macros.protein,
-            <NumberField
-              label={`${t("data:clientPage.macros.protein")} (g/kg)`}
-              value={input.proteinPerKg}
-              onChange={(proteinPerKg) => update({ proteinPerKg })}
-              maxDecimals={2}
-              className="w-20"
-            />,
-          )}
-          {row(
-            t("data:clientPage.macros.fat"),
-            macros.fat,
-            <NumberField
-              label={`${t("data:clientPage.macros.fat")} (g/kg)`}
-              value={input.fatPerKg}
-              onChange={(fatPerKg) => update({ fatPerKg })}
-              maxDecimals={2}
-              className="w-20"
-            />,
-          )}
-          {row(
-            t("data:clientPage.macros.carbs"),
-            macros.carbs,
-            <span className="pr-3">{macros.carbs ? format.number(macros.carbs.perKg, 1) : "–"}</span>,
-          )}
-        </tbody>
-      </table>
-      {macros.carbs && macros.carbs.grams < 0 && (
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-right text-xs text-text-muted">
+              <td />
+              <th scope="col" className="font-medium">g/kg</th>
+              <th scope="col" className="min-w-24 pl-3 font-medium">g</th>
+              <th scope="col" className="min-w-20 pl-3 font-medium">% kcal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <TargetRow
+              macro={t("data:clientPage.macros.protein")}
+              value={input.protein}
+              range={macros.protein}
+              onChange={(protein) => update({ protein })}
+            />
+            <TargetRow
+              macro={t("data:clientPage.macros.fat")}
+              value={input.fat}
+              range={macros.fat}
+              onChange={(fat) => update({ fat })}
+            />
+            <Row
+              label={t("data:clientPage.macros.carbs")}
+              range={macros.carbs}
+              perKg={
+                macros.carbs
+                  ? format.range(macros.carbs.low.perKg, macros.carbs.high.perKg, 1)
+                  : "–"
+              }
+            />
+          </tbody>
+        </table>
+      </div>
+      {hasInvalidRange && (
+        <p className="text-sm text-red-700" role="alert">
+          {t("data:clientPage.macros.invalidRange")}
+        </p>
+      )}
+      {!hasInvalidRange && macros.carbs && macros.carbs.low.grams < 0 && (
         <p className="text-sm text-red-700" role="alert">
           {t("data:clientPage.macros.overBase")}
         </p>

@@ -144,6 +144,16 @@ export const MEASURE_IDS = {
   bodyFat: 7,
 } as const;
 
+// PROVISIONAL, por lo mismo: lo que el cliente dice que ha seguido la planificacion, del 1 al 10. No sale del calculo
+export const COMPLIANCE_MEASURE_ID = 3;
+
+// Limites para cazar errores de tecleo. PROVISIONAL: la base los comprobara tambien, porque la app guarda sola
+export const MEASURE_RANGES = {
+  weight: { min: 30, max: 250 },
+  height: { min: 100, max: 230 },
+  bodyFat: { min: 3, max: 60 },
+} as const satisfies Record<keyof typeof MEASURE_IDS, { min: number; max: number }>;
+
 /**
  * Ultimo registro, hasta hoy, de cada medida que usa el calculo de energia. `data` va por id de medida;
  * la que no tiene registros no aparece

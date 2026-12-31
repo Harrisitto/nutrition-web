@@ -656,15 +656,12 @@
     "clientPage": {
         "noClient": "Choose an athlete from the list on the left.",
         "loadError": "The athlete's data could not be loaded.",
-        "provisional": "Under test: plans are lost when the page is reloaded and the meal planning does not use this calculation yet.",
+        "provisional": "Under test: plans are lost when the page is reloaded, the meal planning does not use this calculation yet and the expected weight is not calculated yet.",
         "provisionalCurrent": "Today the planning counts {{kcal}} kcal of expenditure without training.",
+        "range": "{{low}} to {{high}}",
         "tabs": {
             "calculation": "Calculation",
-            "measures": "Measures",
-            "record": "Record"
-        },
-        "record": {
-            "pending": "Still to be designed: the athlete's history and context."
+            "measures": "Measures"
         },
         "data": {
             "title": "Athlete's data",
@@ -685,24 +682,34 @@
             "ffm": "{{kg}} kg fat-free",
             "measuredOn": "Measured on {{date}}",
             "missing": "Not recorded",
-            "edit": "Edit data"
+            "edit": "Edit data",
+            "hintWeek": "This week's average, as in the planning. Last weigh-in: {{kg}} kg, on {{date}}",
+            "weekMean": "this week's average",
+            "outOfRange": "It has to be between {{min}} and {{max}} {{unit}}"
         },
         "formula": {
             "title": "Basal formula",
             "hint": "Basal metabolic rate with each formula, without the activity factor.",
             "isAthlete": "Is a trained athlete",
+            "isAthleteHint": "Changes the recommended one",
             "recommended": "Recommended",
             "names": {
                 "mifflin": "Mifflin-St Jeor",
                 "harrisBenedict": "Harris-Benedict",
                 "tenHaaf": "Ten Haaf 2014",
-                "cunningham": "Cunningham"
+                "cunningham": "Cunningham",
+                "manual": "Manual"
             },
             "descriptions": {
                 "mifflin": "General population. Weight, height, age and sex",
                 "harrisBenedict": "1984 revision. Weight, height, age and sex",
                 "tenHaaf": "Athletes. Weight, height, age and sex",
                 "cunningham": "Fat-free mass, from weight and body fat %"
+            },
+            "manual": {
+                "empty": "Type the basal rate, for example if it has been measured",
+                "selected": "Typed by hand. It does not change with weight",
+                "since": "In the plan from {{date}}, at {{kg}} kg. It does not change with weight"
             },
             "missing": "Missing: {{data}}",
             "dataNames": {
@@ -716,14 +723,34 @@
         "energy": {
             "title": "Kcal per day, without training",
             "hint": "Training is added separately in the planning.",
-            "formula": "Formula: {{name}}",
-            "basal": "Basal used",
-            "basalHint": "Change it if they burn more or less than the formula says",
-            "overFormula": "{{kcal}} over the formula",
-            "backToFormula": "Back to the formula",
+            "basal": "Basal",
+            "basalManual": "Typed by hand",
             "factor": "Activity factor",
-            "factorRange": "From {{min}} to {{max}}",
-      "factorDefault": "not recorded: {{factor}} by default",
+            "factorRange": "From {{min}} to {{max}}, not counting training",
+            "factorDefault": "not recorded: {{factor}} by default",
+            "factorHelp": "What each factor means",
+            "levels": {
+                "resting": "In bed or sitting almost all day",
+                "seated": "Sitting work and little movement, such as an office",
+                "mixed": "Sitting work with some time standing or walking: laboratory, student",
+                "standing": "Standing or walking almost all day: shop assistant, waiter, mechanic",
+                "physical": "Hard physical work, such as construction or farming. Not for training a lot"
+            },
+            "orMore": "{{factor}} or more",
+            "correction": "Correction",
+            "correctionHint": "Optional, if they burn more or less than calculated",
+            "correctionHelp": "What the correction is",
+            "correctionAbout": {
+                "what": "It is how much more or less they burn compared with basal × factor. It is added to the expenditure: with −100, they burn 100 kcal a day less than calculated.",
+                "adjustment": "It is not the adjustment. The adjustment is the deficit or surplus you want; the correction fixes an expenditure that was miscalculated.",
+                "how": "“Compare weights” works it out from how much the weight has changed and how much it should have with what was planned. Each kilo of difference is {{kcal}} kcal, spread over the days.",
+                "example": "For example: they should have lost 1.83 kg in 56 days and have lost 0.57. They burn about 175 kcal a day less than calculated.",
+                "before": "Before using it, check that they have followed the plan: if they have eaten more than planned, the error is not in the expenditure. With few weeks, water also changes the number a lot."
+            },
+            "correctionInForce": "The one in the current plan",
+            "correctionSum": "{{previous}} from the current plan and {{added}} new",
+            "correctionUndo": "Back to {{kcal}}",
+            "correctionBasis": "The current plan uses {{formula}} × {{factor}}. With another formula or factor, review the correction.",
             "expenditure": "Expenditure without training",
             "goal": "Goal",
             "goals": {
@@ -737,23 +764,63 @@
             "base": "Daily base",
             "baseHint": "Typing it changes the adjustment"
         },
+        "weights": {
+            "alertMore": "Three weeks weighing more than expected. Now, {{kg}} kg",
+            "alertLess": "Three weeks weighing less than expected. Now, {{kg}} kg",
+            "open": "Compare weights",
+            "tooFew": "Comparing weights needs two weeks with weigh-ins in the current plan",
+            "hint": "Compares the actual change with the expected one and works out the correction. Only weeks of the current plan are listed.",
+            "from": "From the week of",
+            "to": "To the week of",
+            "option_one": "{{date}} · {{kg}} kg, {{count}} weigh-in",
+            "option_other": "{{date}} · {{kg}} kg, {{count}} weigh-ins",
+            "days": "In {{count}} days",
+            "actual": "Actual weight",
+            "expected": "Expected weight",
+            "gap": "Difference",
+            "order": "The second week has to be later than the first one.",
+            "right": "The calculation is right: no correction needed.",
+            "water": "The difference is within half a kilo and may be water. If you still want to correct it:",
+            "spendsLess": "They burn less than calculated. Correction:",
+            "spendsMore": "They burn more than calculated. Correction:",
+            "perDay": "{{kcal}} kcal per day",
+            "total": "It is added to the one in the current plan ({{previous}}): {{total}} in total.",
+            "waterEffect": "Half a kilo of water in one of the weights would change the number by about {{kcal}} kcal.",
+            "compliance_one": "Compliance they recorded: {{mean}} out of 10, from {{count}} entry.",
+            "compliance_other": "Compliance they recorded: {{mean}} out of 10 on average, from {{count}} entries.",
+            "caution": "Only valid if they have followed the plan. You can change the number afterwards.",
+            "use": "Use {{kcal}}",
+            "reason": "Correction by weight, from {{from}} to {{to}}"
+        },
         "macros": {
             "title": "Protein and fat targets",
-            "hint": "Optional, to compare with what is planned each day. Carbs are what is left up to the base.",
+            "hint": "In g per kg of body weight. Carbs are what is left up to the base.",
             "protein": "Protein",
             "fat": "Fat",
             "carbs": "Carbs",
+            "target": "{{macro}}, in g/kg",
+            "addMax": "Add maximum",
+            "removeMax": "Remove maximum",
+            "min": "{{macro}}, minimum in g/kg",
+            "max": "{{macro}}, maximum in g/kg, optional",
+            "to": "to",
+            "maxPlaceholder": "max.",
+            "invalidRange": "The maximum cannot be lower than the minimum.",
             "overBase": "Protein and fat already exceed the daily base."
         },
         "plan": {
             "none": "No saved plan",
             "inForceSince": "Plan since",
+            "next": "Next",
+            "nextValue": "{{date}}, {{kcal}} kcal",
             "saveTitle": "Save as plan",
             "saveHint": "Valid from the date you set, today or later, until the next one. Previous weeks do not change.",
             "from": "From",
             "reason": "Reason (optional)",
-            "reasonPlaceholder": "For example: no weight loss in three weeks",
-            "save": "Save plan"
+            "reasonPlaceholder": "For example: not losing weight",
+            "save": "Save plan",
+            "replaces": "There is already a plan for that day: this one replaces it.",
+            "incomplete": "To save it, check the basal, the factor (from {{min}} to {{max}}) and the protein and fat g/kg."
         },
         "history": {
             "title": "Plan history",
@@ -764,6 +831,7 @@
             "weight": "Weight (kg)",
             "basal": "Basal",
             "factor": "Factor",
+            "correction": "Correction",
             "adjustment": "Adjustment",
             "base": "Base (kcal)",
             "protein": "P (g/kg)",
@@ -771,8 +839,8 @@
             "reason": "Reason",
             "inForce": "In force",
             "scheduled": "Scheduled",
-      "delete": "Delete plan",
-      "deleteConfirm": "Delete the plan that starts on {{date}}?"
+            "delete": "Delete plan",
+            "deleteConfirm": "Delete the plan that starts on {{date}}?"
         }
     },
     "macronutrients": {

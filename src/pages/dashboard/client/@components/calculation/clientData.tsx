@@ -4,14 +4,15 @@ import { Pencil } from "lucide-react";
 import { cardStyle } from "@src/components/styles";
 import type { BodyData } from "@src/helpers/energy";
 import { MEASURE_IDS } from "@src/services/tanstack/user/measures";
-import { secondaryButtonStyle } from "../../styles";
+import { hintStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 import { EditClientData } from "./editClientData";
 import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
 
 /**
  * Datos de los que parte el cálculo, en una franja de solo lectura. Son los del perfil y los de Medidas: aquí no se
- * guarda ninguna copia. La fecha de cada uno sale al pasar el ratón y en la ventana de editar
+ * guarda ninguna copia. El peso es el de esta semana, como en la planificación. La fecha de cada uno sale al pasar el
+ * ratón y en la ventana de editar
  */
 export const ClientData = ({
   client,
@@ -26,7 +27,7 @@ export const ClientData = ({
   const format = useFormat();
   const [isEditing, setIsEditing] = useState(false);
 
-  const items: { key: string; value: string | null; title?: string }[] = [
+  const items: { key: string; value: string | null; title?: string; note?: string }[] = [
     { key: "gender", value: body.gender && t(`data:clientPage.data.genders.${body.gender}`) },
     {
       key: "age",
@@ -38,10 +39,19 @@ export const ClientData = ({
     },
     ...BODY_MEASURES.map(({ key, unit }) => {
       const measure = measures[MEASURE_IDS[key]];
+      if (!measure) return { key, value: null };
+      const isWeight = key === "weight";
+      const latest = format.number(measure.value, 1);
+      const value = isWeight ? format.number(body.weightKg ?? measure.value, 1) : latest;
+      const date = format.date(measure.date);
       return {
         key,
-        value: measure ? `${format.number(measure.value, 1)} ${unit}` : null,
-        title: measure && t("data:clientPage.data.measuredOn", { date: format.date(measure.date) }),
+        value: `${value} ${unit}`,
+        // Si no coincide con el último pesaje, se dice por qué sin tener que pasar el ratón
+        note: value === latest ? undefined : t("data:clientPage.data.weekMean"),
+        title: isWeight
+          ? t("data:clientPage.data.hintWeek", { kg: latest, date })
+          : t("data:clientPage.data.measuredOn", { date }),
       };
     }),
   ];
@@ -52,7 +62,7 @@ export const ClientData = ({
       aria-label={t("data:clientPage.data.title")}
     >
       <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        {items.map(({ key, value, title }) => (
+        {items.map(({ key, value, title, note }) => (
           <div key={key} title={title} className="flex items-baseline gap-2">
             <dt className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
               {t(`data:clientPage.data.${key}`)}
@@ -63,6 +73,7 @@ export const ClientData = ({
               }
             >
               {value ?? t("data:clientPage.data.missing")}
+              {note && <span className={`${hintStyle} font-normal`}> · {note}</span>}
             </dd>
           </div>
         ))}

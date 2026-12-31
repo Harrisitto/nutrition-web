@@ -5,16 +5,21 @@ import {
   calculateEnergy,
   macroTargets,
   recommendedFormula,
+  type BasalSource,
   type BodyData,
   type EnergyPlanInput,
-  type FormulaId,
 } from "@src/helpers/energy";
-import type { EnergyPlan } from "@src/services/tanstack/user/energyPlans";
+import {
+  hasStarted,
+  planInForce,
+  sortPlans,
+  type EnergyPlan,
+} from "@src/services/tanstack/user/energyPlans";
 import { MEASURE_IDS, type useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
 
-// Valores de partida mientras no hay pauta. Son opcionales: se pueden dejar vacíos
-const DEFAULT_PROTEIN_PER_KG = 1.5;
-const DEFAULT_FAT_PER_KG = 0.8;
+// Valores de partida (g/kg) mientras no hay pauta. El máximo se deja vacío
+const DEFAULT_PROTEIN = { min: 1.5, max: null };
+const DEFAULT_FAT = { min: 0.8, max: null };
 
 export type LatestMeasures = NonNullable<ReturnType<typeof useFetchLatestMeasures>["data"]>;
 
@@ -27,8 +32,16 @@ export const BODY_MEASURES = [
 
 export type ClientBasics = { birth_date: string | null; gender: string };
 
-export const toBodyData = (client: ClientBasics, measures: LatestMeasures): BodyData => ({
-  weightKg: measures[MEASURE_IDS.weight]?.value ?? null,
+/**
+ * `weekWeightKg` es el peso de esta semana según la base, el mismo que usa la planificación. Sin ningún registro la base
+ * da 70 kg: aquí se queda sin dato
+ */
+export const toBodyData = (
+  client: ClientBasics,
+  measures: LatestMeasures,
+  weekWeightKg: number,
+): BodyData => ({
+  weightKg: measures[MEASURE_IDS.weight] ? weekWeightKg : null,
   heightCm: measures[MEASURE_IDS.height]?.value ?? null,
   bodyFatPct: measures[MEASURE_IDS.bodyFat]?.value ?? null,
   ageYears: client.birth_date ? ageAt(new FromDate(client.birth_date), new Date()) : null,
@@ -37,53 +50,63 @@ export const toBodyData = (client: ClientBasics, measures: LatestMeasures): Body
 
 /** `formula` null = la recomendada, que puede cambiar al añadir datos */
 type FormState = Omit<EnergyPlanInput, "formula"> & {
-  formula: FormulaId | null;
+  formula: BasalSource | null;
   isAthlete: boolean;
+  reason: string;
 };
 
 const initialState = (plan: EnergyPlan | undefined, factor: number): FormState =>
   plan
     ? {
         formula: plan.formula,
-        basalOffset: plan.basalOffset,
+        manualBasalKcal: plan.manualBasalKcal,
         activityFactor: plan.activityFactor,
+        correctionKcal: plan.correctionKcal,
         goal: plan.goal,
         adjustment: plan.adjustment,
-        proteinPerKg: plan.proteinPerKg,
-        fatPerKg: plan.fatPerKg,
+        protein: plan.protein,
+        fat: plan.fat,
         isAthlete: plan.isAthlete,
+        // Una que aún no ha empezado se sigue editando; con una vigente se prepara otra
+        reason: hasStarted(plan) ? "" : plan.reason,
       }
     : {
         formula: null,
-        basalOffset: 0,
+        manualBasalKcal: null,
         activityFactor: factor,
+        correctionKcal: 0,
         goal: "maintain",
         adjustment: null,
-        proteinPerKg: DEFAULT_PROTEIN_PER_KG,
-        fatPerKg: DEFAULT_FAT_PER_KG,
-        isAthlete: false,
+        protein: DEFAULT_PROTEIN,
+        fat: DEFAULT_FAT,
+        // Lo normal es que entrene: en EZFood se planifican entrenos y carreras
+        isAthlete: true,
+        reason: "",
       };
 
-/** Estado del cálculo: parte de la pauta vigente, si la hay, y recalcula con cada cambio */
+/** Estado del cálculo: parte de la última pauta guardada, aunque no haya empezado, y recalcula con cada cambio */
 export const useCalculation = ({
   body,
   factor,
-  plan,
+  plans,
 }: {
   body: BodyData;
   /** El de partida, si no hay pauta: el registrado o el que pone la base por defecto */
   factor: number;
-  plan: EnergyPlan | undefined;
+  plans: EnergyPlan[];
 }) => {
-  const [state, setState] = useState(() => initialState(plan, factor));
+  const [state, setState] = useState(() => initialState(sortPlans(plans)[0], factor));
   const recommended = recommendedFormula(body, state.isAthlete);
+  const inForce = planInForce(plans);
 
-  const input: EnergyPlanInput & { isAthlete: boolean } = useMemo(
+  const input: EnergyPlanInput & { isAthlete: boolean; reason: string } = useMemo(
     () => ({ ...state, formula: state.formula ?? recommended }),
     [state, recommended],
   );
   const result = calculateEnergy(input, body);
   const macros = macroTargets(input, result.baseKcal, body.weightKg);
+  // La corrección se saca de las semanas de la pauta vigente, que ya llevaban la suya: la nueva se le suma
+  const previousCorrection = inForce?.correctionKcal ?? 0;
 
   const update = (changes: Partial<FormState>) =>
     setState((current) => ({ ...current, ...changes }));
@@ -94,16 +117,19 @@ export const useCalculation = ({
     result,
     macros,
     recommended,
+    inForce,
+    correction: { previous: previousCorrection, added: input.correctionKcal - previousCorrection },
     update,
-    // Otra fórmula es otro punto de partida: la corrección a mano era sobre la anterior
-    selectFormula: (formula: FormulaId) => update({ formula, basalOffset: 0 }),
-    // Corregir el basal fija la fórmula: si luego cambia la recomendada, la corrección no pasa a otra
-    setBasal: (kcal: number | null) =>
+    selectFormula: (formula: BasalSource) =>
       update({
-        formula: input.formula,
-        basalOffset:
-          kcal === null || result.formulaKcal === null ? 0 : Math.round(kcal) - result.formulaKcal,
+        formula,
+        // Al pasar a manual se parte del valor que había, para corregirlo sin teclearlo entero
+        ...(formula === "manual" && {
+          manualBasalKcal: state.manualBasalKcal ?? result.basalKcal,
+        }),
       }),
+    addCorrection: (kcal: number, reason: string) =>
+      update({ correctionKcal: previousCorrection + kcal, reason }),
     // Escribir la base es otra forma de escribir el ajuste: solo se guarda el ajuste
     setBase: (kcal: number | null) =>
       update({

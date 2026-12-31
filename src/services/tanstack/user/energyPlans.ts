@@ -9,24 +9,23 @@ import { queryClient } from "../queryClient";
  * Pautas de energía de un cliente. Cada una vale desde su fecha hasta la de la siguiente, así que cambiar el
  * cálculo no toca las semanas pasadas.
  *
- * Una pauta no puede empezar antes de hoy y solo se borra mientras no haya empezado: después es parte del
- * historial. Hoy lo cumple la pantalla; cuando haya tabla, lo comprueba también la base.
+ * Hay una por fecha: guardar otra con la misma la sustituye. No puede empezar antes de hoy y se cambia o se borra hasta
+ * el día en que empieza, incluido; después es parte del historial. Hoy lo cumple la pantalla; cuando haya tabla, lo
+ * comprueba también la base.
  *
  * PROVISIONAL: todavía no hay tabla en la base de datos. Se guardan en la caché de TanStack Query y se pierden al
  * recargar la página. Cuando exista la tabla, solo cambian el queryFn y los mutationFn de este archivo.
  */
-export type EnergyPlan = EnergyPlanInput & {
-  id: number;
-  /** "YYYY-MM-DD" */
+export type EnergyPlan = Omit<EnergyPlanInput, "adjustment"> & {
+  /** "YYYY-MM-DD". Identifica la pauta */
   from: string;
+  /** Siempre con su número: si algún día cambia el sugerido, la pauta no se mueve */
+  adjustment: number;
   reason: string;
   isAthlete: boolean;
-  /** Foto de lo que salía al guardar, para leer el historial aunque después cambie el peso */
-  snapshot: {
-    weightKg: number | null;
-    formulaKcal: number;
-    baseKcal: number;
-  };
+  /** Lo que había al guardar, para leer el historial aunque después cambie el peso */
+  weightKg: number | null;
+  basalKcal: number;
 };
 
 export const useFetchEnergyPlans = () => {
@@ -42,16 +41,16 @@ export const useFetchEnergyPlans = () => {
   });
 };
 
-export const useInsertEnergyPlan = () => {
+export const useSaveEnergyPlan = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
 
   return useMutation({
-    mutationFn: async (plan: Omit<EnergyPlan, "id">) => {
+    mutationFn: async (plan: EnergyPlan) => {
       if (!userId) throw new Error("No authenticated user found");
-      queryClient.setQueryData<EnergyPlan[]>(
-        queryKeys({ userId }).user.energyPlans,
-        (plans = []) => [...plans, { ...plan, id: Date.now() }],
-      );
+      queryClient.setQueryData<EnergyPlan[]>(queryKeys({ userId }).user.energyPlans, (plans = []) => [
+        ...plans.filter(({ from }) => from !== plan.from),
+        plan,
+      ]);
     },
   });
 };
@@ -60,21 +59,31 @@ export const useDeleteEnergyPlan = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
 
   return useMutation({
-    mutationFn: async (id: EnergyPlan["id"]) => {
+    mutationFn: async (from: EnergyPlan["from"]) => {
       if (!userId) throw new Error("No authenticated user found");
       queryClient.setQueryData<EnergyPlan[]>(queryKeys({ userId }).user.energyPlans, (plans = []) =>
-        plans.filter((plan) => plan.id !== id),
+        plans.filter((plan) => plan.from !== from),
       );
     },
   });
 };
 
-export const hasStarted = (plan: EnergyPlan, date = new FromDate().save()) => plan.from <= date;
+const today = () => new FromDate().save();
 
-/** De más reciente a más antigua; con la misma fecha, primero la última guardada */
+export const hasStarted = (plan: EnergyPlan) => plan.from <= today();
+
+/** Hasta el día en que empieza, incluido */
+export const canDelete = (plan: EnergyPlan) => plan.from >= today();
+
+/** De más reciente a más antigua */
 export const sortPlans = (plans: EnergyPlan[]) =>
-  [...plans].sort((a, b) => b.from.localeCompare(a.from) || b.id - a.id);
+  [...plans].sort((a, b) => b.from.localeCompare(a.from));
 
-/** La pauta que vale en `date` (por defecto, hoy) */
-export const planInForce = (plans: EnergyPlan[], date = new FromDate().save()) =>
-  sortPlans(plans).find((plan) => hasStarted(plan, date));
+/** La pauta que vale hoy */
+export const planInForce = (plans: EnergyPlan[]) => sortPlans(plans).find(hasStarted);
+
+/** La próxima que va a empezar */
+export const nextPlan = (plans: EnergyPlan[]) =>
+  sortPlans(plans)
+    .filter((plan) => !hasStarted(plan))
+    .at(-1);

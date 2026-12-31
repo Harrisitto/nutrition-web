@@ -92,7 +92,7 @@
     },
     "tableDefaults": {
         "title": "Defaults",
-        "description": "How the planning table pickers open and whether the Shift hint is shown.",
+        "description": "How the planning table pickers open, the Shift hint and the weight comparison.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Own recipes when choosing a recipe",
@@ -101,6 +101,10 @@
             "showShiftHint": {
                 "label": "“⇧ More info” hint",
                 "description": "The hint that follows the cell and the one in the amounts card. Without it, the cell’s keys still appear while holding Shift."
+            },
+            "compareWeight": {
+                "label": "Compare weight with the planning",
+                "description": "In the athlete screen: the expected weight, the alert when the actual one drifts away and “Compare weights”. Without it, the correction can still be typed by hand."
             }
         }
     },

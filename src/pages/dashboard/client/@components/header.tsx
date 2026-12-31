@@ -1,30 +1,56 @@
 import { useTranslation } from "react-i18next";
-import { planInForce, useFetchEnergyPlans } from "@src/services/tanstack/user/energyPlans";
+import { energyFromBasal, type PerKgRange } from "@src/helpers/energy";
+import {
+  nextPlan,
+  planInForce,
+  useFetchEnergyPlans,
+  type EnergyPlan,
+} from "@src/services/tanstack/user/energyPlans";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { hintStyle } from "../styles";
 import { useFormat } from "./format";
 
-/** Nombre del cliente y su pauta vigente, a la vista en las tres pestañas */
+/** Nombre del cliente, su pauta vigente y la siguiente si ya está guardada, a la vista en todas las pestañas */
 export const ClientHeader = () => {
   const { t } = useTranslation();
   const format = useFormat();
   const client = useFetchSingleUser().data;
-  const plan = planInForce(useFetchEnergyPlans().data ?? []);
+  const plans = useFetchEnergyPlans().data ?? [];
+  const plan = planInForce(plans);
+  const next = nextPlan(plans);
 
-  const perKg = (value: number | null) =>
-    value === null ? "–" : `${format.number(value, 2)} g/kg`;
+  const perKg = ({ min, max }: PerKgRange) =>
+    min === null ? "–" : `${format.range(min, max ?? min, 1)} g/kg`;
+  const baseKcal = (of: EnergyPlan) => format.number(energyFromBasal(of, of.basalKcal).baseKcal ?? 0);
+
+  const items = [
+    ...(plan
+      ? [
+          [t("data:clientPage.plan.inForceSince"), format.date(plan.from)],
+          [t("data:clientPage.energy.base"), `${baseKcal(plan)} kcal`],
+          [t("data:clientPage.macros.protein"), perKg(plan.protein)],
+          [t("data:clientPage.macros.fat"), perKg(plan.fat)],
+        ]
+      : []),
+    ...(next
+      ? [
+          [
+            t("data:clientPage.plan.next"),
+            t("data:clientPage.plan.nextValue", {
+              date: format.date(next.from),
+              kcal: baseKcal(next),
+            }),
+          ],
+        ]
+      : []),
+  ];
 
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
       <h1 className="text-2xl font-bold text-text-title">{client?.name}</h1>
-      {plan ? (
+      {items.length > 0 ? (
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {[
-            [t("data:clientPage.plan.inForceSince"), format.date(plan.from)],
-            [t("data:clientPage.energy.base"), `${format.number(plan.snapshot.baseKcal)} kcal`],
-            [t("data:clientPage.macros.protein"), perKg(plan.proteinPerKg)],
-            [t("data:clientPage.macros.fat"), perKg(plan.fatPerKg)],
-          ].map(([label, value]) => (
+          {items.map(([label, value]) => (
             <div key={label}>
               <dt className={hintStyle}>{label}</dt>
               <dd className="font-semibold text-text-title">{value}</dd>

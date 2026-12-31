@@ -136,6 +136,8 @@ export const queryKeys = ({
     measuresLatest: ["user", "measuresBase", userId, "latest"],
     // Pautas de energia del cliente (pestaña Calculo)
     energyPlans: ["user", "energyPlans", userId],
+    // Peso medio y esperado de cada semana
+    weightWeeks: ["user", "weightWeeks", userId],
     // Fuera de measuresBase: las mutaciones de mediciones insertan en todas sus listas
     measuresSearch: (search: string) => ["user", "measuresSearch", userId, language, search],
     appointments: {

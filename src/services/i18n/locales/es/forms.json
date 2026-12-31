@@ -92,7 +92,7 @@
     },
     "tableDefaults": {
         "title": "Valores por defecto",
-        "description": "Cómo se abren los selectores de la tabla de planificación y si sale el aviso de Mayús.",
+        "description": "Cómo se abren los selectores de la tabla de planificación, el aviso de Mayús y la comparación del peso.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Recetas propias al elegir receta",
@@ -101,6 +101,10 @@
             "showShiftHint": {
                 "label": "Aviso «⇧ Más info»",
                 "description": "El aviso que sigue a la celda y el de la ficha de cantidades. Sin él, las teclas de la celda salen igual al mantener pulsada Mayús."
+            },
+            "compareWeight": {
+                "label": "Comparar el peso con lo planificado",
+                "description": "En la pantalla del deportista: el peso esperado, el aviso si el real se aleja y «Comparar pesos». Sin esta opción, la corrección se puede seguir escribiendo a mano."
             }
         }
     },

@@ -5,9 +5,13 @@ import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setDefaults } from "@src/store/slices/config/store";
 import type { DefaultsState } from "@src/store/slices/config/store";
 
-const OPTIONS: (keyof DefaultsState)[] = ["displayDefaultNutritionistRecipes", "showShiftHint"];
+const OPTIONS: (keyof DefaultsState)[] = [
+  "displayDefaultNutritionistRecipes",
+  "showShiftHint",
+  "compareWeight",
+];
 
-// Opciones de la tabla de planificación (config.defaults): cómo se abren los selectores y si sale el aviso de Mayús
+// Opciones sueltas (config.defaults): los selectores de la tabla, el aviso de Mayús y la comparación del peso
 const DefaultsForm = () => {
   const { t } = useTranslation("forms");
   const dispatch = useAppDispatch();

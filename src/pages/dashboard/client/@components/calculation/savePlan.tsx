@@ -2,48 +2,59 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
-import { isActivityFactorValid } from "@src/helpers/energy";
-import { useInsertEnergyPlan } from "@src/services/tanstack/user/energyPlans";
+import { ACTIVITY_FACTOR_RANGE, isActivityFactorValid, isPerKgRangeValid } from "@src/helpers/energy";
+import {
+  nextPlan,
+  useSaveEnergyPlan,
+  type EnergyPlan,
+} from "@src/services/tanstack/user/energyPlans";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { hintStyle, inputStyle, sectionStyle, sectionTitleStyle } from "../../styles";
+import { useFormat } from "../format";
 import type { CalculationState } from "./hook";
 
-/** Guarda el cálculo como pauta nueva: las anteriores se quedan en el historial con sus fechas */
-export const SavePlan = ({ calculation }: { calculation: CalculationState }) => {
+/** Guarda el cálculo como pauta: las anteriores se quedan en el historial con sus fechas */
+export const SavePlan = ({
+  calculation,
+  plans,
+}: {
+  calculation: CalculationState;
+  plans: EnergyPlan[];
+}) => {
   const { t } = useTranslation();
-  const insertPlan = useInsertEnergyPlan();
+  const format = useFormat();
+  const savePlan = useSaveEnergyPlan();
   const { addFormSubmitSucess, addMutationError } = useNotification();
   const today = new FromDate().save();
-  const [from, setFrom] = useState(today);
-  const [reason, setReason] = useState("");
+  // El lunes siguiente, porque el peso se compara por semanas; si ya hay una guardada para más adelante, la suya
+  const [from, setFrom] = useState(
+    () => nextPlan(plans)?.from ?? new FromDate().thisMonday().incrementDay(7).save(),
+  );
 
-  const { input, result, body } = calculation;
-  const { formulaKcal, baseKcal } = result;
-  const canSave =
-    formulaKcal !== null &&
+  const { input, result, body, update } = calculation;
+  const { basalKcal, baseKcal } = result;
+  const isComplete =
+    basalKcal !== null &&
     baseKcal !== null &&
     baseKcal > 0 &&
     isActivityFactorValid(input.activityFactor) &&
-    from >= today;
+    isPerKgRangeValid(input.protein) &&
+    isPerKgRangeValid(input.fat);
+  const isReplacing = plans.some((plan) => plan.from === from);
 
   const save = () => {
-    if (!canSave) return;
-    insertPlan.mutate(
+    if (!isComplete || from < today) return;
+    savePlan.mutate(
       {
         ...input,
-        // El ajuste se guarda con su número: si algún día cambia el sugerido, esta pauta no se mueve
+        manualBasalKcal: input.formula === "manual" ? input.manualBasalKcal : null,
         adjustment: result.adjustmentKcal,
         from,
-        reason: reason.trim(),
-        snapshot: { weightKg: body.weightKg, formulaKcal, baseKcal },
+        reason: input.reason.trim(),
+        weightKg: body.weightKg,
+        basalKcal,
       },
-      {
-        onSuccess: () => {
-          addFormSubmitSucess();
-          setReason("");
-        },
-        onError: addMutationError,
-      },
+      { onSuccess: () => addFormSubmitSucess(), onError: addMutationError },
     );
   };
 
@@ -77,16 +88,30 @@ export const SavePlan = ({ calculation }: { calculation: CalculationState }) => 
           {t("data:clientPage.plan.reason")}
           <input
             type="text"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
+            value={input.reason}
+            onChange={(event) => update({ reason: event.target.value })}
             placeholder={t("data:clientPage.plan.reasonPlaceholder")}
             className={inputStyle}
           />
         </label>
-        <button type="submit" disabled={!canSave || insertPlan.isPending} className={primaryButtonStyle}>
+        <button
+          type="submit"
+          disabled={!isComplete || savePlan.isPending}
+          className={primaryButtonStyle}
+        >
           {t("data:clientPage.plan.save")}
         </button>
       </form>
+      {!isComplete ? (
+        <p className="text-xs text-amber-800">
+          {t("data:clientPage.plan.incomplete", {
+            min: format.number(ACTIVITY_FACTOR_RANGE.min, 1),
+            max: format.number(ACTIVITY_FACTOR_RANGE.max, 1),
+          })}
+        </p>
+      ) : (
+        isReplacing && <p className={hintStyle}>{t("data:clientPage.plan.replaces")}</p>
+      )}
     </section>
   );
 };
