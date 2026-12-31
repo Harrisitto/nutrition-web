@@ -85,6 +85,15 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Media de lo planificado cada semana (Historial del deportista), bajo macrosBase por lo mismo
+    plannedWeeks: (start: string, end: string) => [
+      "user",
+      "macros",
+      userId,
+      "weeks",
+      start,
+      end,
+    ],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
     mealRecipePreviewAllUsers: ["user", "mealRecipePreview"],
     mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [

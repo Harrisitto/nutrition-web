@@ -3,17 +3,14 @@ import { AnimationLoading } from "@src/components/global/Animations";
 import FromDate from "@src/helpers/dates";
 import { useFetchEnergyPlans, type EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import {
-  useFetchBmr,
   useFetchBmrBreakdown,
   useFetchUserWeightForDateRange,
 } from "@src/services/tanstack/user/info";
 import { useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
-import { useFormat } from "../format";
 import { ClientData } from "./clientData";
 import { Energy } from "./energy";
 import { Formulas } from "./formulas";
-import { History } from "./history";
 import { toBodyData, useCalculation, type ClientBasics, type LatestMeasures } from "./hook";
 import { Macros } from "./macros";
 import { SavePlan } from "./savePlan";
@@ -23,7 +20,7 @@ const thisWeek = () => {
   return { startDate: today.thisMonday(), endDate: today.thisSunday() };
 };
 
-/** Cálculo de las kcal sin entreno del cliente, con su pauta y el historial de cambios */
+/** Cálculo de las kcal sin entreno del cliente, que se guarda como pauta */
 export const Calculation = () => {
   const { t } = useTranslation();
   const clientQuery = useFetchSingleUser();
@@ -85,7 +82,6 @@ const CalculationForm = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <ProvisionalNotice />
       <ClientData client={client} measures={measures} body={calculation.body} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Formulas calculation={calculation} />
@@ -96,22 +92,6 @@ const CalculationForm = ({
         <Macros calculation={calculation} />
         <SavePlan calculation={calculation} plans={plans} />
       </div>
-      <History plans={plans} />
     </div>
-  );
-};
-
-/** PROVISIONAL, mientras la pauta no se guarde en la base de datos ni la use la planificación */
-const ProvisionalNotice = () => {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const current = useFetchBmr(thisWeek()).data;
-
-  return (
-    <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-      {t("data:clientPage.provisional")}
-      {current != null &&
-        ` ${t("data:clientPage.provisionalCurrent", { kcal: format.number(current) })}`}
-    </p>
   );
 };

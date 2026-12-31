@@ -1,4 +1,5 @@
 import FromDate from "./dates";
+import { weekStarts, weeklyTrend } from "./period";
 
 /**
  * El peso real de un cliente frente al que tocaba con lo planificado. Funciones puras: el peso esperado de cada semana
@@ -80,5 +81,59 @@ export const compareWeeks = (from: ComparableWeek, to: ComparableWeek): WeightCo
     // «|| 0» para no enseñar un cero negativo
     correctionKcal: Math.round(perDay(expectedKg - actualKg) / 5) * 5 || 0,
     waterKcal: Math.round(perDay(WATER_KG)),
+  };
+};
+
+export type WeeklyWeight = Pick<WeightWeek, "weekStart" | "weighIns"> & { weightKg: number };
+
+/** Media de cada semana con pesajes, de la más antigua a la más reciente */
+export const weeklyWeights = (weighIns: { date: string; value: number }[]): WeeklyWeight[] => {
+  const byWeek = new Map<string, number[]>();
+  weighIns.forEach(({ date, value }) => {
+    const monday = new FromDate(date).thisMonday().save();
+    byWeek.set(monday, [...(byWeek.get(monday) ?? []), Number(value)]);
+  });
+  return [...byWeek]
+    .map(([weekStart, kg]) => ({
+      weekStart,
+      weightKg: kg.reduce((sum, value) => sum + value, 0) / kg.length,
+      weighIns: kg.length,
+    }))
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+};
+
+export type WeightSummary = {
+  /** Semanas que empiezan en el periodo, con peso o sin él */
+  weeks: number;
+  weeksWithWeight: number;
+  firstKg: number | null;
+  lastKg: number | null;
+  /** Kg por semana, por la recta que mejor se ajusta a todas: no depende solo de la primera y la última */
+  perWeekKg: number | null;
+};
+
+/**
+ * Cómo ha ido el peso desde `from` (incluido) hasta `until` (sin incluir). La semana en la que cae `from`, si no es
+ * lunes, mezcla dos pautas y se queda en la anterior
+ */
+export const summarizeWeights = (
+  weights: WeeklyWeight[],
+  from: string,
+  until: string,
+): WeightSummary => {
+  const isIn = (weekStart: string) => weekStart >= from && weekStart < until;
+  const inPeriod = weights.filter(({ weekStart }) => isIn(weekStart));
+  const start = new FromDate(from);
+  const end = new FromDate(until).incrementDay(-1);
+
+  return {
+    weeks: weekStarts({ start, end }).filter(isIn).length,
+    weeksWithWeight: inPeriod.length,
+    firstKg: inPeriod[0]?.weightKg ?? null,
+    lastKg: inPeriod.at(-1)?.weightKg ?? null,
+    perWeekKg: weeklyTrend(
+      inPeriod.map(({ weekStart, weightKg }): [string, number] => [weekStart, weightKg]),
+      { start, end },
+    ),
   };
 };

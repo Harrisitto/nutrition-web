@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import { parseAmount } from "@src/helpers/food";
-import { inputStyle } from "../../styles";
-import { useFormat } from "../format";
+import { inputStyle } from "../styles";
+import { useFormat } from "./format";
 
 /** Lo escrito: null si está vacío y undefined si no vale. Solo con `signed` admite el 0 y el signo ("-300") */
 const parse = (text: string, signed: boolean): number | null | undefined => {

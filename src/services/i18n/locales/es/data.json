@@ -811,6 +811,7 @@
             "overBase": "La proteína y la grasa ya pasan de la base del día."
         },
         "plan": {
+            "label": "{{goal}}, {{kcal}} kcal",
             "none": "Sin pauta guardada",
             "inForceSince": "Pauta desde",
             "next": "Siguiente",
@@ -824,8 +825,74 @@
             "replaces": "Ya hay una pauta para ese día: esta la sustituye.",
             "incomplete": "Para guardarla, revisa el basal, el factor (de {{min}} a {{max}}) y los g/kg de proteína y grasa."
         },
+        "period": {
+            "months": "{{count}} meses",
+            "invalid": "Elige dos años como mucho, con el inicio antes del fin.",
+            "week": "Semana del {{date}}"
+        },
+        "measures": {
+            "register": "Registrar medidas",
+            "weight": {
+                "title": "Peso",
+                "hint": "Media de cada semana. Las líneas verticales marcan los cambios de pauta.",
+                "expectedHint": "El esperado sale de lo planificado y empieza de nuevo con cada pauta.",
+                "empty": "No hay pesos en estas fechas.",
+                "legend": {
+                    "actual": "Real, media de la semana",
+                    "expected": "Esperado con lo planificado"
+                },
+                "expectedEnd": "{{kg}} esperado",
+                "plan": "Pauta",
+                "noPlan": "Sin pauta",
+                "since": "desde el {{date}}",
+                "first": "Primera semana",
+                "last": "Última semana",
+                "change": "Diferencia",
+                "rate": "Ritmo medio",
+                "perWeek": "{{kg}} kg por semana",
+                "weeks": "Semanas con peso",
+                "weeksOf": "{{count}} de {{total}}"
+            },
+            "others": {
+                "title": "Composición, perímetros y sensaciones",
+                "hint": "Una gráfica por medida, cada una con su escala. Se enseñan las que marques.",
+                "choose": "Medidas que se enseñan",
+                "all": "Todas",
+                "none": "Ninguna",
+                "empty": "No hay ninguna medida marcada.",
+                "noRecords": "Sin registros en estas fechas."
+            },
+            "records": {
+                "title": "Registros",
+                "hint": "Lo que hay apuntado cada día, también desde la app.",
+                "empty": "No hay registros en estas fechas.",
+                "edit": "Editar las medidas del {{date}}"
+            },
+            "form": {
+                "date": "Fecha",
+                "hint": "Rellena solo las que tengas. Si vacías una ya apuntada, se borra.",
+                "willDelete": "Se borrará al guardar",
+                "willReplace": "Sustituye a {{value}}, ya apuntado ese día"
+            }
+        },
         "history": {
-            "title": "Historial de pautas",
+            "open": "Historial",
+            "close": "Cerrar historial",
+            "weeks": {
+                "title": "Lo pautado cada semana",
+                "hint": "Media diaria en g/kg de los días planificados, con el intra incluido.",
+                "open": "Ver semana a semana",
+                "empty": "No hay ningún día planificado en estas fechas.",
+                "week": "Semana del",
+                "days": "Días planificados",
+                "daysOf": "{{count}} de 7",
+                "hc": "Hidratos (g/kg)",
+                "prot": "Proteína (g/kg)",
+                "fat": "Grasa (g/kg)",
+                "weight": "Peso (kg)",
+                "weighIns": "Pesajes"
+            },
+            "title": "Cambios de pauta",
             "empty": "Todavía no hay ninguna.",
             "from": "Desde",
             "goal": "Objetivo",

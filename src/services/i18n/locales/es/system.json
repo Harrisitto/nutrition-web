@@ -102,8 +102,7 @@
             "presetKcal": "Gráfico circular de las kcal por comida",
             "presetMacros": "Gráfico de barras de los macronutrientes del preset",
             "trainingHc": "Gráfico de barras de los hidratos de carbono por hora de entrenamiento",
-            "kcalHistory": "Gráfico circular del origen de las kcal",
-            "measures": "Gráfico de líneas de la evolución de las medidas"
+            "kcalHistory": "Gráfico circular del origen de las kcal"
         }
     }
 }

@@ -7,15 +7,13 @@ import ModalShell from "@src/components/global/ModalShell";
 import {
   MEASURE_IDS,
   MEASURE_RANGES,
-  useInsertUserMeasure,
-  useUpdateUserMeasure,
+  useSaveMeasures,
 } from "@src/services/tanstack/user/measures";
 import { useUpdateClientBasics } from "@src/services/tanstack/user/profile";
-import { useNotification } from "@src/store/slices/notification/hook";
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
-import { NumberField } from "./numberField";
+import { NumberField } from "../numberField";
 
 const Row = ({
   label,
@@ -61,10 +59,8 @@ export const EditClientData = ({
 }) => {
   const { t } = useTranslation();
   const format = useFormat();
-  const insertMeasure = useInsertUserMeasure();
-  const updateMeasure = useUpdateUserMeasure();
+  const saveMeasures = useSaveMeasures();
   const updateBasics = useUpdateClientBasics();
-  const { addMutationError } = useNotification();
   const [isSaving, setIsSaving] = useState(false);
   const [birthDate, setBirthDate] = useState(client.birth_date ?? "");
   const [gender, setGender] = useState<Gender | "">(body.gender ?? "");
@@ -96,25 +92,26 @@ export const EditClientData = ({
       ...(birthDate && birthDate !== client.birth_date && { birth_date: birthDate }),
       ...(gender && gender !== body.gender && { gender }),
     };
-    const changes: Promise<unknown>[] = BODY_MEASURES.flatMap(({ key }) => {
+    const changes = BODY_MEASURES.flatMap(({ key }) => {
       const value = values[key];
       const measureId = MEASURE_IDS[key];
       const latest = measures[measureId];
       if (value === null || value === latest?.value) return [];
-      return (latest?.date === today ? updateMeasure : insertMeasure)
-        .mutateAsync({ measure_id: measureId, value, date: today })
-        .catch((error) => {
-          addMutationError(error);
-          throw error;
-        });
+      return { measureId, value, exists: latest?.date === today };
     });
-    if (Object.keys(basics).length > 0) changes.push(updateBasics.mutateAsync(basics));
 
     setIsSaving(true);
-    const results = await Promise.allSettled(changes);
+    const [areMeasuresSaved, areBasicsSaved] = await Promise.all([
+      saveMeasures(today, changes),
+      Object.keys(basics).length === 0 ||
+        updateBasics.mutateAsync(basics).then(
+          () => true,
+          () => false,
+        ),
+    ]);
     setIsSaving(false);
     // Si algo falla, la ventana sigue abierta con lo escrito. Al reintentar solo se envía lo que falta
-    if (results.every(({ status }) => status === "fulfilled")) onClose();
+    if (areMeasuresSaved && areBasicsSaved) onClose();
   };
 
   const measureHint = (key: keyof typeof MEASURE_IDS) => {

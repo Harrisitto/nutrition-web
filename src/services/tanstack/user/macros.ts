@@ -7,21 +7,20 @@ import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
 
 /**
- * Balance energético y macros de cada día entre dos fechas (ambas incluidas), calculados
+ * Balance energético y macros de cada día entre dos fechas ("YYYY-MM-DD", ambas incluidas), calculados
  * en la base de datos a partir de comidas (+ ingredientes extra), entrenamiento, carreras,
- * BMR y peso. Por defecto, la semana del día seleccionado.
+ * BMR y peso
  */
-export const useFetchMacrosForDateRange = ({
-  startDate,
-  endDate,
+export const dayMacrosOptions = ({
+  userId,
+  start,
+  end,
 }: {
-  startDate?: FromDate;
-  endDate?: FromDate;
-} = {}) => {
-  const userId = useAppSelector((state) => state.config.selectedUserId);
-  const { start, end } = useWeekRange(startDate, endDate);
-
-  return useQuery({
+  userId: string | null;
+  start: string;
+  end: string;
+}) =>
+  queryOptions({
     queryKey: queryKeys({ userId }).user.macros(start, end),
     queryFn: async () => {
       if (!userId) throw new Error("User ID is required to calculate macros");
@@ -34,6 +33,19 @@ export const useFetchMacrosForDateRange = ({
     },
     enabled: !!userId,
   });
+
+/** Macros de cada día (dayMacrosOptions). Por defecto, la semana del día seleccionado */
+export const useFetchMacrosForDateRange = ({
+  startDate,
+  endDate,
+}: {
+  startDate?: FromDate;
+  endDate?: FromDate;
+} = {}) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const { start, end } = useWeekRange(startDate, endDate);
+
+  return useQuery(dayMacrosOptions({ userId, start, end }));
 };
 
 // user_planning_meals_macros rechaza rangos de más de 60 días (22023 date_range_too_long)

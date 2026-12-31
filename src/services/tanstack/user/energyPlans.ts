@@ -79,8 +79,29 @@ export const canDelete = (plan: EnergyPlan) => plan.from >= today();
 export const sortPlans = (plans: EnergyPlan[]) =>
   [...plans].sort((a, b) => b.from.localeCompare(a.from));
 
+/** La pauta que vale un día ("YYYY-MM-DD") */
+export const planAt = (plans: EnergyPlan[], date: string) =>
+  sortPlans(plans).find(({ from }) => from <= date);
+
 /** La pauta que vale hoy */
-export const planInForce = (plans: EnergyPlan[]) => sortPlans(plans).find(hasStarted);
+export const planInForce = (plans: EnergyPlan[]) => planAt(plans, today());
+
+/** Las que valen algún día entre las dos fechas, incluidas, de la más antigua a la más reciente */
+export const plansBetween = (plans: EnergyPlan[], start: string, end: string) => {
+  const first = planAt(plans, start)?.from ?? start;
+  return sortPlans(plans)
+    .filter(({ from }) => from >= first && from <= end)
+    .reverse();
+};
+
+/** Hasta cuándo vale, sin incluir ese día: el inicio de la siguiente, o mañana si sigue vigente */
+export const planUntil = (plans: EnergyPlan[], plan: EnergyPlan) => {
+  const tomorrow = new FromDate().incrementDay(1).save();
+  const next = sortPlans(plans)
+    .filter(({ from }) => from > plan.from)
+    .at(-1);
+  return next && next.from < tomorrow ? next.from : tomorrow;
+};
 
 /** La próxima que va a empezar */
 export const nextPlan = (plans: EnergyPlan[]) =>

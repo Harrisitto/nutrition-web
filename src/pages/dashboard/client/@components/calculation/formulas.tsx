@@ -5,7 +5,7 @@ import { basalKcal, FORMULA_IDS, missingData } from "@src/helpers/energy";
 import { hintStyle, sectionStyle, sectionTitleStyle, tagStyle } from "../../styles";
 import { useFormat } from "../format";
 import type { CalculationState } from "./hook";
-import { NumberField } from "./numberField";
+import { NumberField } from "../numberField";
 
 const Option = ({
   name,

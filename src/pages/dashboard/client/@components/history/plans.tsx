@@ -26,7 +26,7 @@ const cellStyle = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
  * Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una. Se pueden borrar hasta el día en
  * que empiezan
  */
-export const History = ({ plans }: { plans: EnergyPlan[] }) => {
+export const Plans = ({ plans }: { plans: EnergyPlan[] }) => {
   const { t } = useTranslation();
   const format = useFormat();
   const current = planInForce(plans);
@@ -41,8 +41,8 @@ export const History = ({ plans }: { plans: EnergyPlan[] }) => {
   const perKg = ({ min, max }: PerKgRange) => (min === null ? "–" : format.range(min, max ?? min, 1));
 
   return (
-    <section className={sectionStyle} aria-labelledby="calculation-history">
-      <h2 id="calculation-history" className={sectionTitleStyle}>
+    <section className={sectionStyle} aria-labelledby="history-plans">
+      <h2 id="history-plans" className={sectionTitleStyle}>
         {t("data:clientPage.history.title")}
       </h2>
       {plans.length === 0 ? (

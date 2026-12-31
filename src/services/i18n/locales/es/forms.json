@@ -54,34 +54,6 @@
             "submit": "Guardar preajuste"
         }
     },
-    "measures": {
-        "title": "Medidas",
-        "description": "Crea y gestiona los datos de tus clientes.",
-        "fields": {
-            "newMeasure": "Nueva medida",
-            "selectMeasure": "Seleccionar medida",
-            "date": "Fecha",
-            "submit": "Guardar medida",
-            "dateRangeStart": "Fecha de inicio",
-            "dateRangeEnd": "Fecha de fin",
-            "gender": {
-                "male": "Masculino",
-                "female": "Femenino"
-            }
-        },
-        "management": {
-            "displayedMeasuresTitle": "Medidas mostradas",
-            "hideAll": "Ocultar todo",
-            "showAll": "Mostrar todo",
-            "visibleMeasuresTitle": "Medidas visibles",
-            "visibleMeasuresDescription": "Elimina un tipo de medida del rango de fechas seleccionado.",
-            "noVisibleMeasuresInRange": "No hay medidas visibles en este rango.",
-            "delete": "Eliminar",
-            "noVisibleMeasuresSelected": "No hay medidas visibles seleccionadas.",
-            "noDataInFocusRange": "No hay datos en el rango de enfoque seleccionado.",
-            "measureFallback": "Medida {{id}}"
-        }
-    },
     "dashboardOptions": {
         "title": "Opciones del panel de control",
         "description": "Gestiona las opciones de tu panel de control.",

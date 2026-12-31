@@ -27,3 +27,11 @@ export const tabStyle = (active: boolean) =>
       ? "border-nutrition-green text-nutrition-green"
       : "border-transparent text-text-muted hover:text-text-title"
   }`;
+
+/** Botón redondeado que se queda marcado */
+export const chipStyle = (active: boolean) =>
+  `rounded-full border px-3 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nutrition-green/50 ${
+    active
+      ? "border-nutrition-green bg-nutrition-green text-white"
+      : "border-nutrition-green/30 bg-white text-nutrition-green hover:bg-white-green/60"
+  }`;

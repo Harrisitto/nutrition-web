@@ -13,7 +13,7 @@ import { useFormat } from "../format";
 import { useWeightTracking } from "../weightTracking";
 import { CompareWeights } from "./compareWeights";
 import type { CalculationState } from "./hook";
-import { NumberField } from "./numberField";
+import { NumberField } from "../numberField";
 
 const Row = ({
   label,

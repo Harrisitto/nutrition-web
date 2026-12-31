@@ -4,7 +4,7 @@ import { isPerKgRangeValid, type MacroRange, type PerKgRange } from "@src/helper
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
 import type { CalculationState } from "./hook";
-import { NumberField } from "./numberField";
+import { NumberField } from "../numberField";
 
 const cellStyle = "py-2 text-right tabular-nums";
 

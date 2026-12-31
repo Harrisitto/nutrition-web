@@ -809,6 +809,7 @@
             "overBase": "Protein and fat already exceed the daily base."
         },
         "plan": {
+            "label": "{{goal}}, {{kcal}} kcal",
             "none": "No saved plan",
             "inForceSince": "Plan since",
             "next": "Next",
@@ -822,8 +823,74 @@
             "replaces": "There is already a plan for that day: this one replaces it.",
             "incomplete": "To save it, check the basal, the factor (from {{min}} to {{max}}) and the protein and fat g/kg."
         },
+        "period": {
+            "months": "{{count}} months",
+            "invalid": "Choose two years at most, with the start before the end.",
+            "week": "Week of {{date}}"
+        },
+        "measures": {
+            "register": "Record measurements",
+            "weight": {
+                "title": "Weight",
+                "hint": "Mean of each week. The vertical lines mark the plan changes.",
+                "expectedHint": "The expected weight comes from what was planned and starts again with each plan.",
+                "empty": "There are no weights in these dates.",
+                "legend": {
+                    "actual": "Actual, weekly mean",
+                    "expected": "Expected with what was planned"
+                },
+                "expectedEnd": "{{kg}} expected",
+                "plan": "Plan",
+                "noPlan": "No plan",
+                "since": "since {{date}}",
+                "first": "First week",
+                "last": "Last week",
+                "change": "Difference",
+                "rate": "Mean pace",
+                "perWeek": "{{kg}} kg per week",
+                "weeks": "Weeks with weight",
+                "weeksOf": "{{count}} of {{total}}"
+            },
+            "others": {
+                "title": "Composition, girths and how they feel",
+                "hint": "One chart per measurement, each with its own scale. The ones you tick are shown.",
+                "choose": "Measurements shown",
+                "all": "All",
+                "none": "None",
+                "empty": "No measurement is ticked.",
+                "noRecords": "No records in these dates."
+            },
+            "records": {
+                "title": "Records",
+                "hint": "What has been recorded each day, also from the app.",
+                "empty": "There are no records in these dates.",
+                "edit": "Edit the measurements of {{date}}"
+            },
+            "form": {
+                "date": "Date",
+                "hint": "Fill in only the ones you have. If you empty one already recorded, it is deleted.",
+                "willDelete": "It will be deleted when you save",
+                "willReplace": "Replaces {{value}}, already recorded that day"
+            }
+        },
         "history": {
-            "title": "Plan history",
+            "open": "History",
+            "close": "Close history",
+            "weeks": {
+                "title": "What was planned each week",
+                "hint": "Daily mean in g/kg of the planned days, including intra-workout.",
+                "open": "See week by week",
+                "empty": "There are no planned days in these dates.",
+                "week": "Week of",
+                "days": "Planned days",
+                "daysOf": "{{count}} of 7",
+                "hc": "Carbs (g/kg)",
+                "prot": "Protein (g/kg)",
+                "fat": "Fat (g/kg)",
+                "weight": "Weight (kg)",
+                "weighIns": "Weigh-ins"
+            },
+            "title": "Plan changes",
             "empty": "There are none yet.",
             "from": "From",
             "goal": "Goal",

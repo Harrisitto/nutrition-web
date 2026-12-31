@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
+import { fetchAllPages } from "@src/services/supabase/fetchAllPages";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { ViewInsert, ViewRow } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
+import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
 import FromDate from "@src/helpers/dates";
 import { invalidateMacros } from "./macros";
@@ -106,9 +108,12 @@ export const useFetchAllMeasures = () => {
 export const useFetchUserMeasuresForDateRange = ({
   startDate,
   endDate,
+  keepPrevious = false,
 }: {
   startDate: FromDate;
   endDate: FromDate;
+  /** Mientras llegan otras fechas del mismo cliente, sigue dando las de antes (isPlaceholderData) */
+  keepPrevious?: boolean;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const start = startDate.save();
@@ -121,18 +126,22 @@ export const useFetchUserMeasuresForDateRange = ({
     queryFn: async () => {
       if (!userId) return [];
 
-      const { data, error } = await supabase
-        .from("user_measurements")
-        .select(USER_MEASURE_COLS)
-        .eq("client_id", userId)
-        .gte("date", start)
-        .lte("date", end)
-        .order("date");
-
-      if (error) throw error;
-      return data;
+      // En un año con pesajes diarios se pasa de las 1000 filas
+      return fetchAllPages((from, to) =>
+        supabase
+          .from("user_measurements")
+          .select(USER_MEASURE_COLS)
+          .eq("client_id", userId)
+          .gte("date", start)
+          .lte("date", end)
+          .order("date")
+          .order("measure_id")
+          .range(from, to),
+      );
     },
     enabled: !!userId,
+    placeholderData: (previous, query) =>
+      keepPrevious && query?.queryKey[2] === userId ? previous : undefined,
   });
 };
 
@@ -327,4 +336,40 @@ export const useDeleteMeasures = () => {
       invalidateMeasures(userId);
     },
   });
+};
+
+export type MeasureChange = {
+  measureId: number;
+  /** null: se borra el registro */
+  value: number | null;
+  /** Ya hay un registro ese día: se corrige en vez de añadir otro */
+  exists: boolean;
+};
+
+/**
+ * Guarda varias medidas de un mismo día: añade, corrige o borra cada una. Da true si han entrado todas; de las que
+ * fallan, avisa
+ */
+export const useSaveMeasures = () => {
+  const insertMeasure = useInsertUserMeasure();
+  const updateMeasure = useUpdateUserMeasure();
+  const deleteMeasure = useDeleteMeasures();
+  const { addMutationError } = useNotification();
+
+  return async (date: string, changes: MeasureChange[]) => {
+    const results = await Promise.allSettled(
+      changes.map(({ measureId, value, exists }): Promise<unknown> => {
+        if (value === null) return deleteMeasure.mutateAsync({ measureId, date });
+        return (exists ? updateMeasure : insertMeasure).mutateAsync({
+          measure_id: measureId,
+          value,
+          date,
+        });
+      }),
+    );
+    results.forEach((result) => {
+      if (result.status === "rejected") addMutationError(result.reason);
+    });
+    return results.every(({ status }) => status === "fulfilled");
+  };
 };

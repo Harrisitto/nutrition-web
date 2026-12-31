@@ -3,9 +3,11 @@
 Lo que se sabe del cliente seleccionado y no cambia de un día a otro, en dos pestañas (`index.tsx`). Se abre con el botón «Deportista» de la planificación, en la ruta que antes era solo de medidas.
 
 - **Cálculo** (`@components/calculation`): kcal del día sin entreno, con proteína y grasa objetivo.
-- **Medidas**: la página de `../measures`, sin cambios.
+- **Medidas** (`@components/measures`): lo medido, con la única gráfica del peso.
 
-La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en las dos pestañas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
+El **Historial** (`@components/history`) enseña lo que se ha pautado. Se abre con un botón de la cabecera, encima de la pestaña en la que se estaba.
+
+La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en todas las vistas. El cálculo sigue montado al cambiar de pestaña para no perder lo que aún no se ha guardado, y empieza de nuevo al cambiar de cliente.
 
 ## Cálculo
 
@@ -42,6 +44,22 @@ Las cuentas están en `src/helpers/weightTracking.ts`. El peso esperado de cada 
 
 Cada nutricionista puede quitar las dos cosas en Configuración (`config.defaults.compareWeight`). La casilla de la corrección sigue.
 
+## Medidas
+
+- **Peso**: la media de cada semana, una línea en cada cambio de pauta y, a trazos, el peso esperado, que empieza de nuevo con cada pauta. Debajo, cómo ha ido con cada una. Ese resumen cuenta todas las semanas de la pauta aunque la gráfica enseñe solo una parte. El ritmo es la pendiente de la recta que mejor se ajusta, como en el historial de las consultas.
+- **La semana es de la pauta que valía su lunes.** Si una empieza a mitad de semana, esos días se quedan en la anterior.
+- **Las demás medidas**: una gráfica por medida, cada una con su escala. De partida, las que tienen dos registros o más en esas fechas. La lista sale del catálogo (`catalog_measurements`): una medida nueva aparece sola.
+- **Registros**: lo apuntado cada día, también desde la app. El lápiz abre la misma ventana que «Registrar medidas», con ese día.
+- **«Registrar medidas»**: todas las medidas de un día a la vez. La base solo admite una de cada por día, así que si ya existe se corrige, y si se vacía se borra. La ventana avisa antes de las dos cosas. Si falla alguna, sigue abierta y al reintentar solo se envía lo que falta (`useSaveMeasures`, que también usa «Editar datos»).
+
+## Historial
+
+- **Lo pautado cada semana**: media diaria en g/kg de hidratos, proteína y grasa, contando solo los días planificados y con el intra incluido. Plegada, la tabla semana a semana, con los días planificados y el peso.
+- **Día planificado**: el que tiene desayuno, comida y cena. El de una carrera, desayuno y cena.
+- **Cambios de pauta**: las guardadas, con lo que salía al guardarlas.
+
+Las fechas son las mismas en Medidas y en el Historial (`periodState.ts`): 3, 6 o 12 meses, o a mano hasta dos años. Las dos vistas usan la misma gráfica (`timelineChart.tsx`).
+
 ## Provisional
 
 - Las pautas se guardan en la caché de TanStack Query (`src/services/tanstack/user/energyPlans.ts`) y se pierden al recargar. Falta su tabla en la base de datos.
@@ -49,6 +67,7 @@ Cada nutricionista puede quitar las dos cosas en Configuración (`config.default
 - La planificación sigue usando `get_bmr`, no este cálculo.
 - La base del día de la cabecera y del historial es la que salía al guardar la pauta. La vigente tendrá que ser la de la base, con el peso de la semana.
 - Mifflin está aquí y en la base (`user_measurements_bmr`). Falta acordar si las cuatro fórmulas se calculan allí.
+- Lo pautado cada semana se calcula en la web y se pide semana a semana (`src/services/tanstack/user/plannedWeeks.ts`), porque la base usa un solo peso para todo el rango. Los ids de desayuno, comida y cena están escritos ahí. La base tiene que dar las semanas hechas.
 - Los ids de las medidas (`MEASURE_IDS`, `COMPLIANCE_MEASURE_ID`), sus límites y las 7.700 kcal por kilo están escritos en la web, y tienen que salir de la base.
 
-El aviso amarillo de la pestaña lo dice y se quita cuando esté hecho.
+El aviso amarillo lo dice y se quita cuando esté hecho.
