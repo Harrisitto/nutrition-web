@@ -22,10 +22,10 @@ const TABLE_NAME = "user_planning_meals" as const;
  * catálogo, catalog_recipes, o propia del cliente o de su nutricionista, user_recipes) y
  * `withRecipe` deja una sola, `recipe`, con el nombre ya traducido (null: comida libre).
  * kcal, carbs, protein y fat son las macros pautadas (null: sin pauta) y `type`, el tipo que más se acerca a
- * ellas: lo busca la base de datos en cada lectura y es null si ninguno está cerca.
+ * ellas, con las suyas: lo busca la base de datos en cada lectura y es null si ninguno está cerca.
  */
 const selectFromMeal = (languageCode: ReturnType<typeof useLanguageCode>) => {
-  return `date, meal_id, recipe_id, is_fixed_recipe, recipe_comment, kcal, carbs, protein, fat, type: meal_type(id, name: name->>${languageCode}), recipe_rows: user_planning_meal_ingredients(recipe_id, catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode}))` as const;
+  return `date, meal_id, recipe_id, is_fixed_recipe, recipe_comment, kcal, carbs, protein, fat, type: meal_type(id, name: name->>${languageCode}, kcal, hc, prot, fat), recipe_rows: user_planning_meal_ingredients(recipe_id, catalog_recipe: catalog_recipes(name: name->>${languageCode}), own_recipe: user_recipes(name: name->>${languageCode}))` as const;
 };
 
 type RecipeRow = {

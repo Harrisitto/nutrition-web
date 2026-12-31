@@ -1,3 +1,4 @@
+import type { PlannedDay } from "@src/pages/dashboard/preset/components/form/hook";
 import type { Preset } from "@src/services/tanstack/user/preset";
 import type { TableActions } from "../../../context/actions";
 import type { CellView } from "../../../context/state";
@@ -11,10 +12,8 @@ export const PRESET_VIEWS = {
 
 /** Lo que un preajuste guarda de un día */
 export interface PresetDay {
-  /** El tipo de cada comida planificada */
-  meals: { meal_id: number; type_id: number }[];
-  /** Nombres de las comidas sin tipo: un preajuste no las puede guardar */
-  untypedMeals: string[];
+  /** Las comidas planificadas. Se guarda su tipo, el más parecido a lo pautado; sin tipo (null) se quedan fuera */
+  meals: PlannedDay["meals"];
   comment: string;
   trainingHc: number[];
 }
@@ -50,7 +49,8 @@ export class PresetCell extends Cell {
   /** Hay algo que un preajuste pueda guardar */
   private get canCreatePreset() {
     const { planned } = this;
-    return !!planned && (planned.meals.length > 0 || !!planned.comment || planned.trainingHc.some((hc) => hc > 0));
+    if (!planned) return false;
+    return planned.meals.some(({ type }) => type) || !!planned.comment || planned.trainingHc.some((hc) => hc > 0);
   }
 
   override get options(): CellOption[] {
@@ -72,7 +72,8 @@ export class PresetCell extends Cell {
   /** Guarda el día como preajuste, del cliente o de todos; false si falla */
   createPreset({ name, isForAll }: { name: string; isForAll: boolean }, actions: TableActions) {
     if (!this.planned) return Promise.resolve(false);
-    const { meals, comment, trainingHc } = this.planned;
+    const { comment, trainingHc } = this.planned;
+    const meals = this.planned.meals.flatMap(({ meal_id, type }) => (type ? [{ meal_id, type_id: type.id }] : []));
     return actions.createPreset({ isForAll, preset: { name, comment, meals, training_hc: trainingHc } });
   }
 

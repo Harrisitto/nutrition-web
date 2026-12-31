@@ -37,8 +37,6 @@ const useTableRows = () => {
   const { t } = useTranslation();
   const planingQuery = useFetchPlanning();
   const mealsQuery = useFetchMeals();
-  // También las ocultas en la configuración: un preajuste guarda todas las comidas del día
-  const allMeals = useFetchMeals({ onlyVisible: false }).data;
   const userMeals = useFetchPlaningMealsForDate();
   const mealMacros = useFetchMealMacrosForDateRange();
   const { data: weekIngredients } = useFetchMealIngredientsForDate();
@@ -119,7 +117,7 @@ const useTableRows = () => {
   const createPresetRow = useMemo(() => {
     const days = new Map<string, PresetDay>();
     const dayOf = (date: string) => {
-      const day = days.get(date) ?? { meals: [], untypedMeals: [], comment: "", trainingHc: [] };
+      const day = days.get(date) ?? { meals: [], comment: "", trainingHc: [] };
       days.set(date, day);
       return day;
     };
@@ -130,15 +128,12 @@ const useTableRows = () => {
         day.comment = comment ?? "";
         day.trainingHc = (training_hc ?? []).map((hc) => hc ?? 0);
       });
-      userMeals.data.forEach(({ date, meal_id, type }) => {
-        if (!date) return;
-        const day = dayOf(date);
-        if (type) day.meals.push({ meal_id, type_id: type.id });
-        else day.untypedMeals.push(allMeals?.find((meal) => meal.id === meal_id)?.name ?? "-");
+      userMeals.data.forEach((meal) => {
+        if (meal.date) dayOf(meal.date).meals.push(meal);
       });
     }
     return new PresetRow({ label: t("data:dashboardTable.navigation.presets"), days });
-  }, [planingQuery.data, userMeals.data, allMeals, t]);
+  }, [planingQuery.data, userMeals.data, t]);
 
   const createAutoGenerateRow = useMemo(() => {
     return new AutoGenerateRow({

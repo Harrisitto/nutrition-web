@@ -100,7 +100,7 @@
             "created": "Preset “{{name}}” saved",
             "createTitle": "Save the day as a preset",
             "createHelp": "Saves the type of each meal, the comment and the training carbs. Recipes and amounts are not saved.",
-            "untypedMeals": "Without a type, left out: {{meals}}"
+            "noType": "no type is close to what that day has. It is left out of the preset."
         },
         "amountsCard": {
             "open": "Edit amounts",
