@@ -1620,6 +1620,23 @@
             "manageTemplates": "Manage diets",
             "noDiet": "This client has no diet. Pick one to copy its recipes to them."
         },
+        "week": {
+            "button": "Create one with this week's recipes",
+            "title": "Create diet from the week",
+            "name": "Week of {{date}}",
+            "assign": "Assign it to {{name}}",
+            "count_one": "{{count}} recipe goes in, without days or amounts.",
+            "count_other": "{{count}} recipes go in, without days or amounts. One repeated in the same meal goes in once.",
+            "clientHelp": "Only this client will have it. The planning does not change.",
+            "allHelp": "The recipes go in the template, and anyone you assign it to will have them. The planning does not change.",
+            "clientRecipes": "Some recipes belong to this client and the others cannot see them: the diet can only be for this client.",
+            "replaces": "It replaces their diet “{{diet}}”, which stays in your list.",
+            "losesExtras": "They go in with their recipe, but without their added foods:",
+            "leftOut": "They do not go in, because they have no recipe or you cannot see it:",
+            "empty": "There are no recipes to save in this week.",
+            "created_one": "Diet “{{diet}}” created with {{count}} recipe",
+            "created_other": "Diet “{{diet}}” created with {{count}} recipes"
+        },
         "errors": {
             "duplicate": "That recipe is already in that meal"
         }

@@ -1622,6 +1622,23 @@
             "manageTemplates": "Gestionar dietas",
             "noDiet": "Este cliente no tiene dieta. Elige una para copiarle sus recetas."
         },
+        "week": {
+            "button": "Crear una con las recetas de esta semana",
+            "title": "Crear dieta con la semana",
+            "name": "Semana del {{date}}",
+            "assign": "Asignársela a {{name}}",
+            "count_one": "Entra {{count}} receta, sin días ni cantidades.",
+            "count_other": "Entran {{count}} recetas, sin días ni cantidades. La que se repite en la misma comida entra una vez.",
+            "clientHelp": "Solo la tendrá este cliente. La planificación no cambia.",
+            "allHelp": "Las recetas van en la plantilla y las tendrá cualquiera a quien se la asignes. La planificación no cambia.",
+            "clientRecipes": "Hay recetas que son de este cliente y los demás no las ven: la dieta solo puede ser para él.",
+            "replaces": "Sustituye a su dieta «{{diet}}», que sigue en tu lista.",
+            "losesExtras": "Entran con su receta, pero sin sus alimentos añadidos:",
+            "leftOut": "No entran, porque no tienen receta o no puedes verla:",
+            "empty": "En esta semana no hay ninguna receta que guardar.",
+            "created_one": "Dieta «{{diet}}» creada con {{count}} receta",
+            "created_other": "Dieta «{{diet}}» creada con {{count}} recetas"
+        },
         "errors": {
             "duplicate": "Esa receta ya está en esa comida"
         }

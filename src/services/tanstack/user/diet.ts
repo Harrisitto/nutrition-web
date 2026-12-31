@@ -15,6 +15,11 @@ const invalidateAssignedDiet = (clientId: string, nutritionistId: string | undef
   invalidateDietDependentSelectors(clientId);
 };
 
+const updateClientDiet = async (clientId: string, dietId: number | null) => {
+  const { error } = await supabase.from("nutri_clients").update({ diet_id: dietId }).eq("id", clientId);
+  if (error) throw error;
+};
+
 /**
  * Asigna una dieta al cliente (nutri_clients.diet_id; null = quitarla). Al asignarla, la base de datos copia
  * las recetas de la plantilla al cliente si aun no tiene filas de esa dieta. 23514 si la dieta no es del
@@ -27,10 +32,7 @@ export const useAssignClientDiet = ({ mutationKey }: { mutationKey?: MutationKey
 
   return useMutation({
     mutationKey,
-    mutationFn: async ({ clientId, dietId }: { clientId: string; dietId: number | null }) => {
-      const { error } = await supabase.from("nutri_clients").update({ diet_id: dietId }).eq("id", clientId);
-      if (error) throw error;
-    },
+    mutationFn: ({ clientId, dietId }: { clientId: string; dietId: number | null }) => updateClientDiet(clientId, dietId),
     onSuccess: (_data, { clientId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.single });
       invalidateAssignedDiet(clientId, nutritionistId);
@@ -76,6 +78,63 @@ export const useCreateClientDiet = () => {
       // Acaba con la dieta del cliente ya releída: hasta entonces, añadir otra comida abriría la ventana de crear otra
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.single }),
+        queryClient.invalidateQueries({ queryKey: queryKeys({ userId: nutritionistId }).data.diets }),
+      ]);
+    },
+    onError: addMutationError,
+  });
+};
+
+/** Una receta en una comida, sin día */
+export type DietMealRecipe = { meal_id: number; recipe_id: number };
+
+/**
+ * Crea una dieta con varias recetas y, con `isAssigned`, se la asigna al cliente. `isForAll`: van en la plantilla, que la
+ * base de datos copia a quien se le asigne; si no, solo en las filas del cliente. Son varias peticiones: si falla una
+ * después de crear la dieta, se borra para no dejarla a medias, y el cliente se queda con la que tenía
+ */
+export const useCreateDietFromRecipes = ({ mutationKey }: { mutationKey?: MutationKey } = {}) => {
+  const nutritionistId = useGetAuthSession().data?.userId;
+  const { addMutationError } = useNotification();
+
+  return useMutation({
+    mutationKey,
+    mutationFn: async ({
+      clientId,
+      name,
+      recipes,
+      isForAll,
+      isAssigned,
+    }: {
+      clientId: string;
+      name: string;
+      recipes: DietMealRecipe[];
+      isForAll: boolean;
+      isAssigned: boolean;
+    }) => {
+      const { data: diet, error } = await supabase
+        .from("nutri_diets")
+        .insert({ name, recipes: isForAll ? recipes : [] })
+        .select("id")
+        .single();
+      if (error) throw error;
+      try {
+        if (!isForAll) {
+          const { error: rowsError } = await supabase
+            .from("nutri_diet_recipes")
+            .insert(recipes.map((recipe) => ({ ...recipe, diet_id: diet.id, client_id: clientId })));
+          if (rowsError) throw rowsError;
+        }
+        if (isAssigned) await updateClientDiet(clientId, diet.id);
+      } catch (cause) {
+        await supabase.from("nutri_diets").delete().eq("id", diet.id);
+        throw cause;
+      }
+    },
+    onSuccess: (_data, { clientId, isAssigned }) => {
+      if (isAssigned) invalidateAssignedDiet(clientId, nutritionistId);
+      return Promise.all([
+        isAssigned && queryClient.invalidateQueries({ queryKey: queryKeys({ userId: clientId }).user.single }),
         queryClient.invalidateQueries({ queryKey: queryKeys({ userId: nutritionistId }).data.diets }),
       ]);
     },

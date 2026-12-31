@@ -11,7 +11,7 @@ la barra en la fila "Generar"). Salvo la semana, las notas, la temática y la di
 | Filas visibles (izquierda, junto al anterior) | Panel ([@components/rowsMenu.tsx](@components/rowsMenu.tsx)) con un botón por cada comida (verde oscuro) y cada fila fija de la tabla (verde claro), tachado si está oculta, en zonas separadas por una línea, «Mostrar todas» y un enlace a Configuración → Teclado, donde además se ordenan las comidas | 2 | `showMealsInTable`, `showRowsInTable` (se guardan) |
 | Notas (izquierda) | Ventana ([@components/notesButton.tsx](@components/notesButton.tsx)) con el formulario de nota nueva y, debajo, las 3 últimas del cliente, con o sin consulta, y un botón para verlas todas. El botón dice cuántas hay y cuántas tareas quedan pendientes | 3 | `useFetchClientNotes` (datos del cliente) |
 | Temática (izquierda) | Ventana ([@components/assignThemeDialog.tsx](@components/assignThemeDialog.tsx)) para asignar una temática al cliente desde una fecha | 4 | `useAssignAppointmentTheme` (datos del cliente) |
-| Dieta (izquierda) | Ventana ([@components/assignDietDialog.tsx](@components/assignDietDialog.tsx)) para asignar una de las dietas al cliente o quitársela | 5 | `useAssignClientDiet` (datos del cliente) |
+| Dieta (izquierda) | Ventana ([@components/assignDietDialog.tsx](@components/assignDietDialog.tsx)) para asignar una de las dietas al cliente o quitársela, y un botón para crear una con las recetas de la semana ([@components/weekDietDialog.tsx](@components/weekDietDialog.tsx)) | 5 | `useAssignClientDiet`, `useCreateDietFromRecipes` (datos del cliente) |
 | Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | 8 y 9 | `autoAdjustMeals` (se guarda) |
 
 - Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el panel),
@@ -23,6 +23,13 @@ la barra en la fila "Generar"). Salvo la semana, las notas, la temática y la di
 - Temática y dieta se eligen en la misma lista que el tipo de una comida (`SelectEditor`), con buscador, flechas y Enter,
   y la elegida lleva una marca. Elegir una dieta la asigna; elegir una temática pasa a la fecha, donde se lee cuál es, y ahí Enter
   o el botón la asignan. Las dos ventanas se cierran al asignar.
+- La dieta de la semana guarda las recetas de cada comida, sin días ni cantidades: la que se repite en la misma comida entra
+  una vez. La ventana dice, con su día, qué comidas pierden sus alimentos añadidos y cuáles no entran (sin receta, o con una
+  que el nutricionista no puede ver). Cuentan también las comidas ocultas en la tabla.
+  - «Todos los clientes»: las recetas van en la plantilla y una casilla, marcada de inicio, decide si se le asigna al
+    cliente. No se puede elegir si alguna receta es del cliente, porque los demás no la ven.
+  - «Solo este cliente»: se le asigna siempre, porque sin plantilla la dieta no serviría para nadie más.
+  - Se guarda en varias peticiones. Si falla una, se borra la dieta y el cliente se queda con la que tenía.
 - Lo que se teclea en las tres no llega a la tabla ([@components/dialogButton.tsx](@components/dialogButton.tsx)).
   Tampoco se cierran mientras guardan, salvo sin conexión. Al cerrarlas se pierde lo que no se haya guardado.
 - Cada botón enseña su tecla ([shared/shortcutKey.tsx](../shared/shortcutKey.tsx)).

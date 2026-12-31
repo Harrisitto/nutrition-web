@@ -59,4 +59,7 @@ Desde una comida de la tabla, la tecla `addToDiet` ("d") añade su receta a la d
 receta en la plantilla y «Solo este cliente», solo en su copia. Crear la dieta, asignarla y ponerle la receta es una
 sola llamada (`useCreateClientDiet`, RPC `nutri_diets_create_for_client`): todo o nada.
 
+Desde la botonera de la planificación, la ventana de la tecla 5 crea una con las recetas de la semana
+(`useCreateDietFromRecipes`, ver [toolbar/README.md](../planing/@components/toolbar/README.md)).
+
 Si el cliente seleccionado ha retirado su consentimiento de datos de salud (`is_health_data_hidden`), la lista de plantillas sigue disponible, pero la búsqueda de recetas no puntúa con él (la RPC fallaría con 42501) y se queda sin cliente de referencia.

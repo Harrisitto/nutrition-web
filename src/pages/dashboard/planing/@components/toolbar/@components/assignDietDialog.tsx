@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CalendarPlus } from "lucide-react";
+import { primaryButtonStyle } from "@src/components/styles";
 import { dialogSaveKey } from "@src/services/tanstack/queryClient";
 import { useFetchDiets } from "@src/services/tanstack/data/diets";
 import { useAssignClientDiet } from "@src/services/tanstack/user/diet";
@@ -6,16 +9,21 @@ import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { useNotification } from "@src/store/slices/notification/hook";
 import SelectEditor from "@src/pages/dashboard/planing/@components/table/@components/inputs/default/selectInput";
 import ChosenOption from "./chosenOption";
+import WeekDietDialog from "./weekDietDialog";
 
 type DietOption = { id: number | null; name: string };
 
-/** Asigna al cliente la dieta que se elige en la lista, o se la quita con «Sin dieta» */
+/**
+ * Asigna al cliente la dieta que se elige en la lista, o se la quita con «Sin dieta». El botón de debajo crea una con las
+ * recetas de la semana
+ */
 const AssignDietDialog = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
   const { data: client, isError: isClientError } = useFetchSingleUser();
   const { data: diets, isError: isDietsError } = useFetchDiets();
   const { mutate: assignDiet, isPending } = useAssignClientDiet({ mutationKey: dialogSaveKey });
   const { addFormSubmitSucess } = useNotification();
+  const [isCreating, setIsCreating] = useState(false);
 
   const isLoaded = !!client && !!diets;
   const options: DietOption[] =
@@ -44,6 +52,8 @@ const AssignDietDialog = ({ onClose }: { onClose: () => void }) => {
     );
   };
 
+  if (isCreating) return <WeekDietDialog onClose={onClose} />;
+
   return (
     <SelectEditor<DietOption>
       // La lista solo mira la dieta actual al montarse: otra vez cuando ya se sabe
@@ -60,7 +70,21 @@ const AssignDietDialog = ({ onClose }: { onClose: () => void }) => {
       showActions={false}
       emptyText={t(isLoaded ? "data:diets.client.noDiets" : loadingText)}
       listFooter={
-        options.length > 0 && <p className="text-xs text-text-muted">{t("data:diets.client.assignHelp")}</p>
+        <>
+          {options.length > 0 && <p className="text-xs text-text-muted">{t("data:diets.client.assignHelp")}</p>}
+          <div
+            // En el botón, Enter es pulsarlo: que no llegue a la lista, que asignaría la dieta resaltada
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.stopPropagation();
+            }}
+            className="border-t border-nutrition-green/20 pt-3"
+          >
+            <button type="button" disabled={isPending} onClick={() => setIsCreating(true)} className={primaryButtonStyle}>
+              <CalendarPlus size={16} />
+              {t("data:diets.week.button")}
+            </button>
+          </div>
+        </>
       }
     />
   );

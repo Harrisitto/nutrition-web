@@ -11,8 +11,10 @@ const NameScopeEditor = ({
   title,
   initialName = "",
   labels,
+  options,
   help,
   isAllDisabled = false,
+  isSaveDisabled = false,
   onSave,
   onClose,
 }: {
@@ -21,10 +23,14 @@ const NameScopeEditor = ({
   initialName?: string;
   /** Textos de la elección, si no son «Para quién», «Solo este cliente» y «Todos los clientes» */
   labels?: { scope: string; client: string; all: string };
+  /** Más campos, debajo de la elección */
+  options?: (isForAll: boolean) => ReactNode;
   /** Como función, según la opción elegida */
   help: ReactNode | ((isForAll: boolean) => ReactNode);
   /** No se puede elegir para todos */
   isAllDisabled?: boolean;
+  /** Todavía no hay nada que guardar */
+  isSaveDisabled?: boolean;
   /** false si falla: la ventana sigue abierta para reintentar */
   onSave: (value: { name: string; isForAll: boolean }) => Promise<boolean>;
   onClose: () => void;
@@ -36,7 +42,7 @@ const NameScopeEditor = ({
   const [isForAll, setIsForAll] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // «Para todos» puede dejar de valer cuando ya está elegido: no se guarda hasta elegir otra vez
-  const canSave = !!name.trim() && !isSaving && !(isForAll && isAllDisabled);
+  const canSave = !!name.trim() && !isSaving && !isSaveDisabled && !(isForAll && isAllDisabled);
 
   const save = async () => {
     if (!canSave) return;
@@ -93,6 +99,7 @@ const NameScopeEditor = ({
             </label>
           ))}
         </fieldset>
+        {options && <fieldset disabled={isSaving}>{options(isForAll)}</fieldset>}
         <div className="space-y-1 text-xs text-text-muted">
           {typeof help === "function" ? help(isForAll) : help}
         </div>
