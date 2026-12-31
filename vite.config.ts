@@ -38,6 +38,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-dom/client'],
+          // Aparte para que el navegador lo conserve entre publicaciones
+          supabase: ['@supabase/supabase-js'],
         },
       },
     },

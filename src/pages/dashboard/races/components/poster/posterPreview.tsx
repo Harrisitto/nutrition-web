@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Download, Loader, X } from "lucide-react";
 import { primaryButtonStyle } from "@src/components/styles";
 import { downloadBlob } from "@src/helpers/images";
@@ -10,6 +10,7 @@ import { secondaryButtonStyle } from "../formStyles";
 import { RacePoster } from "./racePoster";
 import { renderPosterPng } from "./posterImage";
 import { useRacePosterData } from "./posterData";
+import { posterI18nQuery } from "./posterI18n";
 import { posterLayout } from "./layout";
 import { POSTER_WIDTH } from "./constants";
 
@@ -37,12 +38,13 @@ export const PosterPreview = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
   const { addFormSubmitError } = useNotification();
   const { data, isReady } = useRacePosterData();
+  const { data: i18n, isError: i18nFailed } = useQuery(posterI18nQuery(data.language));
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { ref: frameRef, width } = useElementWidth();
   const scale = width / POSTER_WIDTH;
   const posterHeight = useMemo(() => posterLayout(data).height, [data]);
   // Al redimensionar solo cambia la escala: el póster (con Recharts) no se vuelve a pintar
-  const poster = useMemo(() => <RacePoster data={data} />, [data]);
+  const poster = useMemo(() => i18n && <RacePoster data={data} i18n={i18n} />, [data, i18n]);
 
   const download = useMutation({
     mutationFn: async () => downloadBlob(await renderPosterPng(data), raceImageFileName(data)),
@@ -88,6 +90,13 @@ export const PosterPreview = ({ onClose }: { onClose: () => void }) => {
             </button>
           </div>
         </header>
+
+        {/* Aquí y no en una notificación: quedaría tapada por el dialog modal */}
+        {i18nFailed && (
+          <p role="alert" className="text-sm text-red-700">
+            {t("system:messages.error")}
+          </p>
+        )}
 
         <div
           ref={frameRef}

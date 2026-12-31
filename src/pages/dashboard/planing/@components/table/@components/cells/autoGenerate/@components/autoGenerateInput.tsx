@@ -60,23 +60,23 @@ const AutoGenerateEditor = ({ cell, onClose }: CellEditorProps<AutoGenerateCell>
     try {
       const result = await cell.generate(Array.from(selectedIds), actions);
 
-      const missingIds = new Set(result.missingIds);
-      const missing = meals
-        .filter((meal) => missingIds.has(meal.id))
-        .map((meal) => String(meal.name));
-      if (missing.length) {
-        setMessage(
-          t("data:dashboardTable.autoGenerate.noHistory", {
-            meals: missing.join(", "),
-          }),
-        );
+      const namesOf = (ids: number[]) =>
+        meals
+          .filter((meal) => ids.includes(meal.id))
+          .map((meal) => String(meal.name))
+          .join(", ");
+      const warnings = [
+        result.missingIds.length &&
+          t("data:dashboardTable.autoGenerate.noHistory", { meals: namesOf(result.missingIds) }),
+        result.noRecipeIds.length &&
+          t("data:dashboardTable.autoGenerate.noRecipe", { meals: namesOf(result.noRecipeIds) }),
+        !result.hasChanges && t("data:dashboardTable.autoGenerate.noChanges"),
+      ].filter(Boolean);
+      if (warnings.length) {
+        setMessage(warnings.join(" "));
         return;
       }
 
-      if (!result.hasChanges) {
-        setMessage(t("data:dashboardTable.autoGenerate.noChanges"));
-        return;
-      }
       onClose();
     } catch {
       // El aviso ya lo da useGeneratePlaningDay; la ventana sigue abierta para reintentar
@@ -142,7 +142,7 @@ const AutoGenerateEditor = ({ cell, onClose }: CellEditorProps<AutoGenerateCell>
                       </span>
                       <span className="text-xs text-text-body">
                         {current
-                          ? [current.type?.name, `${Math.round(Number(current.kcal ?? 0))} kcal`]
+                          ? [current.type?.name, `${Math.round(cell.mealKcal.get(meal.id) ?? 0)} kcal`]
                               .filter(Boolean)
                               .join(" · ")
                           : "-"}

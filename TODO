@@ -157,3 +157,84 @@ Por dónde empezar:
    primera vez, pero el navegador lo guarda entre publicaciones.
 
 Medirlo con el tamaño gzip del build, antes y después.
+
+
+==========================================================================================
+Guardados múltiples: dos casos por arreglar (vistos en la revisión del 2026-12-30, sin empezar)
+==========================================================================================
+1. Novedades: con dos editores en la misma novedad, el que guarda sin recargar borra los cambios que
+   añadió el otro. src/pages/editors/@components/updates/editor.tsx manda la lista entera en
+   catalog_updates.changes y la base de datos borra los que no van. Necesita una migración en
+   ../supabase: rechazar el guardado si los cambios guardados ya no son los que cargó el editor.
+   Mientras tanto, recargar antes de editar.
+
+2. Preajustes: al elegir uno, la lista se cierra antes de que se actualice la tabla. Si en ese momento
+   se cambia una hora de entreno, se guardan todas las horas a partir de las de antes y se pueden perder
+   las demás del preajuste. Arreglo: dejar la lista abierta hasta que termine (closeOnSave={false} en
+   presetSelectInput.tsx y cerrar al acabar), y que useApplyPresetToDay
+   (src/services/tanstack/user/preset.ts) espere a que se relean los datos.
+
+
+==========================================================================================
+Dieta rápida con las comidas de la semana (pedida por Josep el 2026-12-30, sin empezar)
+==========================================================================================
+Prompt listo para pegar:
+
+En ~/Code/ezfood/web, añade un botón de «dieta rápida»: crea una dieta con las recetas de la semana
+seleccionada en la planificación y se la asigna al cliente. Lee antes ~/Code/ezfood/CLAUDE.md.
+
+Qué hace:
+- Una dieta guarda recetas por comida (meal_id, recipe_id), sin días ni cantidades. La misma receta en
+  la misma comida entra una sola vez, aunque salga varios días.
+- Las comidas con ingredientes adicionales entran con su receta, pero SIN esos ingredientes (decidido
+  por Josep). El resumen lo dice.
+- Las comidas sin receta (vacías o libres) quedan fuera, y también las que tienen una receta que el
+  nutricionista no puede ver (recipe.name null). El resumen dice cuáles, con su día.
+- Una receta propia del cliente no puede ir en una dieta para todos: si hay alguna, solo se puede
+  elegir «Solo este cliente», y se explica.
+- Sustituye la dieta que tenga el cliente. La anterior no se borra: sigue en la lista de dietas. Si
+  tenía una, el resumen lo avisa antes de guardar.
+- La planificación no cambia. Si no entra ninguna receta, no se puede guardar.
+
+Pantalla:
+- El botón va en la ventana de la tecla 5, debajo de la lista:
+  src/pages/dashboard/planing/@components/toolbar/@components/assignDietDialog.tsx (prop listFooter de
+  SelectEditor). Tiene que salir también si el nutricionista aún no tiene dietas.
+- SelectEditor usa Enter y las flechas para la lista: en el botón, para esas teclas con
+  stopPropagation, como hace el formulario de la fecha en assignThemeDialog.tsx. Si no, Enter
+  asignaría la dieta resaltada en vez de pulsar el botón.
+- Al pulsarlo, la ventana pasa a ser NameScopeEditor (nombre y «para quién»), en
+  src/pages/dashboard/planing/@components/table/@components/inputs/default/nameScopeInput.tsx. El
+  resumen va en `help`, con scroll si es largo; nombre propuesto, por ejemplo «Semana del 4 ene».
+- Ejemplo a seguir, con las recetas del cliente e isAllDisabled mientras no se sabe de quién son:
+  src/pages/dashboard/planing/@components/table/@components/cells/meal/@components/createDietEditor.tsx
+
+Datos:
+- Comidas de la semana seleccionada: useFetchPlaningMealsForDate() en
+  src/services/tanstack/user/meals.ts. `recipe` es { id, name } o null, y ya viene sin los
+  adicionales. No dejes guardar hasta que haya cargado.
+- Recetas propias del cliente: useFetchClientCustomRecipes() en
+  src/services/tanstack/user/customRecipes.ts.
+- Guardado: un hook nuevo en src/services/tanstack/user/diet.ts, junto a useCreateClientDiet, con las
+  mismas invalidaciones. La RPC nutri_diets_create_for_client no sirve: solo admite una receta.
+  - Todos los clientes: insertar en nutri_diets { name, recipes: [{ meal_id, recipe_id }] }, que crea
+    la dieta y su plantilla en una sola petición (como useInsertDiet en
+    src/services/tanstack/data/diets.ts), y asignarla con nutri_clients.diet_id. Al asignarla, la base
+    de datos copia las recetas al cliente.
+  - Solo este cliente: las recetas NO van en `recipes`, que es la plantilla y la tendría cualquiera a
+    quien se le asigne. Insertar la dieta sin recetas, después todas las filas de una vez en
+    nutri_diet_recipes con su client_id, y por último asignarla.
+  - Son varias peticiones: si falla una después de crear la dieta, bórrala (nutri_diets) para no
+    dejarla a medias, y enseña el error. El cliente se queda con la dieta que tenía.
+  - Sin migraciones. Si algo de esto no se puede hacer sin una, para y pregunta a Josep.
+- Pasa mutationKey: dialogSaveKey (src/services/tanstack/queryClient.ts), para que la ventana no se
+  cierre mientras guarda.
+
+Para terminar:
+- Textos en español e inglés (src/services/i18n/locales/{es,en}/data.json) y el README de
+  src/pages/dashboard/planing/@components/toolbar.
+- tsc (npx tsc -p tsconfig.app.json --noEmit) y eslint a 0. Nunca `npm run build`.
+- Pruébalo en el navegador, con la base local y datos ficticios que borres después: para un cliente y
+  para todos, receta repetida, comida con adicionales, comida sin receta, receta propia del cliente,
+  cliente que ya tenía dieta, solo con el teclado y un fallo simulado en cada petición.
+- Enseña el diff en ~/Code/ezfood/diffs. Sin commit ni push hasta que Josep lo revise y diga que sí.

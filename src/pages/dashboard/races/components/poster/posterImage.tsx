@@ -1,8 +1,10 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { toBlob } from "html-to-image";
+import { queryClient } from "@src/services/tanstack/queryClient";
 import { RacePoster } from "./racePoster";
 import type { RacePosterData } from "./posterData";
+import { posterI18nQuery } from "./posterI18n";
 import { POSTER_WIDTH } from "./constants";
 
 // Recharts termina de dibujar el perfil en los efectos de los primeros renders
@@ -17,13 +19,14 @@ const waitForFrames = async (count: number) => {
  * hace falta que la vista previa esté abierta), se pasa a png con html-to-image y se desmonta.
  */
 export const renderPosterPng = async (data: RacePosterData): Promise<Blob> => {
+  const i18n = await queryClient.ensureQueryData(posterI18nQuery(data.language));
   const container = document.createElement("div");
   container.style.cssText = "position: fixed; top: 0; left: -100000px; pointer-events: none;";
   document.body.appendChild(container);
   const root = createRoot(container);
 
   try {
-    flushSync(() => root.render(<RacePoster data={data} />));
+    flushSync(() => root.render(<RacePoster data={data} i18n={i18n} />));
     await waitForFrames(2);
 
     const poster = container.firstElementChild as HTMLElement;

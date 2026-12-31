@@ -252,6 +252,7 @@ export const queryKeys = ({
     unitsBase: ["data", "units"],
     units: ["data", "units", language],
     raceLandmarks: ["data", "raceLandmarks", language],
+    posterI18n: ["data", "posterI18n", language],
     // Editor de recetas del catálogo (database editors): prefijo de la lista, cada receta y sus tipos
     editorRecipesBase: ["data", "editorRecipes"],
     editorRecipes: ["data", "editorRecipes", "list"],

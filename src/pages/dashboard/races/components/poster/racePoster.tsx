@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { i18n } from "i18next";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { BLUE, PURPLE } from "../chart/constants";
 import { PosterHeader } from "./posterHeader";
@@ -6,7 +7,6 @@ import { PosterProfile } from "./posterProfile";
 import { StopBox } from "./stopBox";
 import { posterLayout, type PlacedLandmark, type PosterLayout } from "./layout";
 import type { RacePosterData } from "./posterData";
-import { posterI18n } from "./posterI18n";
 import {
   CONNECTOR_DOT_RADIUS,
   CONNECTOR_WIDTH,
@@ -156,12 +156,12 @@ const PosterCanvas = ({ data }: PosterProps) => {
 /**
  * Imagen de la carrera para el corredor, a tamaño real (1920 de ancho, 1080 o más de alto):
  * cabecera con los totales, perfil de altitud, una caja por km con tomas unida a su punto del
- * perfil y los puntos de interés debajo, todo en el idioma del corredor (`data.language`). Solo
- * depende de `data` (sin contextos de la página ni consultas) para poder pintarla fuera de ella
- * y pasarla a png (ver posterImage.tsx).
+ * perfil y los puntos de interés debajo, todo en el idioma del corredor (`i18n`, ver
+ * posterI18n.ts). Solo depende de sus props (sin contextos de la página ni consultas) para poder
+ * pintarla fuera de ella y pasarla a png (ver posterImage.tsx).
  */
-export const RacePoster = ({ data }: PosterProps) => (
-  <I18nextProvider i18n={posterI18n(data.language)}>
+export const RacePoster = ({ data, i18n }: PosterProps & { i18n: i18n }) => (
+  <I18nextProvider i18n={i18n}>
     <PosterCanvas data={data} />
   </I18nextProvider>
 );

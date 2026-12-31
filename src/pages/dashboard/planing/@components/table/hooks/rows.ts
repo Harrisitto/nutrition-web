@@ -17,7 +17,6 @@ import { useFetchMealIngredientsForDate } from "@src/services/tanstack/data/ingr
 import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { useRaceTotalsByDate } from "@src/services/tanstack/user/races";
-import { kcalByDate } from "@src/helpers/nutrition";
 import { setSelectedDay } from "@src/store/slices/config/store";
 import type { TableRowKey } from "@src/store/slices/config/store";
 import useAppNavigation from "@src/hooks/navigation";
@@ -140,7 +139,7 @@ const useTableRows = () => {
       label: t("data:dashboardTable.autoGenerate.header"),
       trainingKcal: byDate(planingQuery.data, "training_kcal"),
       meals: userMeals.data ?? [],
-      kcal: kcalByDate(mealMacros.data ?? [], (meal) => Number(meal.kcal ?? 0)),
+      mealMacros: mealMacros.data ?? [],
     });
   }, [planingQuery.data, userMeals.data, mealMacros.data, t]);
 

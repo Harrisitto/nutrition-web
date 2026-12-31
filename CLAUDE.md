@@ -84,7 +84,7 @@ supabase/              SQL de migraciones y funciones (no se ejecuta desde la we
 ## i18n
 
 - Todo texto visible pasa por `t("namespace:ruta.clave")`. Namespaces: `system`, `auth`, `data`, `forms`, `home`.
-- Añade cada clave en **`locales/es` y `locales/en`**.
+- Añade cada clave en **`locales/es` y `locales/en`**. Solo se descarga el idioma en uso: una clave que falte en español no sale en inglés, sale la propia clave.
 
 ## Estado global (Redux)
 

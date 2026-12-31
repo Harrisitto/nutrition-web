@@ -1,46 +1,45 @@
-import i18next from "i18next";
+import i18next, { type BackendModule, type ResourceLanguage } from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-
-import enSystem from "./locales/en/system.json";
-import enAuth from "./locales/en/auth.json";
-import enApp from "./locales/en/data.json";
-import enForms from "./locales/en/forms.json";
-import enHome from "./locales/en/home.json";
-
-import esSystem from "./locales/es/system.json";
-import esAuth from "./locales/es/auth.json";
-import esApp from "./locales/es/data.json";
-import esForms from "./locales/es/forms.json";
-import esHome from "./locales/es/home.json";
-
-export const resources = {
-    en: {
-        system: enSystem,
-        auth: enAuth,
-        data: enApp,
-        forms: enForms,
-        home: enHome,
-    }, // English translations
-    es: {
-        system: esSystem,
-        auth: esAuth,
-        data: esApp,
-        forms: esForms,
-        home: esHome,
-    }, // Spanish translations
-};
 
 export const savedLngKey = "lng"
 export const supportedLngs = ["en", 'es'] as const;
 export type SupportedLanguage = typeof supportedLngs[number];
 
-i18next
+// Cada idioma va en su propio archivo del build y solo se descarga el que se usa
+const locales: Record<SupportedLanguage, () => Promise<{ default: ResourceLanguage }>> = {
+    en: () => import("./locales/en"),
+    es: () => import("./locales/es"),
+};
+
+export const loadLocale = async (language: SupportedLanguage): Promise<ResourceLanguage> =>
+    (await locales[language]()).default;
+
+const localeBackend: BackendModule = {
+    type: "backend",
+    init: () => undefined,
+    // Si no se puede descargar (sin red, o el archivo ya no existe tras publicar otra versión), el otro
+    // idioma: i18next no lo reintenta y se verían las claves. Al recargar se vuelve a pedir el elegido
+    read: async (language: string, namespace: string) => {
+        const locale = await loadLocale(language as SupportedLanguage).catch((error: unknown) => {
+            const other = supportedLngs.find((lng) => lng !== language);
+            if (!other) throw error;
+            console.error(`Error loading locale "${language}", using "${other}":`, error);
+            return loadLocale(other);
+        });
+        return locale[namespace];
+    },
+};
+
+/** Se resuelve con los textos del idioma ya cargados: hasta entonces no se puede pintar la app */
+export const i18nReady = i18next
+    .use(localeBackend)
     .use(LanguageDetector)
     .use(initReactI18next) // passes i18n down to react-i18next
     .init({
-        resources,
-        fallbackLng: "en",
+        ns: ["system", "auth", "data", "forms", "home"],
+        // El español no recurre al inglés: habría que descargar los dos. Un idioma no soportado usa el inglés
+        fallbackLng: { es: [], default: ["en"] },
         supportedLngs: supportedLngs,
         load: "languageOnly",
         // detection options: prefer navigator languages, then querystring/localStorage/cookie
