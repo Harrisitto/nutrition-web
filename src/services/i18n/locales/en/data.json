@@ -287,6 +287,8 @@
             "defaultValue": "default",
             "expenditure": "Expenditure without training",
             "expenditureHint": "Fixed expenditure, typed in their plan. It has no activity factor and does not change with weight",
+            "baseHint": "What they should eat today, not counting training: what they burn plus the adjustment in their plan",
+            "baseNoPlanHint": "What they burn today, not counting training. They have no plan",
             "plan": "Plan",
             "planHint": "In force since {{date}}"
         },

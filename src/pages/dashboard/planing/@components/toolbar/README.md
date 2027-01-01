@@ -44,8 +44,8 @@ pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunq
 (`config.planingHeaderExpanded`, sin persistir):
 
 - **Datos del cliente** ([../header/collapsible.tsx](../header/collapsible.tsx)): plegados enseñan solo una línea con el
-  peso, el basal, el factor de actividad, la pauta vigente, el objetivo y la dieta asignada. Con gasto fijo, en vez del basal
-  y el factor sale el gasto sin entreno.
+  peso, la base del día, la pauta vigente, el objetivo y la dieta asignada. La base del día es lo que gasta hoy sin el entreno
+  más el ajuste de su pauta, con la cuenta al lado: «2350 kcal (2600 − 250)». De dónde sale se ve al desplegarlos: el basal y el factor de actividad o, con gasto fijo, el gasto.
 - **Preferencias alimenticias** ([../header/foodPreferences.tsx](../header/foodPreferences.tsx)): solo para verlas.
   Plegadas enseñan todas en una línea; abiertas, separadas en alimentos y recetas.
 
@@ -57,7 +57,7 @@ Un botón de la página pulsado con el ratón no se queda con el foco ([../share
 no, Enter y espacio volverían a pulsarlo (plegar un apartado, por ejemplo) en vez de llegar a la tabla. Con Tab y Enter sí
 lo conserva.
 
-El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso, y el basal es el
+La base del día es la de hoy, y el basal y el factor de actividad, los de la semana actual, como el peso. El basal es el
 de la fórmula de la pauta vigente; sin pauta, el de Mifflin. Salen de la base (`useFetchBodyData` y `basalOptions`) y se
-vuelven a pedir al añadir o borrar una medición. Sin ningún registro del factor se avisa con «por defecto». Si las pautas no
+vuelven a pedir al añadir o borrar una medición. Sin ningún registro del factor se avisa con «por defecto», también con los datos plegados. Si las pautas no
 cargan, no se enseñan: no se dice que no haya pauta.

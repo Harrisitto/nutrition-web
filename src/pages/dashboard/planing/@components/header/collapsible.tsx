@@ -18,13 +18,13 @@ const SummaryItem = ({ label, title, children }: { label: string; title?: string
   </span>
 );
 
-/** Plegados, solo lo que se mira al planificar: el peso (de él salen los g/kg), el gasto, la pauta, el objetivo y la dieta */
+/** Plegados, solo lo que se mira al planificar: el peso (de él salen los g/kg), la base del día, la pauta, el objetivo y la dieta */
 const ClientSummary = () => {
   const { t } = useTranslation();
   const client = useFetchSingleUser().data;
   const weight = useThisWeekWeight().data;
   const diets = useFetchDiets().data;
-  const energyItems = useEnergyItems();
+  const energyItems = useEnergyItems().filter(({ isDetail }) => !isDetail);
   if (!client) return null;
 
   const diet = client.diet_id

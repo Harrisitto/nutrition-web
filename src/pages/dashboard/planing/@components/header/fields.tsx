@@ -132,7 +132,7 @@ export const Weight = () => {
   );
 };
 
-/** De dónde sale lo que gasta sin el entreno y el objetivo de su pauta */
+/** La base del día, de dónde sale y el objetivo de su pauta */
 export const Energy = () =>
   useEnergyItems().map(({ key, label, value, hint }) => (
     <InfoRow key={key} label={label} title={hint}>

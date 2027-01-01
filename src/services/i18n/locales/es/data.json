@@ -288,6 +288,8 @@
             "defaultValue": "por defecto",
             "expenditure": "Gasto sin entreno",
             "expenditureHint": "Gasto fijo, escrito en su pauta. No lleva factor de actividad y no cambia con el peso",
+            "baseHint": "Lo que le toca comer hoy sin contar el entreno: lo que gasta más el ajuste de su pauta",
+            "baseNoPlanHint": "Lo que gasta hoy sin contar el entreno. No tiene pauta",
             "plan": "Pauta",
             "planHint": "Vigente desde el {{date}}"
         },
