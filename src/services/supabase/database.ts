@@ -17,6 +17,11 @@ export type RacePlanStep = {
 export type RacePlanIntake = { ingredient_id: number; km: number; amount: number; km_span: number | null }
 export type RacePlanLandmark = { landmark_id: number; km: number; name: string }
 
+// jsonb params of catalog_energy_algorithms: what each measurement adds to the basal metabolic rate, by sex. Empty in
+// `fixed`, whose whole expenditure is the adjustment of the plan
+export type EnergyCoefficients = Partial<Record<'weight' | 'height' | 'age' | 'lean_mass' | 'constant', number>>
+export type EnergyParams = Partial<Record<'male' | 'female' | 'other', EnergyCoefficients>>
+
 // jsonb text of public_recipes (recipes, ingredients, units, cooking methods), one entry per language
 export type LocalizedText = Partial<Record<'es' | 'en' | 'fr' | 'de' | 'pt', string>>
 
@@ -130,6 +135,41 @@ type ViewOverrides = {
                 Row: { client_id: string; measure_id: number; value: number; date: string; allow_client: boolean }
                 Insert: { client_id?: string; measure_id: number; value: number; date?: string }
                 Update: { value?: number }
+            }
+            // Views of nutrition-proton/supabase/migrations/20270101120000_client_energy_plans.sql (by hand, not generated
+            // yet). Written through INSTEAD OF triggers, so no upsert: another plan on the same date gives 23505;
+            // without subscription, 55000. client_id and start_date don't change. null = not prescribed
+            user_energy_plans: {
+                Row: {
+                    client_id: string; start_date: string; algorithm_id: number
+                    expenditure_adjustment_kcal: number; target_kcal_balance: number
+                    target_hc_per_kg: number | null; min_hc_per_kg: number | null; max_hc_per_kg: number | null
+                    target_prot_per_kg: number | null; min_prot_per_kg: number | null; max_prot_per_kg: number | null
+                    target_fat_per_kg: number | null; min_fat_per_kg: number | null; max_fat_per_kg: number | null
+                    comment: string
+                }
+                Insert: {
+                    client_id: string; start_date: string; algorithm_id: number
+                    expenditure_adjustment_kcal?: number; target_kcal_balance?: number
+                    target_hc_per_kg?: number | null; min_hc_per_kg?: number | null; max_hc_per_kg?: number | null
+                    target_prot_per_kg?: number | null; min_prot_per_kg?: number | null; max_prot_per_kg?: number | null
+                    target_fat_per_kg?: number | null; min_fat_per_kg?: number | null; max_fat_per_kg?: number | null
+                    comment?: string
+                }
+                Update: {
+                    algorithm_id?: number; expenditure_adjustment_kcal?: number; target_kcal_balance?: number
+                    target_hc_per_kg?: number | null; min_hc_per_kg?: number | null; max_hc_per_kg?: number | null
+                    target_prot_per_kg?: number | null; min_prot_per_kg?: number | null; max_prot_per_kg?: number | null
+                    target_fat_per_kg?: number | null; min_fat_per_kg?: number | null; max_fat_per_kg?: number | null
+                    comment?: string
+                }
+                Relationships: []
+            }
+            catalog_energy_algorithms: {
+                Row: { id: number; key: string; name: LocalizedText; description: LocalizedText; params: EnergyParams }
+                Insert: never
+                Update: never
+                Relationships: []
             }
             // Views of nutrition-proton/supabase/migrations/20261112130000_schema_documents.sql. Documents are
             // uploaded and deleted through Storage (triggers on storage.objects); the view only renames
@@ -658,11 +698,23 @@ type FunctionOverrides = {
         Args: { p_client_id: string; p_date: string; p_meal_id: number; p_recipe_id: number; p_macros: TargetMacros | null }
         Returns: { ingredient_id: number; unit_id: number; amount: number; cooking_method_id: number | null }[]
     }
-    // BMR without the activity factor and the factor itself (is_default_factor: the client has no measurement of
-    // it). get_bmr is basal * activity_factor. basal is nullable, as any computed column
-    user_measurements_bmr: {
+    // nutrition-proton 20270101130000_get_bmr_pauta.sql (by hand, not generated yet). Mean measurements of up to 60
+    // days, the ones the daily expenditure uses, with defaults for whatever the client has not recorded (70 kg, 170 cm,
+    // 30 years, factor 1.4). Only body_fat has no default. One row
+    shared_body_data: {
         Args: { p_client_id: string; p_start_date: string; p_end_date: string }
-        Returns: { basal: number | null; activity_factor: number; is_default_factor: boolean }[]
+        Returns: {
+            weight: number; height: number; age: number; sex: string; body_fat: number | null
+            activity_factor: number; is_default_factor: boolean
+        }[]
+    }
+    // Same migration: basal metabolic rate with the params of a formula. null if it needs the body fat and there is none
+    shared_basal: {
+        Args: {
+            p_params: EnergyParams; p_weight: number; p_height: number; p_age: number; p_gender: string
+            p_body_fat: number | null
+        }
+        Returns: number | null
     }
     // nutrition-proton pending/planning_clone_keep.sql: p_keep is the list of source meals whose recipe is
     // copied with its amounts, [{ date, meal_id, is_fixed }] (no date in the day one). The rest get another recipe

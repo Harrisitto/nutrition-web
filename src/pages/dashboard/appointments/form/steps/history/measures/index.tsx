@@ -14,7 +14,6 @@ import {
   type HistoryPageProps,
 } from "../shared/components";
 import { useFormatNumber } from "../shared/format";
-import { weeklyTrend } from "@src/helpers/period";
 
 export const HistoryMeasures = ({ period, onSelectWeek }: HistoryPageProps) => {
   const { t } = useTranslation();
@@ -77,7 +76,7 @@ export const HistoryMeasures = ({ period, onSelectWeek }: HistoryPageProps) => {
                 key={measureId}
                 label={String(info?.name ?? "")}
                 value={values[values.length - 1][1]}
-                trend={weeklyTrend(values, period)}
+                trend={period.weeklyTrend(values)}
                 unit={String(info?.units ?? "")}
               />
             );

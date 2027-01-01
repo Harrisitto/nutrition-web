@@ -177,9 +177,9 @@ export const useFetchLatestMeasures = () => {
     queryFn: async () => {
       if (!userId) return [];
       const today = new FromDate().save();
-      const { weight, height, bodyFat } = await queryClient.ensureQueryData(measureIdsOptions);
+      const { weight, height, bodyFat, activityFactor } = await queryClient.ensureQueryData(measureIdsOptions);
       const results = await Promise.all(
-        [weight, height, bodyFat].map((measureId) =>
+        [weight, height, bodyFat, activityFactor].map((measureId) =>
           supabase
             .from("user_measurements")
             .select(USER_MEASURE_COLS)

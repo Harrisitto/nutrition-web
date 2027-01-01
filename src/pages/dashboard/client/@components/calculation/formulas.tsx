@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import InputComponent from "@src/components/input";
-import { basalKcal, FORMULA_IDS, missingData } from "@src/helpers/energy";
+import { ALGORITHMS } from "@src/helpers/energy";
+import type { EnergyAlgorithm } from "@src/services/tanstack/data/energyAlgorithms";
 import { hintStyle, sectionStyle, sectionTitleStyle, tagStyle } from "../../styles";
 import { useFormat } from "../format";
-import type { CalculationState } from "./hook";
+import { useBasal, type CalculationData, type CalculationState } from "./hook";
 import { NumberField } from "../numberField";
 
 const Option = ({
@@ -54,23 +55,45 @@ const Option = ({
   );
 };
 
-/** Las cuatro fórmulas con su resultado, para elegir viendo cuánto cambia cada una, y el basal escrito a mano */
-export const Formulas = ({ calculation }: { calculation: CalculationState }) => {
+/** El basal con una fórmula, o los datos que le faltan */
+const Basal = ({ algorithm, data }: { algorithm: EnergyAlgorithm; data: CalculationData }) => {
   const { t } = useTranslation();
   const format = useFormat();
-  const { body, input, recommended, inForce, update, selectFormula } = calculation;
+  const { missing, kcal } = useBasal(algorithm, data);
 
-  // El basal escrito no sigue al peso: se enseña desde cuándo está y con qué peso, para ver si se ha quedado antiguo
-  const manualHint = () => {
-    if (input.formula !== "manual") return t("data:clientPage.formula.manual.empty");
-    const isTheOneInForce =
-      inForce?.formula === "manual" && inForce.manualBasalKcal === input.manualBasalKcal;
-    if (!isTheOneInForce || inForce.weightKg === null)
-      return t("data:clientPage.formula.manual.selected");
-    return t("data:clientPage.formula.manual.since", {
-      date: format.date(inForce.from),
-      kg: format.number(inForce.weightKg, 1),
-    });
+  if (missing.length > 0)
+    return (
+      <span className="text-xs text-amber-800">
+        {t("data:clientPage.formula.missing", {
+          data: missing.map((key) => t(`data:clientPage.formula.dataNames.${key}`)).join(", "),
+        })}
+      </span>
+    );
+  return (
+    <span className="font-semibold tabular-nums text-text-title">
+      {kcal === null ? "–" : `${format.number(kcal)} kcal`}
+    </span>
+  );
+};
+
+/** Las fórmulas con su resultado, para elegir viendo cuánto cambia cada una, y el gasto escrito a mano */
+export const Formulas = ({
+  calculation,
+  data,
+}: {
+  calculation: CalculationState;
+  data: CalculationData;
+}) => {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const { state, isFixed, plan, recommended, inForce, update, selectAlgorithm } = calculation;
+
+  // El gasto fijo no sigue al peso: se enseña desde cuándo está, para ver si se ha quedado antiguo
+  const fixedHint = () => {
+    if (!isFixed) return t("data:clientPage.formula.fixed.empty");
+    if (inForce?.algorithm !== ALGORITHMS.fixed || inForce.fixedKcal !== state.fixedKcal)
+      return t("data:clientPage.formula.fixed.selected");
+    return t("data:clientPage.formula.fixed.since", { date: format.date(inForce.from) });
   };
 
   return (
@@ -84,7 +107,7 @@ export const Formulas = ({ calculation }: { calculation: CalculationState }) => 
 
       <label className="flex cursor-pointer flex-wrap items-center gap-2 text-sm text-text-body">
         <InputComponent.Toggle
-          checked={input.isAthlete}
+          checked={state.isAthlete}
           onChange={(isAthlete) => update({ isAthlete })}
         />
         {t("data:clientPage.formula.isAthlete")}
@@ -92,48 +115,39 @@ export const Formulas = ({ calculation }: { calculation: CalculationState }) => 
       </label>
 
       <div role="radiogroup" aria-labelledby="calculation-formula" className="flex flex-col gap-2">
-        {FORMULA_IDS.map((id) => {
-          const kcal = basalKcal(id, body);
-          return (
+        {data.algorithms
+          .filter(({ key }) => key !== ALGORITHMS.fixed)
+          .map((algorithm) => (
             <Option
-              key={id}
-              name={t(`data:clientPage.formula.names.${id}`)}
-              description={t(`data:clientPage.formula.descriptions.${id}`)}
-              isRecommended={recommended === id}
-              isSelected={input.formula === id}
-              onSelect={() => selectFormula(id)}
+              key={algorithm.key}
+              name={algorithm.name}
+              description={algorithm.description}
+              isRecommended={recommended === algorithm.key}
+              isSelected={plan.algorithm === algorithm.key}
+              onSelect={() => selectAlgorithm(algorithm.key)}
             >
-              {kcal === null ? (
-                <span className="text-xs text-amber-800">
-                  {t("data:clientPage.formula.missing", {
-                    data: missingData(id, body)
-                      .map((key) => t(`data:clientPage.formula.dataNames.${key}`))
-                      .join(", "),
-                  })}
-                </span>
-              ) : (
-                <span className="font-semibold tabular-nums text-text-title">
-                  {format.number(kcal)} kcal
-                </span>
-              )}
+              <Basal algorithm={algorithm} data={data} />
             </Option>
-          );
-        })}
+          ))}
+        {/* No es otro basal: es el gasto entero, ya con el factor */}
+        <p className={`${hintStyle} mt-2 border-t border-nutrition-green/30 pt-3`}>
+          {t("data:clientPage.formula.fixed.title")}
+        </p>
         <Option
-          name={t("data:clientPage.formula.names.manual")}
-          description={manualHint()}
-          isSelected={input.formula === "manual"}
-          onSelect={() => selectFormula("manual")}
+          name={t("data:clientPage.formula.fixed.name")}
+          description={fixedHint()}
+          isSelected={isFixed}
+          onSelect={() => selectAlgorithm(ALGORITHMS.fixed)}
         >
           <NumberField
-            label={t("data:clientPage.formula.names.manual")}
+            label={t("data:clientPage.formula.fixed.name")}
             unit="kcal"
-            value={input.manualBasalKcal}
+            value={state.fixedKcal}
             // Escribirlo ya es elegirlo
             onChange={(kcal) =>
               update({
-                formula: "manual",
-                manualBasalKcal: kcal === null ? null : Math.round(kcal),
+                algorithm: ALGORITHMS.fixed,
+                fixedKcal: kcal === null ? null : Math.round(kcal),
               })
             }
           />

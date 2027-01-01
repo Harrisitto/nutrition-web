@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useFormatDate, useFormatNumber } from "./format";
-import { isInPeriod, type Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import {
   emptyTextStyle,
   listItemStyle,
@@ -207,7 +207,7 @@ export const HistorySearch = ({
                   title={t("data:appointments.form.history.goToWeek", { date: formattedDate })}
                   className={`w-full text-left transition hover:border-nutrition-green ${listItemStyle()} ${
                     item.className ?? ""
-                  } ${isInPeriod(item.date, period) ? "ring-2 ring-light-green/50" : ""}`}
+                  } ${period.contains(item.date) ? "ring-2 ring-light-green/50" : ""}`}
                 >
                   <ItemContent item={item} formattedDate={formattedDate} />
                 </button>

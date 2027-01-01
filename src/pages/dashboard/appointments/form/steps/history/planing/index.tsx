@@ -8,7 +8,7 @@ import {
 } from "@src/services/tanstack/user/planing";
 import { useFetchMealsKcalForDateRange } from "@src/services/tanstack/user/meals";
 import { useFetchRacesKcalForDateRange } from "@src/services/tanstack/user/races";
-import { useFetchBmr } from "@src/services/tanstack/user/info";
+import { useFetchMacrosForDateRange } from "@src/services/tanstack/user/macros";
 import { dayBalanceWithoutMeals } from "@src/helpers/nutrition";
 import { emptyTextStyle } from "../../../../../races/components/formStyles";
 import {
@@ -18,7 +18,7 @@ import {
   type HistoryItem,
   type HistoryPageProps,
 } from "../shared/components";
-import { weeklyTrend, type Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import { KcalChart } from "./kcalChart";
 
 type PlanningDay = NonNullable<ReturnType<typeof useFetchPlanningForDateRange>["data"]>[number];
@@ -49,7 +49,7 @@ const kcalStat = (kcal: Map<string, number>, plannedDays: string[], period: Peri
   const total = series.reduce((sum, [, value]) => sum + value, 0);
   return {
     value: series.length ? total / series.length : 0,
-    trend: weeklyTrend(series, period),
+    trend: period.weeklyTrend(series),
   };
 };
 
@@ -62,7 +62,7 @@ export const HistoryPlaning = ({ period, onSelectWeek }: HistoryPageProps) => {
   const mealsKcalQuery = useFetchMealsKcalForDateRange(range);
   const trainingKcalQuery = useFetchTrainingKcalForDateRange(range);
   const racesKcalQuery = useFetchRacesKcalForDateRange(range);
-  const bmrQuery = useFetchBmr(range);
+  const macrosQuery = useFetchMacrosForDateRange(range);
   const searchQuery = useSearchPlanning({ search });
 
   const days = planningQuery.data ?? [];
@@ -87,11 +87,18 @@ export const HistoryPlaning = ({ period, onSelectWeek }: HistoryPageProps) => {
   const isKcalError = mealsKcalQuery.isError || trainingKcalQuery.isError || racesKcalQuery.isError;
 
   // Balance de cada día planificado con la misma cuenta que la fila de balance energético de la
-  // planificación (comidas + entrenamiento neto + carreras − BMR). Sin BMR no se puede calcular
-  const bmr = typeof bmrQuery.data === "number" ? bmrQuery.data : null;
+  // planificación (comidas + entrenamiento neto + carreras − gasto). El gasto es el de la pauta de cada día; sin él no
+  // se puede calcular
+  const expenditure = new Map(
+    (macrosQuery.data ?? []).map(({ date, bmr_kcal }): [string, number] => [date, Number(bmr_kcal)]),
+  );
+  const bmr =
+    expenditure.size === 0 || plannedDays.length === 0
+      ? null
+      : kcalStat(expenditure, plannedDays, period).value;
   const planningByDate = new Map(days.map((day) => [day.date, day]));
   const balancePerWeek =
-    bmr === null || plannedDays.length === 0
+    bmr === null
       ? null
       : (plannedDays.reduce(
           (sum, day) =>
@@ -100,7 +107,7 @@ export const HistoryPlaning = ({ period, onSelectWeek }: HistoryPageProps) => {
             dayBalanceWithoutMeals({
               planning: planningByDate.get(day),
               raceKcal: racesKcal.get(day) ?? 0,
-              bmr,
+              bmr: expenditure.get(day) ?? 0,
             }),
           0,
         ) /
@@ -124,7 +131,7 @@ export const HistoryPlaning = ({ period, onSelectWeek }: HistoryPageProps) => {
         <h3 className="font-semibold text-text-title">
           {t("data:appointments.form.history.summary")}
         </h3>
-        {(planningQuery.isError || isKcalError || bmrQuery.isError) && (
+        {(planningQuery.isError || isKcalError || macrosQuery.isError) && (
           <p className="text-sm text-red-700" role="alert">
             {t("data:appointments.form.errors.load")}
           </p>

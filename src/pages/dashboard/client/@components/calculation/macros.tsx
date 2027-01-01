@@ -105,9 +105,9 @@ const TargetRow = ({
 export const Macros = ({ calculation }: { calculation: CalculationState }) => {
   const { t } = useTranslation();
   const format = useFormat();
-  const { input, macros, update } = calculation;
+  const { state, macros, update } = calculation;
 
-  const hasInvalidRange = [input.protein, input.fat].some(
+  const hasInvalidRange = [state.protein, state.fat].some(
     (range) => range.min !== null && !isPerKgRangeValid(range),
   );
 
@@ -132,13 +132,13 @@ export const Macros = ({ calculation }: { calculation: CalculationState }) => {
           <tbody>
             <TargetRow
               macro={t("data:clientPage.macros.protein")}
-              value={input.protein}
+              value={state.protein}
               range={macros.protein}
               onChange={(protein) => update({ protein })}
             />
             <TargetRow
               macro={t("data:clientPage.macros.fat")}
-              value={input.fat}
+              value={state.fat}
               range={macros.fat}
               onChange={(fat) => update({ fat })}
             />

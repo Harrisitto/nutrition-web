@@ -4,7 +4,7 @@ import { summarizeWeights, weeklyWeights, type WeightWeek } from "@src/helpers/w
 import { planAt, planUntil, type EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import { hintStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
-import { usePlanLabel } from "../planMarkers";
+import { usePlanLabel } from "../../planLabel";
 import { TimelineChart, type TimelineMarker, type TimelineSeries } from "../timelineChart";
 import { useExpectedWeights } from "../weightTracking";
 

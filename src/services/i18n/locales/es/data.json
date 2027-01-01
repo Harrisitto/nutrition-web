@@ -281,11 +281,17 @@
             "lastSeen": "Hace {{days}} días",
             "neverSeen": "Nunca",
             "basal": "Basal",
-            "basalHint": "Metabolismo basal de esta semana (Mifflin-St Jeor), sin el factor de actividad",
+            "basalHint": "Metabolismo basal de esta semana ({{formula}}), sin el factor de actividad",
             "activityFactor": "Factor de actividad",
             "activityFactorHint": "Factor de actividad de esta semana, según sus mediciones. Basal × factor son las kcal que gasta sin el entreno",
             "activityFactorDefaultHint": "No tiene ninguna medición del factor de actividad: se usa {{value}} por defecto",
-            "defaultValue": "por defecto"
+            "defaultValue": "por defecto",
+            "expenditure": "Gasto sin entreno",
+            "expenditureHint": "Gasto fijo, escrito en su pauta. Ya incluye su actividad diaria y no cambia con el peso",
+            "baseHint": "Lo que le toca comer hoy sin contar el entreno: lo que gasta más el ajuste de su pauta",
+            "baseNoPlanHint": "Lo que gasta hoy sin contar el entreno. No tiene pauta",
+            "plan": "Pauta",
+            "planHint": "Vigente desde el {{date}}"
         },
         "documentRow": {
             "header": "Documento",
@@ -435,6 +441,7 @@
                     "openNotes": "Notas del cliente: escribir una",
                     "assignTheme": "Asignar una temática",
                     "assignDiet": "Asignar una dieta",
+                    "openPlan": "Abrir la pauta",
                     "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
                     "toggleTrainingCarbs": "Ajuste automático: HC de entreno"
                 }
@@ -659,8 +666,6 @@
     "clientPage": {
         "noClient": "Elige un deportista en la lista de la izquierda.",
         "loadError": "No se han podido cargar los datos del deportista.",
-        "provisional": "En pruebas: las pautas se pierden al recargar la página, la planificación todavía no usa este cálculo y el peso esperado no se calcula aún.",
-        "provisionalCurrent": "Hoy la planificación cuenta {{kcal}} kcal de gasto sin entreno.",
         "range": "{{low}} a {{high}}",
         "tabs": {
             "calculation": "Cálculo",
@@ -682,12 +687,14 @@
             "weight": "Peso",
             "height": "Altura",
             "bodyFat": "Grasa corporal",
+            "activityFactor": "Factor de actividad",
             "bodyFatUse": "Opcional, para Cunningham",
             "ffm": "{{kg}} kg sin grasa",
             "measuredOn": "Medido el {{date}}",
+            "recordedOn": "Apuntado el {{date}}",
             "missing": "Sin registrar",
             "edit": "Editar datos",
-            "hintWeek": "Media de esta semana, como en la planificación. Último pesaje: {{kg}} kg, el {{date}}",
+            "hintWeek": "Media de esta semana, como en la planificación. Último registro: {{value}}, el {{date}}",
             "weekMean": "media de la semana",
             "outOfRange": "Tiene que estar entre {{min}} y {{max}} {{unit}}"
         },
@@ -697,23 +704,12 @@
             "isAthlete": "Es un deportista entrenado",
             "isAthleteHint": "Cambia la recomendada",
             "recommended": "Recomendada",
-            "names": {
-                "mifflin": "Mifflin-St Jeor",
-                "harrisBenedict": "Harris-Benedict",
-                "tenHaaf": "Ten Haaf 2014",
-                "cunningham": "Cunningham",
-                "manual": "Manual"
-            },
-            "descriptions": {
-                "mifflin": "Población general. Peso, altura, edad y sexo",
-                "harrisBenedict": "Revisión de 1984. Peso, altura, edad y sexo",
-                "tenHaaf": "Deportistas. Peso, altura, edad y sexo",
-                "cunningham": "Masa libre de grasa, a partir del peso y el % de grasa"
-            },
-            "manual": {
-                "empty": "Escribe el basal, por ejemplo si lo tiene medido",
-                "selected": "Escrito a mano. No cambia con el peso",
-                "since": "En la pauta del {{date}}, con {{kg}} kg. No cambia con el peso"
+            "fixed": {
+                "name": "Gasto fijo",
+                "title": "O, si ya tienes una estimación de lo que gasta al día sin entrenar:",
+                "empty": "Con su actividad diaria incluida: no se le va a aplicar el factor (ya lo lleva). Esta casilla no es el basal",
+                "selected": "Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso",
+                "since": "En la pauta del {{date}}. Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso"
             },
             "missing": "Falta: {{data}}",
             "dataNames": {
@@ -728,15 +724,16 @@
             "title": "Kcal del día, sin entreno",
             "hint": "El entrenamiento se suma aparte en la planificación.",
             "basal": "Basal",
-            "basalManual": "Escrito a mano",
             "factor": "Factor de actividad",
-            "factorRange": "De {{min}} a {{max}}, sin contar el entreno",
-            "factorDefault": "sin registrar: {{factor}} por defecto",
+            "factorHint": "Sin contar el entreno. Se cambia en «Editar datos»",
+            "factorDefault": "Sin registrar: {{factor}} por defecto. Se pone en «Editar datos»",
             "factorHelp": "Qué significa cada factor",
+            "levelsAsk": "Pregúntale cómo es un día suyo sin contar el entreno",
             "levels": {
                 "resting": "Casi todo el día en cama o sentado",
-                "seated": "Trabajo sentado y poco movimiento, como una oficina",
-                "mixed": "Trabajo sentado con ratos de pie o andando: laboratorio, estudiante",
+                "seated": "Trabajo sentado o estudiar, con poco movimiento",
+                "walksOneHour": "Trabajo sentado o estudiar, y anda una hora al día",
+                "walksTwoHours": "Trabajo sentado o estudiar, y anda unas dos horas al día",
                 "standing": "Casi todo el día de pie o andando: dependiente, camarero, mecánico",
                 "physical": "Trabajo físico duro, como la obra o el campo. No por entrenar mucho"
             },
@@ -754,7 +751,7 @@
             "correctionInForce": "La de la pauta vigente",
             "correctionSum": "{{previous}} de la pauta vigente y {{added}} nuevas",
             "correctionUndo": "Volver a {{kcal}}",
-            "correctionBasis": "La pauta vigente usa {{formula}} × {{factor}}. Con otra fórmula u otro factor, revisa la corrección.",
+            "correctionBasis": "La pauta vigente usa {{formula}}. Con otra fórmula, revisa la corrección.",
             "expenditure": "Gasto sin entreno",
             "goal": "Objetivo",
             "goals": {
@@ -825,8 +822,14 @@
             "reasonPlaceholder": "Por ejemplo: no baja de peso",
             "save": "Guardar pauta",
             "replaces": "Ya hay una pauta para ese día: esta la sustituye.",
-            "incomplete": "Para guardarla, revisa el basal, el factor (de {{min}} a {{max}}) y los g/kg de proteína y grasa.",
-            "unsaved": "Hay cambios en el cálculo sin guardar como pauta. ¿Salir y perderlos?"
+            "unsaved": "Hay cambios en el cálculo sin guardar como pauta. ¿Salir y perderlos?",
+            "reasonHint": "El deportista puede verlo si descarga sus datos.",
+            "plannedDays_one": "Hay {{count}} día planificado desde esa fecha. Las comidas no cambian al guardar, pero su balance sí. Si luego generas un día o lo reajustas por el entreno, seguirá la pauta nueva.",
+            "plannedDays_other": "Hay {{count}} días planificados desde esa fecha. Las comidas no cambian al guardar, pero su balance sí. Si luego generas un día o lo reajustas por el entreno, seguirá la pauta nueva.",
+            "missing": "Para guardarla con esta fórmula falta: {{data}}.",
+            "noFixed": "Para guardarla, escribe un gasto mayor que cero.",
+            "noBase": "La base del día tiene que ser mayor que cero: revisa el ajuste.",
+            "noMacros": "Para guardarla, revisa los g/kg de proteína y grasa."
         },
         "period": {
             "months": "{{count}} meses",
@@ -904,11 +907,9 @@
             "goal": "Objetivo",
             "formula": "Fórmula",
             "weight": "Peso (kg)",
-            "basal": "Basal",
-            "factor": "Factor",
             "correction": "Corrección",
             "adjustment": "Ajuste",
-            "base": "Base (kcal)",
+            "base": "Base al empezar (kcal)",
             "protein": "P (g/kg)",
             "fat": "G (g/kg)",
             "reason": "Motivo",
@@ -1020,8 +1021,8 @@
                 "kcalPerWeek": "kcal/semana",
                 "gained": "Ganadas",
                 "lost": "Perdidas",
-                "bmr": "BMR (metabolismo basal): {{value}}",
-                "noBmr": "Sin BMR: no se puede calcular el balance energético."
+                "bmr": "Gasto sin entreno: {{value}}",
+                "noBmr": "Falta el gasto sin entreno: no se puede calcular el balance energético."
             },
             "errors": {
                 "duplicateDay": "Ya hay una consulta con este cliente ese día. Elige otra fecha o edita la que ya existe.",
@@ -1259,7 +1260,9 @@
             "rowsHint": "Mostrar u ocultar comidas y filas de la tabla",
             "meals": "Comidas",
             "showAll": "Mostrar todas",
-            "moreOptions": "Orden y más opciones en Configuración"
+            "moreOptions": "Orden y más opciones en Configuración",
+            "plan": "Pauta",
+            "planHint": "Abrir la pauta del cliente"
         },
         "header": {
             "clientData": "Datos del cliente",

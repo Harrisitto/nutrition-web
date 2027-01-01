@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { energyFromBasal, type PerKgRange } from "@src/helpers/energy";
+import FromDate from "@src/helpers/dates";
+import type { PerKgRange } from "@src/helpers/energy";
 import {
   nextPlan,
   planInForce,
   useFetchEnergyPlans,
   type EnergyPlan,
 } from "@src/services/tanstack/user/energyPlans";
+import { useExpenditures } from "@src/services/tanstack/user/macros";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import { hintStyle } from "../styles";
 import { useFormat } from "./format";
@@ -15,19 +17,25 @@ export const ClientHeader = () => {
   const { t } = useTranslation();
   const format = useFormat();
   const client = useFetchSingleUser().data;
-  const plans = useFetchEnergyPlans().data ?? [];
-  const plan = planInForce(plans);
-  const next = nextPlan(plans);
+  const plans = useFetchEnergyPlans().data;
+  const plan = plans && planInForce(plans);
+  const next = plans && nextPlan(plans);
+  // La vigente, con el gasto de hoy; la siguiente, con el del día en que empieza
+  const today = new FromDate().save();
+  const expenditures = useExpenditures([...(plan ? [today] : []), ...(next ? [next.from] : [])]);
 
   const perKg = ({ min, max }: PerKgRange) =>
     min === null ? "–" : `${format.range(min, max ?? min, 1)} g/kg`;
-  const baseKcal = (of: EnergyPlan) => format.number(energyFromBasal(of, of.basalKcal).baseKcal ?? 0);
+  const baseKcal = ({ adjustment }: EnergyPlan, date: string) => {
+    const expenditure = expenditures.get(date);
+    return expenditure === undefined ? "–" : format.number(expenditure + adjustment);
+  };
 
   const items = [
     ...(plan
       ? [
           [t("data:clientPage.plan.inForceSince"), format.date(plan.from)],
-          [t("data:clientPage.energy.base"), `${baseKcal(plan)} kcal`],
+          [t("data:clientPage.energy.base"), `${baseKcal(plan, today)} kcal`],
           [t("data:clientPage.macros.protein"), perKg(plan.protein)],
           [t("data:clientPage.macros.fat"), perKg(plan.fat)],
         ]
@@ -38,7 +46,7 @@ export const ClientHeader = () => {
             t("data:clientPage.plan.next"),
             t("data:clientPage.plan.nextValue", {
               date: format.date(next.from),
-              kcal: baseKcal(next),
+              kcal: baseKcal(next, next.from),
             }),
           ],
         ]
@@ -58,7 +66,8 @@ export const ClientHeader = () => {
           ))}
         </dl>
       ) : (
-        <p className={hintStyle}>{t("data:clientPage.plan.none")}</p>
+        // Mientras llegan, o si fallan, no se dice que no hay ninguna
+        plans && <p className={hintStyle}>{t("data:clientPage.plan.none")}</p>
       )}
     </header>
   );

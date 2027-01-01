@@ -12,7 +12,8 @@ datos y sus preferencias alimenticias. Las notas están en la [botonera](../tool
 - **[foodPreferences.tsx](foodPreferences.tsx)**: preferencias alimenticias del cliente, solo para verlas. «Alimentos»
   son dietas, alergias e intolerancias (vista `user_ingredient_tags`); «Recetas», las etiquetas de recetas (vista
   `user_recipe_tags`).
-- **[hooks.ts](hooks.ts)**: peso, basal y factor de actividad de la semana de hoy (no la del calendario).
+- **[hooks.ts](hooks.ts)**: peso, base del día y de dónde sale (basal y factor de actividad, o gasto fijo), de la semana de
+  hoy (no la del calendario).
 - **[keyboard.ts](keyboard.ts)**: `stopTableKeys`, para que escribir aquí no mueva la selección de la tabla.
 
 Qué apartados están abiertos (datos y preferencias) se recuerda al cambiar de cliente, hasta recargar

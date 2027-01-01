@@ -11,7 +11,7 @@ import {
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 import { NumberField } from "../numberField";
-import { measureRange, type Measure } from "./catalog";
+import { isTakenWhenMeasuring, measureRange, type Measure } from "./catalog";
 
 /**
  * Medidas de un día: se apuntan, se corrigen y, si se vacían, se borran. Solo se guarda lo que cambia. Al cambiar de
@@ -61,6 +61,11 @@ export const RegisterMeasures = ({
         isChanged && value !== null && !!range && (value < range.min || value > range.max),
     };
   });
+  // Las demás solo salen si ese día tienen algo apuntado, para poder corregirlo, o si ya se ha escrito en ellas
+  const shownRows = rows.filter(
+    (row) =>
+      isTakenWhenMeasuring(row, measureIds) || row.savedValue !== null || drafts[row.id] !== undefined,
+  );
   const changes = rows.filter(({ isChanged }) => isChanged);
   const canSave =
     !!date &&
@@ -126,7 +131,7 @@ export const RegisterMeasures = ({
           key={savedQuery.isPending ? "loading" : "ready"}
           className="grid grid-cols-1 gap-x-8 md:grid-cols-2"
         >
-          {rows.map(({ id, name, units, description, value, range, savedValue, isChanged, isOutOfRange }) => (
+          {shownRows.map(({ id, name, units, description, value, range, savedValue, isChanged, isOutOfRange }) => (
             <label
               key={id}
               className="flex items-center justify-between gap-4 border-b border-fade-green py-2.5"

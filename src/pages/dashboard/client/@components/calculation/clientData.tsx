@@ -2,28 +2,20 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil } from "lucide-react";
 import { cardStyle } from "@src/components/styles";
-import type { BodyData } from "@src/helpers/energy";
-import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
 import { hintStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 import { EditClientData } from "./editClientData";
-import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
+import { BODY_MEASURES, type CalculationData } from "./hook";
 
 /**
  * Datos de los que parte el cálculo, en una franja de solo lectura. Son los del perfil y los de Medidas: aquí no se
- * guarda ninguna copia. El peso es el de esta semana, como en la planificación. La fecha de cada uno sale al pasar el
- * ratón y en la ventana de editar
+ * guarda ninguna copia. Las medidas son las de esta semana, como en la planificación. La fecha de cada una sale al pasar
+ * el ratón y en la ventana de editar
  */
 export const ClientData = ({
-  client,
-  measureIds,
-  measures,
-  body,
+  data: { client, measureIds, measures, body },
 }: {
-  client: ClientBasics;
-  measureIds: MeasureIds;
-  measures: LatestMeasures;
-  body: BodyData;
+  data: CalculationData;
 }) => {
   const { t } = useTranslation();
   const format = useFormat();
@@ -39,22 +31,21 @@ export const ClientData = ({
         ? t("data:clientPage.data.bornOn", { date: format.date(client.birth_date) })
         : undefined,
     },
-    ...BODY_MEASURES.map(({ key, unit }) => {
+    ...BODY_MEASURES.map(({ key, bodyKey, unit }) => {
       const measure = measures[measureIds[key]];
       if (!measure) return { key, value: null };
-      const isWeight = key === "weight";
-      const latest = format.number(measure.value, 1);
-      const value = isWeight ? format.number(body.weightKg ?? measure.value, 1) : latest;
+      const latest = `${format.number(measure.value, 1)} ${unit}`;
+      const value = `${format.number(body[bodyKey] ?? measure.value, 1)} ${unit}`;
       const date = format.date(measure.date);
-      return {
-        key,
-        value: `${value} ${unit}`,
-        // Si no coincide con el último pesaje, se dice por qué sin tener que pasar el ratón
-        note: value === latest ? undefined : t("data:clientPage.data.weekMean"),
-        title: isWeight
-          ? t("data:clientPage.data.hintWeek", { kg: latest, date })
-          : t("data:clientPage.data.measuredOn", { date }),
-      };
+      // Si no coincide con el último registro, se dice por qué sin tener que pasar el ratón
+      return value === latest
+        ? { key, value, title: t("data:clientPage.data.measuredOn", { date }) }
+        : {
+            key,
+            value,
+            note: t("data:clientPage.data.weekMean"),
+            title: t("data:clientPage.data.hintWeek", { value: latest, date }),
+          };
     }),
   ];
 

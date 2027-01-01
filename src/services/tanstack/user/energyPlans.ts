@@ -1,57 +1,110 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
-import type { EnergyPlanInput } from "@src/helpers/energy";
+import { ALGORITHMS, type EnergyPlanInput } from "@src/helpers/energy";
 import { useAppSelector } from "@src/store/store";
+import { supabase } from "@src/services/supabase/client";
+import { isUniqueViolation } from "@src/services/supabase/errors";
+import { energyAlgorithmsOptions } from "../data/energyAlgorithms";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
+import { invalidateMacros } from "./macros";
 
 /**
- * Pautas de energía de un cliente. Cada una vale desde su fecha hasta la de la siguiente, así que cambiar el
- * cálculo no toca las semanas pasadas.
+ * Pautas de energía de un cliente (user_energy_plans). Cada una vale desde su fecha hasta la de la siguiente, así que
+ * cambiar el cálculo no toca las semanas pasadas. Solo se guarda lo que decide el nutricionista: el basal, el gasto y
+ * los gramos se calculan.
  *
  * Hay una por fecha: guardar otra con la misma la sustituye. No puede empezar antes de hoy y se cambia o se borra hasta
- * el día en que empieza, incluido; después es parte del historial. Hoy lo cumple la pantalla; cuando haya tabla, lo
- * comprueba también la base.
- *
- * PROVISIONAL: todavía no hay tabla en la base de datos. Se guardan en la caché de TanStack Query y se pierden al
- * recargar la página. Cuando exista la tabla, solo cambian el queryFn y los mutationFn de este archivo.
+ * el día en que empieza, incluido; después es parte del historial. Eso lo cumple la pantalla: la base no lo comprueba.
  */
-export type EnergyPlan = Omit<EnergyPlanInput, "adjustment"> & {
+export type EnergyPlan = EnergyPlanInput & {
   /** "YYYY-MM-DD". Identifica la pauta */
   from: string;
-  /** Siempre con su número: si algún día cambia el sugerido, la pauta no se mueve */
-  adjustment: number;
   reason: string;
-  isAthlete: boolean;
-  /** Lo que había al guardar, para leer el historial aunque después cambie el peso */
-  weightKg: number | null;
-  basalKcal: number;
 };
 
 export const useFetchEnergyPlans = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const queryKey = queryKeys({ userId }).user.energyPlans;
 
   return useQuery({
-    queryKey,
-    queryFn: () => queryClient.getQueryData<EnergyPlan[]>(queryKey) ?? [],
+    queryKey: queryKeys({ userId }).user.energyPlans,
+    queryFn: async (): Promise<EnergyPlan[]> => {
+      if (!userId) throw new Error("No authenticated user found");
+      const [algorithms, { data, error }] = await Promise.all([
+        queryClient.ensureQueryData(energyAlgorithmsOptions),
+        supabase
+          .from("user_energy_plans")
+          .select(
+            "start_date, algorithm_id, expenditure_adjustment_kcal, target_kcal_balance, target_prot_per_kg, max_prot_per_kg, target_fat_per_kg, max_fat_per_kg, comment",
+          )
+          .eq("client_id", userId),
+      ]);
+      if (error) throw error;
+      const keys = new Map(algorithms.map(({ id, key }) => [id, key]));
+
+      return data.map((row) => {
+        const algorithm = keys.get(row.algorithm_id);
+        if (!algorithm) throw new Error(`Unknown energy algorithm: ${row.algorithm_id}`);
+        // La base suma lo mismo al gasto en los dos casos: con el fijo, que parte de cero, es el gasto entero
+        const isFixed = algorithm === ALGORITHMS.fixed;
+        return {
+          from: row.start_date,
+          algorithm,
+          fixedKcal: isFixed ? row.expenditure_adjustment_kcal : null,
+          correctionKcal: isFixed ? 0 : row.expenditure_adjustment_kcal,
+          adjustment: row.target_kcal_balance,
+          protein: { min: row.target_prot_per_kg, max: row.max_prot_per_kg },
+          fat: { min: row.target_fat_per_kg, max: row.max_fat_per_kg },
+          reason: row.comment,
+        };
+      });
+    },
     enabled: !!userId,
-    staleTime: Infinity,
-    gcTime: Infinity,
   });
+};
+
+/** Lo planificado no cambia, pero su balance sí: el gasto de cada día sale de la pauta */
+const refreshPlans = (userId: string | null) => {
+  invalidateMacros(userId);
+  return queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.energyPlans });
 };
 
 export const useSaveEnergyPlan = () => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
 
   return useMutation({
-    mutationFn: async (plan: EnergyPlan) => {
+    mutationFn: async ({ from, ...plan }: EnergyPlan) => {
       if (!userId) throw new Error("No authenticated user found");
-      queryClient.setQueryData<EnergyPlan[]>(queryKeys({ userId }).user.energyPlans, (plans = []) => [
-        ...plans.filter(({ from }) => from !== plan.from),
-        plan,
-      ]);
+      const algorithms = await queryClient.ensureQueryData(energyAlgorithmsOptions);
+      const algorithm = algorithms.find(({ key }) => key === plan.algorithm);
+      if (!algorithm) throw new Error(`Unknown energy algorithm: ${plan.algorithm}`);
+
+      const values = {
+        algorithm_id: algorithm.id,
+        expenditure_adjustment_kcal: plan.fixedKcal ?? plan.correctionKcal,
+        target_kcal_balance: plan.adjustment,
+        target_prot_per_kg: plan.protein.min,
+        max_prot_per_kg: plan.protein.max,
+        target_fat_per_kg: plan.fat.min,
+        max_fat_per_kg: plan.fat.max,
+        comment: plan.reason,
+      };
+      const { error } = await supabase
+        .from("user_energy_plans")
+        .insert({ client_id: userId, start_date: from, ...values });
+      if (!error) return;
+      // Ya hay una ese día: la vista no admite upsert
+      if (!isUniqueViolation(error)) throw error;
+      const { error: updateError } = await supabase
+        .from("user_energy_plans")
+        .update(values)
+        .eq("client_id", userId)
+        .eq("start_date", from)
+        .select("start_date")
+        .single();
+      if (updateError) throw updateError;
     },
+    onSuccess: () => refreshPlans(userId),
   });
 };
 
@@ -61,10 +114,14 @@ export const useDeleteEnergyPlan = () => {
   return useMutation({
     mutationFn: async (from: EnergyPlan["from"]) => {
       if (!userId) throw new Error("No authenticated user found");
-      queryClient.setQueryData<EnergyPlan[]>(queryKeys({ userId }).user.energyPlans, (plans = []) =>
-        plans.filter((plan) => plan.from !== from),
-      );
+      const { error } = await supabase
+        .from("user_energy_plans")
+        .delete()
+        .eq("client_id", userId)
+        .eq("start_date", from);
+      if (error) throw error;
     },
+    onSuccess: () => refreshPlans(userId),
   });
 };
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import { weeklyWeights } from "@src/helpers/weightTracking";
 import type { EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import { useMeasureIds } from "@src/services/tanstack/data/catalogIds";

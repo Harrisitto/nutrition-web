@@ -69,6 +69,8 @@ export interface ConfigState {
       openNotes: string;
       assignTheme: string;
       assignDiet: string;
+      /** Abre la pantalla «Deportista», donde está la pauta */
+      openPlan: string;
       toggleTrainingKcal: string;
       toggleTrainingCarbs: string;
     };
@@ -215,6 +217,7 @@ export const defaultKeyboardCommands = {
     openNotes: "3",
     assignTheme: "4",
     assignDiet: "5",
+    openPlan: "7",
     toggleTrainingKcal: "8",
     toggleTrainingCarbs: "9",
   },

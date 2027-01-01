@@ -97,6 +97,8 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Días planificados de un tramo (RPC user_planning_days_planned), bajo macrosBase por lo mismo
+    plannedDates: (start: string, end: string) => ["user", "macros", userId, "planned", start, end],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
     mealRecipePreviewAllUsers: ["user", "mealRecipePreview"],
     mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
@@ -121,14 +123,8 @@ export const queryKeys = ({
     globalPresets: ["user", "presets", "global", userId],
     presetsBase: ["user", "presets"],
     measuresBase: ["user", "measuresBase", userId],
-    basalMetabolicRate: (startDate: FromDate, endDate: FromDate) => [
-      "user",
-      "measuresBase",
-      userId,
-      "bmr",
-      startDate.save(),
-      endDate.save(),
-    ],
+    // Datos del cliente con los que la base calcula su gasto
+    bodyData: (start: string, end: string) => ["user", "measuresBase", userId, "bodyData", start, end],
     weightForDateRange: (startDate: FromDate, endDate: FromDate) => [
       "user",
       "measuresBase",
@@ -146,7 +142,7 @@ export const queryKeys = ({
     ],
     // Ultima medicion de cada medida que usa el calculo. Bajo measuresBase: al añadir una entra tambien aqui
     measuresLatest: ["user", "measuresBase", userId, "latest"],
-    // Pautas de energia del cliente (pestaña Calculo)
+    // Pautas de energia del cliente (user_energy_plans)
     energyPlans: ["user", "energyPlans", userId],
     // Peso medio y esperado de cada semana
     weightWeeks: ["user", "weightWeeks", userId],
@@ -222,6 +218,9 @@ export const queryKeys = ({
     // Ids fijos del catálogo (data/catalogIds.ts)
     customRecipeTypeId: ["data", "catalogIds", "customRecipeType"],
     measureIds: ["data", "catalogIds", "measures"],
+    // Fórmulas del basal, en todos los idiomas, y su resultado con unos datos (no dependen del cliente)
+    energyAlgorithms: ["data", "energyAlgorithms"],
+    basal: (algorithm: string | undefined, body: (string | number | null)[] | undefined) => ["data", "basal", algorithm, body],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],
     // Novedades de la app publicadas entre dos fechas "YYYY-MM-DD" (nutri_updates)

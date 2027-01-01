@@ -64,7 +64,7 @@
     },
     "tableDefaults": {
         "title": "Valores por defecto",
-        "description": "Cómo se abren los selectores de la tabla de planificación, el aviso de Mayús y la comparación del peso.",
+        "description": "Cómo se abren los selectores de la tabla de planificación y qué avisos salen.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Recetas propias al elegir receta",

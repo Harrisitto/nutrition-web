@@ -7,6 +7,13 @@ export type Measure = NonNullable<ReturnType<typeof useFetchAllMeasures>["data"]
 export const sortMeasures = (measures: Measure[]) =>
   [...measures].sort((a, b) => Number(!a.units) - Number(!b.units) || a.id - b.id);
 
+/**
+ * Las que se apuntan al medir al cliente. La altura y el factor de actividad están en «Editar datos», y las escalas del 1
+ * al 10 las puntúa él en la app. Ni el factor ni las escalas llevan unidad
+ */
+export const isTakenWhenMeasuring = ({ id, units }: Measure, { height }: MeasureIds) =>
+  !!units && id !== height;
+
 /** Límites para cazar errores de tecleo, si la medida los tiene */
 export const measureRange = (id: number, measureIds: MeasureIds) => {
   const keys = Object.keys(MEASURE_RANGES) as (keyof typeof MEASURE_RANGES)[];
