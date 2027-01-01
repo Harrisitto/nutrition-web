@@ -1015,8 +1015,8 @@
                 "kcalPerWeek": "kcal/week",
                 "gained": "Gained",
                 "lost": "Lost",
-                "bmr": "BMR (basal metabolic rate): {{value}}",
-                "noBmr": "No BMR: the energy balance cannot be calculated."
+                "bmr": "Expenditure without training: {{value}}",
+                "noBmr": "The expenditure without training is missing: the energy balance cannot be calculated."
             },
             "errors": {
                 "duplicateDay": "There is already an appointment with this client on that day. Choose another date or edit the existing one.",

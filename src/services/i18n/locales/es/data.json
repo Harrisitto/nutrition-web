@@ -1017,8 +1017,8 @@
                 "kcalPerWeek": "kcal/semana",
                 "gained": "Ganadas",
                 "lost": "Perdidas",
-                "bmr": "BMR (metabolismo basal): {{value}}",
-                "noBmr": "Sin BMR: no se puede calcular el balance energético."
+                "bmr": "Gasto sin entreno: {{value}}",
+                "noBmr": "Falta el gasto sin entreno: no se puede calcular el balance energético."
             },
             "errors": {
                 "duplicateDay": "Ya hay una consulta con este cliente ese día. Elige otra fecha o edita la que ya existe.",
