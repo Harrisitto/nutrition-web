@@ -33,12 +33,14 @@ export type PlannedWeek = {
   perKg: MacrosPerKg | null;
 };
 
-/** Un día está planificado con desayuno, comida y cena. El de una carrera, con desayuno y cena */
+/**
+ * Un día está planificado con comida y cena: el desayuno no se pide, porque hay quien no lo hace y no es que falte por
+ * poner. El de una carrera, con desayuno y cena
+ */
 const isPlanned = (mealIds: Set<number> | undefined, isRaceDay: boolean) =>
   !!mealIds &&
-  mealIds.has(BREAKFAST) &&
   mealIds.has(DINNER) &&
-  (isRaceDay || mealIds.has(LUNCH));
+  mealIds.has(isRaceDay ? BREAKFAST : LUNCH);
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 

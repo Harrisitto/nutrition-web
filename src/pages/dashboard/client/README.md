@@ -59,7 +59,7 @@ Cada nutricionista puede quitar las dos cosas en Configuración (`config.default
 - **Día a día** (`plannedDays.tsx`): el calendario y, al lado, la semana que se toca. Debajo en pantallas estrechas.
   - **Calendario** (`weeksCalendar.tsx`): una fila por semana, de la más reciente a la más antigua, con el macro elegido de cada día y su media. El macro se elige encima, porque solo cambia el calendario. El color va del día más bajo al más alto de esas fechas: compara al cliente consigo mismo, sin umbrales. Encima de las semanas, su pauta y su mes cuando cambian; una semana entre dos meses es del que tiene más días. Empieza en la primera semana con algo planificado.
   - **Semana** (`weekDetail.tsx`): medias de los tres macros y peso, con el dato de la semana anterior, y los tres macros de cada día. Las barras van de cero al día más alto de esas fechas. De partida, la última semana con algo planificado. El botón la abre en la planificación.
-- **Día planificado**: el que tiene desayuno, comida y cena. El de una carrera, desayuno y cena.
+- **Día planificado**: el que tiene comida y cena. El desayuno no se pide, porque hay quien no lo hace. El de una carrera, desayuno y cena.
 - **Cambios de pauta**: las guardadas, con lo que salía al guardarlas.
 
 Las fechas son las mismas en Medidas y en el Historial (`periodState.ts`): 3, 6 o 12 meses, o a mano hasta dos años. Las dos pestañas usan la misma gráfica (`timelineChart.tsx`).
