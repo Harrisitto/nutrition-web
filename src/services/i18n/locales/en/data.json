@@ -703,7 +703,7 @@
             "fixed": {
                 "name": "Fixed expenditure",
                 "title": "Or, if you already have an estimate of what they burn a day without training:",
-                "empty": "With their daily activity included: the factor is not applied. Do not type the basal here",
+                "empty": "With their daily activity included: the factor will not be applied (it is already in). This box is not the basal",
                 "selected": "It already includes their daily activity: no factor or correction is applied, and it does not change with weight",
                 "since": "In the plan from {{date}}. It already includes their daily activity: no factor or correction is applied, and it does not change with weight"
             },

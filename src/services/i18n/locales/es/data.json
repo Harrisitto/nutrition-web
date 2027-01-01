@@ -705,7 +705,7 @@
             "fixed": {
                 "name": "Gasto fijo",
                 "title": "O, si ya tienes una estimación de lo que gasta al día sin entrenar:",
-                "empty": "Con su actividad diaria incluida: no se le aplica el factor. No escribas aquí el basal",
+                "empty": "Con su actividad diaria incluida: no se le va a aplicar el factor (ya lo lleva). Esta casilla no es el basal",
                 "selected": "Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso",
                 "since": "En la pauta del {{date}}. Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso"
             },
