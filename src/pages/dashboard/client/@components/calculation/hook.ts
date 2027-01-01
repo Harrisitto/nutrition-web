@@ -16,7 +16,8 @@ import {
   sortPlans,
   type EnergyPlan,
 } from "@src/services/tanstack/user/energyPlans";
-import { MEASURE_IDS, type useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
+import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
+import type { useFetchLatestMeasures } from "@src/services/tanstack/user/measures";
 
 // Valores de partida (g/kg) mientras no hay pauta. El máximo se deja vacío
 const DEFAULT_PROTEIN = { min: 1.5, max: null };
@@ -40,11 +41,12 @@ export type ClientBasics = { birth_date: string | null; gender: string };
 export const toBodyData = (
   client: ClientBasics,
   measures: LatestMeasures,
+  measureIds: MeasureIds,
   weekWeightKg: number,
 ): BodyData => ({
-  weightKg: measures[MEASURE_IDS.weight] ? weekWeightKg : null,
-  heightCm: measures[MEASURE_IDS.height]?.value ?? null,
-  bodyFatPct: measures[MEASURE_IDS.bodyFat]?.value ?? null,
+  weightKg: measures[measureIds.weight] ? weekWeightKg : null,
+  heightCm: measures[measureIds.height]?.value ?? null,
+  bodyFatPct: measures[measureIds.bodyFat]?.value ?? null,
   ageYears: client.birth_date ? ageAt(new FromDate(client.birth_date), new Date()) : null,
   gender: client.gender === "male" || client.gender === "female" ? client.gender : null,
 });

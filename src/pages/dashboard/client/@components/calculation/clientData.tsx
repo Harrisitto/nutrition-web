@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil } from "lucide-react";
 import { cardStyle } from "@src/components/styles";
 import type { BodyData } from "@src/helpers/energy";
-import { MEASURE_IDS } from "@src/services/tanstack/user/measures";
+import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
 import { hintStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 import { EditClientData } from "./editClientData";
@@ -16,10 +16,12 @@ import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
  */
 export const ClientData = ({
   client,
+  measureIds,
   measures,
   body,
 }: {
   client: ClientBasics;
+  measureIds: MeasureIds;
   measures: LatestMeasures;
   body: BodyData;
 }) => {
@@ -38,7 +40,7 @@ export const ClientData = ({
         : undefined,
     },
     ...BODY_MEASURES.map(({ key, unit }) => {
-      const measure = measures[MEASURE_IDS[key]];
+      const measure = measures[measureIds[key]];
       if (!measure) return { key, value: null };
       const isWeight = key === "weight";
       const latest = format.number(measure.value, 1);
@@ -85,6 +87,7 @@ export const ClientData = ({
       {isEditing && (
         <EditClientData
           client={client}
+          measureIds={measureIds}
           measures={measures}
           body={body}
           onClose={() => setIsEditing(false)}

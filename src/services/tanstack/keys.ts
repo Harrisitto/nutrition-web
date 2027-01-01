@@ -218,6 +218,7 @@ export const queryKeys = ({
     measures: ["data", "measures"],
     // Ids fijos del catálogo (data/catalogIds.ts)
     customRecipeTypeId: ["data", "catalogIds", "customRecipeType"],
+    measureIds: ["data", "catalogIds", "measures"],
     receipts: ["data", "receipts"],
     videos: ["data", "videos", userId],
     // Novedades de la app publicadas entre dos fechas "YYYY-MM-DD" (nutri_updates)

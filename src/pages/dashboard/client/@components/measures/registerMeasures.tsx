@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import ModalShell from "@src/components/global/ModalShell";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
+import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
 import {
-  MEASURE_IDS,
   useFetchUserMeasuresForDateRange,
   useSaveMeasures,
 } from "@src/services/tanstack/user/measures";
@@ -19,10 +19,12 @@ import { measureRange, type Measure } from "./catalog";
  */
 export const RegisterMeasures = ({
   catalog,
+  measureIds,
   initialDate,
   onClose,
 }: {
   catalog: Measure[];
+  measureIds: MeasureIds;
   initialDate: string;
   onClose: () => void;
 }) => {
@@ -52,7 +54,7 @@ export const RegisterMeasures = ({
     const savedValue = saved.get(measure.id) ?? null;
     const draft = drafts[measure.id];
     const value = draft === undefined ? savedValue : draft;
-    const range = measureRange(measure.id);
+    const range = measureRange(measure.id, measureIds);
     const isChanged = value !== savedValue;
     return {
       ...measure,
@@ -160,7 +162,7 @@ export const RegisterMeasures = ({
                 onChange={(next) => setDrafts((current) => ({ ...current, [id]: next }))}
                 maxDecimals={2}
                 {...range}
-                autoFocus={id === MEASURE_IDS.weight}
+                autoFocus={id === measureIds.weight}
                 disabled={isSaving || !isDayLoaded}
               />
             </label>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
+import { measureIdsOptions, type MeasureIds } from "../data/catalogIds";
 import { supabase } from "@src/services/supabase/client";
 import { fetchAllPages } from "@src/services/supabase/fetchAllPages";
 import { useLanguageCode } from "@src/hooks/helpers/language";
@@ -145,23 +146,12 @@ export const useFetchUserMeasuresForDateRange = ({
   });
 };
 
-// Ids de catalog_measurements que usa el calculo de energia. PROVISIONAL: la base solo da el del factor de
-// actividad (catalog_measurements_select_activity_factor); estos tres deberian salir tambien de ella
-export const MEASURE_IDS = {
-  weight: 1,
-  height: 2,
-  bodyFat: 7,
-} as const;
-
-// PROVISIONAL, por lo mismo: lo que el cliente dice que ha seguido la planificacion, del 1 al 10. No sale del calculo
-export const COMPLIANCE_MEASURE_ID = 3;
-
 // Limites para cazar errores de tecleo. PROVISIONAL: la base los comprobara tambien, porque la app guarda sola
 export const MEASURE_RANGES = {
   weight: { min: 30, max: 250 },
   height: { min: 100, max: 230 },
   bodyFat: { min: 3, max: 60 },
-} as const satisfies Record<keyof typeof MEASURE_IDS, { min: number; max: number }>;
+} as const satisfies Partial<Record<keyof MeasureIds, { min: number; max: number }>>;
 
 /**
  * Ultimo registro, hasta hoy, de cada medida que usa el calculo de energia. `data` va por id de medida;
@@ -175,8 +165,9 @@ export const useFetchLatestMeasures = () => {
     queryFn: async () => {
       if (!userId) return [];
       const today = new FromDate().save();
+      const { weight, height, bodyFat } = await queryClient.ensureQueryData(measureIdsOptions);
       const results = await Promise.all(
-        Object.values(MEASURE_IDS).map((measureId) =>
+        [weight, height, bodyFat].map((measureId) =>
           supabase
             .from("user_measurements")
             .select(USER_MEASURE_COLS)

@@ -55,9 +55,6 @@ export type EditorLine = {
   comment: PartialTranslatedText;
 };
 
-/** Método de cocinado sin cocinar: el de las líneas nuevas */
-export const DEFAULT_COOKING_METHOD_ID = 2;
-
 export type EditorRecipe = {
   id: number;
   // Los cinco idiomas del jsonb; en datos antiguos puede faltar alguno
@@ -212,7 +209,7 @@ const lineFromRow = (row: {
   scale_factor: number | null;
   min_grams: number | null;
   max_grams: number | null;
-  cooking_method_id: number | null;
+  cooking_method_id: number;
   weight_factor: number | null;
   comment: Json | null;
 }): EditorLine => ({
@@ -223,7 +220,7 @@ const lineFromRow = (row: {
   scaleFactor: row.scale_factor && row.scale_factor > 0 ? row.scale_factor : 1,
   minGrams: row.min_grams === null ? "" : String(row.min_grams),
   maxGrams: row.max_grams === null ? "" : String(row.max_grams),
-  cookingMethodId: row.cooking_method_id ?? DEFAULT_COOKING_METHOD_ID,
+  cookingMethodId: row.cooking_method_id,
   weightFactor: row.weight_factor,
   comment: toPartial(row.comment),
 });
@@ -426,10 +423,11 @@ export const useEditorCookingMethods = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("catalog_cooking_methods")
-        .select(`id, status, fullName: name, name: name->>${language}, es: name->>es`)
+        .select(`id, status, is_default, fullName: name, name: name->>${language}, es: name->>es`)
         .order("id");
       if (error) throw error;
-      return data.map(toNamedItem);
+      // isDefault: el que se pone a las líneas nuevas
+      return data.map((row) => ({ ...toNamedItem(row), isDefault: row.is_default }));
     },
     staleTime: 30 * 60 * 1000,
     // Son compartidos: al abrir la receta o la ventana se ve lo que han cambiado otros editores

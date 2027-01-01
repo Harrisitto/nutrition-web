@@ -2,15 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
 import { weekStarts, type Period } from "@src/helpers/period";
 import { useAppSelector } from "@src/store/store";
+import { supabase } from "@src/services/supabase/client";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
-import { dayMacrosOptions, mealMacrosOptions } from "./macros";
+import { dayMacrosOptions } from "./macros";
 import { racesForDateRangeOptions } from "./races";
-
-// Ids de catalog_meals. PROVISIONAL: qué días cuentan como planificados lo tiene que decir la base
-const BREAKFAST = 1;
-const LUNCH = 4;
-const DINNER = 6;
 
 /** En g/kg, con el intra y las tomas de carrera */
 type MacrosPerKg = { hc: number; prot: number; fat: number };
@@ -33,15 +29,6 @@ export type PlannedWeek = {
   perKg: MacrosPerKg | null;
 };
 
-/**
- * Un día está planificado con comida y cena: el desayuno no se pide, porque hay quien no lo hace y no es que falte por
- * poner. El de una carrera, con desayuno y cena
- */
-const isPlanned = (mealIds: Set<number> | undefined, isRaceDay: boolean) =>
-  !!mealIds &&
-  mealIds.has(DINNER) &&
-  mealIds.has(isRaceDay ? BREAKFAST : LUNCH);
-
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /**
@@ -59,8 +46,14 @@ export const useFetchPlannedWeeks = (period: Period) => {
   return useQuery({
     queryKey: queryKeys({ userId }).user.plannedWeeks(start, end),
     queryFn: async (): Promise<PlannedWeek[]> => {
-      const [meals, races, weeks] = await Promise.all([
-        queryClient.fetchQuery(mealMacrosOptions({ userId, start, end })),
+      // Qué días cuentan como planificados lo dice la base, según lo que el cliente suele comer
+      const [plannedDates, races, weeks] = await Promise.all([
+        supabase
+          .rpc("user_planning_days_planned", { p_client_id: userId!, p_start_date: start, p_end_date: end })
+          .then(({ data, error }) => {
+            if (error) throw error;
+            return new Set(data.map(({ date }) => date));
+          }),
         queryClient.fetchQuery(racesForDateRangeOptions({ userId, start, end })),
         Promise.all(
           mondays.map((monday) =>
@@ -74,10 +67,6 @@ export const useFetchPlannedWeeks = (period: Period) => {
           ),
         ),
       ]);
-      const mealsByDate = new Map<string, Set<number>>();
-      meals.forEach(({ date, meal_id }) =>
-        mealsByDate.set(date, (mealsByDate.get(date) ?? new Set()).add(meal_id)),
-      );
       const raceNames = new Map(races.map(({ date, name }) => [date, name]));
 
       return mondays.map((monday, index) => {
@@ -89,7 +78,7 @@ export const useFetchPlannedWeeks = (period: Period) => {
             date,
             race: raceNames.get(date) ?? null,
             perKg:
-              macros && isPlanned(mealsByDate.get(date), raceNames.has(date))
+              macros && plannedDates.has(date)
                 ? {
                     hc: Number(macros.total_eating_hc_per_kg ?? 0),
                     prot: Number(macros.total_eating_prot_per_kg ?? 0),

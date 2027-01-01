@@ -1212,6 +1212,7 @@ export type Database = {
       catalog_cooking_methods: {
         Row: {
           id: number
+          is_default: boolean | null
           name: NonNullable<Json>
           weight_factor: number | null
         }
@@ -1688,6 +1689,20 @@ export type Database = {
           name?: Json | null
           position?: number | null
         }
+        Relationships: []
+      }
+      catalog_measurement_ids: {
+        Row: {
+          activity_factor: number | null
+          body_fat: number | null
+          compliance: number | null
+          height: number | null
+          hunger_level: number | null
+          muscle_mass: number | null
+          post_meal_satisfaction: number | null
+          weight: number | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       catalog_measurements: {
@@ -6749,6 +6764,12 @@ export type Database = {
           p_to: Json
         }
         Returns: Json
+      }
+      user_planning_days_planned: {
+        Args: { p_client_id: string; p_end_date: string; p_start_date: string }
+        Returns: {
+          date: string
+        }[]
       }
       user_planning_meals_generate: {
         Args: {

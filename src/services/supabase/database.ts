@@ -117,6 +117,15 @@ type ViewOverrides = {
             catalog_measurements: {
                 Row: { id: number; allow_client: boolean }
             }
+            // Una sola fila: el id de cada medida del sistema
+            catalog_measurement_ids: {
+                Row: {
+                    weight: number; height: number; compliance: number; hunger_level: number; activity_factor: number
+                    muscle_mass: number; body_fat: number; post_meal_satisfaction: number
+                }
+                Insert: never
+                Update: never
+            }
             user_measurements: {
                 Row: { client_id: string; measure_id: number; value: number; date: string; allow_client: boolean }
                 Insert: { client_id?: string; measure_id: number; value: number; date?: string }
@@ -240,7 +249,7 @@ type ViewOverrides = {
             // (by hand, not generated yet): REMOVE them when types.ts is regenerated. Only editors write; the status
             // only changes with catalog_cooking_methods_transition
             catalog_cooking_methods: {
-                Row: { id: number; name: LocalizedText; weight_factor: number | null; status: ContentStatus }
+                Row: { id: number; name: LocalizedText; weight_factor: number | null; status: ContentStatus; is_default: boolean }
                 Insert: { name: Json; status?: ContentStatus }
                 Update: { name?: Json }
             }

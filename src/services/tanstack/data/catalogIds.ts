@@ -25,3 +25,22 @@ export const customRecipeTypeIdOptions = queryOptions({
 
 /** undefined mientras llega */
 export const useCustomRecipeTypeId = () => useQuery(customRecipeTypeIdOptions).data;
+
+/** Las medidas que la web usa por lo que significan: las del cálculo de energía y el cumplimiento que apunta el cliente */
+export const measureIdsOptions = queryOptions({
+  queryKey: queryKeys().data.measureIds,
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("catalog_measurement_ids")
+      .select("weight, height, bodyFat:body_fat, compliance")
+      .single();
+    if (error) throw error;
+    return data;
+  },
+  staleTime: Infinity,
+  gcTime: Infinity,
+});
+
+export const useMeasureIds = () => useQuery(measureIdsOptions);
+
+export type MeasureIds = NonNullable<ReturnType<typeof useMeasureIds>["data"]>;

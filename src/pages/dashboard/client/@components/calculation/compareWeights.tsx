@@ -4,10 +4,8 @@ import ModalShell from "@src/components/global/ModalShell";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
 import { compareWeeks, WATER_KG, type ComparableWeek } from "@src/helpers/weightTracking";
-import {
-  COMPLIANCE_MEASURE_ID,
-  useFetchUserMeasuresForDateRange,
-} from "@src/services/tanstack/user/measures";
+import { useMeasureIds } from "@src/services/tanstack/data/catalogIds";
+import { useFetchUserMeasuresForDateRange } from "@src/services/tanstack/user/measures";
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
 
@@ -53,12 +51,13 @@ const WeekSelect = ({
 const Compliance = ({ from, to }: { from: string; to: string }) => {
   const { t } = useTranslation();
   const format = useFormat();
+  const complianceId = useMeasureIds().data?.compliance;
   const measures = useFetchUserMeasuresForDateRange({
     startDate: new FromDate(from),
     endDate: new FromDate(to).thisSunday(),
   }).data;
   const values = (measures ?? [])
-    .filter(({ measure_id }) => measure_id === COMPLIANCE_MEASURE_ID)
+    .filter(({ measure_id }) => measure_id === complianceId)
     .map(({ value }) => Number(value));
   if (values.length === 0) return null;
 

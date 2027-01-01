@@ -9,7 +9,6 @@ import {
   type CustomIngredient,
 } from "@src/services/tanstack/data/ingredients";
 import {
-  DEFAULT_COOKING_METHOD_ID,
   minAboveMax,
   useEditorCookingMethods,
   type EditorLine,
@@ -231,6 +230,7 @@ export const EditorLines = ({
   const { t } = useTranslation();
   const languageName = useLanguageName();
   const { data: methods = [] } = useEditorCookingMethods();
+  const defaultMethod = methods.find((method) => method.isDefault);
   const [searchStr, setSearchStr] = useState("");
   const byId = useMemo(() => new Map(catalog.map((ingredient) => [ingredient.id, ingredient])), [catalog]);
   const addedIds = useMemo(() => new Set(lines.map((line) => line.ingredientId)), [lines]);
@@ -246,7 +246,7 @@ export const EditorLines = ({
   const addIngredient = (ingredient: CustomIngredient) => {
     // Nueva línea con su cantidad de partida (Food.serving), escala; la unidad se puede cambiar después
     const serving = new Food(ingredient).serving;
-    if (!serving) return;
+    if (!serving || !defaultMethod) return;
     onChange([
       ...lines,
       {
@@ -257,7 +257,7 @@ export const EditorLines = ({
         scaleFactor: 1,
         minGrams: "",
         maxGrams: "",
-        cookingMethodId: DEFAULT_COOKING_METHOD_ID,
+        cookingMethodId: defaultMethod.id,
         weightFactor: null,
         comment: {},
       },
@@ -305,7 +305,7 @@ export const EditorLines = ({
               <li key={ingredient.id}>
                 <button
                   type="button"
-                  disabled={addedIds.has(ingredient.id) || !ingredient.units.length}
+                  disabled={addedIds.has(ingredient.id) || !ingredient.units.length || !defaultMethod}
                   onClick={() => addIngredient(ingredient)}
                   className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-dark-green transition-colors hover:bg-nutrition-green/15 disabled:cursor-default disabled:opacity-50"
                 >

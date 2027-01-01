@@ -5,8 +5,8 @@ import { AnimationLoading } from "@src/components/global/Animations";
 import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
 import { planUntil, plansBetween, useFetchEnergyPlans } from "@src/services/tanstack/user/energyPlans";
+import { useMeasureIds } from "@src/services/tanstack/data/catalogIds";
 import {
-  MEASURE_IDS,
   useFetchAllMeasures,
   useFetchUserMeasuresForDateRange,
 } from "@src/services/tanstack/user/measures";
@@ -35,6 +35,7 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
   const fetchStart = [start, ...shownPlans.map(({ from }) => from)].sort()[0];
   const fetchEnd = [end, ...shownPlans.map((plan) => planUntil(plans, plan))].sort().at(-1) ?? end;
 
+  const measureIdsQuery = useMeasureIds();
   const catalogQuery = useFetchAllMeasures();
   const measuresQuery = useFetchUserMeasuresForDateRange({
     startDate: new FromDate(fetchStart),
@@ -43,19 +44,20 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
   });
   const markers = usePlanMarkers(plans, start, end);
 
-  if (catalogQuery.isError || measuresQuery.isError)
+  if (measureIdsQuery.isError || catalogQuery.isError || measuresQuery.isError)
     return (
       <p className="p-4 text-sm text-red-700" role="alert">
         {t("data:clientPage.loadError")}
       </p>
     );
-  if (!catalogQuery.data || !measuresQuery.data)
+  if (!measureIdsQuery.data || !catalogQuery.data || !measuresQuery.data)
     return (
       <div className="flex w-full justify-center py-16">
         <AnimationLoading size={80} />
       </div>
     );
 
+  const measureIds = measureIdsQuery.data;
   const catalog = sortMeasures(catalogQuery.data);
   const records = measuresQuery.data;
   const shownRecords = records.filter(({ date }) => date >= start && date <= end);
@@ -72,7 +74,7 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
         className={`flex flex-col gap-5 transition-opacity ${measuresQuery.isPlaceholderData ? "opacity-60" : ""}`}
       >
         <Weight
-          weighIns={records.filter(({ measure_id }) => measure_id === MEASURE_IDS.weight)}
+          weighIns={records.filter(({ measure_id }) => measure_id === measureIds.weight)}
           plans={plans}
           shownPlans={shownPlans}
           start={start}
@@ -80,7 +82,7 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
           markers={markers}
         />
         <OtherMeasures
-          catalog={catalog.filter(({ id }) => id !== MEASURE_IDS.weight)}
+          catalog={catalog.filter(({ id }) => id !== measureIds.weight)}
           records={shownRecords}
           start={start}
           end={end}
@@ -91,6 +93,7 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
       {editedDate && (
         <RegisterMeasures
           catalog={catalog}
+          measureIds={measureIds}
           initialDate={editedDate}
           onClose={() => setEditedDate(null)}
         />

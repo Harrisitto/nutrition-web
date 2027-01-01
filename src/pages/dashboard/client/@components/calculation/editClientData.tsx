@@ -4,11 +4,8 @@ import { primaryButtonStyle } from "@src/components/styles";
 import FromDate from "@src/helpers/dates";
 import { fatFreeMass, type BodyData, type Gender } from "@src/helpers/energy";
 import ModalShell from "@src/components/global/ModalShell";
-import {
-  MEASURE_IDS,
-  MEASURE_RANGES,
-  useSaveMeasures,
-} from "@src/services/tanstack/user/measures";
+import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
+import { MEASURE_RANGES, useSaveMeasures } from "@src/services/tanstack/user/measures";
 import { useUpdateClientBasics } from "@src/services/tanstack/user/profile";
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
@@ -48,11 +45,13 @@ const Row = ({
  */
 export const EditClientData = ({
   client,
+  measureIds,
   measures,
   body,
   onClose,
 }: {
   client: ClientBasics;
+  measureIds: MeasureIds;
   measures: LatestMeasures;
   body: BodyData;
   onClose: () => void;
@@ -64,23 +63,23 @@ export const EditClientData = ({
   const [isSaving, setIsSaving] = useState(false);
   const [birthDate, setBirthDate] = useState(client.birth_date ?? "");
   const [gender, setGender] = useState<Gender | "">(body.gender ?? "");
-  const [values, setValues] = useState<Record<keyof typeof MEASURE_IDS, number | null>>({
+  const [values, setValues] = useState<Record<keyof typeof MEASURE_RANGES, number | null>>({
     // El último registro, no body.weightKg: ese es la media de la semana
-    weight: measures[MEASURE_IDS.weight]?.value ?? null,
-    height: measures[MEASURE_IDS.height]?.value ?? null,
-    bodyFat: measures[MEASURE_IDS.bodyFat]?.value ?? null,
+    weight: measures[measureIds.weight]?.value ?? null,
+    height: measures[measureIds.height]?.value ?? null,
+    bodyFat: measures[measureIds.bodyFat]?.value ?? null,
   });
   const today = new FromDate().save();
   // Con lo escrito, para ver el efecto antes de guardar
   const ffm = fatFreeMass({ ...body, weightKg: values.weight, bodyFatPct: values.bodyFat });
 
   // Solo lo que se cambia: un registro antiguo fuera de los límites no impide corregir lo demás
-  const isOutOfRange = (key: keyof typeof MEASURE_IDS) => {
+  const isOutOfRange = (key: keyof typeof MEASURE_RANGES) => {
     const value = values[key];
     const { min, max } = MEASURE_RANGES[key];
     return (
       value !== null &&
-      value !== measures[MEASURE_IDS[key]]?.value &&
+      value !== measures[measureIds[key]]?.value &&
       (value < min || value > max)
     );
   };
@@ -94,7 +93,7 @@ export const EditClientData = ({
     };
     const changes = BODY_MEASURES.flatMap(({ key }) => {
       const value = values[key];
-      const measureId = MEASURE_IDS[key];
+      const measureId = measureIds[key];
       const latest = measures[measureId];
       if (value === null || value === latest?.value) return [];
       return { measureId, value, exists: latest?.date === today };
@@ -114,8 +113,8 @@ export const EditClientData = ({
     if (areMeasuresSaved && areBasicsSaved) onClose();
   };
 
-  const measureHint = (key: keyof typeof MEASURE_IDS) => {
-    const measure = measures[MEASURE_IDS[key]];
+  const measureHint = (key: keyof typeof MEASURE_RANGES) => {
+    const measure = measures[measureIds[key]];
     const measuredOn =
       measure && t("data:clientPage.data.measuredOn", { date: format.date(measure.date) });
     if (key !== "bodyFat") return measuredOn;
@@ -162,7 +161,7 @@ export const EditClientData = ({
               {...MEASURE_RANGES[key]}
               // Lo que más se corrige es el peso
               autoFocus={key === "weight"}
-              required={measures[MEASURE_IDS[key]] !== undefined}
+              required={measures[measureIds[key]] !== undefined}
             />
           </Row>
         ))}

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { AnimationLoading } from "@src/components/global/Animations";
 import FromDate from "@src/helpers/dates";
 import { useUnsavedChanges } from "@src/hooks/navigation/unsavedChanges";
+import { useMeasureIds, type MeasureIds } from "@src/services/tanstack/data/catalogIds";
 import { useFetchEnergyPlans, type EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import {
   useFetchBmrBreakdown,
@@ -25,6 +26,7 @@ const thisWeek = () => {
 export const Calculation = () => {
   const { t } = useTranslation();
   const clientQuery = useFetchSingleUser();
+  const measureIdsQuery = useMeasureIds();
   const measuresQuery = useFetchLatestMeasures();
   const plansQuery = useFetchEnergyPlans();
   // El peso y el factor de esta semana, los mismos que usa la planificación
@@ -32,7 +34,13 @@ export const Calculation = () => {
   const basalQuery = useFetchBmrBreakdown(week);
   const weightQuery = useFetchUserWeightForDateRange(week);
 
-  if (clientQuery.isError || measuresQuery.isError || basalQuery.isError || weightQuery.isError)
+  if (
+    clientQuery.isError ||
+    measureIdsQuery.isError ||
+    measuresQuery.isError ||
+    basalQuery.isError ||
+    weightQuery.isError
+  )
     return (
       <p className="p-4 text-sm text-red-700" role="alert">
         {t("data:clientPage.loadError")}
@@ -40,6 +48,7 @@ export const Calculation = () => {
     );
   if (
     !clientQuery.data ||
+    !measureIdsQuery.data ||
     !measuresQuery.data ||
     !plansQuery.data ||
     !basalQuery.data ||
@@ -54,6 +63,7 @@ export const Calculation = () => {
   return (
     <CalculationForm
       client={clientQuery.data}
+      measureIds={measureIdsQuery.data}
       measures={measuresQuery.data}
       weekWeightKg={weightQuery.data}
       plans={plansQuery.data}
@@ -64,12 +74,14 @@ export const Calculation = () => {
 
 const CalculationForm = ({
   client,
+  measureIds,
   measures,
   weekWeightKg,
   plans,
   activityFactor: { factor, isDefaultFactor },
 }: {
   client: ClientBasics;
+  measureIds: MeasureIds;
   measures: LatestMeasures;
   weekWeightKg: number;
   plans: EnergyPlan[];
@@ -77,7 +89,7 @@ const CalculationForm = ({
 }) => {
   const { t } = useTranslation();
   const calculation = useCalculation({
-    body: toBodyData(client, measures, weekWeightKg),
+    body: toBodyData(client, measures, measureIds, weekWeightKg),
     factor,
     plans,
   });
@@ -85,7 +97,12 @@ const CalculationForm = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <ClientData client={client} measures={measures} body={calculation.body} />
+      <ClientData
+        client={client}
+        measureIds={measureIds}
+        measures={measures}
+        body={calculation.body}
+      />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Formulas calculation={calculation} />
         <Energy

@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { Period } from "@src/helpers/period";
 import { weeklyWeights } from "@src/helpers/weightTracking";
 import type { EnergyPlan } from "@src/services/tanstack/user/energyPlans";
-import {
-  MEASURE_IDS,
-  useFetchUserMeasuresForDateRange,
-} from "@src/services/tanstack/user/measures";
+import { useMeasureIds } from "@src/services/tanstack/data/catalogIds";
+import { useFetchUserMeasuresForDateRange } from "@src/services/tanstack/user/measures";
 import { useFetchPlannedWeeks } from "@src/services/tanstack/user/plannedWeeks";
 import { hintStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { WeekDetail } from "./weekDetail";
@@ -18,6 +16,7 @@ export const PlannedDays = ({ period, plans }: { period: Period; plans: EnergyPl
   const [touched, setTouched] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const { data, isError, isPlaceholderData } = useFetchPlannedWeeks(period);
+  const weightId = useMeasureIds().data?.weight;
   const measures = useFetchUserMeasuresForDateRange({
     startDate: period.start.thisMonday(),
     endDate: period.end.thisSunday(),
@@ -35,7 +34,7 @@ export const PlannedDays = ({ period, plans }: { period: Period; plans: EnergyPl
 
   const weights = new Map(
     weeklyWeights(
-      (measures ?? []).filter(({ measure_id }) => measure_id === MEASURE_IDS.weight),
+      (measures ?? []).filter(({ measure_id }) => measure_id === weightId),
     ).map(({ weekStart, weightKg }) => [weekStart, weightKg]),
   );
 

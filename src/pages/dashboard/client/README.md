@@ -71,7 +71,7 @@ Las fechas son las mismas en Medidas y en el Historial (`periodState.ts`): 3, 6 
 - La planificación sigue usando `get_bmr`, no este cálculo.
 - La base del día de la cabecera y del historial es la que salía al guardar la pauta. La vigente tendrá que ser la de la base, con el peso de la semana.
 - Mifflin está aquí y en la base (`user_measurements_bmr`). Falta acordar si las cuatro fórmulas se calculan allí.
-- Lo pautado cada semana se calcula en la web y se pide semana a semana (`src/services/tanstack/user/plannedWeeks.ts`), porque la base usa un solo peso para todo el rango. Los ids de desayuno, comida y cena están escritos ahí. La base tiene que dar las semanas hechas.
-- Los ids de las medidas (`MEASURE_IDS`, `COMPLIANCE_MEASURE_ID`), sus límites y las 7.700 kcal por kilo están escritos en la web, y tienen que salir de la base.
+- Lo pautado cada semana se calcula en la web y se pide semana a semana (`src/services/tanstack/user/plannedWeeks.ts`), porque la base usa un solo peso para todo el rango. Qué días cuentan como planificados lo dice la base (`user_planning_days_planned`). La base tiene que dar las semanas hechas.
+- Los límites de las medidas y las 7.700 kcal por kilo están escritos en la web, y tienen que salir de la base. Los ids de las medidas ya salen de ella (`useMeasureIds`).
 
 El aviso amarillo lo dice y se quita cuando esté hecho.
