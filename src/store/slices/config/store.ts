@@ -64,6 +64,7 @@ export interface ConfigState {
     planingToolbar: {
       toggleDayTotals: string;
       toggleRowsMenu: string;
+      toggleUsualMeals: string;
       /** Abre las notas del cliente, para escribir una */
       openNotes: string;
       assignTheme: string;
@@ -77,6 +78,8 @@ export interface ConfigState {
     order: number;
   }][];
   showRowsInTable: Record<TableRowKey, boolean>;
+  /** La tabla muestra las comidas que hace el cliente en vez de las marcadas en showMealsInTable */
+  showUsualMeals: boolean;
   autoAdjustMeals: {
     onTrainingKcalChange: boolean;
     onTrainingCarbsChange: boolean;
@@ -208,6 +211,7 @@ export const defaultKeyboardCommands = {
   planingToolbar: {
     toggleDayTotals: "1",
     toggleRowsMenu: "2",
+    toggleUsualMeals: "6",
     openNotes: "3",
     assignTheme: "4",
     assignDiet: "5",
@@ -257,6 +261,7 @@ const initialState: ConfigState = {
     ...defaultKeyboardCommands,
   },
   showMealsInTable: [],
+  showUsualMeals: false,
   autoAdjustMeals: {
     onTrainingKcalChange: false,
     onTrainingCarbsChange: false,
@@ -327,6 +332,9 @@ const configSlice = createSlice({
         state.showMealsInTable.push([mealId, { isVisible, order }]);
       }
     },
+    setShowUsualMeals: (state, action: PayloadAction<boolean>) => {
+      state.showUsualMeals = action.payload;
+    },
     setAutoAdjustMeals: (
       state,
       action: PayloadAction<{
@@ -371,6 +379,7 @@ export const {
   setKeyboardCommand,
   setDefaultKeyboardCommands,
   setMealDisplay,
+  setShowUsualMeals,
   setAutoAdjustMeals,
   setRowVisibility,
   setDefaults,

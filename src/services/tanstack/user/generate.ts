@@ -138,6 +138,7 @@ export const useGeneratePlaningDay = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.usualMealsBase });
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId, language }).user.planing(start, end),
       });

@@ -18,6 +18,7 @@ import { useFetchMyDocuments } from "@src/services/tanstack/data/documents";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { useRaceTotalsByDate } from "@src/services/tanstack/user/races";
 import { setSelectedDay } from "@src/store/slices/config/store";
+import useTableMealSlots from "./mealSlots";
 import type { TableRowKey } from "@src/store/slices/config/store";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
@@ -37,6 +38,7 @@ const useTableRows = () => {
   const planingQuery = useFetchPlanning();
   const mealsQuery = useFetchMeals();
   const userMeals = useFetchPlaningMealsForDate();
+  const mealSlots = useTableMealSlots();
   const mealMacros = useFetchMealMacrosForDateRange();
   const { data: weekIngredients } = useFetchMealIngredientsForDate();
   const documents = useFetchMyDocuments().data;
@@ -46,7 +48,7 @@ const useTableRows = () => {
   const { navigateTo } = useAppNavigation();
 
   const createMealRows = useMemo(() => {
-    if (!mealsQuery.data) return [];
+    if (!mealSlots) return [];
     const planned = PlannedMeal.fromWeek({
       meals: userMeals.data,
       ingredients: weekIngredients,
@@ -54,7 +56,7 @@ const useTableRows = () => {
       freeLabel: t("data:dashboardTable.freeMeal"),
     });
 
-    return mealsQuery.data.map(
+    return mealSlots.map(
       (slot) =>
         new MealRow(
           slot.id,
@@ -63,7 +65,7 @@ const useTableRows = () => {
           !!userMeals.data,
         ),
     );
-  }, [userMeals.data, weekIngredients, mealsQuery.data, mealMacros.data, t]);
+  }, [userMeals.data, weekIngredients, mealSlots, mealMacros.data, t]);
 
   // Las filas que dependen de los mismos datos van en un solo useMemo
   const trainingRows = useMemo(() => {

@@ -115,6 +115,24 @@ export const planingMealsOptions = ({
     enabled: !!userId,
   });
 
+/** Ids de las comidas que el cliente ha tenido en sus últimos días con comidas anteriores a `date` ("YYYY-MM-DD") */
+export const useFetchUsualMeals = ({ date, enabled }: { date: string; enabled: boolean }) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.usualMeals(date),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("user_planning_meals_usual", {
+        p_client_id: userId!,
+        p_date: date,
+      });
+      if (error) throw error;
+      return data.map((meal) => meal.meal_id);
+    },
+    enabled: enabled && !!userId,
+  });
+};
+
 export const useFetchPlaningMealsForDate = ({ 
   date,
   prevRange,
@@ -366,13 +384,13 @@ export const useMutatePlaningMeals = () => {
     },
     onSuccess: (data, variables) => {
       invalidateMacros(userId);
-      if (!data?.length) return;
-      const ingredientsRefresh = queryClient.invalidateQueries({
-        queryKey: queryKeys({ userId }).user.mealIngredientsBase,
-      });
       const hasIngredients = variables.some((m) => m.ingredients);
-      // Cambiar las líneas de la receta cambia lo pautado: se releen las comidas de cualquier rango
-      if (hasIngredients) queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.mealsBase });
+      // Cambiar las líneas de la receta cambia lo pautado: se releen las comidas de cualquier rango. Si no, solo las del
+      // cliente, que cambian las filas de las semanas siguientes
+      const keys = queryKeys({ userId }).user;
+      queryClient.invalidateQueries({ queryKey: hasIngredients ? keys.mealsBase : keys.usualMealsBase });
+      if (!data?.length) return;
+      const ingredientsRefresh = queryClient.invalidateQueries({ queryKey: keys.mealIngredientsBase });
       // La semana de las filas guardadas, no la que esté en pantalla: puede haber cambiado mientras guardaba
       const { start, end } = mealsWeekRange(new FromDate(data[0].date!));
       queryClient.setQueryData(
@@ -430,6 +448,7 @@ export const useDeletePlaningMeal = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys({ userId }).user.mealIngredientsBase,
       });
+      queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.usualMealsBase });
       if (!data) return;
       // La clave era (día, día) y la query guarda por (lunes, domingo): el
       // borrado nunca llegaba a tocar la caché que lee la tabla.

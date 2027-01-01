@@ -42,6 +42,9 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Comidas que el cliente ha hecho antes de `date` (RPC user_planning_meals_usual), bajo mealsBase
+    usualMealsBase: ["user", "meals", userId, "usual"],
+    usualMeals: (date: string) => ["user", "meals", userId, "usual", date],
     // Ingredientes añadidos a las comidas planificadas (user_planning_meal_ingredients)
     mealIngredientsAllUsers: ["user", "mealIngredients"],
     mealIngredientsBase: ["user", "mealIngredients", userId],

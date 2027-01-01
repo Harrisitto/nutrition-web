@@ -164,7 +164,7 @@ que reciben las acciones. Por defecto no se copia ni se pega.
 | --- | --- | --- |
 | `PresetRow` / `PresetCell` | [preset](@components/cells/preset/data.ts) | — |
 | `AutoGenerateRow` / `AutoGenerateCell` | [autoGenerate](@components/cells/autoGenerate/data.ts) | kcal de entreno, comidas y kcal del día |
-| `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida configurada) | el `PlannedMeal` del día y si ya han llegado las comidas de la semana (`isLoaded`) |
+| `MealRow` / `MealCell` | [meal](@components/cells/meal/data.ts) (una fila por comida de [hooks/mealSlots.ts](hooks/mealSlots.ts): las marcadas o, con «Comidas del cliente», las suyas) | el `PlannedMeal` del día y si ya han llegado las comidas de la semana (`isLoaded`) |
 | `TrainingHcRow` / `TrainingHcCell` | [training](@components/cells/training/data.ts) (una fila por hora) | la hora y el entreno del día (kcal y HC), que se pasan como valores anteriores al guardar |
 | `TrainingKcalRow` / `TrainingKcalCell` | [training](@components/cells/training/data.ts) | kcal planificadas (que se pasan como anteriores al guardar) y calculadas |
 | `RaceRow` / `RaceCell` | [race](@components/cells/race/data.ts) | kcal ingeridas en la carrera |

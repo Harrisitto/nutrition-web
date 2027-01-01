@@ -6893,6 +6893,12 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      user_planning_meals_usual: {
+        Args: { p_client_id: string; p_date: string }
+        Returns: {
+          meal_id: number
+        }[]
+      }
       user_recipe_alternatives: {
         Args: {
           p_client_id: string

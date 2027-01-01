@@ -32,6 +32,7 @@ const configPersistConfig: PersistConfig<ConfigState> = {
 		'keyboardCommands',
 		'showMealsInTable',
 		'showRowsInTable',
+		'showUsualMeals',
 		'autoAdjustMeals',
 		'defaults',
 	],

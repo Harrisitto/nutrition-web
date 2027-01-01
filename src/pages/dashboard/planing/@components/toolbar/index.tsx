@@ -1,9 +1,9 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { GraduationCap, PanelBottom, Salad, WandSparkles } from "lucide-react";
+import { GraduationCap, PanelBottom, Salad, UserRound, WandSparkles } from "lucide-react";
 import { useShortcut } from "@src/hooks/helpers/shortcut";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
-import { setAutoAdjustMeals, setRowVisibility } from "@src/store/slices/config/store";
+import { setAutoAdjustMeals, setRowVisibility, setShowUsualMeals } from "@src/store/slices/config/store";
 import WeekButtons from "./@components/weekButtons";
 import RowsMenu from "./@components/rowsMenu";
 import DialogButton from "./@components/dialogButton";
@@ -51,7 +51,7 @@ const AUTO_ADJUST: { option: AutoAdjustOption; label: string; command: "toggleTr
 
 /**
  * Botonera entre la cabecera y la tabla de la planificación. A la izquierda, cambiar de semana y lo que se ve en
- * la tabla: la barra de totales del día y las filas visibles; después, las notas y asignar una temática o una dieta al cliente; a la derecha, el ajuste automático de comidas. Lo demás
+ * la tabla: la barra de totales del día, las filas visibles y si las comidas son las del cliente; después, las notas y asignar una temática o una dieta al cliente; a la derecha, el ajuste automático de comidas. Lo demás
  * son preferencias guardadas del nutricionista. El detalle de la barra se abre desde la propia barra.
  */
 export const PlaningToolbar = () => {
@@ -59,6 +59,7 @@ export const PlaningToolbar = () => {
   const dispatch = useAppDispatch();
   const showTotals = useAppSelector((state) => state.config.showRowsInTable.dayTotals);
   const autoAdjustMeals = useAppSelector((state) => state.config.autoAdjustMeals);
+  const showUsualMeals = useAppSelector((state) => state.config.showUsualMeals);
   const shortcuts = useAppSelector((state) => state.config.keyboardCommands.planingToolbar);
 
   // La navegación de la tabla escucha el teclado en window: Enter o espacio sobre un botón de aquí no deben abrir
@@ -88,6 +89,15 @@ export const PlaningToolbar = () => {
           {t("data:dashboardTable.dayTotals.label")}
         </ToggleButton>
         <RowsMenu />
+        <ToggleButton
+          pressed={showUsualMeals}
+          onToggle={() => dispatch(setShowUsualMeals(!showUsualMeals))}
+          title={t("data:planing.toolbar.usualMealsHint")}
+          shortcut={shortcuts.toggleUsualMeals}
+          icon={<UserRound className="size-4" aria-hidden />}
+        >
+          {t("data:planing.toolbar.usualMeals")}
+        </ToggleButton>
       </div>
 
       <div className="flex items-center gap-1.5">
