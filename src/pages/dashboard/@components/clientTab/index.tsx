@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import useAppNavigation from "@src/hooks/navigation";
 import { APP_ROUTES } from "@src/hooks/navigation/routes";
+import { canLeavePage } from "@src/hooks/navigation/unsavedChanges";
 import { BackButton } from "../../races/components/backButton";
 
 /** Página que se abre desde los botones de la cabecera de la planificación (preajustes, medidas, recetas, dieta y
@@ -14,7 +15,9 @@ export const ClientTab = ({ children }: { children: ReactNode }) => {
     <>
       <BackButton
         label={t("data:dashboardTable.navigation.backToPlaning")}
-        onBack={() => navigateTo(APP_ROUTES.DASHBOARD)}
+        onBack={() => {
+          if (canLeavePage()) navigateTo(APP_ROUTES.DASHBOARD);
+        }}
       />
       {children}
     </>

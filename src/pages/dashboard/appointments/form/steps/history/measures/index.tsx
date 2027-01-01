@@ -14,7 +14,7 @@ import {
   type HistoryPageProps,
 } from "../shared/components";
 import { useFormatNumber } from "../shared/format";
-import { weeklyTrend } from "../shared/period";
+import { weeklyTrend } from "@src/helpers/period";
 
 type UserMeasure = NonNullable<
   ReturnType<typeof useFetchUserMeasuresForDateRange>["data"]

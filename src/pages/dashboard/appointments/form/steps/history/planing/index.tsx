@@ -18,7 +18,7 @@ import {
   type HistoryItem,
   type HistoryPageProps,
 } from "../shared/components";
-import { weeklyTrend, type Period } from "../shared/period";
+import { weeklyTrend, type Period } from "@src/helpers/period";
 import { KcalChart } from "./kcalChart";
 
 type PlanningDay = NonNullable<ReturnType<typeof useFetchPlanningForDateRange>["data"]>[number];

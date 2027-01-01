@@ -28,7 +28,7 @@ const raceImagePath = (nutriId: string, raceId: number) => `${nutriId}/${raceId}
 // nutri_client_races (migración 20261112130100_schema_races en nutrition-proton) solo devuelve
 // las carreras del nutricionista de sus clientes aceptados, con total_hc (Σ amount × hc_amount de
 // cada toma, también de ingredientes borrados) y total_kcal ya calculados
-const racesForDateRangeOptions = ({
+export const racesForDateRangeOptions = ({
   userId,
   start,
   end,

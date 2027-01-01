@@ -198,7 +198,7 @@
         "navigation": {
             "backToPlaning": "Volver a la planificación",
             "presets": "Preajustes",
-            "measures": "Medidas",
+            "measures": "Deportista",
             "appointments": "Consultas",
             "config": "Configuracion del nutricionista",
             "info": "Ver informacion de la app",
@@ -653,6 +653,268 @@
             "updates": {
                 "title": "Novedades"
             }
+        }
+    },
+    "clientPage": {
+        "noClient": "Elige un deportista en la lista de la izquierda.",
+        "loadError": "No se han podido cargar los datos del deportista.",
+        "provisional": "En pruebas: las pautas se pierden al recargar la página, la planificación todavía no usa este cálculo y el peso esperado no se calcula aún.",
+        "provisionalCurrent": "Hoy la planificación cuenta {{kcal}} kcal de gasto sin entreno.",
+        "range": "{{low}} a {{high}}",
+        "tabs": {
+            "calculation": "Cálculo",
+            "measures": "Medidas",
+            "history": "Historial"
+        },
+        "data": {
+            "title": "Datos del deportista",
+            "hint": "Son los de su perfil y los de Medidas. Solo se guarda lo que cambies; las medidas, con la fecha de hoy.",
+            "gender": "Sexo",
+            "genders": {
+                "male": "Hombre",
+                "female": "Mujer"
+            },
+            "age": "Edad",
+            "birthDate": "Fecha de nacimiento",
+            "years": "{{years}} años",
+            "bornOn": "Nacimiento: {{date}}",
+            "weight": "Peso",
+            "height": "Altura",
+            "bodyFat": "Grasa corporal",
+            "bodyFatUse": "Opcional, para Cunningham",
+            "ffm": "{{kg}} kg sin grasa",
+            "measuredOn": "Medido el {{date}}",
+            "missing": "Sin registrar",
+            "edit": "Editar datos",
+            "hintWeek": "Media de esta semana, como en la planificación. Último pesaje: {{kg}} kg, el {{date}}",
+            "weekMean": "media de la semana",
+            "outOfRange": "Tiene que estar entre {{min}} y {{max}} {{unit}}"
+        },
+        "formula": {
+            "title": "Fórmula del basal",
+            "hint": "Metabolismo basal con cada fórmula, sin factor de actividad.",
+            "isAthlete": "Es un deportista entrenado",
+            "isAthleteHint": "Cambia la recomendada",
+            "recommended": "Recomendada",
+            "names": {
+                "mifflin": "Mifflin-St Jeor",
+                "harrisBenedict": "Harris-Benedict",
+                "tenHaaf": "Ten Haaf 2014",
+                "cunningham": "Cunningham",
+                "manual": "Manual"
+            },
+            "descriptions": {
+                "mifflin": "Población general. Peso, altura, edad y sexo",
+                "harrisBenedict": "Revisión de 1984. Peso, altura, edad y sexo",
+                "tenHaaf": "Deportistas. Peso, altura, edad y sexo",
+                "cunningham": "Masa libre de grasa, a partir del peso y el % de grasa"
+            },
+            "manual": {
+                "empty": "Escribe el basal, por ejemplo si lo tiene medido",
+                "selected": "Escrito a mano. No cambia con el peso",
+                "since": "En la pauta del {{date}}, con {{kg}} kg. No cambia con el peso"
+            },
+            "missing": "Falta: {{data}}",
+            "dataNames": {
+                "weightKg": "peso",
+                "heightCm": "altura",
+                "ageYears": "edad",
+                "gender": "sexo",
+                "bodyFatPct": "% de grasa"
+            }
+        },
+        "energy": {
+            "title": "Kcal del día, sin entreno",
+            "hint": "El entrenamiento se suma aparte en la planificación.",
+            "basal": "Basal",
+            "basalManual": "Escrito a mano",
+            "factor": "Factor de actividad",
+            "factorRange": "De {{min}} a {{max}}, sin contar el entreno",
+            "factorDefault": "sin registrar: {{factor}} por defecto",
+            "factorHelp": "Qué significa cada factor",
+            "levels": {
+                "resting": "Casi todo el día en cama o sentado",
+                "seated": "Trabajo sentado y poco movimiento, como una oficina",
+                "mixed": "Trabajo sentado con ratos de pie o andando: laboratorio, estudiante",
+                "standing": "Casi todo el día de pie o andando: dependiente, camarero, mecánico",
+                "physical": "Trabajo físico duro, como la obra o el campo. No por entrenar mucho"
+            },
+            "orMore": "{{factor}} o más",
+            "correction": "Corrección",
+            "correctionHint": "Opcional, si gasta más o menos de lo calculado",
+            "correctionHelp": "Qué es la corrección",
+            "correctionAbout": {
+                "what": "Es lo que gasta de más o de menos frente a basal × factor. Se suma al gasto: con −100, gasta 100 kcal menos al día de lo calculado.",
+                "adjustment": "No es el ajuste. El ajuste es el déficit o el superávit que tú quieres; la corrección arregla un gasto mal calculado.",
+                "how": "«Comparar pesos» la saca de lo que ha cambiado el peso y de lo que tocaba con lo planificado. Cada kilo de diferencia son {{kcal}} kcal, repartidas entre los días.",
+                "example": "Por ejemplo: en 56 días tocaba bajar 1,83 kg y ha bajado 0,57. Gasta unas 175 kcal menos al día de lo calculado.",
+                "before": "Antes de usarla, comprueba que ha seguido la pauta: si ha comido más de lo planificado, el error no está en el gasto. Con pocas semanas, el agua también mueve mucho el número."
+            },
+            "correctionInForce": "La de la pauta vigente",
+            "correctionSum": "{{previous}} de la pauta vigente y {{added}} nuevas",
+            "correctionUndo": "Volver a {{kcal}}",
+            "correctionBasis": "La pauta vigente usa {{formula}} × {{factor}}. Con otra fórmula u otro factor, revisa la corrección.",
+            "expenditure": "Gasto sin entreno",
+            "goal": "Objetivo",
+            "goals": {
+                "lose": "Perder grasa",
+                "maintain": "Mantenimiento",
+                "gain": "Ganar músculo"
+            },
+            "adjustment": "Ajuste",
+            "suggested": "Sugerido para el objetivo",
+            "useSuggested": "Usar el sugerido ({{kcal}})",
+            "base": "Base del día",
+            "baseHint": "Si la escribes, cambia el ajuste"
+        },
+        "weights": {
+            "alertMore": "Lleva tres semanas pesando más de lo esperado. Ahora, {{kg}} kg",
+            "alertLess": "Lleva tres semanas pesando menos de lo esperado. Ahora, {{kg}} kg",
+            "open": "Comparar pesos",
+            "tooFew": "Para comparar pesos hacen falta dos semanas con peso en la pauta vigente",
+            "hint": "Compara lo que ha cambiado con lo que tocaba y saca la corrección del gasto. Solo salen las semanas de la pauta vigente.",
+            "from": "Desde la semana del",
+            "to": "Hasta la semana del",
+            "option_one": "{{date}} · {{kg}} kg, {{count}} pesaje",
+            "option_other": "{{date}} · {{kg}} kg, {{count}} pesajes",
+            "days": "En {{count}} días",
+            "actual": "Peso real",
+            "expected": "Peso esperado",
+            "gap": "Diferencia",
+            "order": "La segunda semana tiene que ser posterior a la primera.",
+            "right": "El cálculo acierta: no hace falta corregir.",
+            "water": "La diferencia no pasa de medio kilo y puede ser agua. Si aun así quieres corregir:",
+            "spendsLess": "Gasta menos de lo calculado. Corrección:",
+            "spendsMore": "Gasta más de lo calculado. Corrección:",
+            "perDay": "{{kcal}} kcal al día",
+            "total": "Se suma a la de la pauta vigente ({{previous}}): {{total}} en total.",
+            "waterEffect": "Medio kilo de agua en uno de los pesos cambiaría el número en unas {{kcal}} kcal.",
+            "compliance_one": "Cumplimiento que ha apuntado: {{mean}} de 10, con {{count}} registro.",
+            "compliance_other": "Cumplimiento que ha apuntado: {{mean}} de 10 de media, con {{count}} registros.",
+            "caution": "Solo vale si ha seguido la pauta. Puedes cambiar el número después.",
+            "use": "Usar {{kcal}}",
+            "reason": "Corrección por el peso, del {{from}} al {{to}}"
+        },
+        "macros": {
+            "title": "Proteína y grasa objetivo",
+            "hint": "En g por kg de peso. Los hidratos son lo que queda hasta la base.",
+            "protein": "Proteína",
+            "fat": "Grasa",
+            "carbs": "Hidratos",
+            "target": "{{macro}}, en g/kg",
+            "addMax": "Añadir máximo",
+            "removeMax": "Quitar máximo",
+            "min": "{{macro}}, mínimo en g/kg",
+            "max": "{{macro}}, máximo en g/kg, opcional",
+            "to": "a",
+            "maxPlaceholder": "máx.",
+            "invalidRange": "El máximo no puede ser menor que el mínimo.",
+            "overBase": "La proteína y la grasa ya pasan de la base del día."
+        },
+        "plan": {
+            "label": "{{goal}}, {{kcal}} kcal",
+            "none": "Sin pauta guardada",
+            "inForceSince": "Pauta desde",
+            "next": "Siguiente",
+            "nextValue": "{{date}}, {{kcal}} kcal",
+            "saveTitle": "Guardar como pauta",
+            "saveHint": "Vale desde la fecha que pongas, hoy o más adelante, hasta la siguiente. Las semanas anteriores no cambian.",
+            "from": "Desde",
+            "reason": "Motivo (opcional)",
+            "reasonPlaceholder": "Por ejemplo: no baja de peso",
+            "save": "Guardar pauta",
+            "replaces": "Ya hay una pauta para ese día: esta la sustituye.",
+            "incomplete": "Para guardarla, revisa el basal, el factor (de {{min}} a {{max}}) y los g/kg de proteína y grasa.",
+            "unsaved": "Hay cambios en el cálculo sin guardar como pauta. ¿Salir y perderlos?"
+        },
+        "period": {
+            "months": "{{count}} meses",
+            "invalid": "Elige dos años como mucho, con el inicio antes del fin.",
+            "week": "Semana del {{date}}"
+        },
+        "measures": {
+            "register": "Registrar medidas",
+            "weight": {
+                "title": "Peso",
+                "hint": "Media de cada semana. Las líneas verticales marcan los cambios de pauta.",
+                "expectedHint": "El esperado sale de lo planificado y empieza de nuevo con cada pauta.",
+                "empty": "No hay pesos en estas fechas.",
+                "legend": {
+                    "actual": "Real, media de la semana",
+                    "expected": "Esperado con lo planificado"
+                },
+                "expectedEnd": "{{kg}} esperado",
+                "plan": "Pauta",
+                "noPlan": "Sin pauta",
+                "since": "desde el {{date}}",
+                "first": "Primera semana",
+                "last": "Última semana",
+                "change": "Diferencia",
+                "rate": "Ritmo medio",
+                "perWeek": "{{kg}} kg por semana",
+                "weeks": "Semanas con peso",
+                "weeksOf": "{{count}} de {{total}}"
+            },
+            "others": {
+                "title": "Composición, perímetros y sensaciones",
+                "hint": "Una gráfica por medida, cada una con su escala. Se enseñan las que marques.",
+                "choose": "Medidas que se enseñan",
+                "all": "Todas",
+                "none": "Ninguna",
+                "empty": "No hay ninguna medida marcada.",
+                "noRecords": "Sin registros en estas fechas."
+            },
+            "records": {
+                "title": "Registros",
+                "hint": "Lo que hay apuntado cada día, también desde la app.",
+                "empty": "No hay registros en estas fechas.",
+                "edit": "Editar las medidas del {{date}}"
+            },
+            "form": {
+                "date": "Fecha",
+                "hint": "Rellena solo las que tengas. Si vacías una ya apuntada, se borra.",
+                "willDelete": "Se borrará al guardar",
+                "willReplace": "Sustituye a {{value}}, ya apuntado ese día"
+            }
+        },
+        "history": {
+            "weeks": {
+                "title": "Lo pautado cada semana",
+                "hint": "Media diaria en g/kg de los días planificados, con el intra incluido.",
+                "empty": "No hay ningún día planificado en estas fechas."
+            },
+            "days": {
+                "title": "Día a día",
+                "hint": "En g/kg de cada día planificado, con el intra incluido. Cuanto más oscuro, más cantidad. Toca una semana para ver su detalle.",
+                "choose": "Macro que se enseña",
+                "mean": "Media",
+                "unplanned": "Sin planificar o a medias",
+                "race": "Carrera",
+                "planned": "{{planned}} de {{total}} días planificados",
+                "before": "antes {{value}}",
+                "day": "Día",
+                "previousWeek": "Semana anterior",
+                "nextWeek": "Semana siguiente",
+                "open": "Abrir esta semana en la planificación"
+            },
+            "title": "Cambios de pauta",
+            "empty": "Todavía no hay ninguna.",
+            "from": "Desde",
+            "goal": "Objetivo",
+            "formula": "Fórmula",
+            "weight": "Peso (kg)",
+            "basal": "Basal",
+            "factor": "Factor",
+            "correction": "Corrección",
+            "adjustment": "Ajuste",
+            "base": "Base (kcal)",
+            "protein": "P (g/kg)",
+            "fat": "G (g/kg)",
+            "reason": "Motivo",
+            "inForce": "Vigente",
+            "scheduled": "Programada",
+            "delete": "Borrar pauta",
+            "deleteConfirm": "¿Borrar la pauta que empieza el {{date}}?"
         }
     },
     "macronutrients": {

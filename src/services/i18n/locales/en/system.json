@@ -89,7 +89,7 @@
             "videos": "My videos",
             "documents": "Documents",
             "updates": "Updates",
-            "measures": "Measurements",
+            "measures": "Athlete",
             "appointment": "Appointment",
             "appointments": "Appointments",
             "calendar": "Calendar",
@@ -102,8 +102,7 @@
             "presetKcal": "Pie chart of kcal per meal",
             "presetMacros": "Bar chart of the preset macronutrients",
             "trainingHc": "Bar chart of carbohydrates per training hour",
-            "kcalHistory": "Pie chart of the kcal sources",
-            "measures": "Line chart of the measurements over time"
+            "kcalHistory": "Pie chart of the kcal sources"
         }
     }
 }

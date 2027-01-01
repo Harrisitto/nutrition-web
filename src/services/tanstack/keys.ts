@@ -85,6 +85,15 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Media de lo planificado cada semana (Historial del deportista), bajo macrosBase por lo mismo
+    plannedWeeks: (start: string, end: string) => [
+      "user",
+      "macros",
+      userId,
+      "weeks",
+      start,
+      end,
+    ],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
     mealRecipePreviewAllUsers: ["user", "mealRecipePreview"],
     mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
@@ -132,6 +141,12 @@ export const queryKeys = ({
       startDate.save(),
       endDate.save(),
     ],
+    // Ultima medicion de cada medida que usa el calculo. Bajo measuresBase: al añadir una entra tambien aqui
+    measuresLatest: ["user", "measuresBase", userId, "latest"],
+    // Pautas de energia del cliente (pestaña Calculo)
+    energyPlans: ["user", "energyPlans", userId],
+    // Peso medio y esperado de cada semana
+    weightWeeks: ["user", "weightWeeks", userId],
     // Fuera de measuresBase: las mutaciones de mediciones insertan en todas sus listas
     measuresSearch: (search: string) => ["user", "measuresSearch", userId, language, search],
     appointments: {

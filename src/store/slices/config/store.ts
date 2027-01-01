@@ -81,7 +81,7 @@ export interface ConfigState {
     onTrainingKcalChange: boolean;
     onTrainingCarbsChange: boolean;
   };
-  /** Opciones de la tabla de planificación: con qué valor se abren los selectores y si sale el aviso de Mayús */
+  /** Opciones sueltas: con qué valor se abren los selectores de la tabla, el aviso de Mayús y si se compara el peso */
   defaults: DefaultsState;
 }
 
@@ -93,11 +93,17 @@ export interface DefaultsState {
   displayDefaultNutritionistRecipes: boolean;
   /** El aviso «⇧ Más info» en la celda y en la ficha de cantidades. Aguantando Mayús, las teclas salen siempre */
   showShiftHint: boolean;
+  /**
+   * Comparar el peso real del cliente con el que tocaba según lo planificado: el peso esperado, el aviso si se aleja y
+   * «Comparar pesos». Sin ella, la corrección del gasto se puede seguir escribiendo a mano
+   */
+  compareWeight: boolean;
 }
 
 export const initialDefaults: DefaultsState = {
   displayDefaultNutritionistRecipes: false,
   showShiftHint: true,
+  compareWeight: true,
 };
 
 /**

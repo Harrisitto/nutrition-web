@@ -5,6 +5,8 @@ import type { ViewRow } from '@src/services/supabase/database'
 import { queryKeys } from '../keys'
 import { queryClient } from '../queryClient'
 import { useGetAuthSession } from '../auth/get'
+import { invalidateMacros } from './macros'
+import { invalidateMeasures } from './measures'
 import { useAppDispatch, useAppSelector } from '@src/store/store'
 import { setSelectedUserId } from '@src/store/slices/config/store'
 import { useCallback } from 'react'
@@ -154,6 +156,37 @@ export const useUpdateClientGoal = () => {
                 )
             }
         )
+    },
+    onError: addMutationError,
+  })
+}
+
+// Fecha de nacimiento y sexo: los rellena el cliente en la app y el nutricionista los puede corregir
+export const useUpdateClientBasics = () => {
+  const clientId = useAppSelector((state) => state.config.selectedUserId);
+  const { addMutationError } = useNotification();
+
+  return useMutation({
+    mutationFn: async (
+      values: { birth_date?: string; gender?: "male" | "female" },
+    ) => {
+      if (!clientId) throw new Error('No authenticated user found')
+      const { error } = await supabase
+        // 55000 when the nutritionist has no active subscription (read-only)
+        .from('nutri_clients')
+        .update(values)
+        .eq('id', clientId)
+        .select('id')
+        .single()
+      if (error) throw error
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys({ userId: clientId }).user.single,
+      })
+      // El BMR de la planificacion tambien sale de estos datos
+      invalidateMacros(clientId)
+      invalidateMeasures(clientId)
     },
     onError: addMutationError,
   })

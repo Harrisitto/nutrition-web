@@ -1,5 +1,5 @@
-import FromDate from "@src/helpers/dates";
-import { regressionSlope } from "@src/helpers/statistics";
+import FromDate from "./dates";
+import { regressionSlope } from "./statistics";
 
 // Fechas a medianoche local, ambas incluidas
 export type Period = { start: FromDate; end: FromDate };
@@ -37,4 +37,20 @@ export const weeklyTrend = (values: Iterable<[string, number]>, period: Period) 
 export const isInPeriod = (date: FromDate, { start, end }: Period) => {
   const day = date.save();
   return day >= start.save() && day <= end.save();
+};
+
+/** Los últimos `months` meses, hasta hoy */
+export const lastMonths = (months: number): PeriodInput => {
+  const end = new FromDate();
+  const start = new FromDate(end);
+  start.setMonth(start.getMonth() - months);
+  return { startDate: start.save(), endDate: end.save() };
+};
+
+/** Las semanas enteras que toca el periodo, por su lunes ("YYYY-MM-DD"), de la más antigua a la más reciente */
+export const weekStarts = ({ start, end }: Period) => {
+  const mondays: string[] = [];
+  for (let monday = start.thisMonday(); monday.save() <= end.save(); monday = monday.incrementDay(7))
+    mondays.push(monday.save());
+  return mondays;
 };

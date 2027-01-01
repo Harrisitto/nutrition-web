@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import type FromDate from "@src/helpers/dates";
 import { useFormatDate, useFormatNumber } from "./format";
-import { isInPeriod, type Period } from "./period";
+import { isInPeriod, type Period } from "@src/helpers/period";
 import {
   emptyTextStyle,
   listItemStyle,

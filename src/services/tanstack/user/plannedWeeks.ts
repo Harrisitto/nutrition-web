@@ -1,0 +1,121 @@
+import { useQuery } from "@tanstack/react-query";
+import FromDate from "@src/helpers/dates";
+import { weekStarts, type Period } from "@src/helpers/period";
+import { useAppSelector } from "@src/store/store";
+import { queryKeys } from "../keys";
+import { queryClient } from "../queryClient";
+import { dayMacrosOptions, mealMacrosOptions } from "./macros";
+import { racesForDateRangeOptions } from "./races";
+
+// Ids de catalog_meals. PROVISIONAL: qué días cuentan como planificados lo tiene que decir la base
+const BREAKFAST = 1;
+const LUNCH = 4;
+const DINNER = 6;
+
+/** En g/kg, con el intra y las tomas de carrera */
+type MacrosPerKg = { hc: number; prot: number; fat: number };
+
+export type PlannedDay = {
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** Nombre de la carrera de ese día */
+  race: string | null;
+  /** null si no está planificado */
+  perKg: MacrosPerKg | null;
+};
+
+export type PlannedWeek = {
+  /** Lunes, "YYYY-MM-DD" */
+  weekStart: string;
+  /** De lunes a domingo */
+  days: PlannedDay[];
+  /** Media de los días planificados. null si no hay ninguno */
+  perKg: MacrosPerKg | null;
+};
+
+/**
+ * Un día está planificado con comida y cena: el desayuno no se pide, porque hay quien no lo hace y no es que falte por
+ * poner. El de una carrera, con desayuno y cena
+ */
+const isPlanned = (mealIds: Set<number> | undefined, isRaceDay: boolean) =>
+  !!mealIds &&
+  mealIds.has(DINNER) &&
+  mealIds.has(isRaceDay ? BREAKFAST : LUNCH);
+
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/**
+ * Lo planificado cada semana de un periodo, de lunes a domingo.
+ *
+ * PROVISIONAL: se pide semana a semana, porque la base usa un solo peso para todo el rango y así los g/kg son los mismos
+ * que en la planificación. Cuando la base dé las semanas ya hechas, con su peso esperado, solo cambia el queryFn.
+ */
+export const useFetchPlannedWeeks = (period: Period) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const mondays = weekStarts(period);
+  const start = mondays[0];
+  const end = new FromDate(mondays[mondays.length - 1]).thisSunday().save();
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.plannedWeeks(start, end),
+    queryFn: async (): Promise<PlannedWeek[]> => {
+      const [meals, races, weeks] = await Promise.all([
+        queryClient.fetchQuery(mealMacrosOptions({ userId, start, end })),
+        queryClient.fetchQuery(racesForDateRangeOptions({ userId, start, end })),
+        Promise.all(
+          mondays.map((monday) =>
+            queryClient.fetchQuery(
+              dayMacrosOptions({
+                userId,
+                start: monday,
+                end: new FromDate(monday).thisSunday().save(),
+              }),
+            ),
+          ),
+        ),
+      ]);
+      const mealsByDate = new Map<string, Set<number>>();
+      meals.forEach(({ date, meal_id }) =>
+        mealsByDate.set(date, (mealsByDate.get(date) ?? new Set()).add(meal_id)),
+      );
+      const raceNames = new Map(races.map(({ date, name }) => [date, name]));
+
+      return mondays.map((monday, index) => {
+        const macrosByDate = new Map(weeks[index].map((day) => [day.date, day]));
+        const days = Array.from({ length: 7 }, (_, offset): PlannedDay => {
+          const date = new FromDate(monday).incrementDay(offset).save();
+          const macros = macrosByDate.get(date);
+          return {
+            date,
+            race: raceNames.get(date) ?? null,
+            perKg:
+              macros && isPlanned(mealsByDate.get(date), raceNames.has(date))
+                ? {
+                    hc: Number(macros.total_eating_hc_per_kg ?? 0),
+                    prot: Number(macros.total_eating_prot_per_kg ?? 0),
+                    fat: Number(macros.total_eating_fat_per_kg ?? 0),
+                  }
+                : null,
+          };
+        });
+        const planned = days.flatMap(({ perKg }) => (perKg ? [perKg] : []));
+        return {
+          weekStart: monday,
+          days,
+          perKg:
+            planned.length === 0
+              ? null
+              : {
+                  hc: mean(planned.map(({ hc }) => hc)),
+                  prot: mean(planned.map(({ prot }) => prot)),
+                  fat: mean(planned.map(({ fat }) => fat)),
+                },
+        };
+      });
+    },
+    enabled: !!userId,
+    // Al cambiar de fechas se siguen viendo las de antes, salvo que sean de otro cliente
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === userId ? previous : undefined,
+  });
+};

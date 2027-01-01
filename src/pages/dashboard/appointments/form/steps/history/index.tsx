@@ -6,7 +6,7 @@ import { StepSection } from "../../components/stepSection";
 import { HistoryPlaning } from "./planing";
 import { HistoryMeasures } from "./measures";
 import { HistoryNotes } from "./notes";
-import { toPeriod, weekPeriod, type PeriodInput } from "./shared/period";
+import { toPeriod, weekPeriod, type PeriodInput } from "@src/helpers/period";
 
 const STEP_HISTORY_PAGES = ["planing", "measures", "notes"] as const;
 

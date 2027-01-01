@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "../keys";
 import { supabase } from "@src/services/supabase/client";
+import { fetchAllPages } from "@src/services/supabase/fetchAllPages";
 import { useLanguageCode } from "@src/hooks/helpers/language";
 import type { ViewInsert, ViewRow } from "@src/services/supabase/database";
 import { queryClient } from "../queryClient";
+import { useNotification } from "@src/store/slices/notification/hook";
 import { useAppSelector } from "@src/store/store";
-import type FromDate from "@src/helpers/dates";
+import FromDate from "@src/helpers/dates";
 import { invalidateMacros } from "./macros";
 
 // user_measurements también trae la definición de la medida (name, units...), que ya sale del catálogo
@@ -46,7 +48,7 @@ const updateMeasuresQueries = (
 };
 
 // El peso, el basal y el factor de actividad salen de las mediciones: se vuelven a pedir
-const invalidateMeasures = (userId: string | null) =>
+export const invalidateMeasures = (userId: string | null) =>
   queryClient.invalidateQueries({ queryKey: queryKeys({ userId }).user.measuresBase });
 
 const upsertUserMeasureInQueries = (
@@ -82,6 +84,13 @@ const updateUserMeasure = (updateData: UserMeasure) => {
   });
 };
 
+const onMeasureSaved = (data: UserMeasure) => {
+  updateUserMeasure(data);
+  invalidateMeasures(data.client_id);
+  // El peso y el BMR también cambian los macros
+  invalidateMacros(data.client_id);
+};
+
 export const useFetchAllMeasures = () => {
   const languageCode = useLanguageCode();
   return useQuery({
@@ -99,9 +108,12 @@ export const useFetchAllMeasures = () => {
 export const useFetchUserMeasuresForDateRange = ({
   startDate,
   endDate,
+  keepPrevious = false,
 }: {
   startDate: FromDate;
   endDate: FromDate;
+  /** Mientras llegan otras fechas del mismo cliente, sigue dando las de antes (isPlaceholderData) */
+  keepPrevious?: boolean;
 }) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
   const start = startDate.save();
@@ -114,16 +126,82 @@ export const useFetchUserMeasuresForDateRange = ({
     queryFn: async () => {
       if (!userId) return [];
 
-      const { data, error } = await supabase
-        .from("user_measurements")
-        .select(USER_MEASURE_COLS)
-        .eq("client_id", userId)
-        .gte("date", start)
-        .lte("date", end)
-        .order("date");
+      // En un año con pesajes diarios se pasa de las 1000 filas
+      return fetchAllPages((from, to) =>
+        supabase
+          .from("user_measurements")
+          .select(USER_MEASURE_COLS)
+          .eq("client_id", userId)
+          .gte("date", start)
+          .lte("date", end)
+          .order("date")
+          .order("measure_id")
+          .range(from, to),
+      );
+    },
+    enabled: !!userId,
+    placeholderData: (previous, query) =>
+      keepPrevious && query?.queryKey[2] === userId ? previous : undefined,
+  });
+};
 
-      if (error) throw error;
-      return data;
+// Ids de catalog_measurements que usa el calculo de energia. PROVISIONAL: la base solo da el del factor de
+// actividad (catalog_measurements_select_activity_factor); estos tres deberian salir tambien de ella
+export const MEASURE_IDS = {
+  weight: 1,
+  height: 2,
+  bodyFat: 7,
+} as const;
+
+// PROVISIONAL, por lo mismo: lo que el cliente dice que ha seguido la planificacion, del 1 al 10. No sale del calculo
+export const COMPLIANCE_MEASURE_ID = 3;
+
+// Limites para cazar errores de tecleo. PROVISIONAL: la base los comprobara tambien, porque la app guarda sola
+export const MEASURE_RANGES = {
+  weight: { min: 30, max: 250 },
+  height: { min: 100, max: 230 },
+  bodyFat: { min: 3, max: 60 },
+} as const satisfies Record<keyof typeof MEASURE_IDS, { min: number; max: number }>;
+
+/**
+ * Ultimo registro, hasta hoy, de cada medida que usa el calculo de energia. `data` va por id de medida;
+ * la que no tiene registros no aparece
+ */
+export const useFetchLatestMeasures = () => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+
+  return useQuery({
+    queryKey: queryKeys({ userId }).user.measuresLatest,
+    queryFn: async () => {
+      if (!userId) return [];
+      const today = new FromDate().save();
+      const results = await Promise.all(
+        Object.values(MEASURE_IDS).map((measureId) =>
+          supabase
+            .from("user_measurements")
+            .select(USER_MEASURE_COLS)
+            .eq("client_id", userId)
+            .eq("measure_id", measureId)
+            .lte("date", today)
+            .order("date", { ascending: false })
+            .limit(1),
+        ),
+      );
+      return results.flatMap(({ data, error }) => {
+        if (error) throw error;
+        return data;
+      });
+    },
+    // La lista puede tener varias de la misma medida: useInsertUserMeasure añade la nueva sin quitar la anterior
+    select: (rows) => {
+      const today = new FromDate().save();
+      const latest: Record<number, { value: number; date: string }> = {};
+      for (const { measure_id, value, date } of rows) {
+        if (date > today) continue;
+        if (!latest[measure_id] || date > latest[measure_id].date)
+          latest[measure_id] = { value: Number(value), date };
+      }
+      return latest;
     },
     enabled: !!userId,
   });
@@ -188,12 +266,35 @@ export const useInsertUserMeasure = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => {
-      updateUserMeasure(data);
-      invalidateMeasures(userId);
-      // El peso y el BMR también cambian los macros
-      invalidateMacros(userId);
+    onSuccess: onMeasureSaved,
+  });
+};
+
+/** Corrige el valor de una medida que ya tiene registro ese día: la base solo admite uno por día */
+export const useUpdateUserMeasure = () => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  return useMutation({
+    mutationKey: queryKeys({
+      userId,
+    }).user.measuresBase,
+    mutationFn: async ({
+      measure_id,
+      date,
+      value,
+    }: Pick<UserMeasure, "measure_id" | "date" | "value">) => {
+      if (!userId) throw new Error("No authenticated user found");
+      const { data, error } = await supabase
+        .from("user_measurements")
+        .update({ value })
+        .eq("client_id", userId)
+        .eq("measure_id", measure_id)
+        .eq("date", date)
+        .select(USER_MEASURE_COLS)
+        .single();
+      if (error) throw error;
+      return data;
     },
+    onSuccess: onMeasureSaved,
   });
 };
 
@@ -235,4 +336,40 @@ export const useDeleteMeasures = () => {
       invalidateMeasures(userId);
     },
   });
+};
+
+export type MeasureChange = {
+  measureId: number;
+  /** null: se borra el registro */
+  value: number | null;
+  /** Ya hay un registro ese día: se corrige en vez de añadir otro */
+  exists: boolean;
+};
+
+/**
+ * Guarda varias medidas de un mismo día: añade, corrige o borra cada una. Da true si han entrado todas; de las que
+ * fallan, avisa
+ */
+export const useSaveMeasures = () => {
+  const insertMeasure = useInsertUserMeasure();
+  const updateMeasure = useUpdateUserMeasure();
+  const deleteMeasure = useDeleteMeasures();
+  const { addMutationError } = useNotification();
+
+  return async (date: string, changes: MeasureChange[]) => {
+    const results = await Promise.allSettled(
+      changes.map(({ measureId, value, exists }): Promise<unknown> => {
+        if (value === null) return deleteMeasure.mutateAsync({ measureId, date });
+        return (exists ? updateMeasure : insertMeasure).mutateAsync({
+          measure_id: measureId,
+          value,
+          date,
+        });
+      }),
+    );
+    results.forEach((result) => {
+      if (result.status === "rejected") addMutationError(result.reason);
+    });
+    return results.every(({ status }) => status === "fulfilled");
+  };
 };
