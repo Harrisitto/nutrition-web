@@ -64,7 +64,7 @@ export class PresetCell extends Cell {
     ];
   }
 
-  /** Pone en el día las comidas, el comentario y los HC del preset */
+  /** Pone en el día las comidas, el comentario y los HC del preset; false si falla */
   apply(preset: Preset, actions: TableActions) {
     return actions.applyPreset({ date: this.day, preset });
   }

@@ -2,7 +2,7 @@ import { supabase } from "@src/services/supabase/client";
 import { queryKeys } from "../keys";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLanguageCode } from "@src/hooks/helpers/language";
-import { queryClient } from "../queryClient";
+import { dialogSaveKey, queryClient } from "../queryClient";
 import { useAppSelector } from "@src/store/store";
 import { useNotification } from "@src/store/slices/notification/hook";
 import { isUniqueViolation } from "@src/services/supabase/errors";
@@ -138,7 +138,7 @@ export const useMutatePreset = () => {
 
 /**
  * Pone un preajuste en un día del cliente seleccionado: entreno, comentario y la pauta de sus comidas
- * (RPC user_planning_days_apply_preset). Todo o nada
+ * (RPC user_planning_days_apply_preset). Todo o nada. Termina cuando la semana ya está releída
  */
 export const useApplyPresetToDay = () => {
     const userId = useAppSelector((state) => state.config.selectedUserId);
@@ -147,6 +147,7 @@ export const useApplyPresetToDay = () => {
     const { addMutationError } = useNotification();
 
     return useMutation({
+        mutationKey: dialogSaveKey,
         mutationFn: async ({ date, presetId }: { date: FromDate; presetId: number }) => {
             if (!userId) throw new Error("User ID is required to apply a preset");
             const { error } = await supabase.rpc("user_planning_days_apply_preset", {
@@ -158,10 +159,12 @@ export const useApplyPresetToDay = () => {
         },
         onError: addMutationError,
         onSettled: (_data, _error, { date }) => {
-            invalidateMeals();
-            // Entreno y comentario del día
             const { start, end } = date.weekRange();
-            queryClient.invalidateQueries({ queryKey: queryKeys({ userId, language }).user.planing(start, end) });
+            return Promise.all([
+                invalidateMeals(),
+                // Entreno y comentario del día
+                queryClient.invalidateQueries({ queryKey: queryKeys({ userId, language }).user.planing(start, end) }),
+            ]);
         },
     });
 };

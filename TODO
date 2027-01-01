@@ -160,19 +160,12 @@ Medirlo con el tamaño gzip del build, antes y después.
 
 
 ==========================================================================================
-Guardados múltiples: dos casos por arreglar (vistos en la revisión del 2026-12-30, sin empezar)
+Novedades: dos editores a la vez (visto en la revisión del 2026-12-30, sin empezar)
 ==========================================================================================
-1. Novedades: con dos editores en la misma novedad, el que guarda sin recargar borra los cambios que
-   añadió el otro. src/pages/editors/@components/updates/editor.tsx manda la lista entera en
-   catalog_updates.changes y la base de datos borra los que no van. Necesita una migración en
-   ../supabase: rechazar el guardado si los cambios guardados ya no son los que cargó el editor.
-   Mientras tanto, recargar antes de editar.
-
-2. Preajustes: al elegir uno, la lista se cierra antes de que se actualice la tabla. Si en ese momento
-   se cambia una hora de entreno, se guardan todas las horas a partir de las de antes y se pueden perder
-   las demás del preajuste. Arreglo: dejar la lista abierta hasta que termine (closeOnSave={false} en
-   presetSelectInput.tsx y cerrar al acabar), y que useApplyPresetToDay
-   (src/services/tanstack/user/preset.ts) espere a que se relean los datos.
+Con dos editores en la misma novedad, el que guarda sin recargar borra los cambios que añadió el otro.
+src/pages/editors/@components/updates/editor.tsx manda la lista entera en catalog_updates.changes y la
+base de datos borra los que no van. Necesita una migración en ../supabase: rechazar el guardado si los
+cambios guardados ya no son los que cargó el editor. Mientras tanto, recargar antes de editar.
 
 
 ==========================================================================================

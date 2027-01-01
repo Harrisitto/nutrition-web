@@ -88,6 +88,7 @@
             "confirm": "Clone"
         },
         "presetDay": {
+            "applying": "Applying the preset...",
             "thisWeek": "This week",
             "weekOffset_one": "{{offset}} week",
             "weekOffset_other": "{{offset}} weeks",

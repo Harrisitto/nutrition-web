@@ -24,7 +24,9 @@ export const useApplyPreset = () => {
         await applyToDay({ date, presetId: preset.id });
       } catch {
         // El aviso ya lo da useApplyPresetToDay
+        return false;
       }
+      return true;
     },
     [applyToDay],
   );

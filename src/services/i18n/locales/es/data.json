@@ -88,6 +88,7 @@
             "confirm": "Clonar"
         },
         "presetDay": {
+            "applying": "Poniendo el preajuste...",
             "thisWeek": "Esta semana",
             "weekOffset_one": "{{offset}} semana",
             "weekOffset_other": "{{offset}} semanas",

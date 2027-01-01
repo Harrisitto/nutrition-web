@@ -10,7 +10,7 @@ export const queryClient = new QueryClient({
   },
 })
 
-/** Clave de lo que se guarda desde las ventanas de notas, temática y dieta */
+/** Clave de lo que se guarda desde las ventanas de notas, temática, dieta y preajustes */
 export const dialogSaveKey = ["dialogSave"] as const;
 
 /**
