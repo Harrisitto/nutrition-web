@@ -287,7 +287,7 @@
             "activityFactorDefaultHint": "No tiene ninguna medición del factor de actividad: se usa {{value}} por defecto",
             "defaultValue": "por defecto",
             "expenditure": "Gasto sin entreno",
-            "expenditureHint": "Gasto fijo, escrito en su pauta. No lleva factor de actividad y no cambia con el peso",
+            "expenditureHint": "Gasto fijo, escrito en su pauta. Ya incluye su actividad diaria y no cambia con el peso",
             "baseHint": "Lo que le toca comer hoy sin contar el entreno: lo que gasta más el ajuste de su pauta",
             "baseNoPlanHint": "Lo que gasta hoy sin contar el entreno. No tiene pauta",
             "plan": "Pauta",
@@ -704,9 +704,10 @@
             "recommended": "Recomendada",
             "fixed": {
                 "name": "Gasto fijo",
-                "empty": "Escribe el gasto del día sin entreno, por ejemplo si lo tiene medido",
-                "selected": "Escrito a mano. No lleva factor ni corrección, y no cambia con el peso",
-                "since": "En la pauta del {{date}}. No lleva factor ni corrección, y no cambia con el peso"
+                "title": "O, si ya tienes una estimación de lo que gasta al día sin entrenar:",
+                "empty": "Con su actividad diaria incluida: no se le aplica el factor. No escribas aquí el basal",
+                "selected": "Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso",
+                "since": "En la pauta del {{date}}. Ya incluye su actividad diaria: no se le aplica el factor ni la corrección, y no cambia con el peso"
             },
             "missing": "Falta: {{data}}",
             "dataNames": {

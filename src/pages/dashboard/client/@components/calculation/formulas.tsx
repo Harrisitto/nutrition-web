@@ -129,6 +129,10 @@ export const Formulas = ({
               <Basal algorithm={algorithm} data={data} />
             </Option>
           ))}
+        {/* No es otro basal: es el gasto entero, ya con el factor */}
+        <p className={`${hintStyle} mt-2 border-t border-nutrition-green/30 pt-3`}>
+          {t("data:clientPage.formula.fixed.title")}
+        </p>
         <Option
           name={t("data:clientPage.formula.fixed.name")}
           description={fixedHint()}

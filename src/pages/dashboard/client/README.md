@@ -15,7 +15,7 @@ Las fórmulas del basal están en la base de datos: la web las enseña con su no
 1. **Basal**, con la fórmula elegida. Se recomienda Cunningham si hay % de grasa, Ten Haaf si es un deportista entrenado (marcado de partida) y Mifflin en el resto. Esa casilla no se guarda: solo sirve para elegir fórmula.
 2. **Factor de actividad**, sin contar el entreno. Es el de esta semana en Medidas y se cambia allí; si no hay ninguno, el que pone la base.
 3. **Corrección**: lo que gasta de más o de menos frente a basal × factor. 0 de partida.
-4. **Gasto sin entreno**: basal × factor + corrección. Con «Gasto fijo» se escribe entero: no lleva factor ni corrección y no cambia con el peso.
+4. **Gasto sin entreno**: basal × factor + corrección. «Gasto fijo» es para quien ya tiene una estimación de su gasto sin entreno, con la actividad diaria incluida: se escribe entero, no lleva factor ni corrección y no cambia con el peso.
 5. **Ajuste**: el sugerido para el objetivo (−300, 0 o +300) o uno escrito a mano. El objetivo es el signo del ajuste, no un dato aparte.
 6. **Base del día**: gasto + ajuste. Si se escribe la base, lo que cambia es el ajuste.
 

@@ -286,7 +286,7 @@
             "activityFactorDefaultHint": "No activity factor measurement: {{value}} is used by default",
             "defaultValue": "default",
             "expenditure": "Expenditure without training",
-            "expenditureHint": "Fixed expenditure, typed in their plan. It has no activity factor and does not change with weight",
+            "expenditureHint": "Fixed expenditure, typed in their plan. It already includes their daily activity and does not change with weight",
             "baseHint": "What they should eat today, not counting training: what they burn plus the adjustment in their plan",
             "baseNoPlanHint": "What they burn today, not counting training. They have no plan",
             "plan": "Plan",
@@ -702,9 +702,10 @@
             "recommended": "Recommended",
             "fixed": {
                 "name": "Fixed expenditure",
-                "empty": "Type the daily expenditure without training, for example if it has been measured",
-                "selected": "Typed by hand. It has no factor or correction, and does not change with weight",
-                "since": "In the plan from {{date}}. It has no factor or correction, and does not change with weight"
+                "title": "Or, if you already have an estimate of what they burn a day without training:",
+                "empty": "With their daily activity included: the factor is not applied. Do not type the basal here",
+                "selected": "It already includes their daily activity: no factor or correction is applied, and it does not change with weight",
+                "since": "In the plan from {{date}}. It already includes their daily activity: no factor or correction is applied, and it does not change with weight"
             },
             "missing": "Missing: {{data}}",
             "dataNames": {
