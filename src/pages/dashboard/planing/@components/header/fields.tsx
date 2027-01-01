@@ -1,4 +1,4 @@
-import { useBasalTexts, useThisWeekWeight } from "./hooks";
+import { useEnergyItems, useThisWeekWeight } from "./hooks";
 import {
   useFetchSingleUser,
   useUpdateClientGoal,
@@ -132,23 +132,13 @@ export const Weight = () => {
   );
 };
 
-/** Metabolismo basal sin el factor de actividad y el factor, de la semana actual como el peso */
-export const BasalAndFactor = () => {
-  const texts = useBasalTexts();
-  const { t } = useTranslation();
-
-  if (!texts) return null;
-  return (
-    <>
-      <InfoRow label={t("data:dashboardTable.userInfo.basal")} title={texts.basalHint}>
-        {texts.basal}
-      </InfoRow>
-      <InfoRow label={t("data:dashboardTable.userInfo.activityFactor")} title={texts.factorHint}>
-        {texts.factor}
-      </InfoRow>
-    </>
-  );
-};
+/** De dónde sale lo que gasta sin el entreno y el objetivo de su pauta */
+export const Energy = () =>
+  useEnergyItems().map(({ key, label, value, hint }) => (
+    <InfoRow key={key} label={label} title={hint}>
+      {value}
+    </InfoRow>
+  ));
 
 export const Goal = () => {
   const infoQuery = useFetchSingleUser();

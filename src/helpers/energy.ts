@@ -1,15 +1,22 @@
+import type { EnergyCoefficients, EnergyParams } from "@src/services/supabase/database";
 import { KCAL_PER_GRAM } from "./macros";
 
 /**
- * Gasto sin entreno y objetivo de kcal de un cliente. Funciones puras: las usa la pestaña Cálculo
- * (pages/dashboard/client). Todas las kcal son por día y sin contar el entrenamiento, que se suma aparte.
+ * Gasto sin entreno y objetivo de kcal de un cliente. Funciones puras: las usa la pantalla «Deportista»
+ * (pages/dashboard/client). Las fórmulas del basal están en la base de datos
+ * (services/tanstack/data/energyAlgorithms.ts). Todas las kcal son por día y sin contar el entrenamiento, que se suma
+ * aparte.
  */
 
-export const FORMULA_IDS = ["mifflin", "harrisBenedict", "tenHaaf", "cunningham"] as const;
-export type FormulaId = (typeof FORMULA_IDS)[number];
-
-/** De dónde sale el basal. «manual» es un valor escrito, por ejemplo medido, que no cambia con el peso */
-export type BasalSource = FormulaId | "manual";
+/** Las fórmulas que la web usa por lo que significan, por su `key` en la base de datos */
+export const ALGORITHMS = {
+  /** La que usa la base mientras no hay pauta */
+  default: "mifflin",
+  athlete: "ten_haaf",
+  bodyFat: "cunningham",
+  /** El gasto sin entreno escrito a mano: no lleva factor de actividad ni corrección, y no cambia con el peso */
+  fixed: "fixed",
+} as const;
 
 export const ENERGY_GOALS = ["lose", "maintain", "gain"] as const;
 export type EnergyGoal = (typeof ENERGY_GOALS)[number];
@@ -21,10 +28,13 @@ export const SUGGESTED_ADJUSTMENT: Record<EnergyGoal, number> = {
   gain: 300,
 };
 
-export type Gender = "male" | "female";
+/** El objetivo no se guarda: lo dice el signo del ajuste */
+export const goalOf = (adjustment: number): EnergyGoal => {
+  if (adjustment === 0) return "maintain";
+  return adjustment < 0 ? "lose" : "gain";
+};
 
-/** Factor de actividad que se admite, sin contar el entreno */
-export const ACTIVITY_FACTOR_RANGE = { min: 1, max: 2.5 } as const;
+export type Gender = "male" | "female";
 
 /** Factores que se explican en pantalla, sin contar el entreno. El último vale para 2 o más */
 export const ACTIVITY_LEVELS = [
@@ -34,9 +44,6 @@ export const ACTIVITY_LEVELS = [
   { id: "standing", factor: 1.8 },
   { id: "physical", factor: 2 },
 ] as const;
-
-export const isActivityFactorValid = (factor: number | null): factor is number =>
-  factor !== null && factor >= ACTIVITY_FACTOR_RANGE.min && factor <= ACTIVITY_FACTOR_RANGE.max;
 
 /** null = dato sin registrar. No se sustituye por ninguno por defecto: la fórmula queda sin calcular */
 export type BodyData = {
@@ -49,60 +56,30 @@ export type BodyData = {
 
 export type BodyDataKey = keyof BodyData;
 
-const REQUIRED_DATA: Record<FormulaId, BodyDataKey[]> = {
-  mifflin: ["weightKg", "heightCm", "ageYears", "gender"],
-  harrisBenedict: ["weightKg", "heightCm", "ageYears", "gender"],
-  tenHaaf: ["weightKg", "heightCm", "ageYears", "gender"],
-  cunningham: ["weightKg", "bodyFatPct"],
+const DATA_OF: Record<keyof EnergyCoefficients, BodyDataKey[]> = {
+  weight: ["weightKg"],
+  height: ["heightCm"],
+  age: ["ageYears"],
+  lean_mass: ["weightKg", "bodyFatPct"],
+  constant: [],
 };
 
-export const missingData = (formula: FormulaId, body: BodyData): BodyDataKey[] =>
-  REQUIRED_DATA[formula].filter((key) => body[key] === null);
+/** Lo que pide una fórmula y no está registrado. El sexo, solo si cambia sus coeficientes */
+export const missingData = ({ male = {}, female = {} }: EnergyParams, body: BodyData): BodyDataKey[] => {
+  const coefficients = Object.keys({ ...male, ...female }) as (keyof EnergyCoefficients)[];
+  const required = new Set(coefficients.flatMap((coefficient) => DATA_OF[coefficient]));
+  if (coefficients.some((coefficient) => male[coefficient] !== female[coefficient])) required.add("gender");
+  return [...required].filter((key) => body[key] === null);
+};
 
 /** Masa libre de grasa (kg) a partir del peso y el % de grasa. No es la medida «masa muscular» */
 export const fatFreeMass = ({ weightKg, bodyFatPct }: BodyData): number | null =>
   weightKg === null || bodyFatPct === null ? null : weightKg * (1 - bodyFatPct / 100);
 
-/** Metabolismo basal (kcal/día), o null si falta algún dato de la fórmula */
-export const basalKcal = (formula: FormulaId, body: BodyData): number | null => {
-  if (formula === "cunningham") {
-    // Cunningham 1980
-    const ffm = fatFreeMass(body);
-    return ffm === null ? null : 500 + 22 * ffm;
-  }
-
-  const { weightKg: w, heightCm: h, ageYears: a, gender } = body;
-  if (w === null || h === null || a === null || gender === null) return null;
-  const isMale = gender === "male";
-
-  switch (formula) {
-    case "mifflin":
-      return 10 * w + 6.25 * h - 5 * a + (isMale ? 5 : -161);
-    case "harrisBenedict":
-      // Revisión de Roza y Shizgal, 1984
-      return isMale
-        ? 88.362 + 13.397 * w + 4.799 * h - 5.677 * a
-        : 447.593 + 9.247 * w + 3.098 * h - 4.33 * a;
-    case "tenHaaf":
-      // Ten Haaf y Weijs 2014, ecuación con el peso. Está en kJ y con la altura en metros
-      return (
-        (49.94 * w + (2459.053 * h) / 100 - 34.014 * a + (isMale ? 799.257 : 0) + 122.502) / 4.184
-      );
-  }
-};
-
 /** Con % de grasa, Cunningham; si no, Ten Haaf para deportistas entrenados y Mifflin para el resto */
-export const recommendedFormula = (body: BodyData, isAthlete: boolean): FormulaId => {
-  if (body.bodyFatPct !== null) return "cunningham";
-  return isAthlete ? "tenHaaf" : "mifflin";
-};
-
-/** Años cumplidos en `today` */
-export const ageAt = (birth: Date, today: Date): number => {
-  const hadBirthday =
-    today.getMonth() > birth.getMonth() ||
-    (today.getMonth() === birth.getMonth() && today.getDate() >= birth.getDate());
-  return today.getFullYear() - birth.getFullYear() - (hadBirthday ? 0 : 1);
+export const recommendedAlgorithm = (body: BodyData, isAthlete: boolean): string => {
+  if (body.bodyFatPct !== null) return ALGORITHMS.bodyFat;
+  return isAthlete ? ALGORITHMS.athlete : ALGORITHMS.default;
 };
 
 /** Objetivo en g/kg. El máximo es opcional: sin él, el objetivo es un solo número */
@@ -113,50 +90,43 @@ export const isPerKgRangeValid = ({ min, max }: PerKgRange) =>
 
 /** Lo que decide el nutricionista. Lo demás se calcula a partir de esto y de los datos del cliente */
 export type EnergyPlanInput = {
-  formula: BasalSource;
-  /** Solo cuenta con la fórmula «manual» */
-  manualBasalKcal: number | null;
-  activityFactor: number | null;
+  /** `key` de la fórmula del basal */
+  algorithm: string;
+  /** Gasto sin entreno escrito a mano. Solo cuenta con ALGORITHMS.fixed */
+  fixedKcal: number | null;
   /** Lo que gasta de más o de menos frente a basal × factor. Se suma al gasto, no al basal */
   correctionKcal: number;
-  goal: EnergyGoal;
-  /** null = el propuesto para el objetivo */
-  adjustment: number | null;
+  /** Lo que se quiere por encima o por debajo del gasto */
+  adjustment: number;
   protein: PerKgRange;
   fat: PerKgRange;
 };
 
 export type EnergyResult = {
+  /** null también con el gasto fijo, que no parte de él */
   basalKcal: number | null;
-  /** Gasto sin entreno: basal × factor de actividad + corrección */
+  /** Gasto sin entreno: basal × factor de actividad + corrección, o el fijo */
   expenditureKcal: number | null;
-  adjustmentKcal: number;
   /** Kcal del día antes de sumar el entrenamiento */
   baseKcal: number | null;
 };
 
-/** Del basal a la base del día. Se redondea en cada paso para que las cifras que se ven cuadren entre sí */
-export const energyFromBasal = (
-  plan: Pick<EnergyPlanInput, "activityFactor" | "correctionKcal" | "goal" | "adjustment">,
-  basal: number | null,
+/** Del basal a la base del día. Se redondea una vez, al final, como hace la base de datos */
+export const calculateEnergy = (
+  plan: Pick<EnergyPlanInput, "algorithm" | "fixedKcal" | "correctionKcal" | "adjustment">,
+  basalKcal: number | null,
+  activityFactor: number,
 ): EnergyResult => {
-  const expenditureKcal =
-    basal === null || plan.activityFactor === null
-      ? null
-      : Math.round(basal * plan.activityFactor) + plan.correctionKcal;
-  const adjustmentKcal = plan.adjustment ?? SUGGESTED_ADJUSTMENT[plan.goal];
+  const calculated =
+    basalKcal === null ? null : Math.round(basalKcal * activityFactor + plan.correctionKcal);
+  const isFixed = plan.algorithm === ALGORITHMS.fixed;
+  const expenditureKcal = isFixed ? plan.fixedKcal : calculated;
 
   return {
-    basalKcal: basal,
+    basalKcal: isFixed ? null : basalKcal,
     expenditureKcal,
-    adjustmentKcal,
-    baseKcal: expenditureKcal === null ? null : expenditureKcal + adjustmentKcal,
+    baseKcal: expenditureKcal === null ? null : expenditureKcal + plan.adjustment,
   };
-};
-
-export const calculateEnergy = (plan: EnergyPlanInput, body: BodyData): EnergyResult => {
-  const basal = plan.formula === "manual" ? plan.manualBasalKcal : basalKcal(plan.formula, body);
-  return energyFromBasal(plan, basal === null ? null : Math.round(basal));
 };
 
 export type MacroTarget = { grams: number; perKg: number; pct: number };

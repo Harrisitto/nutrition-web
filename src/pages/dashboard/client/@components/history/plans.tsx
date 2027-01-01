@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { deleteButtonStyle } from "@src/components/styles";
-import { energyFromBasal, type PerKgRange } from "@src/helpers/energy";
+import { goalOf, type PerKgRange } from "@src/helpers/energy";
+import { useEnergyAlgorithms } from "@src/services/tanstack/data/energyAlgorithms";
 import {
   canDelete,
   hasStarted,
@@ -10,6 +11,7 @@ import {
   useDeleteEnergyPlan,
   type EnergyPlan,
 } from "@src/services/tanstack/user/energyPlans";
+import { useExpenditures } from "@src/services/tanstack/user/macros";
 import { useNotification } from "@src/store/slices/notification/hook";
 import {
   hintStyle,
@@ -23,13 +25,15 @@ import { useFormat } from "../format";
 const cellStyle = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
 
 /**
- * Pautas guardadas, de más reciente a más antigua, con lo que salía al guardar cada una. Se pueden borrar hasta el día en
- * que empiezan
+ * Pautas guardadas, de más reciente a más antigua, con la base del día en que empezó cada una. Se pueden borrar hasta ese
+ * día
  */
 export const Plans = ({ plans }: { plans: EnergyPlan[] }) => {
   const { t } = useTranslation();
   const format = useFormat();
   const current = planInForce(plans);
+  const algorithms = useEnergyAlgorithms().data ?? [];
+  const expenditures = useExpenditures(plans.map(({ from }) => from));
   const deletePlan = useDeleteEnergyPlan();
   const { addMutationError } = useNotification();
 
@@ -38,6 +42,10 @@ export const Plans = ({ plans }: { plans: EnergyPlan[] }) => {
     if (window.confirm(message)) deletePlan.mutate(plan.from, { onError: addMutationError });
   };
 
+  const baseKcal = ({ from, adjustment }: EnergyPlan) => {
+    const expenditure = expenditures.get(from);
+    return expenditure === undefined ? "–" : format.number(expenditure + adjustment);
+  };
   const perKg = ({ min, max }: PerKgRange) => (min === null ? "–" : format.range(min, max ?? min, 1));
 
   return (
@@ -57,18 +65,7 @@ export const Plans = ({ plans }: { plans: EnergyPlan[] }) => {
                     {t(`data:clientPage.history.${key}`)}
                   </th>
                 ))}
-                {(
-                  [
-                    "weight",
-                    "basal",
-                    "factor",
-                    "correction",
-                    "adjustment",
-                    "base",
-                    "protein",
-                    "fat",
-                  ] as const
-                ).map((key) => (
+                {(["correction", "adjustment", "base", "protein", "fat"] as const).map((key) => (
                   <th key={key} scope="col" className="px-3 py-1 text-right font-medium">
                     {t(`data:clientPage.history.${key}`)}
                   </th>
@@ -94,22 +91,15 @@ export const Plans = ({ plans }: { plans: EnergyPlan[] }) => {
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
-                    {t(`data:clientPage.energy.goals.${plan.goal}`)}
+                    {t(`data:clientPage.energy.goals.${goalOf(plan.adjustment)}`)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
-                    {t(`data:clientPage.formula.names.${plan.formula}`)}
-                  </td>
-                  <td className={cellStyle}>
-                    {plan.weightKg === null ? "–" : format.number(plan.weightKg, 1)}
-                  </td>
-                  <td className={cellStyle}>{format.number(plan.basalKcal)}</td>
-                  <td className={cellStyle}>
-                    {plan.activityFactor === null ? "–" : format.number(plan.activityFactor, 2)}
+                    {algorithms.find(({ key }) => key === plan.algorithm)?.name}
                   </td>
                   <td className={cellStyle}>{format.signed(plan.correctionKcal)}</td>
                   <td className={cellStyle}>{format.signed(plan.adjustment)}</td>
                   <td className={`${cellStyle} font-semibold text-text-title`}>
-                    {format.number(energyFromBasal(plan, plan.basalKcal).baseKcal ?? 0)}
+                    {baseKcal(plan)}
                   </td>
                   <td className={cellStyle}>{perKg(plan.protein)}</td>
                   <td className={cellStyle}>{perKg(plan.fat)}</td>

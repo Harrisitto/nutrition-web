@@ -1,20 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, RotateCcw } from "lucide-react";
-import {
-  ACTIVITY_FACTOR_RANGE,
-  ACTIVITY_LEVELS,
-  ENERGY_GOALS,
-  SUGGESTED_ADJUSTMENT,
-} from "@src/helpers/energy";
+import { ACTIVITY_LEVELS, ENERGY_GOALS, goalOf, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
 import { KCAL_PER_KG } from "@src/helpers/weightTracking";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
 import { useWeightTracking } from "../weightTracking";
 import { CompareWeights } from "./compareWeights";
-import type { CalculationState } from "./hook";
+import type { CalculationData, CalculationState } from "./hook";
 import { NumberField } from "../numberField";
 
+/** Una línea de la cuenta: el nombre, con lo que lo explica debajo, y el valor */
 const Row = ({
   label,
   note,
@@ -73,35 +69,25 @@ const HelpButton = ({
   </button>
 );
 
-/** Lo que significa cada factor. Al pulsar uno, se pone */
-const ActivityLevels = ({
-  factor,
-  onSelect,
-}: {
-  factor: number | null;
-  onSelect: (factor: number) => void;
-}) => {
+/** Lo que significa cada factor, con el del cliente marcado si es uno de ellos */
+const ActivityLevels = ({ factor }: { factor: number }) => {
   const { t } = useTranslation();
   const format = useFormat();
   return (
     <ul className="mb-2 flex flex-col gap-0.5 rounded-lg border border-nutrition-green/20 bg-white p-1">
       {ACTIVITY_LEVELS.map(({ id, factor: value }, index) => (
-        <li key={id}>
-          <button
-            type="button"
-            aria-pressed={factor === value}
-            onClick={() => onSelect(value)}
-            className={`flex w-full items-baseline gap-3 rounded-md px-3 py-1.5 text-left text-sm text-text-body transition-colors hover:bg-white-green/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nutrition-green/50 ${
-              factor === value ? "bg-white-green" : ""
-            }`}
-          >
-            <span className="w-20 shrink-0 font-semibold tabular-nums text-text-title">
-              {index === ACTIVITY_LEVELS.length - 1
-                ? t("data:clientPage.energy.orMore", { factor: format.number(value, 1) })
-                : format.number(value, 1)}
-            </span>
-            {t(`data:clientPage.energy.levels.${id}`)}
-          </button>
+        <li
+          key={id}
+          className={`flex items-baseline gap-3 rounded-md px-3 py-1.5 text-sm text-text-body ${
+            factor === value ? "bg-white-green" : ""
+          }`}
+        >
+          <span className="w-20 shrink-0 font-semibold tabular-nums text-text-title">
+            {index === ACTIVITY_LEVELS.length - 1
+              ? t("data:clientPage.energy.orMore", { factor: format.number(value, 1) })
+              : format.number(value, 1)}
+          </span>
+          {t(`data:clientPage.energy.levels.${id}`)}
         </li>
       ))}
     </ul>
@@ -127,24 +113,28 @@ const CorrectionHelp = ({ canCompare }: { canCompare: boolean }) => {
 };
 
 /** Lo que gasta de más o de menos de lo calculado: a mano o comparando el peso real con el esperado */
-const Correction = ({ calculation }: { calculation: CalculationState }) => {
+const Correction = ({
+  calculation,
+  algorithms,
+}: {
+  calculation: CalculationState;
+  algorithms: CalculationData["algorithms"];
+}) => {
   const { t } = useTranslation();
   const format = useFormat();
   const tracking = useWeightTracking();
   const [isComparing, setIsComparing] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const { input, inForce, correction, update, addCorrection } = calculation;
+  const { state, algorithm, inForce, correction, update, addCorrection } = calculation;
   const { previous, added } = correction;
 
   // Mientras se está corrigiendo ya no hace falta avisar
   const alertKg = added === 0 ? (tracking?.alertKg ?? null) : null;
-  // Lo corregido es el gasto de la pauta vigente: con otro basal u otro factor, la misma corrección da otro gasto
-  const hasOtherBasis =
-    input.correctionKcal !== 0 &&
-    inForce !== undefined &&
-    (input.formula !== inForce.formula ||
-      input.activityFactor !== inForce.activityFactor ||
-      (input.formula === "manual" && input.manualBasalKcal !== inForce.manualBasalKcal));
+  // Lo corregido es el gasto de la pauta vigente: con otra fórmula, la misma corrección da otro gasto
+  const otherAlgorithm =
+    state.correctionKcal !== 0 && inForce && inForce.algorithm !== algorithm.key
+      ? algorithms.find(({ key }) => key === inForce.algorithm)
+      : undefined;
 
   const note = () => {
     if (previous === 0)
@@ -186,12 +176,9 @@ const Correction = ({ calculation }: { calculation: CalculationState }) => {
         note={
           <>
             {note()}
-            {hasOtherBasis && (
+            {otherAlgorithm && (
               <span className="text-xs text-amber-800">
-                {t("data:clientPage.energy.correctionBasis", {
-                  formula: t(`data:clientPage.formula.names.${inForce.formula}`),
-                  factor: format.number(inForce.activityFactor ?? 0, 2),
-                })}
+                {t("data:clientPage.energy.correctionBasis", { formula: otherAlgorithm.name })}
               </span>
             )}
             {tracking &&
@@ -215,7 +202,7 @@ const Correction = ({ calculation }: { calculation: CalculationState }) => {
         <NumberField
           label={t("data:clientPage.energy.correction")}
           unit="kcal"
-          value={input.correctionKcal}
+          value={state.correctionKcal}
           onChange={(kcal) => update({ correctionKcal: Math.round(kcal ?? 0) })}
           signed
         />
@@ -236,20 +223,80 @@ const Correction = ({ calculation }: { calculation: CalculationState }) => {
   );
 };
 
+/** El objetivo y su ajuste. Son el mismo dato: el objetivo es el signo del ajuste */
+const Goal = ({ calculation: { state, update } }: { calculation: CalculationState }) => {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const current = goalOf(state.adjustment);
+  const suggested = SUGGESTED_ADJUSTMENT[current];
+
+  return (
+    <>
+      <fieldset className="py-2">
+        <legend className="pb-1.5 text-sm text-text-body">{t("data:clientPage.energy.goal")}</legend>
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-white-green p-1">
+          {ENERGY_GOALS.map((goal) => (
+            <label
+              key={goal}
+              className={`relative cursor-pointer rounded-md px-2 py-1.5 text-center text-sm transition-colors focus-within:ring-2 focus-within:ring-nutrition-green/50 ${
+                current === goal
+                  ? "bg-nutrition-green font-semibold text-white"
+                  : "text-text-title hover:bg-white/70"
+              }`}
+            >
+              <input
+                type="radio"
+                name="energy-goal"
+                className="sr-only"
+                checked={current === goal}
+                onChange={() => update({ adjustment: SUGGESTED_ADJUSTMENT[goal] })}
+              />
+              {t(`data:clientPage.energy.goals.${goal}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <Row
+        label={t("data:clientPage.energy.adjustment")}
+        note={
+          state.adjustment === suggested ? (
+            <span className={hintStyle}>{t("data:clientPage.energy.suggested")}</span>
+          ) : (
+            <ResetButton onClick={() => update({ adjustment: suggested })}>
+              {t("data:clientPage.energy.useSuggested", { kcal: format.signed(suggested) })}
+            </ResetButton>
+          )
+        }
+      >
+        <NumberField
+          label={t("data:clientPage.energy.adjustment")}
+          unit="kcal"
+          value={state.adjustment}
+          // Al vaciar la casilla para escribir otro, se queda el que había
+          onChange={(adjustment) => {
+            if (adjustment !== null) update({ adjustment: Math.round(adjustment) });
+          }}
+          signed
+        />
+      </Row>
+    </>
+  );
+};
+
 /** Del basal a la base del día, paso a paso */
 export const Energy = ({
   calculation,
-  defaultFactor,
+  data: { bodyRow, algorithms },
 }: {
   calculation: CalculationState;
-  /** El que pone la base si el cliente no tiene pauta ni ninguno registrado; null si lo tiene */
-  defaultFactor: number | null;
+  data: CalculationData;
 }) => {
   const { t } = useTranslation();
   const format = useFormat();
   const [areLevelsOpen, setAreLevelsOpen] = useState(false);
-  const { input, result, update, setBase } = calculation;
-  const suggested = SUGGESTED_ADJUSTMENT[input.goal];
+  const { algorithm, isFixed, result, setBase } = calculation;
+  const factor = format.number(bodyRow.activity_factor, 2);
 
   return (
     <section className={sectionStyle} aria-labelledby="calculation-energy">
@@ -261,111 +308,49 @@ export const Energy = ({
       </div>
 
       <div>
-        <Row
-          label={t("data:clientPage.energy.basal")}
-          note={
-            <span className={hintStyle}>
-              {input.formula === "manual"
-                ? t("data:clientPage.energy.basalManual")
-                : t(`data:clientPage.formula.names.${input.formula}`)}
-            </span>
-          }
-        >
-          <Kcal value={result.basalKcal} />
-        </Row>
-        <Row
-          label={t("data:clientPage.energy.factor")}
-          note={
-            <>
-              <span className={hintStyle}>
-                {t("data:clientPage.energy.factorRange", {
-                  min: format.number(ACTIVITY_FACTOR_RANGE.min, 1),
-                  max: format.number(ACTIVITY_FACTOR_RANGE.max, 1),
-                })}
-                {defaultFactor !== null &&
-                  ` · ${t("data:clientPage.energy.factorDefault", {
-                    factor: format.number(defaultFactor, 2),
-                  })}`}
-              </span>
-              <HelpButton
-                isOpen={areLevelsOpen}
-                onToggle={() => setAreLevelsOpen((isOpen) => !isOpen)}
-              >
-                {t("data:clientPage.energy.factorHelp")}
-              </HelpButton>
-            </>
-          }
-        >
-          <NumberField
-            label={t("data:clientPage.energy.factor")}
-            unit="×"
-            value={input.activityFactor}
-            onChange={(activityFactor) => update({ activityFactor })}
-            {...ACTIVITY_FACTOR_RANGE}
-            maxDecimals={2}
-          />
-        </Row>
-        {areLevelsOpen && (
-          <ActivityLevels
-            factor={input.activityFactor}
-            onSelect={(activityFactor) => update({ activityFactor })}
-          />
+        {!isFixed && (
+          <>
+            <Row
+              label={t("data:clientPage.energy.basal")}
+              note={<span className={hintStyle}>{algorithm.name}</span>}
+            >
+              <Kcal value={result.basalKcal} />
+            </Row>
+            <Row
+              label={t("data:clientPage.energy.factor")}
+              note={
+                <>
+                  <span className={hintStyle}>
+                    {bodyRow.is_default_factor
+                      ? t("data:clientPage.energy.factorDefault", { factor })
+                      : t("data:clientPage.energy.factorHint")}
+                  </span>
+                  <HelpButton
+                    isOpen={areLevelsOpen}
+                    onToggle={() => setAreLevelsOpen((isOpen) => !isOpen)}
+                  >
+                    {t("data:clientPage.energy.factorHelp")}
+                  </HelpButton>
+                </>
+              }
+            >
+              <span className="font-semibold tabular-nums text-text-title">× {factor}</span>
+            </Row>
+            {areLevelsOpen && <ActivityLevels factor={bodyRow.activity_factor} />}
+            <Correction calculation={calculation} algorithms={algorithms} />
+          </>
         )}
-        <Correction calculation={calculation} />
-        <Row label={t("data:clientPage.energy.expenditure")} isTotal>
+        <Row
+          label={t("data:clientPage.energy.expenditure")}
+          note={
+            isFixed && <span className={hintStyle}>{t("data:clientPage.formula.fixed.selected")}</span>
+          }
+          isTotal={!isFixed}
+        >
           <Kcal value={result.expenditureKcal} />
         </Row>
 
-        <fieldset className="py-2">
-          <legend className="pb-1.5 text-sm text-text-body">
-            {t("data:clientPage.energy.goal")}
-          </legend>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-white-green p-1">
-            {ENERGY_GOALS.map((goal) => (
-              <label
-                key={goal}
-                className={`relative cursor-pointer rounded-md px-2 py-1.5 text-center text-sm transition-colors focus-within:ring-2 focus-within:ring-nutrition-green/50 ${
-                  input.goal === goal
-                    ? "bg-nutrition-green font-semibold text-white"
-                    : "text-text-title hover:bg-white/70"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="energy-goal"
-                  className="sr-only"
-                  checked={input.goal === goal}
-                  // Elegir objetivo trae su ajuste sugerido, aunque hubiera otro a mano
-                  onChange={() => update({ goal, adjustment: null })}
-                />
-                {t(`data:clientPage.energy.goals.${goal}`)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <Row
-          label={t("data:clientPage.energy.adjustment")}
-          note={
-            result.adjustmentKcal === suggested ? (
-              <span className={hintStyle}>{t("data:clientPage.energy.suggested")}</span>
-            ) : (
-              <ResetButton onClick={() => update({ adjustment: null })}>
-                {t("data:clientPage.energy.useSuggested", { kcal: format.signed(suggested) })}
-              </ResetButton>
-            )
-          }
-        >
-          <NumberField
-            label={t("data:clientPage.energy.adjustment")}
-            unit="kcal"
-            value={result.adjustmentKcal}
-            onChange={(adjustment) =>
-              update({ adjustment: adjustment === null ? null : Math.round(adjustment) })
-            }
-            signed
-          />
-        </Row>
+        <Goal calculation={calculation} />
         <Row
           label={t("data:clientPage.energy.base")}
           note={<span className={hintStyle}>{t("data:clientPage.energy.baseHint")}</span>}

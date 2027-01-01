@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useFetchDiets } from "@src/services/tanstack/data/diets";
 import { useFetchSingleUser } from "@src/services/tanstack/user/profile";
 import ChartsAppointmentProgress from "../appointmentProgress";
-import { BasalAndFactor, Diet, Email, Goal, LastSeen, Phone, Weight } from "./fields";
-import { useBasalTexts, useThisWeekWeight } from "./hooks";
+import { Diet, Email, Energy, Goal, LastSeen, Phone, Weight } from "./fields";
+import { useEnergyItems, useThisWeekWeight } from "./hooks";
 import { HeaderSection } from "./section";
 
 // Los datos del cliente y las preferencias (./foodPreferences.tsx) salen plegados al entrar, para
@@ -18,13 +18,13 @@ const SummaryItem = ({ label, title, children }: { label: string; title?: string
   </span>
 );
 
-/** Plegados, solo lo que se mira al planificar: el peso (de él salen los g/kg), el basal, el factor, el objetivo y la dieta */
+/** Plegados, solo lo que se mira al planificar: el peso (de él salen los g/kg), el gasto, la pauta, el objetivo y la dieta */
 const ClientSummary = () => {
   const { t } = useTranslation();
   const client = useFetchSingleUser().data;
   const weight = useThisWeekWeight().data;
   const diets = useFetchDiets().data;
-  const basal = useBasalTexts();
+  const energyItems = useEnergyItems();
   if (!client) return null;
 
   const diet = client.diet_id
@@ -34,12 +34,11 @@ const ClientSummary = () => {
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-5 gap-y-1">
       <SummaryItem label={t("data:dashboardTable.userInfo.weight")}>{weight ? `${weight} kg` : "—"}</SummaryItem>
-      <SummaryItem label={t("data:dashboardTable.userInfo.basal")} title={basal?.basalHint}>
-        {basal?.basal ?? "—"}
-      </SummaryItem>
-      <SummaryItem label={t("data:dashboardTable.userInfo.activityFactor")} title={basal?.factorHint}>
-        {basal?.factor ?? "—"}
-      </SummaryItem>
+      {energyItems.map(({ key, label, value, hint }) => (
+        <SummaryItem key={key} label={label} title={hint}>
+          {value}
+        </SummaryItem>
+      ))}
       <SummaryItem label={t("data:dashboardTable.userInfo.goal")}>
         <span title={client.goal ?? undefined}>{client.goal?.trim() || "—"}</span>
       </SummaryItem>
@@ -58,7 +57,7 @@ export const ClientDataSection = () => {
         <Email />
         <Phone />
         <Weight />
-        <BasalAndFactor />
+        <Energy />
         <Goal />
         <Diet />
       </div>

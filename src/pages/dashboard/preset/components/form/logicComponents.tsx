@@ -11,10 +11,8 @@ import {
   usePresetDraft,
 } from "./hook";
 import { useSubmit } from "./submit";
-import {
-  useFetchBmr,
-  useFetchUserWeightForDateRange,
-} from "@src/services/tanstack/user/info";
+import { useFetchUserWeightForDateRange } from "@src/services/tanstack/user/info";
+import { useExpenditures } from "@src/services/tanstack/user/macros";
 import FromDate from "@src/helpers/dates";
 import { useEffect, useMemo, useState } from "react";
 import { useAppSelector } from "@src/store/store";
@@ -116,11 +114,9 @@ export const Resume = () => {
   // Un preset global no pertenece a ningún cliente: no hay BMR ni peso con los que comparar
   const isGlobal = useIsGlobalPreset();
   const weekDate = new FromDate();
+  const today = weekDate.save();
 
-  const userBmr = useFetchBmr({
-    startDate: weekDate.thisMonday(),
-    endDate: weekDate.thisSunday(),
-  });
+  const bmr = useExpenditures([today]).get(today) ?? 0;
 
   const userWeight = useFetchUserWeightForDateRange({
     startDate: weekDate.thisMonday(),
@@ -132,7 +128,6 @@ export const Resume = () => {
   if (!data) return null;
 
   const weight = userWeight.data ?? 0;
-  const bmr = userBmr.data ?? 0;
   const balanceKcal = data.totalKcal - bmr;
   const carbsPerKg = weight > 0 ? data.totalCarbs / weight : 0;
   const fatsPerKg = weight > 0 ? data.totalFat / weight : 0;

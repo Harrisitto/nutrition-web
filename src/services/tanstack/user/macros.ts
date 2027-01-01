@@ -1,5 +1,5 @@
 import { useWeekRange } from "@src/hooks/helpers/weekRange";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useAppSelector } from "@src/store/store";
 import FromDate from "@src/helpers/dates";
@@ -47,6 +47,25 @@ export const useFetchMacrosForDateRange = ({
   const { start, end } = useWeekRange(startDate, endDate);
 
   return useQuery(dayMacrosOptions({ userId, start, end }));
+};
+
+/**
+ * Lo que gasta el cliente sin el entreno (kcal) cada uno de esos días ("YYYY-MM-DD"), con la pauta que vale ese día o, sin
+ * pauta, el de la base. Se pide su semana entera, para que el peso sea el mismo que en la planificación. Un día no está
+ * mientras llega
+ */
+export const useExpenditures = (dates: string[]): Map<string, number> => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const mondays = [...new Set(dates.map((date) => new FromDate(date).weekRange().start))];
+
+  const weeks = useQueries({
+    queries: mondays.map((monday) => dayMacrosOptions({ userId, ...new FromDate(monday).weekRange() })),
+  });
+  return new Map(
+    weeks.flatMap(({ data = [] }) =>
+      data.map(({ date, bmr_kcal }): [string, number] => [date, Number(bmr_kcal)]),
+    ),
+  );
 };
 
 /** Las RPC de la planificación rechazan rangos más largos (22023 date_range_too_long) */

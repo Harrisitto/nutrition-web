@@ -54,6 +54,14 @@ const plannedDatesOptions = ({ userId, start, end }: { userId: string | null; st
     enabled: !!userId,
   });
 
+/** Cuántos días hay planificados desde una fecha, contando los 60 siguientes. Sin fecha ("") no pregunta */
+export const useCountPlannedDays = (from: string) => {
+  const userId = useAppSelector((state) => state.config.selectedUserId);
+  const end = from && new FromDate(from).incrementDay(MAX_RANGE_DAYS - 1).save();
+  const options = plannedDatesOptions({ userId, start: from, end });
+  return useQuery({ ...options, enabled: !!userId && from !== "", select: (dates) => dates.length });
+};
+
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /**

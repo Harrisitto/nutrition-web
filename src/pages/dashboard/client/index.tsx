@@ -6,7 +6,6 @@ import { ClientHeader } from "./@components/header";
 import { History } from "./@components/history";
 import { Measures } from "./@components/measures";
 import { usePeriod } from "./@components/periodState";
-import { ProvisionalNotice } from "./@components/provisional";
 import { tabStyle } from "./styles";
 
 const TABS = ["calculation", "measures", "history"] as const;
@@ -42,7 +41,6 @@ const PageClient = () => {
           </button>
         ))}
       </div>
-      <ProvisionalNotice />
 
       {/* El cálculo sigue montado al cambiar de pestaña: no se pierde lo que aún no se ha guardado */}
       <div

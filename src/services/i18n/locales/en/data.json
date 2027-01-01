@@ -280,11 +280,15 @@
             "lastSeen": "{{days}} days ago",
             "neverSeen": "Never",
             "basal": "Basal",
-            "basalHint": "Basal metabolic rate this week (Mifflin-St Jeor), without the activity factor",
+            "basalHint": "Basal metabolic rate this week ({{formula}}), without the activity factor",
             "activityFactor": "Activity factor",
             "activityFactorHint": "Activity factor this week, from the client's measurements. Basal × factor is what they burn without training",
             "activityFactorDefaultHint": "No activity factor measurement: {{value}} is used by default",
-            "defaultValue": "default"
+            "defaultValue": "default",
+            "expenditure": "Expenditure without training",
+            "expenditureHint": "Fixed expenditure, typed in their plan. It has no activity factor and does not change with weight",
+            "plan": "Plan",
+            "planHint": "In force since {{date}}"
         },
         "documentRow": {
             "header": "Document",
@@ -657,8 +661,6 @@
     "clientPage": {
         "noClient": "Choose an athlete from the list on the left.",
         "loadError": "The athlete's data could not be loaded.",
-        "provisional": "Under test: plans are lost when the page is reloaded, the meal planning does not use this calculation yet and the expected weight is not calculated yet.",
-        "provisionalCurrent": "Today the planning counts {{kcal}} kcal of expenditure without training.",
         "range": "{{low}} to {{high}}",
         "tabs": {
             "calculation": "Calculation",
@@ -685,7 +687,7 @@
             "measuredOn": "Measured on {{date}}",
             "missing": "Not recorded",
             "edit": "Edit data",
-            "hintWeek": "This week's average, as in the planning. Last weigh-in: {{kg}} kg, on {{date}}",
+            "hintWeek": "This week's average, as in the planning. Last record: {{value}}, on {{date}}",
             "weekMean": "this week's average",
             "outOfRange": "It has to be between {{min}} and {{max}} {{unit}}"
         },
@@ -695,23 +697,11 @@
             "isAthlete": "Is a trained athlete",
             "isAthleteHint": "Changes the recommended one",
             "recommended": "Recommended",
-            "names": {
-                "mifflin": "Mifflin-St Jeor",
-                "harrisBenedict": "Harris-Benedict",
-                "tenHaaf": "Ten Haaf 2014",
-                "cunningham": "Cunningham",
-                "manual": "Manual"
-            },
-            "descriptions": {
-                "mifflin": "General population. Weight, height, age and sex",
-                "harrisBenedict": "1984 revision. Weight, height, age and sex",
-                "tenHaaf": "Athletes. Weight, height, age and sex",
-                "cunningham": "Fat-free mass, from weight and body fat %"
-            },
-            "manual": {
-                "empty": "Type the basal rate, for example if it has been measured",
-                "selected": "Typed by hand. It does not change with weight",
-                "since": "In the plan from {{date}}, at {{kg}} kg. It does not change with weight"
+            "fixed": {
+                "name": "Fixed expenditure",
+                "empty": "Type the daily expenditure without training, for example if it has been measured",
+                "selected": "Typed by hand. It has no factor or correction, and does not change with weight",
+                "since": "In the plan from {{date}}. It has no factor or correction, and does not change with weight"
             },
             "missing": "Missing: {{data}}",
             "dataNames": {
@@ -726,10 +716,9 @@
             "title": "Kcal per day, without training",
             "hint": "Training is added separately in the planning.",
             "basal": "Basal",
-            "basalManual": "Typed by hand",
             "factor": "Activity factor",
-            "factorRange": "From {{min}} to {{max}}, not counting training",
-            "factorDefault": "not recorded: {{factor}} by default",
+            "factorHint": "This week's in Measures, not counting training. Change it there",
+            "factorDefault": "Not recorded: {{factor}} by default. Record it in Measures",
             "factorHelp": "What each factor means",
             "levels": {
                 "resting": "In bed or sitting almost all day",
@@ -752,7 +741,7 @@
             "correctionInForce": "The one in the current plan",
             "correctionSum": "{{previous}} from the current plan and {{added}} new",
             "correctionUndo": "Back to {{kcal}}",
-            "correctionBasis": "The current plan uses {{formula}} × {{factor}}. With another formula or factor, review the correction.",
+            "correctionBasis": "The current plan uses {{formula}}. With another formula, review the correction.",
             "expenditure": "Expenditure without training",
             "goal": "Goal",
             "goals": {
@@ -823,8 +812,14 @@
             "reasonPlaceholder": "For example: not losing weight",
             "save": "Save plan",
             "replaces": "There is already a plan for that day: this one replaces it.",
-            "incomplete": "To save it, check the basal, the factor (from {{min}} to {{max}}) and the protein and fat g/kg.",
-            "unsaved": "There are changes in the calculation not saved as a plan. Leave and lose them?"
+            "unsaved": "There are changes in the calculation not saved as a plan. Leave and lose them?",
+            "reasonHint": "The athlete can see it if they download their data.",
+            "plannedDays_one": "There is {{count}} day planned from that date. Saving does not change its meals, but it does change its balance. If you then generate a day or adjust it for training, it will follow the new plan.",
+            "plannedDays_other": "There are {{count}} days planned from that date. Saving does not change their meals, but it does change their balance. If you then generate a day or adjust it for training, it will follow the new plan.",
+            "missing": "To save it with this formula, this is missing: {{data}}.",
+            "noFixed": "To save it, type an expenditure greater than zero.",
+            "noBase": "The daily base has to be greater than zero: check the adjustment.",
+            "noMacros": "To save it, check the protein and fat g/kg."
         },
         "period": {
             "months": "{{count}} months",
@@ -902,11 +897,9 @@
             "goal": "Goal",
             "formula": "Formula",
             "weight": "Weight (kg)",
-            "basal": "Basal",
-            "factor": "Factor",
             "correction": "Correction",
             "adjustment": "Adjustment",
-            "base": "Base (kcal)",
+            "base": "Base at the start (kcal)",
             "protein": "P (g/kg)",
             "fat": "F (g/kg)",
             "reason": "Reason",
