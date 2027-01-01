@@ -724,10 +724,12 @@
             "factorHint": "This week's in Measures, not counting training. Change it there",
             "factorDefault": "Not recorded: {{factor}} by default. Record it in Measures",
             "factorHelp": "What each factor means",
+            "levelsAsk": "Ask them what one of their days is like, not counting training",
             "levels": {
                 "resting": "In bed or sitting almost all day",
-                "seated": "Sitting work and little movement, such as an office",
-                "mixed": "Sitting work with some time standing or walking: laboratory, student",
+                "seated": "Sitting work or studying, with little movement",
+                "walksOneHour": "Sitting work or studying, and walks one hour a day",
+                "walksTwoHours": "Sitting work or studying, and walks about two hours a day",
                 "standing": "Standing or walking almost all day: shop assistant, waiter, mechanic",
                 "physical": "Hard physical work, such as construction or farming. Not for training a lot"
             },

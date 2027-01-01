@@ -13,7 +13,7 @@ La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en to
 Las fórmulas del basal están en la base de datos: la web las enseña con su nombre y su descripción (`catalog_energy_algorithms`) y le pide el basal de cada una (`shared_basal`). Una fórmula nueva aparece sola. Las demás cuentas, las que cambian mientras se escribe, están en `src/helpers/energy.ts`, sin nada de React:
 
 1. **Basal**, con la fórmula elegida. Se recomienda Cunningham si hay % de grasa, Ten Haaf si es un deportista entrenado (marcado de partida) y Mifflin en el resto. Esa casilla no se guarda: solo sirve para elegir fórmula.
-2. **Factor de actividad**, sin contar el entreno. Es el de esta semana en Medidas y se cambia allí; si no hay ninguno, el que pone la base.
+2. **Factor de actividad**, sin contar el entreno. Es el de esta semana en Medidas y se cambia allí; si no hay ninguno, el que pone la base. La ayuda explica seis, de 1,2 a 2 o más, y encima dice qué preguntar al cliente para elegir.
 3. **Corrección**: lo que gasta de más o de menos frente a basal × factor. 0 de partida.
 4. **Gasto sin entreno**: basal × factor + corrección. «Gasto fijo» es para quien ya tiene una estimación de su gasto sin entreno, con la actividad diaria incluida: se escribe entero, no lleva factor ni corrección y no cambia con el peso.
 5. **Ajuste**: el sugerido para el objetivo (−300, 0 o +300) o uno escrito a mano. El objetivo es el signo del ajuste, no un dato aparte.

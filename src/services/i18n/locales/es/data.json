@@ -726,10 +726,12 @@
             "factorHint": "El de esta semana en Medidas, sin contar el entreno. Se cambia allí",
             "factorDefault": "Sin registrar: {{factor}} por defecto. Se registra en Medidas",
             "factorHelp": "Qué significa cada factor",
+            "levelsAsk": "Pregúntale cómo es un día suyo sin contar el entreno",
             "levels": {
                 "resting": "Casi todo el día en cama o sentado",
-                "seated": "Trabajo sentado y poco movimiento, como una oficina",
-                "mixed": "Trabajo sentado con ratos de pie o andando: laboratorio, estudiante",
+                "seated": "Trabajo sentado o estudiar, con poco movimiento",
+                "walksOneHour": "Trabajo sentado o estudiar, y anda una hora al día",
+                "walksTwoHours": "Trabajo sentado o estudiar, y anda unas dos horas al día",
                 "standing": "Casi todo el día de pie o andando: dependiente, camarero, mecánico",
                 "physical": "Trabajo físico duro, como la obra o el campo. No por entrenar mucho"
             },

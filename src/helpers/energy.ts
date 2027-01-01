@@ -40,7 +40,8 @@ export type Gender = "male" | "female";
 export const ACTIVITY_LEVELS = [
   { id: "resting", factor: 1.2 },
   { id: "seated", factor: 1.4 },
-  { id: "mixed", factor: 1.6 },
+  { id: "walksOneHour", factor: 1.5 },
+  { id: "walksTwoHours", factor: 1.6 },
   { id: "standing", factor: 1.8 },
   { id: "physical", factor: 2 },
 ] as const;
