@@ -439,6 +439,7 @@
                     "openNotes": "Notas del cliente: escribir una",
                     "assignTheme": "Asignar una temática",
                     "assignDiet": "Asignar una dieta",
+                    "openPlan": "Abrir la pauta",
                     "toggleTrainingKcal": "Ajuste automático: kcal de entreno",
                     "toggleTrainingCarbs": "Ajuste automático: HC de entreno"
                 }
@@ -1252,7 +1253,9 @@
             "rowsHint": "Mostrar u ocultar comidas y filas de la tabla",
             "meals": "Comidas",
             "showAll": "Mostrar todas",
-            "moreOptions": "Orden y más opciones en Configuración"
+            "moreOptions": "Orden y más opciones en Configuración",
+            "plan": "Pauta",
+            "planHint": "Abrir la pauta del cliente"
         },
         "header": {
             "clientData": "Datos del cliente",

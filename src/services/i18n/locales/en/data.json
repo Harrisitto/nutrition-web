@@ -438,6 +438,7 @@
                     "openNotes": "Client notes: write one",
                     "assignTheme": "Assign a theme",
                     "assignDiet": "Assign a diet",
+                    "openPlan": "Open the plan",
                     "toggleTrainingKcal": "Auto-Adjust: Training Kcal",
                     "toggleTrainingCarbs": "Auto-Adjust: Training Carbs"
                 }
@@ -1250,7 +1251,9 @@
             "rowsHint": "Show or hide meals and rows of the table",
             "meals": "Meals",
             "showAll": "Show all",
-            "moreOptions": "Order and more options in Settings"
+            "moreOptions": "Order and more options in Settings",
+            "plan": "Plan",
+            "planHint": "Open the client's plan"
         },
         "header": {
             "clientData": "Client data",
