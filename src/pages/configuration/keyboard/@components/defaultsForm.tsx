@@ -4,12 +4,11 @@ import InputComponent from "@src/components/input";
 import { useAppDispatch, useAppSelector } from "@src/store/store";
 import { setDefaults } from "@src/store/slices/config/store";
 import type { DefaultsState } from "@src/store/slices/config/store";
+import { IS_WEIGHT_TRACKING_READY } from "@src/services/tanstack/user/weightWeeks";
 
-const OPTIONS: (keyof DefaultsState)[] = [
-  "displayDefaultNutritionistRecipes",
-  "showShiftHint",
-  "compareWeight",
-];
+const OPTIONS = (["displayDefaultNutritionistRecipes", "showShiftHint", "compareWeight"] as const).filter(
+  (option: keyof DefaultsState) => option !== "compareWeight" || IS_WEIGHT_TRACKING_READY,
+);
 
 // Opciones sueltas (config.defaults): los selectores de la tabla, el aviso de Mayús y la comparación del peso
 const DefaultsForm = () => {

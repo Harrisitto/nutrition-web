@@ -64,7 +64,7 @@
     },
     "tableDefaults": {
         "title": "Defaults",
-        "description": "How the planning table pickers open, the Shift hint and the weight comparison.",
+        "description": "How the planning table pickers open and which hints are shown.",
         "options": {
             "displayDefaultNutritionistRecipes": {
                 "label": "Own recipes when choosing a recipe",
