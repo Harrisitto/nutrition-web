@@ -43,15 +43,10 @@ export const RegisterMeasures = ({
     keepPrevious: true,
   });
   const isDayLoaded = savedQuery.isSuccess && !savedQuery.isPlaceholderData;
-  // Mientras llega otro día, o al guardar, la caché puede llevar medidas de otras fechas
-  const saved = new Map(
-    (savedQuery.data ?? [])
-      .filter((record) => record.date === day.save())
-      .map((record) => [record.measure_id, Number(record.value)]),
-  );
-
   const rows = catalog.map((measure) => {
-    const savedValue = saved.get(measure.id) ?? null;
+    // Mientras llega otro día, o al guardar, la caché puede llevar medidas de otras fechas
+    const savedValue =
+      savedQuery.data?.[measure.id]?.find((point) => point.date === day.save())?.value ?? null;
     const draft = drafts[measure.id];
     const value = draft === undefined ? savedValue : draft;
     const range = measureRange(measure.id, measureIds);

@@ -16,19 +16,6 @@ import {
 import { useFormatNumber } from "../shared/format";
 import { weeklyTrend } from "@src/helpers/period";
 
-type UserMeasure = NonNullable<
-  ReturnType<typeof useFetchUserMeasuresForDateRange>["data"]
->[number];
-
-// Valores de cada medición por fecha, en orden ascendente como vienen de la query
-const valuesByMeasure = (measures: UserMeasure[]) => {
-  const values = new Map<number, [string, number][]>();
-  measures.forEach(({ measure_id, date, value }) => {
-    values.set(measure_id, [...(values.get(measure_id) ?? []), [date, value]]);
-  });
-  return values;
-};
-
 export const HistoryMeasures = ({ period, onSelectWeek }: HistoryPageProps) => {
   const { t } = useTranslation();
   const formatNumber = useFormatNumber();
@@ -44,7 +31,7 @@ export const HistoryMeasures = ({ period, onSelectWeek }: HistoryPageProps) => {
   const catalog = new Map(
     allMeasuresQuery.data?.map((measure) => [measure.id, measure]) ?? [],
   );
-  const current = valuesByMeasure(measuresQuery.data ?? []);
+  const current = Object.entries(measuresQuery.data ?? {});
 
   const results = searchQuery.data?.map((measure): HistoryItem => {
     const info = catalog.get(measure.measure_id);
@@ -77,13 +64,14 @@ export const HistoryMeasures = ({ period, onSelectWeek }: HistoryPageProps) => {
             {t("data:appointments.form.errors.load")}
           </p>
         )}
-        {measuresQuery.isSuccess && current.size === 0 && (
+        {measuresQuery.isSuccess && current.length === 0 && (
           <p className={emptyTextStyle}>{t("data:appointments.form.history.noMeasures")}</p>
         )}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {/* Último valor del periodo y su tendencia semanal */}
-          {[...current].map(([measureId, values]) => {
-            const info = catalog.get(measureId);
+          {current.map(([measureId, points = []]) => {
+            const info = catalog.get(Number(measureId));
+            const values = points.map(({ date, value }): [string, number] => [date, value]);
             return (
               <SummaryStat
                 key={measureId}

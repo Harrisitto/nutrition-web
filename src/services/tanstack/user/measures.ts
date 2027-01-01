@@ -106,6 +106,16 @@ export const useFetchAllMeasures = () => {
   });
 };
 
+/** Los registros de cada medida, por su id y en orden de fecha. La que no tiene ninguno no aparece */
+export type MeasuresById = Partial<Record<number, { date: string; value: number }[]>>;
+
+const groupByMeasure = (rows: UserMeasure[]) => {
+  const measures: MeasuresById = {};
+  for (const { measure_id, date, value } of rows)
+    (measures[measure_id] ??= []).push({ date, value: Number(value) });
+  return measures;
+};
+
 export const useFetchUserMeasuresForDateRange = ({
   startDate,
   endDate,
@@ -140,6 +150,8 @@ export const useFetchUserMeasuresForDateRange = ({
           .range(from, to),
       );
     },
+    // La caché guarda la lista tal cual llega, que es la que corrigen las mutaciones
+    select: groupByMeasure,
     enabled: !!userId,
     placeholderData: (previous, query) =>
       keepPrevious && query?.queryKey[2] === userId ? previous : undefined,

@@ -9,6 +9,7 @@ import { useMeasureIds } from "@src/services/tanstack/data/catalogIds";
 import {
   useFetchAllMeasures,
   useFetchUserMeasuresForDateRange,
+  type MeasuresById,
 } from "@src/services/tanstack/user/measures";
 import { PeriodBar } from "../periodBar";
 import type { PeriodState } from "../periodState";
@@ -60,7 +61,12 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
   const measureIds = measureIdsQuery.data;
   const catalog = sortMeasures(catalogQuery.data);
   const records = measuresQuery.data;
-  const shownRecords = records.filter(({ date }) => date >= start && date <= end);
+  const shownRecords: MeasuresById = Object.fromEntries(
+    Object.entries(records).map(([id, points = []]) => [
+      id,
+      points.filter(({ date }) => date >= start && date <= end),
+    ]),
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,7 +80,7 @@ export const Measures = ({ periodState }: { periodState: PeriodState }) => {
         className={`flex flex-col gap-5 transition-opacity ${measuresQuery.isPlaceholderData ? "opacity-60" : ""}`}
       >
         <Weight
-          weighIns={records.filter(({ measure_id }) => measure_id === measureIds.weight)}
+          weighIns={records[measureIds.weight] ?? []}
           plans={plans}
           shownPlans={shownPlans}
           start={start}

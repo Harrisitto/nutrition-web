@@ -16,7 +16,7 @@ export const PlannedDays = ({ period, plans }: { period: Period; plans: EnergyPl
   const [touched, setTouched] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const { data, isError, isPlaceholderData } = useFetchPlannedWeeks(period);
-  const weightId = useMeasureIds().data?.weight;
+  const measureIds = useMeasureIds().data;
   const measures = useFetchUserMeasuresForDateRange({
     startDate: period.start.thisMonday(),
     endDate: period.end.thisSunday(),
@@ -33,9 +33,7 @@ export const PlannedDays = ({ period, plans }: { period: Period; plans: EnergyPl
   if (isError || !selected) return null;
 
   const weights = new Map(
-    weeklyWeights(
-      (measures ?? []).filter(({ measure_id }) => measure_id === weightId),
-    ).map(({ weekStart, weightKg }) => [weekStart, weightKg]),
+    weeklyWeights((measureIds && measures?.[measureIds.weight]) ?? []).map(({ weekStart, weightKg }) => [weekStart, weightKg]),
   );
 
   const touch = (weekStart: string) => {

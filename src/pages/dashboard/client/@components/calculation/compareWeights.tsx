@@ -51,14 +51,12 @@ const WeekSelect = ({
 const Compliance = ({ from, to }: { from: string; to: string }) => {
   const { t } = useTranslation();
   const format = useFormat();
-  const complianceId = useMeasureIds().data?.compliance;
+  const measureIds = useMeasureIds().data;
   const measures = useFetchUserMeasuresForDateRange({
     startDate: new FromDate(from),
     endDate: new FromDate(to).thisSunday(),
   }).data;
-  const values = (measures ?? [])
-    .filter(({ measure_id }) => measure_id === complianceId)
-    .map(({ value }) => Number(value));
+  const values = ((measureIds && measures?.[measureIds.compliance]) ?? []).map(({ value }) => value);
   if (values.length === 0) return null;
 
   return (

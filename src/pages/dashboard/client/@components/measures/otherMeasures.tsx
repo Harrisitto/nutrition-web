@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
 import { TimelineChart, type TimelineMarker } from "../timelineChart";
+import type { MeasuresById } from "@src/services/tanstack/user/measures";
 import type { Measure } from "./catalog";
 
 /** Una gráfica por medida, cada una con su escala. De partida, las que tienen dos registros o más en esas fechas */
@@ -14,7 +15,7 @@ export const OtherMeasures = ({
   markers,
 }: {
   catalog: Measure[];
-  records: { measure_id: number; date: string; value: number }[];
+  records: MeasuresById;
   start: string;
   end: string;
   markers: TimelineMarker[];
@@ -24,12 +25,8 @@ export const OtherMeasures = ({
   // Solo las que ha marcado o quitado el nutricionista
   const [chosen, setChosen] = useState<Record<number, boolean>>({});
 
-  const pointsOf = (id: number) =>
-    records
-      .filter(({ measure_id }) => measure_id === id)
-      .map(({ date, value }) => ({ date, value: Number(value) }));
   const measures = catalog.map((measure) => {
-    const points = pointsOf(measure.id);
+    const points = records[measure.id] ?? [];
     return { ...measure, points, isShown: chosen[measure.id] ?? points.length > 1 };
   });
   const shown = measures.filter(({ isShown }) => isShown);

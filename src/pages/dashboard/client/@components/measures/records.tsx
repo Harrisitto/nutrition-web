@@ -3,6 +3,7 @@ import { Pencil } from "lucide-react";
 import { iconButtonStyle } from "@src/components/styles";
 import { hintStyle, sectionStyle, sectionTitleStyle } from "../../styles";
 import { useFormat } from "../format";
+import type { MeasuresById } from "@src/services/tanstack/user/measures";
 import type { Measure } from "./catalog";
 
 /** Lo registrado cada día, del más reciente al más antiguo. Al editar un día se abre la ventana con sus medidas */
@@ -12,12 +13,13 @@ export const Records = ({
   onEdit,
 }: {
   catalog: Measure[];
-  records: { measure_id: number; date: string; value: number }[];
+  records: MeasuresById;
   onEdit: (date: string) => void;
 }) => {
   const { t } = useTranslation();
   const format = useFormat();
-  const dates = [...new Set(records.map(({ date }) => date))].sort().reverse();
+  const allDates = Object.values(records).flatMap((points = []) => points.map(({ date }) => date));
+  const dates = [...new Set(allDates)].sort().reverse();
 
   return (
     <section className={sectionStyle} aria-labelledby="measures-records">
@@ -39,15 +41,13 @@ export const Records = ({
               <span className="w-24 shrink-0 py-1 text-text-muted">{format.date(date)}</span>
               <span className="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-1 py-1 text-text-body">
                 {catalog.flatMap(({ id, name, units }) => {
-                  const record = records.find(
-                    (item) => item.date === date && item.measure_id === id,
-                  );
+                  const record = records[id]?.find((point) => point.date === date);
                   if (!record) return [];
                   return (
                     <span key={id}>
                       {name}{" "}
                       <span className="font-semibold text-text-title">
-                        {format.number(Number(record.value), 2)} {units}
+                        {format.number(record.value, 2)} {units}
                       </span>
                     </span>
                   );
