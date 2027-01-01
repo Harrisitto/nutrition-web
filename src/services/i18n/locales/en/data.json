@@ -179,6 +179,7 @@
             "current": "Current",
             "noHistory": "Not added: {{meals}}. They are not usual in the last 10 days with meals.",
             "noRecipe": "No recipe reaches the macros of: {{meals}}.",
+            "noRecipeOnDay": "No recipe reaches the macros on {{day}}: {{meals}}.",
             "noClientHistory": "The client has no previous meals: the day can't be generated.",
             "noCombination": "No meal combination was found for {{target}} kcal.",
             "noCombinationClosest": "No meal combination was found for {{target}} kcal: the closest is {{closest}} kcal (margin ±{{margin}} kcal).",

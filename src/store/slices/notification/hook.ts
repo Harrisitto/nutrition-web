@@ -5,10 +5,11 @@ import { checkViolationReason, isNoSubscriptionError, isPermissionDeniedError } 
 
 const useAddNotification = () => {
     const dispatch = useAppDispatch();
-    return useCallback((notification: Omit<Notification, "id">) => {
+    return useCallback((notification: Omit<Notification, "id"> & { id?: string }) => {
         const debounceId = Math.round(Date.now() / 1000);
-        // Con botón no se agrupa con otro del mismo segundo: el botón es de lo último
-        const id = notification.action ? crypto.randomUUID() : `${debounceId}-${notification.type}`;
+        // Con botón no se agrupa con otro del mismo segundo: el botón es de lo último. Con id propio, tampoco: cada
+        // aviso dice algo distinto
+        const id = notification.id ?? (notification.action ? crypto.randomUUID() : `${debounceId}-${notification.type}`);
         const duration = notification.duration || 6000; // Default duration 6 seconds
         dispatch(add({ ...notification, id, duration }));
         const timeOutId = setTimeout(() => {

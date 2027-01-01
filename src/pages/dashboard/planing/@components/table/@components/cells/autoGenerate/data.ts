@@ -1,3 +1,4 @@
+import { getMealsWithoutRecipe } from "@src/services/tanstack/user/generate";
 import type { useFetchPlaningMealsForDate } from "@src/services/tanstack/user/meals";
 import type { TableActions } from "../../../context/actions";
 import { Cell, Row } from "../@shared/data";
@@ -84,12 +85,7 @@ export class AutoGenerateCell extends Cell {
     const resultIds = new Set(result.map((meal) => meal.meal_id));
     return {
       missingIds: mealIds.filter((id) => !resultIds.has(id)),
-      // Ninguna receta del cliente escala a sus macros
-      noRecipeIds: result.flatMap((meal) =>
-        meal.meal_id !== null && mealIds.includes(meal.meal_id) && meal.recipe_id === null
-          ? [meal.meal_id]
-          : [],
-      ),
+      noRecipeIds: getMealsWithoutRecipe(result, mealIds),
       hasChanges: result.some((meal) => previous.get(meal.meal_id) !== mealKey(meal)),
     };
   }

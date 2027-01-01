@@ -23,23 +23,30 @@ export type TrainingDay = {
   hc: number[];
 };
 
+/** Una comida que reajusta el ajuste automático */
+export type AdjustedMeal = {
+  id: number;
+  /** Ya está puesta y sin receta: no la pierde al reajustar */
+  isWithoutRecipe: boolean;
+};
+
 /** Lo que reciben las dos filas de entreno */
 interface TrainingRowProps {
   label: string;
   /** Fecha ("YYYY-MM-DD") -> entreno de ese día */
   days: Map<string, TrainingDay>;
   /** Las comidas que reajusta el ajuste automático */
-  mealIdsOf: (date: string) => number[];
+  mealsOf: (date: string) => AdjustedMeal[];
 }
 
 abstract class TrainingRow<C extends NumericCell> extends Row<C> {
-  readonly mealIdsOf: (date: string) => number[];
+  readonly mealsOf: (date: string) => AdjustedMeal[];
   protected days: Map<string, TrainingDay>;
 
-  constructor(id: keyof typeof ALL_IDS, { label, days, mealIdsOf }: TrainingRowProps) {
+  constructor(id: keyof typeof ALL_IDS, { label, days, mealsOf }: TrainingRowProps) {
     super({ id, label });
     this.days = days;
-    this.mealIdsOf = mealIdsOf;
+    this.mealsOf = mealsOf;
   }
 }
 
@@ -79,7 +86,7 @@ export class TrainingHcCell extends NumericCell {
       hc: this.getUpdatedArray(value),
       previousHc: this.hc.map((hour) => hour ?? 0),
       trainingKcal: this.kcal,
-      mealIds: this.row.mealIdsOf(this.date),
+      meals: this.row.mealsOf(this.date),
     });
   }
 
@@ -130,7 +137,7 @@ export class TrainingKcalCell extends NumericCell {
       date: this.day,
       kcal: value,
       previousKcal: this.previousKcal,
-      mealIds: this.row.mealIdsOf(this.date),
+      meals: this.row.mealsOf(this.date),
     });
   }
 }

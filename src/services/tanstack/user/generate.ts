@@ -40,6 +40,14 @@ const parseGenerateError = (error: unknown): GenerateError | null => {
   return { kind: "noCombination", target, closest, margin };
 };
 
+type GeneratedMeal = ViewRow<"user_planning_meals">;
+
+/** De las comidas `mealIds`, las que la RPC deja sin receta: ninguna del cliente escala a sus macros */
+export const getMealsWithoutRecipe = (generated: GeneratedMeal[], mealIds: number[]) =>
+  generated.flatMap(({ meal_id, recipe_id }) =>
+    meal_id !== null && mealIds.includes(meal_id) && recipe_id === null ? [meal_id] : [],
+  );
+
 /**
  * Genera (o completa) las comidas de un día con `user_planning_meals_generate`:
  * las comidas de `mealIds` que no existen se insertan y los tipos se eligen
@@ -96,7 +104,7 @@ export const useGeneratePlaningDay = () => {
       });
       if (error) throw error;
       // Filas de user_planning_meals: los tipos generados de la RPC no conocen sus NOT NULL
-      return (data ?? []) as ViewRow<"user_planning_meals">[];
+      return (data ?? []) as GeneratedMeal[];
     },
     onError: (error) => {
       const generateError = parseGenerateError(error);

@@ -5,7 +5,7 @@ import useForm from "@src/hooks/form";
 import useField from "@src/hooks/form/useField";
 import type { Form } from "@src/hooks/form/class";
 import { defineField, type FormValues } from "@src/hooks/form/types";
-import { useFetchMeals } from "@src/services/tanstack/data/meals";
+import { getMealNames, useFetchMeals } from "@src/services/tanstack/data/meals";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
 import type { CellEditorProps } from "../../@shared/data";
@@ -60,16 +60,11 @@ const AutoGenerateEditor = ({ cell, onClose }: CellEditorProps<AutoGenerateCell>
     try {
       const result = await cell.generate(Array.from(selectedIds), actions);
 
-      const namesOf = (ids: number[]) =>
-        meals
-          .filter((meal) => ids.includes(meal.id))
-          .map((meal) => String(meal.name))
-          .join(", ");
       const warnings = [
         result.missingIds.length &&
-          t("data:dashboardTable.autoGenerate.noHistory", { meals: namesOf(result.missingIds) }),
+          t("data:dashboardTable.autoGenerate.noHistory", { meals: getMealNames(meals, result.missingIds) }),
         result.noRecipeIds.length &&
-          t("data:dashboardTable.autoGenerate.noRecipe", { meals: namesOf(result.noRecipeIds) }),
+          t("data:dashboardTable.autoGenerate.noRecipe", { meals: getMealNames(meals, result.noRecipeIds) }),
         !result.hasChanges && t("data:dashboardTable.autoGenerate.noChanges"),
       ].filter(Boolean);
       if (warnings.length) {

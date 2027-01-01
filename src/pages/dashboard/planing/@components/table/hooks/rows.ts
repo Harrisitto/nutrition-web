@@ -5,7 +5,7 @@ import { HeaderRow, type Row } from "../@components/cells/@shared/data";
 import { PresetRow, type PresetDay } from "../@components/cells/preset/data";
 import { AutoGenerateRow } from "../@components/cells/autoGenerate/data";
 import { MealRow } from "../@components/cells/meal/data";
-import { TrainingHcRow, TrainingKcalRow } from "../@components/cells/training/data";
+import { TrainingHcRow, TrainingKcalRow, type AdjustedMeal } from "../@components/cells/training/data";
 import { RaceRow } from "../@components/cells/race/data";
 import { TextRow } from "../@components/cells/text/data";
 import { DocumentRow } from "../@components/cells/document/data";
@@ -74,11 +74,11 @@ const useTableRows = () => {
       ]) ?? [],
     );
     // Las comidas que ya tiene el día; con el día vacío, todas las visibles (como el modal)
-    const mealIdsOf = (date: string) => {
-      const dayMealIds = (userMeals.data ?? [])
-        .filter((meal) => meal.date === date)
-        .map((meal) => meal.meal_id);
-      return dayMealIds.length > 0 ? dayMealIds : (mealsQuery.data ?? []).map((meal) => meal.id);
+    const mealsOf = (date: string): AdjustedMeal[] => {
+      const dayMeals = (userMeals.data ?? []).filter((meal) => meal.date === date);
+      return dayMeals.length > 0
+        ? dayMeals.map((meal) => ({ id: meal.meal_id, isWithoutRecipe: meal.recipe_id === null }))
+        : (mealsQuery.data ?? []).map((meal) => ({ id: meal.id, isWithoutRecipe: false }));
     };
 
     const lengths = planingQuery.data?.map((el) => el.training_hc?.length ?? 0) ?? [];
@@ -89,12 +89,12 @@ const useTableRows = () => {
       kcal: new TrainingKcalRow({
         label: t("data:dashboardTable.trainingKcalHeader"),
         days,
-        mealIdsOf,
+        mealsOf,
       }),
       hc: Array.from(
         { length: maxHcLength },
         (_, index) =>
-          new TrainingHcRow({ trainingHour: index, label: `${index + 1} H`, days, mealIdsOf }),
+          new TrainingHcRow({ trainingHour: index, label: `${index + 1} H`, days, mealsOf }),
       ),
     };
   }, [planingQuery.data, userMeals.data, mealsQuery.data, t]);

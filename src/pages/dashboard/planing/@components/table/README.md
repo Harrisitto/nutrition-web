@@ -204,7 +204,8 @@ teclas configuradas en las acciones `move`, `open` y `close`:
   comida en cualquier comida (`useCopyMeal`; con Mayús, con su receta), día en día de la fila de presets
   (abre la ventana de clonar, `actions.cloneDay` → `requestClone`), kcal de entreno en kcal de entreno y cualquier hora de HC en
   cualquier hora de HC (`useSaveTraining`, con su ajuste automático: si el guardado falla no se reajustan las comidas
-  y, si falla el reajuste, se avisa y el entreno queda guardado), documento,
+  y, si falla el reajuste, se avisa y el entreno queda guardado; si alguna comida se queda sin receta, un aviso por día
+  dice cuáles), documento,
   y comentarios/eventos/enlace en su misma fila (`useMutatePlaning`). Comidas y días se copian como referencia:
   al pegar se copia lo que haya en ese momento en el origen. Una comida vacía
   no se copia. Lo copiado vive en estado y se pierde al recargar.

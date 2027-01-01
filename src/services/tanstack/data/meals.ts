@@ -32,6 +32,13 @@ const fetchMeals = async (langCode: ReturnType<typeof useLanguageCode>) => {
   return data;
 };
 
+/** Los nombres de las comidas `ids`, separados por comas y en el orden de `meals` */
+export const getMealNames = (meals: { id: number; name: unknown }[], ids: number[]) =>
+  meals
+    .filter(({ id }) => ids.includes(id))
+    .map(({ name }) => String(name))
+    .join(", ");
+
 /**
  * Meals ordered by the user's display config (falls back to the DB order).
  * By default hidden meals are filtered out; pass `onlyVisible: false` to get
