@@ -39,6 +39,12 @@ export const BODY_MEASURES = [
   { key: "bodyFat", bodyKey: "bodyFatPct", unit: "%" },
 ] as const;
 
+/** Las de «Editar datos»: también el factor, que no es un dato del cuerpo y en Cálculo tiene su propia línea */
+export const EDITABLE_MEASURES = [
+  ...BODY_MEASURES,
+  { key: "activityFactor", unit: undefined },
+] as const;
+
 export type ClientBasics = { birth_date: string | null; gender: string };
 
 /**

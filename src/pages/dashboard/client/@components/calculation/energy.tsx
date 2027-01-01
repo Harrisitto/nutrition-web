@@ -4,11 +4,11 @@ import { RotateCcw } from "lucide-react";
 import { ENERGY_GOALS, goalOf, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
 import { KCAL_PER_KG } from "@src/helpers/weightTracking";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
-import { ActivityLevels } from "../activityLevels";
 import { useFormat } from "../format";
-import { HelpButton } from "../helpButton";
 import { useWeightTracking } from "../weightTracking";
+import { ActivityLevels } from "./activityLevels";
 import { CompareWeights } from "./compareWeights";
+import { HelpButton } from "./helpButton";
 import type { CalculationData, CalculationState } from "./hook";
 import { NumberField } from "../numberField";
 
@@ -248,7 +248,7 @@ const Goal = ({ calculation: { state, update } }: { calculation: CalculationStat
 /** Del basal a la base del día, paso a paso */
 export const Energy = ({
   calculation,
-  data: { bodyRow, algorithms },
+  data: { bodyRow, algorithms, measures, measureIds },
 }: {
   calculation: CalculationState;
   data: CalculationData;
@@ -258,6 +258,18 @@ export const Energy = ({
   const [areLevelsOpen, setAreLevelsOpen] = useState(false);
   const { algorithm, isFixed, result, setBase } = calculation;
   const factor = format.number(bodyRow.activity_factor, 2);
+  const latestFactor = measures[measureIds.activityFactor];
+
+  const factorHint = () => {
+    if (bodyRow.is_default_factor) return t("data:clientPage.energy.factorDefault", { factor });
+    // Con dos en la misma semana, la base usa la media, como con el peso
+    if (latestFactor && format.number(latestFactor.value, 2) !== factor)
+      return t("data:clientPage.data.hintWeek", {
+        value: format.number(latestFactor.value, 2),
+        date: format.date(latestFactor.date),
+      });
+    return t("data:clientPage.energy.factorHint");
+  };
 
   return (
     <section className={sectionStyle} aria-labelledby="calculation-energy">
@@ -281,11 +293,7 @@ export const Energy = ({
               label={t("data:clientPage.energy.factor")}
               note={
                 <>
-                  <span className={hintStyle}>
-                    {bodyRow.is_default_factor
-                      ? t("data:clientPage.energy.factorDefault", { factor })
-                      : t("data:clientPage.energy.factorHint")}
-                  </span>
+                  <span className={hintStyle}>{factorHint()}</span>
                   <HelpButton
                     isOpen={areLevelsOpen}
                     onToggle={() => setAreLevelsOpen((isOpen) => !isOpen)}

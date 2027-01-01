@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { linkButtonStyle } from "../styles";
+import { linkButtonStyle } from "../../styles";
 
 /** Abre y cierra una explicación larga, que sale debajo de su fila. Lo imprescindible para rellenar va siempre a la vista */
 export const HelpButton = ({

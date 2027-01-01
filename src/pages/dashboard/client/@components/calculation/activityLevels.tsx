@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_LEVELS } from "@src/helpers/energy";
-import { hintStyle } from "../styles";
-import { useFormat } from "./format";
+import { hintStyle } from "../../styles";
+import { useFormat } from "../format";
 
 /** Qué preguntar para elegir el factor y lo que significa cada uno, con el del cliente marcado si es uno de ellos */
 export const ActivityLevels = ({ factor }: { factor: number | null }) => {

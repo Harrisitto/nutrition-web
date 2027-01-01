@@ -13,7 +13,7 @@ La cabecera enseña la pauta vigente, y la siguiente si ya está guardada, en to
 Las fórmulas del basal están en la base de datos: la web las enseña con su nombre y su descripción (`catalog_energy_algorithms`) y le pide el basal de cada una (`shared_basal`). Una fórmula nueva aparece sola. Las demás cuentas, las que cambian mientras se escribe, están en `src/helpers/energy.ts`, sin nada de React:
 
 1. **Basal**, con la fórmula elegida. Se recomienda Cunningham si hay % de grasa, Ten Haaf si es un deportista entrenado (marcado de partida) y Mifflin en el resto. Esa casilla no se guarda: solo sirve para elegir fórmula.
-2. **Factor de actividad**, sin contar el entreno. Es el de esta semana en Medidas y se cambia allí; si no hay ninguno, el que pone la base. La ayuda explica seis, de 1,2 a 2 o más, y encima dice qué preguntar al cliente para elegir.
+2. **Factor de actividad**, sin contar el entreno. Se cambia en «Editar datos»; si no hay ninguno, el que pone la base. Si en una semana hay dos, cuenta la media, como con el peso. La ayuda explica seis, de 1,2 a 2 o más, y encima dice qué preguntar al cliente para elegir.
 3. **Corrección**: lo que gasta de más o de menos frente a basal × factor. 0 de partida.
 4. **Gasto sin entreno**: basal × factor + corrección. «Gasto fijo» es para quien ya tiene una estimación de su gasto sin entreno, con la actividad diaria incluida: se escribe entero, no lleva factor ni corrección y no cambia con el peso.
 5. **Ajuste**: el sugerido para el objetivo (−300, 0 o +300) o uno escrito a mano. El objetivo es el signo del ajuste, no un dato aparte.
@@ -21,7 +21,7 @@ Las fórmulas del basal están en la base de datos: la web las enseña con su no
 
 Proteína y grasa llevan un solo valor en g/kg (1,5 y 0,8 de partida). Quien quiera un rango pulsa «Añadir máximo». Los hidratos son lo que queda hasta la base, no un objetivo: con rango, su mínimo sale con el máximo de las otras dos, y al revés.
 
-Peso, altura, % de grasa, edad y factor son los de esta semana según la base (`shared_body_data`), los mismos que usa la planificación. La base pone un valor por defecto a lo que no está registrado; aquí no se usa: sale como dato que falta y no deja guardar una fórmula que lo necesite. Se ven en una franja y se corrigen en la ventana de «Editar datos», que los guarda en el perfil y en Medidas: solo lo que cambia, con la fecha de hoy y dentro de unos límites para cazar errores de tecleo (`MEASURE_RANGES`).
+Peso, altura, % de grasa, edad y factor son los de esta semana según la base (`shared_body_data`), los mismos que usa la planificación. La base pone un valor por defecto a lo que no está registrado; aquí no se usa: sale como dato que falta y no deja guardar una fórmula que lo necesite. Se ven en una franja, menos el factor, que tiene su línea en la cuenta, y se corrigen en la ventana de «Editar datos», que los guarda en el perfil y en Medidas: solo lo que cambia, con la fecha de hoy y dentro de unos límites para cazar errores de tecleo (`MEASURE_RANGES`).
 
 Las explicaciones largas (qué significa cada factor, qué es la corrección) van plegadas debajo de su fila. A la vista queda una línea con lo que hace falta para rellenar la casilla, y los avisos.
 
@@ -57,7 +57,7 @@ Cada nutricionista puede quitar las dos cosas en Configuración (`config.default
 - **La semana es de la pauta que valía su lunes.** Si una empieza a mitad de semana, esos días se quedan en la anterior.
 - **Las demás medidas**: una gráfica por medida, cada una con su escala. De partida, las que tienen dos registros o más en esas fechas. La lista sale del catálogo (`catalog_measurements`): una medida nueva aparece sola.
 - **Registros**: lo apuntado cada día, también desde la app. El lápiz abre la misma ventana que «Registrar medidas», con ese día.
-- **«Registrar medidas»**: las medidas de un día a la vez. La altura (se cambia en «Editar datos») y las escalas del 1 al 10 (las puntúa el cliente en la app) solo salen si ese día tienen algo apuntado, para corregirlo. La base solo admite una de cada por día, así que si ya existe se corrige, y si se vacía se borra. La ventana avisa antes de las dos cosas. El factor de actividad lleva la misma ayuda que en Cálculo (`activityLevels.tsx`), con el que se escribe marcado. Si falla alguna, sigue abierta y al reintentar solo se envía lo que falta (`useSaveMeasures`, que también usa «Editar datos»).
+- **«Registrar medidas»**: las medidas de un día a la vez. La altura y el factor (se cambian en «Editar datos») y las escalas del 1 al 10 (las puntúa el cliente en la app) solo salen si ese día tienen algo apuntado, para corregirlo. La base solo admite una de cada por día, así que si ya existe se corrige, y si se vacía se borra. La ventana avisa antes de las dos cosas. Si falla alguna, sigue abierta y al reintentar solo se envía lo que falta (`useSaveMeasures`, que también usa «Editar datos»).
 
 ## Historial
 

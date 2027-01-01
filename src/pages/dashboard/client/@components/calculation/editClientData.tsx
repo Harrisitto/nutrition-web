@@ -5,38 +5,49 @@ import FromDate from "@src/helpers/dates";
 import { fatFreeMass, type BodyData, type Gender } from "@src/helpers/energy";
 import ModalShell from "@src/components/global/ModalShell";
 import type { MeasureIds } from "@src/services/tanstack/data/catalogIds";
-import { MEASURE_RANGES, useSaveMeasures } from "@src/services/tanstack/user/measures";
+import { useSaveMeasures } from "@src/services/tanstack/user/measures";
 import { useUpdateClientBasics } from "@src/services/tanstack/user/profile";
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
 import { useFormat } from "../format";
-import { BODY_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
+import { measureRange } from "../measures/catalog";
 import { NumberField } from "../numberField";
+import { ActivityLevels } from "./activityLevels";
+import { HelpButton } from "./helpButton";
+import { EDITABLE_MEASURES, type ClientBasics, type LatestMeasures } from "./hook";
+
+type EditableKey = (typeof EDITABLE_MEASURES)[number]["key"];
 
 const Row = ({
   label,
   hint,
   error,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
   /** Sale en lugar de `hint` */
   error?: string;
+  /** Debajo y fuera de la etiqueta: si no, su botón sería parte del nombre de la casilla */
+  help?: ReactNode;
   children: ReactNode;
 }) => (
-  <label className="flex items-center justify-between gap-4 border-b border-fade-green py-2.5">
-    <span className="flex min-w-0 flex-col">
-      <span className="text-sm font-medium text-text-body">{label}</span>
-      {error ? (
-        <span role="alert" className="text-xs font-medium text-red-700">
-          {error}
-        </span>
-      ) : (
-        hint && <span className={hintStyle}>{hint}</span>
-      )}
-    </span>
-    {children}
-  </label>
+  <div className="border-b border-fade-green py-2.5">
+    <label className="flex items-center justify-between gap-4">
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-medium text-text-body">{label}</span>
+        {error ? (
+          <span role="alert" className="text-xs font-medium text-red-700">
+            {error}
+          </span>
+        ) : (
+          hint && <span className={hintStyle}>{hint}</span>
+        )}
+      </span>
+      {children}
+    </label>
+    {help}
+  </div>
 );
 
 /**
@@ -63,27 +74,30 @@ export const EditClientData = ({
   const [isSaving, setIsSaving] = useState(false);
   const [birthDate, setBirthDate] = useState(client.birth_date ?? "");
   const [gender, setGender] = useState<Gender | "">(body.gender ?? "");
-  const [values, setValues] = useState<Record<keyof typeof MEASURE_RANGES, number | null>>({
+  const [areLevelsOpen, setAreLevelsOpen] = useState(false);
+  const [values, setValues] = useState<Record<EditableKey, number | null>>({
     // El último registro, no body.weightKg: ese es la media de la semana
     weight: measures[measureIds.weight]?.value ?? null,
     height: measures[measureIds.height]?.value ?? null,
     bodyFat: measures[measureIds.bodyFat]?.value ?? null,
+    activityFactor: measures[measureIds.activityFactor]?.value ?? null,
   });
   const today = new FromDate().save();
   // Con lo escrito, para ver el efecto antes de guardar
   const ffm = fatFreeMass({ ...body, weightKg: values.weight, bodyFatPct: values.bodyFat });
 
   // Solo lo que se cambia: un registro antiguo fuera de los límites no impide corregir lo demás
-  const isOutOfRange = (key: keyof typeof MEASURE_RANGES) => {
+  const isOutOfRange = (key: EditableKey) => {
     const value = values[key];
-    const { min, max } = MEASURE_RANGES[key];
+    const range = measureRange(measureIds[key], measureIds);
     return (
       value !== null &&
       value !== measures[measureIds[key]]?.value &&
-      (value < min || value > max)
+      !!range &&
+      (value < range.min || value > range.max)
     );
   };
-  const hasErrors = BODY_MEASURES.some(({ key }) => isOutOfRange(key));
+  const hasErrors = EDITABLE_MEASURES.some(({ key }) => isOutOfRange(key));
 
   const save = async () => {
     if (hasErrors) return;
@@ -91,7 +105,7 @@ export const EditClientData = ({
       ...(birthDate && birthDate !== client.birth_date && { birth_date: birthDate }),
       ...(gender && gender !== body.gender && { gender }),
     };
-    const changes = BODY_MEASURES.flatMap(({ key }) => {
+    const changes = EDITABLE_MEASURES.flatMap(({ key }) => {
       const value = values[key];
       const measureId = measureIds[key];
       const latest = measures[measureId];
@@ -113,10 +127,13 @@ export const EditClientData = ({
     if (areMeasuresSaved && areBasicsSaved) onClose();
   };
 
-  const measureHint = (key: keyof typeof MEASURE_RANGES) => {
+  const measureHint = (key: EditableKey) => {
     const measure = measures[measureIds[key]];
     const measuredOn =
-      measure && t("data:clientPage.data.measuredOn", { date: format.date(measure.date) });
+      measure &&
+      t(`data:clientPage.data.${key === "activityFactor" ? "recordedOn" : "measuredOn"}`, {
+        date: format.date(measure.date),
+      });
     if (key !== "bodyFat") return measuredOn;
     const use =
       ffm === null
@@ -141,24 +158,45 @@ export const EditClientData = ({
         }}
       >
         <p className={hintStyle}>{t("data:clientPage.data.hint")}</p>
-        {BODY_MEASURES.map(({ key, unit }) => (
+        {EDITABLE_MEASURES.map(({ key, unit }) => (
           <Row
             key={key}
             label={t(`data:clientPage.data.${key}`)}
             hint={measureHint(key)}
             error={
               isOutOfRange(key)
-                ? t("data:clientPage.data.outOfRange", { ...MEASURE_RANGES[key], unit })
+                ? t("data:clientPage.data.outOfRange", {
+                    ...measureRange(measureIds[key], measureIds),
+                    unit,
+                  })
                 : undefined
+            }
+            help={
+              key === "activityFactor" && (
+                <>
+                  <HelpButton
+                    isOpen={areLevelsOpen}
+                    onToggle={() => setAreLevelsOpen((isOpen) => !isOpen)}
+                  >
+                    {t("data:clientPage.energy.factorHelp")}
+                  </HelpButton>
+                  {areLevelsOpen && (
+                    <div className="pt-1">
+                      <ActivityLevels factor={values.activityFactor} />
+                    </div>
+                  )}
+                </>
+              )
             }
           >
             <NumberField
               label={t(`data:clientPage.data.${key}`)}
-              unit={unit}
+              // Sin unidad se deja el hueco, para que las casillas queden alineadas
+              unit={unit ?? " "}
               value={values[key]}
               onChange={(value) => setValues((current) => ({ ...current, [key]: value }))}
-              maxDecimals={1}
-              {...MEASURE_RANGES[key]}
+              maxDecimals={key === "activityFactor" ? 2 : 1}
+              {...measureRange(measureIds[key], measureIds)}
               // Lo que más se corrige es el peso
               autoFocus={key === "weight"}
               required={measures[measureIds[key]] !== undefined}
