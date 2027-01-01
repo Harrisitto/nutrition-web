@@ -1,11 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
-import type Period from "@src/helpers/period";
+import Period from "@src/helpers/period";
 import { useAppSelector } from "@src/store/store";
 import { supabase } from "@src/services/supabase/client";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
-import { dayMacrosOptions } from "./macros";
+import { dayMacrosOptions, MAX_RANGE_DAYS } from "./macros";
 import { racesForDateRangeOptions } from "./races";
 
 /** En g/kg, con el intra y las tomas de carrera */
@@ -29,6 +29,31 @@ export type PlannedWeek = {
   perKg: MacrosPerKg | null;
 };
 
+/**
+ * Los días planificados ("YYYY-MM-DD") entre dos fechas, incluidas. Cuáles cuentan lo dice la base, según lo que el cliente
+ * suele comer. Los rangos largos se piden por tramos
+ */
+const plannedDatesOptions = ({ userId, start, end }: { userId: string | null; start: string; end: string }) =>
+  queryOptions({
+    queryKey: queryKeys({ userId }).user.plannedDates(start, end),
+    queryFn: async () => {
+      if (!userId) throw new Error("User ID is required to fetch the planned days");
+      const parts = await Promise.all(
+        new Period(new FromDate(start), new FromDate(end)).split(MAX_RANGE_DAYS).map(async (part) => {
+          const { data, error } = await supabase.rpc("user_planning_days_planned", {
+            p_client_id: userId,
+            p_start_date: part.start.save(),
+            p_end_date: part.end.save(),
+          });
+          if (error) throw error;
+          return data;
+        }),
+      );
+      return parts.flat().map(({ date }) => date);
+    },
+    enabled: !!userId,
+  });
+
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /**
@@ -46,14 +71,8 @@ export const useFetchPlannedWeeks = (period: Period) => {
   return useQuery({
     queryKey: queryKeys({ userId }).user.plannedWeeks(start, end),
     queryFn: async (): Promise<PlannedWeek[]> => {
-      // Qué días cuentan como planificados lo dice la base, según lo que el cliente suele comer
-      const [plannedDates, races, weeks] = await Promise.all([
-        supabase
-          .rpc("user_planning_days_planned", { p_client_id: userId!, p_start_date: start, p_end_date: end })
-          .then(({ data, error }) => {
-            if (error) throw error;
-            return new Set(data.map(({ date }) => date));
-          }),
+      const [dates, races, weeks] = await Promise.all([
+        queryClient.fetchQuery(plannedDatesOptions({ userId, start, end })),
         queryClient.fetchQuery(racesForDateRangeOptions({ userId, start, end })),
         Promise.all(
           mondays.map((monday) =>
@@ -67,6 +86,7 @@ export const useFetchPlannedWeeks = (period: Period) => {
           ),
         ),
       ]);
+      const plannedDates = new Set(dates);
       const raceNames = new Map(races.map(({ date, name }) => [date, name]));
 
       return mondays.map((monday, index) => {

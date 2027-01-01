@@ -45,6 +45,16 @@ class Period {
     return day >= this.start.save() && day <= this.end.save();
   }
 
+  /** En tramos seguidos de `maxDays` como mucho */
+  split(maxDays: number): Period[] {
+    const parts: Period[] = [];
+    for (let start = this.start; start.save() <= this.end.save(); start = start.incrementDay(maxDays)) {
+      const end = start.incrementDay(maxDays - 1);
+      parts.push(new Period(start, end.save() < this.end.save() ? end : this.end));
+    }
+    return parts;
+  }
+
   /** Las semanas enteras que toca, por su lunes ("YYYY-MM-DD"), de la más antigua a la más reciente */
   weekStarts(): string[] {
     const mondays: string[] = [];

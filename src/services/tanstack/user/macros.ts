@@ -3,6 +3,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@src/services/supabase/client";
 import { useAppSelector } from "@src/store/store";
 import FromDate from "@src/helpers/dates";
+import Period from "@src/helpers/period";
 import { queryKeys } from "../keys";
 import { queryClient } from "../queryClient";
 
@@ -48,8 +49,8 @@ export const useFetchMacrosForDateRange = ({
   return useQuery(dayMacrosOptions({ userId, start, end }));
 };
 
-// user_planning_meals_macros rechaza rangos de más de 60 días (22023 date_range_too_long)
-const MEAL_MACROS_MAX_DAYS = 60;
+/** Las RPC de la planificación rechazan rangos más largos (22023 date_range_too_long) */
+export const MAX_RANGE_DAYS = 60;
 
 /**
  * Macros de cada comida planificada entre dos fechas ("YYYY-MM-DD", ambas incluidas), calculados en
@@ -69,14 +70,13 @@ export const mealMacrosOptions = ({
     queryKey: queryKeys({ userId }).user.mealMacros(start, end),
     queryFn: async () => {
       if (!userId) throw new Error("User ID is required to calculate macros");
-      const chunks: [string, string][] = [];
-      for (let from = new FromDate(start); from.save() <= end; from = from.incrementDay(MEAL_MACROS_MAX_DAYS)) {
-        const to = from.incrementDay(MEAL_MACROS_MAX_DAYS - 1).save();
-        chunks.push([from.save(), to < end ? to : end]);
-      }
       const results = await Promise.all(
-        chunks.map(([p_start_date, p_end_date]) =>
-          supabase.rpc("user_planning_meals_macros", { p_client_id: userId, p_start_date, p_end_date }),
+        new Period(new FromDate(start), new FromDate(end)).split(MAX_RANGE_DAYS).map((part) =>
+          supabase.rpc("user_planning_meals_macros", {
+            p_client_id: userId,
+            p_start_date: part.start.save(),
+            p_end_date: part.end.save(),
+          }),
         ),
       );
       const failed = results.find((r) => r.error);

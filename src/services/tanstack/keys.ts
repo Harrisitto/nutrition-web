@@ -97,6 +97,8 @@ export const queryKeys = ({
       start,
       end,
     ],
+    // Días planificados de un tramo (RPC user_planning_days_planned), bajo macrosBase por lo mismo
+    plannedDates: (start: string, end: string) => ["user", "macros", userId, "planned", start, end],
     // Receta que saldría en una comida sin elegir ninguna (selector de recetas de la tabla)
     mealRecipePreviewAllUsers: ["user", "mealRecipePreview"],
     mealRecipePreview: (date: string, mealId: number, macros: TargetMacros | null) => [
