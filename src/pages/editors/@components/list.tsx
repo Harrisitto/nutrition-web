@@ -11,9 +11,9 @@ import {
 } from "@src/services/tanstack/data/editorRecipes";
 import { fieldStyle, statusBadgeStyle } from "./styles";
 
-const STATUSES: EditorRecipeStatus[] = ["published", "draft", "request"];
+const STATUSES: EditorRecipeStatus[] = ["published", "draft"];
 
-// Recetas del catálogo que gestionan los editores: publicadas, borradores y peticiones, con buscador por nombre
+// Recetas del catálogo que gestionan los editores: publicadas y borradores, con buscador por nombre
 // y filtros por estado y por tipo en que encaja
 export const RecipesList = ({
   onSelectRecipe,

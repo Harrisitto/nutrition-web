@@ -26,8 +26,8 @@ grupos, `useField` y `customValidation` (no guarda, enseña lo que enviaría).
 
 Datos de recetas en `services/tanstack/data/editorRecipes.ts`.
 
-- `@components/list.tsx`: publicadas (`catalog_recipes`), borradores de los editores y peticiones de
-  publicación de los nutricionistas (`catalog_recipe_drafts`, con autor). Buscador por nombre y filtros por
+- `@components/list.tsx`: publicadas (`catalog_recipes`) y borradores de los editores
+  (`catalog_recipe_drafts`). Buscador por nombre y filtros por
   estado y por tipo en que encaja (`user_recipe_type_ingredients`). Botón de receta nueva. Se vuelve a pedir
   al abrirla y al volver a la pestaña, para ver lo que han cambiado otros editores.
 - `@components/editor/`: una receta.
@@ -89,7 +89,9 @@ Reglas:
   pendientes cuentan también los de los demás idiomas.
 - Publicar escribe `revised_at` en `catalog_recipe_drafts`. La base exige que encaje en algún tipo, tenga foto
   y algún grupo (23514 con lo que falta); la pantalla lo muestra antes y solo deja publicar sin cambios
-  pendientes y con los cinco idiomas en nombre, preparación y comentarios (mientras falte alguno se muestra «Generar traducciones» en lugar de Publicar). Despublicar pone `revised_at` a null en `catalog_recipes`.
+  pendientes y con los cinco idiomas en nombre, preparación y comentarios (mientras falte alguno se muestra «Generar traducciones» en lugar de Publicar). Despublicar la pasa a `in_review` con
+  `recipe_transition`: queda en borrador, se corrige y se vuelve a publicar. Donde ya está planificada se conservan
+  los alimentos, pero su nombre y su preparación no se pueden leer hasta que se publique otra vez (la ventana avisa).
 - Una publicada sigue publicada al editarla. Si con los cambios deja de encajar en algún tipo, se pide
   confirmación con los tipos que pierde. Si no encajaría en ninguno o se queda sin grupo, no se puede guardar
   hasta corregirlo (la RPC da 23514).
@@ -97,7 +99,11 @@ Reglas:
 - El editor espera al catálogo de alimentos antes de mostrarse, para que las líneas y la tabla tengan los
   nombres.
 
-Fuera por ahora: rechazar peticiones, borrar recetas, el peso de `scale_factor` y crear grupos y etiquetas.
+Todo lo no publicado sale como «Borrador», porque solo los editores crean recetas del catálogo. Antes de que un
+nutricionista pueda pedir que se publique la suya hay que distinguir su petición: el autor no basta, porque los
+borradores de los editores también lo llevan.
+
+Fuera por ahora: peticiones de publicación, borrar recetas, el peso de `scale_factor` y crear grupos y etiquetas.
 
 ## Común a los formularios
 

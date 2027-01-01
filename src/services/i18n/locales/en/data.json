@@ -1081,7 +1081,7 @@
     },
     "databaseEditors": {
         "title": "Database editors",
-        "description": "Catalog recipes (editor drafts, publication requests from nutritionists and published recipes), ingredients, meal types and app updates.",
+        "description": "Catalog recipes (drafts and published recipes), ingredients, meal types and app updates.",
         "back": "Back to dashboard",
         "recipes": {
             "search": "Search recipe by name...",
@@ -1096,13 +1096,11 @@
             "allTypes": "All types",
             "statusFilter": {
                 "published": "Published",
-                "draft": "Drafts",
-                "request": "Requests"
+                "draft": "Drafts"
             },
             "status": {
                 "published": "Published",
-                "draft": "Draft",
-                "request": "Request"
+                "draft": "Draft"
             },
             "statusColumn": "Status"
         },
@@ -1127,7 +1125,6 @@
             "name": "Name",
             "duplicateName": "There is already another recipe with this name in the catalog.",
             "description": "Preparation",
-            "request": "Publication request from a nutritionist: you can correct it and publish it.",
             "lines": {
                 "title": "Ingredients",
                 "search": "Search ingredient...",
@@ -1195,7 +1192,7 @@
             "unpublish": "Unpublish",
             "publishedOk": "Recipe published",
             "unpublishedOk": "Recipe unpublished",
-            "unpublishConfirm": "Nutritionists and athletes will no longer see the recipe in the catalog. Unpublish it?",
+            "unpublishConfirm": "The recipe will leave the catalog and become a draft, so you can correct it and publish it again. Meals where it is already planned keep their ingredients and amounts, but its name and preparation will not be shown until it is published again. Unpublish it?",
             "missing": {
                 "title": "To publish it needs:",
                 "titleSave": "To save the published recipe it needs:",

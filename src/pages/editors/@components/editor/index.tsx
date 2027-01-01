@@ -356,7 +356,6 @@ const EditorForm = ({
             </span>
           )}
         </div>
-        {status === "request" && <p className="text-sm text-amber-800">{t("data:databaseEditors.editor.request")}</p>}
 
         <label className="block space-y-1">
           <span className="text-sm font-medium text-text-title">{t("data:databaseEditors.editor.name")}</span>

@@ -13,10 +13,12 @@ import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLan
 
 /*
  * Editor de recetas del catálogo, solo para los editores de la base de datos (public_users.database_editors).
- * - Publicadas en catalog_recipes; borradores de los editores (sin autor) y peticiones de publicación de los
- *   nutricionistas (con autor) en catalog_recipe_drafts. Las privadas de un nutricionista no se ven.
+ * - Publicadas en catalog_recipes; sin publicar en catalog_recipe_drafts. Las privadas de un nutricionista no se ven.
+ * - Todo lo no publicado es «borrador»: de momento solo los editores crean recetas del catálogo. Antes de que un
+ *   nutricionista pueda pedir que se publique la suya hay que distinguir su petición, y el autor (user_id) no basta:
+ *   los borradores de los editores también lo llevan.
  * - Se guarda todo de una vez con la RPC save_catalog_recipe (nombre y preparación en los cinco idiomas
- *   es, en, pt, fr y de, líneas, grupos y etiquetas; la base da 23514 si falta alguno). Publicar y retirar son cambios de estado con la RPC recipe_transition (la base comprueba tipo, foto y grupo,
+ *   es, en, pt, fr y de, líneas, grupos y etiquetas; la base da 23514 si falta alguno). Publicar y despublicar son cambios de estado con la RPC recipe_transition (la base comprueba tipo, foto y grupo,
  *   23514 si falta algo, y anota el cambio en public_content.events).
  * - La tabla por tipos sale de la base: scale_draft_recipe_by_type con las líneas sin guardar y
  *   scale_recipe_by_type con las guardadas.
@@ -24,14 +26,12 @@ import { CONTENT_LANGUAGES, isFullyTranslated, missingLanguages, type ContentLan
  * Los permisos los comprueba la base de datos; estos hooks solo sirven a la página de editores.
  */
 
-export type EditorRecipeStatus = "published" | "draft" | "request";
+export type EditorRecipeStatus = "published" | "draft";
 
 export type EditorRecipeListItem = {
   id: number;
   name: string;
   status: EditorRecipeStatus;
-  // null en las recetas de los editores; el nutricionista que pidió publicarla en las peticiones
-  userId: string | null;
 };
 
 /** Escala: se mueve dentro de sus límites. Fija: no se mueve. Al gusto: no cuenta en el encaje */
@@ -64,7 +64,6 @@ export type EditorRecipe = {
   name: PartialTranslatedText;
   description: PartialTranslatedText;
   status: EditorRecipeStatus;
-  userId: string | null;
   lines: EditorLine[];
   groupIds: number[];
   tagIds: number[];
@@ -229,14 +228,14 @@ const lineFromRow = (row: {
   comment: toPartial(row.comment),
 });
 
-/** Publicadas, borradores y peticiones, por nombre */
+/** Publicadas y borradores, por nombre */
 export const useEditorRecipes = () =>
   useQuery({
     queryKey: queryKeys().data.editorRecipes,
     queryFn: async (): Promise<EditorRecipeListItem[]> => {
       const [published, drafts] = await Promise.all([
         supabase.from("catalog_recipes").select("id, name: name->>es"),
-        supabase.from("catalog_recipe_drafts").select("id, user_id, name: name->>es"),
+        supabase.from("catalog_recipe_drafts").select("id, name: name->>es"),
       ]);
       if (published.error) throw published.error;
       if (drafts.error) throw drafts.error;
@@ -245,13 +244,11 @@ export const useEditorRecipes = () =>
           id: recipe.id ?? 0,
           name: recipe.name ?? "",
           status: "published" as const,
-          userId: null,
         })),
         ...drafts.data.map((recipe) => ({
           id: recipe.id,
           name: recipe.name ?? "",
-          status: recipe.user_id ? ("request" as const) : ("draft" as const),
-          userId: recipe.user_id,
+          status: "draft" as const,
         })),
       ].sort((a, b) => a.name.localeCompare(b.name));
     },
@@ -291,10 +288,10 @@ export const useEditorRecipe = (id: number | null) =>
         .maybeSingle();
       if (published.error) throw published.error;
 
-      let header: { name: Json; description: Json | null; status: EditorRecipeStatus; userId: string | null };
+      let header: { name: Json; description: Json | null; status: EditorRecipeStatus };
       let lines: EditorLine[];
       if (published.data) {
-        header = { name: published.data.name, description: published.data.description, status: "published", userId: null };
+        header = { name: published.data.name, description: published.data.description, status: "published" };
         const { data, error } = await supabase
           .from("catalog_recipe_ingredients")
           .select("ingredient_id, amount, unit_id, scale_factor, min_grams, max_grams, cooking_method_id, weight_factor, comment")
@@ -304,15 +301,14 @@ export const useEditorRecipe = (id: number | null) =>
       } else {
         const draft = await supabase
           .from("catalog_recipe_drafts")
-          .select("id, user_id, name, description")
+          .select("id, name, description")
           .eq("id", id!)
           .single();
         if (draft.error) throw draft.error;
         header = {
           name: draft.data.name,
           description: draft.data.description,
-          status: draft.data.user_id ? "request" : "draft",
-          userId: draft.data.user_id,
+          status: "draft",
         };
         const { data, error } = await supabase
           .from("catalog_recipe_draft_ingredients")
@@ -334,7 +330,6 @@ export const useEditorRecipe = (id: number | null) =>
         name: toPartial(header.name),
         description: toPartial(header.description),
         status: header.status,
-        userId: header.userId,
         lines: lines.sort((a, b) => a.ingredientId - b.ingredientId),
         groupIds: groups.data.map((row) => row.group_id),
         tagIds: tags.data.map((row) => row.tag_id),
@@ -512,17 +507,21 @@ const transitionRecipe = async (id: number, to: ContentStatus) => {
   return id;
 };
 
-/** Publica un borrador o una petición; la fecha la pone la base (23514 lista lo que falta) */
+/** Publica un borrador; la fecha la pone la base (23514 lista lo que falta) */
 export const usePublishRecipe = () =>
   useMutation({
     mutationFn: (id: number) => transitionRecipe(id, "published"),
     onSuccess: (id) => invalidateRecipe(id),
   });
 
-/** Retira la receta del catálogo (retired): deja de verse en las búsquedas, la autora la ve como privada */
+/**
+ * Quita la receta del catálogo y la deja en borrador (in_review), para corregirla y volver a publicarla. Con retired
+ * saldría también de catalog_recipe_drafts y ningún editor la encontraría. En las comidas donde ya está puesta quedan
+ * sus alimentos, pero no se pueden leer su nombre ni su preparación hasta que se publique otra vez
+ */
 export const useUnpublishRecipe = () =>
   useMutation({
-    mutationFn: (id: number) => transitionRecipe(id, "retired"),
+    mutationFn: (id: number) => transitionRecipe(id, "in_review"),
     onSuccess: (id) => invalidateRecipe(id),
   });
 

@@ -1083,7 +1083,7 @@
     },
     "databaseEditors": {
         "title": "Editores de la base de datos",
-        "description": "Recetas del catálogo (borradores de los editores, peticiones de publicación de los nutricionistas y recetas publicadas), ingredientes, tipos de comida y novedades de la app.",
+        "description": "Recetas del catálogo (borradores y recetas publicadas), ingredientes, tipos de comida y novedades de la app.",
         "back": "Volver al dashboard",
         "recipes": {
             "search": "Buscar receta por nombre...",
@@ -1098,13 +1098,11 @@
             "allTypes": "Todos los tipos",
             "statusFilter": {
                 "published": "Publicadas",
-                "draft": "Borradores",
-                "request": "Peticiones"
+                "draft": "Borradores"
             },
             "status": {
                 "published": "Publicada",
-                "draft": "Borrador",
-                "request": "Petición"
+                "draft": "Borrador"
             },
             "statusColumn": "Estado"
         },
@@ -1129,7 +1127,6 @@
             "name": "Nombre",
             "duplicateName": "Ya hay otra receta con este nombre en el catálogo.",
             "description": "Preparación",
-            "request": "Petición de publicación de un nutricionista: se puede corregir y publicar.",
             "lines": {
                 "title": "Alimentos",
                 "search": "Buscar alimento...",
@@ -1197,7 +1194,7 @@
             "unpublish": "Despublicar",
             "publishedOk": "Receta publicada",
             "unpublishedOk": "Receta despublicada",
-            "unpublishConfirm": "La receta dejará de verse en el catálogo para nutricionistas y deportistas. ¿Despublicarla?",
+            "unpublishConfirm": "La receta saldrá del catálogo y quedará en borrador, para corregirla y volver a publicarla. En las comidas donde ya está planificada se conservan los alimentos y las cantidades, pero no se verán su nombre ni su preparación hasta que se publique otra vez. ¿Despublicarla?",
             "missing": {
                 "title": "Para publicar falta:",
                 "titleSave": "Para guardar la publicada falta:",
