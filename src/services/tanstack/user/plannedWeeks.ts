@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import FromDate from "@src/helpers/dates";
-import { weekStarts, type Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import { useAppSelector } from "@src/store/store";
 import { supabase } from "@src/services/supabase/client";
 import { queryKeys } from "../keys";
@@ -39,7 +39,7 @@ const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
  */
 export const useFetchPlannedWeeks = (period: Period) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
-  const mondays = weekStarts(period);
+  const mondays = period.weekStarts();
   const start = mondays[0];
   const end = new FromDate(mondays[mondays.length - 1]).thisSunday().save();
 

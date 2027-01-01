@@ -6,7 +6,7 @@ import { StepSection } from "../../components/stepSection";
 import { HistoryPlaning } from "./planing";
 import { HistoryMeasures } from "./measures";
 import { HistoryNotes } from "./notes";
-import { toPeriod, weekPeriod, type PeriodInput } from "@src/helpers/period";
+import Period, { type PeriodInput } from "@src/helpers/period";
 
 const STEP_HISTORY_PAGES = ["planing", "measures", "notes"] as const;
 
@@ -17,18 +17,12 @@ const StepHistory = ({ appointmentId }: { appointmentId: number }) => {
     const [page, setPage] = useState<StepHistoryPages>('planing');
 
     // Fechas del RangeDate ("YYYY-MM-DD"), por defecto la semana actual
-    const [range, setRange] = useState<PeriodInput>(() => {
-        const { start, end } = weekPeriod(new FromDate());
-        return { startDate: start.save(), endDate: end.save() };
-    });
+    const [range, setRange] = useState<PeriodInput>(() => Period.week(new FromDate()).toInput());
 
     // Al pulsar un resultado de busqueda se elige su semana
-    const selectWeek = (date: FromDate) => {
-        const { start, end } = weekPeriod(date);
-        setRange({ startDate: start.save(), endDate: end.save() });
-    };
+    const selectWeek = (date: FromDate) => setRange(Period.week(date).toInput());
 
-    const pageProps = { period: toPeriod(range), onSelectWeek: selectWeek };
+    const pageProps = { period: Period.fromInput(range), onSelectWeek: selectWeek };
 
     return (
         <StepSection step="history">

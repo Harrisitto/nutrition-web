@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { RangeDate } from "@src/components/input/date";
-import { lastMonths } from "@src/helpers/period";
+import Period from "@src/helpers/period";
 import { chipStyle } from "../styles";
 import { PRESETS, type PeriodState } from "./periodState";
 
@@ -19,7 +19,7 @@ export const PeriodBar = ({
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <div className="flex gap-2 pb-1">
           {PRESETS.map((months) => {
-            const preset = lastMonths(months);
+            const preset = Period.lastMonths(months).toInput();
             const isActive =
               preset.startDate === input.startDate && preset.endDate === input.endDate;
             return (

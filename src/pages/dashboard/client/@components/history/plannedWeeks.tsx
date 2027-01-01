@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AnimationLoading } from "@src/components/global/Animations";
 import FromDate from "@src/helpers/dates";
-import type { Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import type { EnergyPlan } from "@src/services/tanstack/user/energyPlans";
 import { useFetchPlannedWeeks, type PlannedWeek } from "@src/services/tanstack/user/plannedWeeks";
 import { hintStyle, sectionStyle, sectionTitleStyle } from "../../styles";

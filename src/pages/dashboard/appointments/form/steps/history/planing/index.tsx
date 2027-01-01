@@ -18,7 +18,7 @@ import {
   type HistoryItem,
   type HistoryPageProps,
 } from "../shared/components";
-import { weeklyTrend, type Period } from "@src/helpers/period";
+import type Period from "@src/helpers/period";
 import { KcalChart } from "./kcalChart";
 
 type PlanningDay = NonNullable<ReturnType<typeof useFetchPlanningForDateRange>["data"]>[number];
@@ -49,7 +49,7 @@ const kcalStat = (kcal: Map<string, number>, plannedDays: string[], period: Peri
   const total = series.reduce((sum, [, value]) => sum + value, 0);
   return {
     value: series.length ? total / series.length : 0,
-    trend: weeklyTrend(series, period),
+    trend: period.weeklyTrend(series),
   };
 };
 

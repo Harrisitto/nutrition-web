@@ -1,5 +1,5 @@
 import FromDate from "./dates";
-import { weekStarts, weeklyTrend } from "./period";
+import Period from "./period";
 
 /**
  * El peso real de un cliente frente al que tocaba con lo planificado. Funciones puras: el peso esperado de cada semana
@@ -123,17 +123,15 @@ export const summarizeWeights = (
 ): WeightSummary => {
   const isIn = (weekStart: string) => weekStart >= from && weekStart < until;
   const inPeriod = weights.filter(({ weekStart }) => isIn(weekStart));
-  const start = new FromDate(from);
-  const end = new FromDate(until).incrementDay(-1);
+  const period = new Period(new FromDate(from), new FromDate(until).incrementDay(-1));
 
   return {
-    weeks: weekStarts({ start, end }).filter(isIn).length,
+    weeks: period.weekStarts().filter(isIn).length,
     weeksWithWeight: inPeriod.length,
     firstKg: inPeriod[0]?.weightKg ?? null,
     lastKg: inPeriod.at(-1)?.weightKg ?? null,
-    perWeekKg: weeklyTrend(
+    perWeekKg: period.weeklyTrend(
       inPeriod.map(({ weekStart, weightKg }): [string, number] => [weekStart, weightKg]),
-      { start, end },
     ),
   };
 };
