@@ -2,7 +2,7 @@
 
 [index.tsx](index.tsx) (`PlaningToolbar`) va entre la cabecera del cliente y la tabla semanal. Junta en un sitio fijo
 los controles de la tabla, que antes estaban repartidos (la tarjeta de ajuste automático bajo el calendario, el botón de
-la barra en la fila "Generar"). Salvo la semana, las notas, la temática y la dieta, todo son preferencias del nutricionista del slice `config`, no datos del cliente.
+la barra en la fila "Generar"). Salvo la semana, las notas, la temática, la dieta y el acceso a la pauta, todo son preferencias del nutricionista del slice `config`, no datos del cliente.
 
 | Grupo | Botones | Tecla | Estado |
 |---|---|---|---|
@@ -13,6 +13,7 @@ la barra en la fila "Generar"). Salvo la semana, las notas, la temática y la di
 | Notas (izquierda) | Ventana ([@components/notesButton.tsx](@components/notesButton.tsx)) con el formulario de nota nueva y, debajo, las 3 últimas del cliente, con o sin consulta, y un botón para verlas todas. El botón dice cuántas hay y cuántas tareas quedan pendientes | 3 | `useFetchClientNotes` (datos del cliente) |
 | Temática (izquierda) | Ventana ([@components/assignThemeDialog.tsx](@components/assignThemeDialog.tsx)) para asignar una temática al cliente desde una fecha | 4 | `useAssignAppointmentTheme` (datos del cliente) |
 | Dieta (izquierda) | Ventana ([@components/assignDietDialog.tsx](@components/assignDietDialog.tsx)) para asignar una de las dietas al cliente o quitársela | 5 | `useAssignClientDiet` (datos del cliente) |
+| Pauta (izquierda) | Abre la pantalla «Deportista» en Cálculo ([client/README.md](../../../client/README.md)). Al volver, la planificación sigue en la misma semana | 7 | — |
 | Ajuste automático (derecha) | "Kcal de entreno" y "HC de entreno": recalcular las comidas del día al cambiar el entrenamiento | 8 y 9 | `autoAdjustMeals` (se guarda) |
 
 - Las teclas de la columna «Tecla» son las de por defecto: cada una pulsa su botón (la de filas abre y cierra el panel),
@@ -43,7 +44,8 @@ pliegan con el mismo botón, sin que se mueva. Si se abren, siguen abiertos aunq
 (`config.planingHeaderExpanded`, sin persistir):
 
 - **Datos del cliente** ([../header/collapsible.tsx](../header/collapsible.tsx)): plegados enseñan solo una línea con el
-  peso, el basal, el factor de actividad, el objetivo y la dieta asignada.
+  peso, el basal, el factor de actividad, la pauta vigente, el objetivo y la dieta asignada. Con gasto fijo, en vez del basal
+  y el factor sale el gasto sin entreno.
 - **Preferencias alimenticias** ([../header/foodPreferences.tsx](../header/foodPreferences.tsx)): solo para verlas.
   Plegadas enseñan todas en una línea; abiertas, separadas en alimentos y recetas.
 
@@ -55,8 +57,7 @@ Un botón de la página pulsado con el ratón no se queda con el foco ([../share
 no, Enter y espacio volverían a pulsarlo (plegar un apartado, por ejemplo) en vez de llegar a la tabla. Con Tab y Enter sí
 lo conserva.
 
-El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso.
-Los dos salen de la RPC `user_measurements_bmr` (basal sin el factor, factor y si es el de por defecto), que
-resuelve el factor en la base; `get_bmr` es su producto. Una sola consulta: `useFetchBmr` (el producto, para los
-balances) y `useFetchBmrBreakdown` (por separado) la comparten, y se vuelve a pedir al añadir o borrar una medición.
-Sin ningún registro del factor se avisa con «por defecto».
+El basal y el factor de actividad (también al desplegar los datos) son los de la semana actual, como el peso, y el basal es el
+de la fórmula de la pauta vigente; sin pauta, el de Mifflin. Salen de la base (`useFetchBodyData` y `basalOptions`) y se
+vuelven a pedir al añadir o borrar una medición. Sin ningún registro del factor se avisa con «por defecto». Si las pautas no
+cargan, no se enseñan: no se dice que no haya pauta.
