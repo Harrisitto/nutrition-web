@@ -6894,7 +6894,7 @@ export type Database = {
         }
       }
       user_planning_meals_usual: {
-        Args: { p_client_id: string; p_date: string }
+        Args: { p_client_id: string; p_date: string; p_only_habitual?: boolean }
         Returns: {
           meal_id: number
         }[]

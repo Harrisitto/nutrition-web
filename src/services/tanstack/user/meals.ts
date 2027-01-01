@@ -115,16 +115,28 @@ export const planingMealsOptions = ({
     enabled: !!userId,
   });
 
-/** Ids de las comidas que el cliente ha tenido en sus últimos días con comidas anteriores a `date` ("YYYY-MM-DD") */
-export const useFetchUsualMeals = ({ date, enabled }: { date: string; enabled: boolean }) => {
+/**
+ * Ids de las comidas que el cliente ha tenido en sus últimos días con comidas anteriores a `date` ("YYYY-MM-DD"); con
+ * `onlyHabitual`, solo las habituales (2 veces o más y en la mitad o más de esos días)
+ */
+export const useFetchUsualMeals = ({
+  date,
+  onlyHabitual = false,
+  enabled = true,
+}: {
+  date: string;
+  onlyHabitual?: boolean;
+  enabled?: boolean;
+}) => {
   const userId = useAppSelector((state) => state.config.selectedUserId);
 
   return useQuery({
-    queryKey: queryKeys({ userId }).user.usualMeals(date),
+    queryKey: queryKeys({ userId }).user.usualMeals(date, onlyHabitual),
     queryFn: async () => {
       const { data, error } = await supabase.rpc("user_planning_meals_usual", {
         p_client_id: userId!,
         p_date: date,
+        p_only_habitual: onlyHabitual,
       });
       if (error) throw error;
       return data.map((meal) => meal.meal_id);

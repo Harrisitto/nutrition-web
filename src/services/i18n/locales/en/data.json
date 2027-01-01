@@ -178,10 +178,10 @@
             "selectAll": "All",
             "selectNone": "None",
             "current": "Current",
-            "noHistory": "Not added: {{meals}}. They are not usual in the last 10 days with meals.",
+            "noHistory": "Not added: {{meals}}. There isn't enough history for them.",
             "noRecipe": "No recipe reaches the macros of: {{meals}}.",
             "noRecipeOnDay": "No recipe reaches the macros on {{day}}: {{meals}}.",
-            "noClientHistory": "None of the chosen meals is usual in the last 10 days with meals: the day can't be generated.",
+            "noClientHistory": "None of the chosen meals has enough history: the day can't be generated.",
             "noCombination": "No meal combination was found for {{target}} kcal.",
             "noCombinationClosest": "No meal combination was found for {{target}} kcal: the closest is {{closest}} kcal (margin ±{{margin}} kcal).",
             "deficit": "The day would end with a {{deficit}} kcal deficit (max {{max}} kcal): the meals do not cover the training. Check the training or plan the meals by hand."

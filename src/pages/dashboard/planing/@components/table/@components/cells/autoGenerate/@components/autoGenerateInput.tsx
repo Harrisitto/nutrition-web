@@ -6,14 +6,15 @@ import useField from "@src/hooks/form/useField";
 import type { Form } from "@src/hooks/form/class";
 import { defineField, type FormValues } from "@src/hooks/form/types";
 import { getMealNames, useFetchMeals } from "@src/services/tanstack/data/meals";
+import { useFetchUsualMeals } from "@src/services/tanstack/user/meals";
 import { cancelButtonStyle, confirmButtonStyle } from "@src/pages/dashboard/planing/@components/shared/styles";
 import { useTableActions } from "../../../../context/actions";
 import type { CellEditorProps } from "../../@shared/data";
 import type { AutoGenerateCell } from "../data";
 
-// Un campo por comida, con su id: todas marcadas al abrir
-const mealField = (meal: { id: number }) =>
-  defineField({ id: `${meal.id}` as const, type: "checkbox", currentValue: true, inputProps: {} });
+// Un campo por comida, con su id
+const mealField = (id: number, isSelected: boolean) =>
+  defineField({ id: `${id}` as const, type: "checkbox", currentValue: isSelected, inputProps: {} });
 
 type MealsConfig = ReturnType<typeof mealField>[];
 
@@ -34,21 +35,30 @@ const MealCheckbox = ({ form, mealId }: { form: Form<MealsConfig>; mealId: numbe
 
 const AutoGenerateEditor = ({ cell, onClose }: CellEditorProps<AutoGenerateCell>) => {
   const { t } = useTranslation();
-  const mealsQuery = useFetchMeals();
+  const mealsQuery = useFetchMeals({ onlyVisible: false });
+  const { data: marked } = useFetchMeals();
+  const habitualQuery = useFetchUsualMeals({ date: cell.day.save(), onlyHabitual: true });
   const actions = useTableActions();
   const [isPending, setIsPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   const meals = useMemo(() => mealsQuery.data ?? [], [mealsQuery.data]);
+  // Al abrir, marcadas las habituales del cliente; sin ninguna (o si no se pueden leer), las marcadas en «Filas visibles»
+  // Se fija una vez, con los datos ya refrescados: un refetch posterior no pisa lo que se haya marcado a mano
+  const [initialIds, setInitialIds] = useState<string | null>(null);
+  const preselected = habitualQuery.data?.length ? habitualQuery.data : (marked ?? []).map(({ id }) => id);
   // Depende de los ids y no de `meals`: un refetch que solo cambie nombres u orden no borra lo marcado
   const mealIds = meals.map(({ id }) => id).sort((a, b) => a - b).join(",");
-  const config = useMemo(
-    () => (mealIds ? mealIds.split(",").map((id) => mealField({ id: Number(id) })) : []),
-    [mealIds],
-  );
+  if (initialIds === null && marked && !habitualQuery.isFetching) {
+    setInitialIds([...preselected].sort((a, b) => a - b).join(","));
+  }
+  const isReady = !!mealsQuery.data && initialIds !== null;
+  const config = useMemo(() => {
+    if (initialIds === null || !mealIds) return [];
+    const selected = new Set(initialIds.split(",").map(Number));
+    return mealIds.split(",").map(Number).map((id) => mealField(id, selected.has(id)));
+  }, [mealIds, initialIds]);
   const { form, derivedState: selectedIds } = useForm({ config, calculateDerivedState: getSelectedIds });
-
-  const isReady = !!mealsQuery.data;
 
   const setAll = (isSelected: boolean) => meals.forEach(({ id }) => form.requestUpdate(`${id}`, isSelected));
 
