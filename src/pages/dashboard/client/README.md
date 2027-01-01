@@ -57,7 +57,7 @@ Cada nutricionista puede quitar las dos cosas en Configuración (`config.default
 - **La semana es de la pauta que valía su lunes.** Si una empieza a mitad de semana, esos días se quedan en la anterior.
 - **Las demás medidas**: una gráfica por medida, cada una con su escala. De partida, las que tienen dos registros o más en esas fechas. La lista sale del catálogo (`catalog_measurements`): una medida nueva aparece sola.
 - **Registros**: lo apuntado cada día, también desde la app. El lápiz abre la misma ventana que «Registrar medidas», con ese día.
-- **«Registrar medidas»**: todas las medidas de un día a la vez. La base solo admite una de cada por día, así que si ya existe se corrige, y si se vacía se borra. La ventana avisa antes de las dos cosas. Si falla alguna, sigue abierta y al reintentar solo se envía lo que falta (`useSaveMeasures`, que también usa «Editar datos»).
+- **«Registrar medidas»**: todas las medidas de un día a la vez. La base solo admite una de cada por día, así que si ya existe se corrige, y si se vacía se borra. La ventana avisa antes de las dos cosas. El factor de actividad lleva la misma ayuda que en Cálculo (`activityLevels.tsx`), con el que se escribe marcado. Si falla alguna, sigue abierta y al reintentar solo se envía lo que falta (`useSaveMeasures`, que también usa «Editar datos»).
 
 ## Historial
 

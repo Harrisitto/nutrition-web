@@ -32,7 +32,7 @@ export const measureIdsOptions = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("catalog_measurement_ids")
-      .select("weight, height, bodyFat:body_fat, compliance")
+      .select("weight, height, bodyFat:body_fat, activityFactor:activity_factor, compliance")
       .single();
     if (error) throw error;
     return data;

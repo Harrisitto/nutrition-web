@@ -9,7 +9,9 @@ import {
   useSaveMeasures,
 } from "@src/services/tanstack/user/measures";
 import { hintStyle, inputStyle, secondaryButtonStyle } from "../../styles";
+import { ActivityLevels } from "../activityLevels";
 import { useFormat } from "../format";
+import { HelpButton } from "../helpButton";
 import { NumberField } from "../numberField";
 import { measureRange, type Measure } from "./catalog";
 
@@ -34,6 +36,7 @@ export const RegisterMeasures = ({
   const [isSaving, setIsSaving] = useState(false);
   const [date, setDate] = useState(initialDate);
   const [drafts, setDrafts] = useState<Record<number, number | null>>({});
+  const [areLevelsOpen, setAreLevelsOpen] = useState(false);
 
   // Sin fecha (al borrarla a mano) se sigue viendo el día de partida, pero no se guarda
   const day = new FromDate(date || initialDate);
@@ -127,40 +130,55 @@ export const RegisterMeasures = ({
           className="grid grid-cols-1 gap-x-8 md:grid-cols-2"
         >
           {rows.map(({ id, name, units, description, value, range, savedValue, isChanged, isOutOfRange }) => (
-            <label
-              key={id}
-              className="flex items-center justify-between gap-4 border-b border-fade-green py-2.5"
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-medium text-text-body">{name}</span>
-                {isOutOfRange ? (
-                  <span role="alert" className="text-xs font-medium text-red-700">
-                    {t("data:clientPage.data.outOfRange", { ...range, unit: units })}
-                  </span>
-                ) : isChanged && savedValue !== null ? (
-                  <span role="status" className="text-xs font-medium text-amber-800">
-                    {value === null
-                      ? t("data:clientPage.measures.form.willDelete")
-                      : t("data:clientPage.measures.form.willReplace", {
-                          value: `${format.number(savedValue, 2)}${units ? ` ${units}` : ""}`,
-                        })}
-                  </span>
-                ) : (
-                  description && <span className={hintStyle}>{description}</span>
-                )}
-              </span>
-              <NumberField
-                label={name}
-                // Sin unidad se deja el hueco, para que las casillas queden alineadas
-                unit={units || " "}
-                value={value}
-                onChange={(next) => setDrafts((current) => ({ ...current, [id]: next }))}
-                maxDecimals={2}
-                {...range}
-                autoFocus={id === measureIds.weight}
-                disabled={isSaving || !isDayLoaded}
-              />
-            </label>
+            <div key={id} className="border-b border-fade-green py-2.5">
+              <label className="flex items-center justify-between gap-4">
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm font-medium text-text-body">{name}</span>
+                  {isOutOfRange ? (
+                    <span role="alert" className="text-xs font-medium text-red-700">
+                      {t("data:clientPage.data.outOfRange", { ...range, unit: units })}
+                    </span>
+                  ) : isChanged && savedValue !== null ? (
+                    <span role="status" className="text-xs font-medium text-amber-800">
+                      {value === null
+                        ? t("data:clientPage.measures.form.willDelete")
+                        : t("data:clientPage.measures.form.willReplace", {
+                            value: `${format.number(savedValue, 2)}${units ? ` ${units}` : ""}`,
+                          })}
+                    </span>
+                  ) : (
+                    description && <span className={hintStyle}>{description}</span>
+                  )}
+                </span>
+                <NumberField
+                  label={name}
+                  // Sin unidad se deja el hueco, para que las casillas queden alineadas
+                  unit={units || " "}
+                  value={value}
+                  onChange={(next) => setDrafts((current) => ({ ...current, [id]: next }))}
+                  maxDecimals={2}
+                  {...range}
+                  autoFocus={id === measureIds.weight}
+                  disabled={isSaving || !isDayLoaded}
+                />
+              </label>
+              {/* Fuera de la etiqueta: si no, el botón sería parte del nombre de la casilla */}
+              {id === measureIds.activityFactor && (
+                <>
+                  <HelpButton
+                    isOpen={areLevelsOpen}
+                    onToggle={() => setAreLevelsOpen((isOpen) => !isOpen)}
+                  >
+                    {t("data:clientPage.energy.factorHelp")}
+                  </HelpButton>
+                  {areLevelsOpen && (
+                    <div className="pt-1">
+                      <ActivityLevels factor={value} />
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           ))}
         </div>
         <div className="flex justify-end gap-2">

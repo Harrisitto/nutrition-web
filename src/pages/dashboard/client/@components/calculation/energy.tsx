@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, RotateCcw } from "lucide-react";
-import { ACTIVITY_LEVELS, ENERGY_GOALS, goalOf, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
+import { RotateCcw } from "lucide-react";
+import { ENERGY_GOALS, goalOf, SUGGESTED_ADJUSTMENT } from "@src/helpers/energy";
 import { KCAL_PER_KG } from "@src/helpers/weightTracking";
 import { hintStyle, linkButtonStyle, sectionStyle, sectionTitleStyle } from "../../styles";
+import { ActivityLevels } from "../activityLevels";
 import { useFormat } from "../format";
+import { HelpButton } from "../helpButton";
 import { useWeightTracking } from "../weightTracking";
 import { CompareWeights } from "./compareWeights";
 import type { CalculationData, CalculationState } from "./hook";
@@ -52,50 +54,6 @@ const ResetButton = ({ onClick, children }: { onClick: () => void; children: Rea
     {children}
   </button>
 );
-
-/** Abre y cierra una explicación larga, que sale debajo de su fila. Lo imprescindible para rellenar va siempre a la vista */
-const HelpButton = ({
-  isOpen,
-  onToggle,
-  children,
-}: {
-  isOpen: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) => (
-  <button type="button" aria-expanded={isOpen} onClick={onToggle} className={linkButtonStyle}>
-    {children}
-    <ChevronDown className={`h-3 w-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-  </button>
-);
-
-/** Qué preguntar para elegir el factor y lo que significa cada uno, con el del cliente marcado si es uno de ellos */
-const ActivityLevels = ({ factor }: { factor: number }) => {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return (
-    <div className="mb-2 rounded-lg border border-nutrition-green/20 bg-white p-1">
-      <p className={`${hintStyle} px-3 py-1.5`}>{t("data:clientPage.energy.levelsAsk")}</p>
-      <ul className="flex flex-col gap-0.5">
-        {ACTIVITY_LEVELS.map(({ id, factor: value }, index) => (
-          <li
-            key={id}
-            className={`flex items-baseline gap-3 rounded-md px-3 py-1.5 text-sm text-text-body ${
-              factor === value ? "bg-white-green" : ""
-            }`}
-          >
-            <span className="w-20 shrink-0 font-semibold tabular-nums text-text-title">
-              {index === ACTIVITY_LEVELS.length - 1
-                ? t("data:clientPage.energy.orMore", { factor: format.number(value, 1) })
-                : format.number(value, 1)}
-            </span>
-            {t(`data:clientPage.energy.levels.${id}`)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
 
 /** Qué es la corrección y de dónde sale */
 const CorrectionHelp = ({ canCompare }: { canCompare: boolean }) => {
